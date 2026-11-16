@@ -1,7 +1,7 @@
 import { Suspense } from 'react';
 import type { Metadata } from 'next';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
-import { LessonPage } from '@/features/plan/task-content-pages';
+import { LessonPage } from '@/features/lessons/lesson-player';
 import { PageIntl } from '@/components/page-intl';
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
@@ -13,7 +13,6 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 export default async function Page({ params }: { params: Promise<{ locale: string; lessonId: string }> }) {
   const { locale, lessonId } = await params;
   setRequestLocale(locale);
-  // useSearchParams (?task=) cần Suspense boundary
   return (
     <PageIntl page="(shell)/lessons/[lessonId]">
       <Suspense>

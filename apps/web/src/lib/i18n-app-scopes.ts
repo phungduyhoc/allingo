@@ -34,7 +34,7 @@ export const APP_PAGE_MESSAGES = {
   "(shell)/badges": ["badges","common","errors"],
   "(shell)/checkout": ["billing","checkout","common","errors"],
   "(shell)/checkout/result": ["badges","checkout","common","errors","notifications"],
-  "(shell)/lessons/[lessonId]": ["common","errors","taskContent"],
+  "(shell)/lessons/[lessonId]": ["attempt","common","errors","questionTypes","quota","taskContent"],
   "(shell)/notes": ["common","errors","examLock","notes"],
   "(shell)/notifications": ["common","errors","notifications","quota"],
   "(shell)/onboarding/beta": ["betaOnboarding","common","errors"],

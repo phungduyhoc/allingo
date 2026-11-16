@@ -468,6 +468,12 @@ export class PlanService implements OnModuleInit {
     await this.onLocalGraded(ev.payload);
   }
 
+  /** Đợt 1: LessonsService phát cả `local.lesson.completed` (cùng process – Hôm nay cập nhật ngay) lẫn outbox; xử lý idempotent */
+  @OnEvent('local.lesson.completed')
+  async onLocalLessonCompleted(p: { user_id: string; lesson_id: string; program?: string }): Promise<void> {
+    await this.onLessonCompleted({ payload: p });
+  }
+
   @OnEvent('outbox.lesson.completed')
   async onLessonCompleted(ev: { payload: { user_id: string; lesson_id: string; program?: string } }): Promise<void> {
     const p = ev.payload;
@@ -506,6 +512,8 @@ export class PlanService implements OnModuleInit {
       const tree = await this.currentTree(userId, program, tx);
       if (!tree) return null;
       if (tree.tasks.some((t) => (t.resultRef as { attempt_id?: string } | null)?.attempt_id === result.attempt_id && result.attempt_id)) return null;
+      // Đợt 1: lesson.completed phát MỘT lần/người/bài (local + outbox) → task bài học đã done theo bài này thì bỏ qua lần giao thứ hai
+      if (ref.kind === 'lesson' && tree.tasks.some((t) => t.status === 'done' && (t.resultRef as { lesson_id?: string } | null)?.lesson_id === ref.id)) return null;
       const cur = tree.weeks[this.weekIndexOf(tree, ctx.today)];
       const weekEnd = cur ? (tree.strategy.weeks_meta?.find((m) => m.week_no === cur.weekNo)?.end_date ?? addDays(cur.startDate, 6)) : ctx.today;
       const from = addDays(ctx.today, -TASK_EXPIRE_AFTER_DAYS);

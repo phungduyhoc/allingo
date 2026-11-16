@@ -356,6 +356,7 @@ paths:
     get:
       tags: [Catalog]
       summary: Bài học / ngữ pháp / phát âm theo chương trình & kỹ năng
+      description: 'v1.1 – Đợt 1: chỉ bài `published`, sắp theo thứ tự biên soạn. Có đăng nhập → `progress` của người học và `locked` theo gói (bài `is_free = false` khoá với gói Free của chương trình); khách chưa đăng nhập → `progress = null`, `locked = !is_free`.'
       parameters:
         - { $ref: '#/components/parameters/ProgramQuery' }
         - { name: kind, in: query, schema: { type: string, enum: [lesson, grammar, pronunciation, strategy] } }
@@ -368,21 +369,30 @@ paths:
     get:
       tags: [Catalog]
       summary: Nội dung bài học theo bước + tiến độ người dùng
+      description: 'v1.1 – Đợt 1: chỉ bài `published` (bản nháp → 404). Bước `check` trả `content.question` dạng công khai (không đáp án/giải thích – chỉ trả trong kết quả hoàn thành bước). Bài khoá theo gói → `locked = true`, `content` của mọi bước rỗng `{}`. Loại bước cũ `text` hiển thị là `teach`.'
       parameters: [ { $ref: '#/components/parameters/LessonId' } ]
       responses:
         '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Lesson' } } } }
+        '404': { $ref: '#/components/responses/Error' }
   /lessons/{lessonId}/steps/{stepNo}/complete:
     post:
       tags: [Catalog]
       summary: Hoàn thành một bước (kèm câu trả lời kiểm tra nếu có)
+      description: 'v1.1 – Đợt 1: làm tuần tự – bước sau bước hiện tại → 409 `step_out_of_order` (`details.current_step`); hoàn thành lại bước đã xong là idempotent (không đổi điểm). Bước `check` bắt buộc `answer` (cùng dạng `AnswerInput` của câu) → chấm tự động, trả `result` (đúng/sai + đáp án + giải thích); trả lời sai vẫn sang bước kế tiếp, `progress.score` = % câu kiểm tra đúng ở lần trả lời đầu. Bước cuối → `status = completed`, sự kiện `lesson.completed` (outbox: lộ trình tự xong task bài học) và +XP `lesson_completed` một lần. Bài khoá theo gói → 403 `upgrade: true`.'
       parameters:
         - { $ref: '#/components/parameters/LessonId' }
-        - { name: stepNo, in: path, required: true, schema: { type: integer } }
+        - { name: stepNo, in: path, required: true, schema: { type: integer, minimum: 1 } }
       requestBody:
         content:
           application/json:
-            schema: { type: object, properties: { answer: {} } }
-      responses: { '200': { description: 'Tiến độ cập nhật, bước tiếp theo' } }
+            schema: { $ref: '#/components/schemas/LessonStepComplete' }
+      responses:
+        '200': { description: 'Tiến độ cập nhật, bước tiếp theo', content: { application/json: { schema: { $ref: '#/components/schemas/LessonStepResult' } } } }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
   /videos:
     get:
       tags: [Catalog]
@@ -3395,6 +3405,7 @@ components:
       type: object
       properties:
         id: { type: string, format: uuid }
+        program: { type: string, description: 'v1.1 – Đợt 1' }
         kind: { type: string, enum: [lesson, grammar, pronunciation, strategy] }
         title: { $ref: '#/components/schemas/I18nText' }
         summary: { $ref: '#/components/schemas/I18nText' }
@@ -3403,7 +3414,41 @@ components:
         est_minutes: { type: integer, nullable: true }
         is_free: { type: boolean }
         locked: { type: boolean }
-        progress: { type: object, nullable: true, properties: { status: { type: string }, current_step: { type: integer }, completed_at: { type: string, format: date-time, nullable: true } } }
+        progress: { $ref: '#/components/schemas/LessonProgress' }
+        step_count: { type: integer, description: 'v1.1 – Đợt 1: số bước của bài' }
+    LessonProgress:
+      type: object
+      nullable: true
+      properties:
+        status: { type: string, enum: [in_progress, completed] }
+        current_step: { type: integer, description: 'Bước đang làm (1-based); = số bước + 1 khi đã xong' }
+        completed_at: { type: string, format: date-time, nullable: true }
+        score: { type: number, nullable: true, description: 'v1.1 – Đợt 1: % câu kiểm tra (bước check) đúng ở lần trả lời đầu; null khi bài không có bước check' }
+    LessonStepComplete:
+      type: object
+      description: 'v1.1 – Đợt 1'
+      properties:
+        answer: { type: object, description: 'Bắt buộc với bước check: AnswerInput cùng dạng câu (vd { type: mcq_single, selected: B })' }
+    LessonStepResult:
+      type: object
+      description: 'v1.1 – Đợt 1: kết quả POST /lessons/{lessonId}/steps/{stepNo}/complete'
+      required: [lesson_id, step_no, done, progress, next_step, lesson_completed, xp_earned]
+      properties:
+        lesson_id: { type: string, format: uuid }
+        step_no: { type: integer }
+        done: { type: boolean }
+        result:
+          type: object
+          nullable: true
+          description: Chỉ có với bước check
+          properties:
+            correct: { type: boolean }
+            correct_answer: {}
+            explanation: { $ref: '#/components/schemas/I18nText' }
+        progress: { $ref: '#/components/schemas/LessonProgress' }
+        next_step: { type: integer, nullable: true, description: null khi đã hết bước }
+        lesson_completed: { type: boolean, description: true đúng một lần – lần hoàn thành bước cuối }
+        xp_earned: { type: integer }
     Lesson:
       allOf:
         - { $ref: '#/components/schemas/LessonSummary' }

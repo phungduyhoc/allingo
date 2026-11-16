@@ -285,6 +285,8 @@ export interface MockState {
   srs: Record<string, MockSrsRecord>;
   /** Đợt 1: bộ từ tự tạo (POST /vocab/lists) – `words` là id mục từ điển giả lập */
   customVocabLists?: Array<{ id: string; owner_id: string; title: { vi: string; en: string }; kind: 'custom'; topic: null; is_free: true; sort_order: number; words: string[] }>;
+  /** Đợt 1: tiến độ bài học từng bước theo người dùng → bài */
+  lessonProgress?: Record<string, Record<string, { status: 'in_progress' | 'completed'; current_step: number; score: number | null; completed_at: string | null }>>;
   /** S10: khoá idempotent `${card_id}|${reviewed_at}` của POST /me/srs/review */
   srsReviews: Record<string, true>;
   /** S10: sổ lỗi (learn.error_log_entries) – gộp theo (user, question) */

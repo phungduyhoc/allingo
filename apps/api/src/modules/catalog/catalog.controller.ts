@@ -4,7 +4,7 @@ import { ApiTags } from '@nestjs/swagger';
 import { z } from 'zod';
 import { and, desc, eq, inArray, sql } from 'drizzle-orm';
 import { schema } from '@allingo/db';
-import { DEFAULT_PROGRAM, gateForTestSetKind, pageSchema, programCodeSchema, programDef, programSchema, sectionSchema, skillOfSection, testSetListQuerySchema, testSetSchema, testSetSummarySchema, type TestSetSummary } from '@allingo/schemas';
+import { gateForTestSetKind, pageSchema, programCodeSchema, programDef, programSchema, sectionSchema, skillOfSection, testSetListQuerySchema, testSetSchema, testSetSummarySchema, type TestSetSummary } from '@allingo/schemas';
 import { CurrentUser, Public, type AuthUser } from '../../shared/auth/auth.guard.js';
 import { DbService } from '../../shared/db/db.module.js';
 import { NotFound } from '../../shared/http/errors.js';
@@ -16,8 +16,6 @@ import { CatalogQueryService } from './catalog-query.service.js';
 const programParam = z.object({ program: programCodeSchema });
 const levelQuery = z.object({ level: z.string().max(16).optional() });
 const idParam = z.object({ testSetId: z.uuid() });
-const lessonParam = z.object({ lessonId: z.uuid() });
-const programQuery = z.object({ program: programCodeSchema.default(DEFAULT_PROGRAM) });
 
 @ApiTags('Catalog')
 @Controller()
@@ -117,22 +115,6 @@ export class CatalogController {
       };
     });
   }
-
-  @Public()
-  @Get('lessons')
-  @ApiZod({ query: programQuery, responses: { 200: z.array(z.record(z.string(), z.unknown())) } })
-  async lessons(@ZodQuery(programQuery) q: z.infer<typeof programQuery>) {
-    const rows = await this.catalog.lessons(q.program);
-    return rows.map((l) => ({ id: l.id, program: l.programCode, kind: l.kind, title: l.title, summary: l.summary, est_minutes: l.estMinutes, is_free: l.isFree, level: l.level }));
-  }
-
-  @Public()
-  @Get('lessons/:lessonId')
-  @ApiZod({ responses: { 200: z.record(z.string(), z.unknown()) } })
-  async lesson(@ZodParams(lessonParam) p: z.infer<typeof lessonParam>) {
-    const r = await this.catalog.lessonWithSteps(p.lessonId);
-    if (!r) throw new NotFound('lesson', p.lessonId);
-    return { id: r.lesson.id, program: r.lesson.programCode, kind: r.lesson.kind, title: r.lesson.title, summary: r.lesson.summary, est_minutes: r.lesson.estMinutes, is_free: r.lesson.isFree, steps: r.steps.map((s) => ({ step_no: s.sortOrder, type: s.stepType, content: s.content })) };
-  }
+  // Đợt 1: GET /lessons* chuyển sang learning/LessonsController (tiến độ + khoá theo người học, bước kiểm tra chấm ở server)
   // S10: GET /vocab/lists* chuyển sang learning/VocabController (tiến độ SRS theo người học)
 }

@@ -63,13 +63,24 @@ export const Lessons: CollectionConfig = {
           name: 'type',
           type: 'select',
           required: true,
-          defaultValue: 'text',
+          defaultValue: 'teach',
+          // Đợt 1: loại bước theo spec (Lesson.steps[].step_type); `text` giữ cho dữ liệu cũ – API hiển thị là teach
           options: [
-            { label: { vi: 'Văn bản (markdown {vi,en})', en: 'Text' }, value: 'text' },
+            { label: { vi: 'Giảng (markdown {vi,en})', en: 'Teach' }, value: 'teach' },
+            { label: { vi: 'Kiểm tra nhanh ({question} tự chấm)', en: 'Check' }, value: 'check' },
             { label: { vi: 'Luyện tập ({question_keys})', en: 'Practice' }, value: 'practice' },
+            { label: { vi: 'Luyện nhanh ({question_keys})', en: 'Drill' }, value: 'drill' },
+            { label: { vi: 'Bài viết/nói chấm AI', en: 'AI grade' }, value: 'ai_grade' },
+            { label: { vi: 'Văn bản (cũ – như Giảng)', en: 'Text (legacy)' }, value: 'text' },
           ],
         },
-        { name: 'content', type: 'json', required: true, label: { vi: 'Nội dung bước (JSON)', en: 'Step content (JSON)' } },
+        {
+          name: 'content',
+          type: 'json',
+          required: true,
+          label: { vi: 'Nội dung bước (JSON)', en: 'Step content (JSON)' },
+          admin: { description: { vi: 'Giảng: {vi, en} markdown. Kiểm tra: {question: <câu mcq/điền từ có answer_key + explanation>}. Luyện tập: {question_keys: [...]}.', en: 'Teach: {vi, en} markdown. Check: {question: <auto-gradable question with answer_key + explanation>}. Practice: {question_keys: [...]}.' } },
+        },
       ],
     },
     {

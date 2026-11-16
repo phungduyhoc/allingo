@@ -869,15 +869,40 @@ export class CatalogQueryService {
     return row;
   }
 
-  async lessons(program: string) {
-    return this.dbs.db.select().from(schema.catalogLessons).where(and(eq(schema.catalogLessons.programCode, program), eq(schema.catalogLessons.status, 'published'))).orderBy(schema.catalogLessons.sortOrder);
+  /**
+   * Đợt 1: bài học `published` theo chương trình (+ lọc loại/kỹ năng), kèm mã kỹ năng + số bước; cursor theo (sort_order, id).
+   * Tiến độ/khoá theo người học do learning (LessonsService) ghép – catalog không đọc bảng learn.
+   */
+  async lessons(program: string, opts: { kind?: string; skill?: string; after?: { s: number; id: string } | null; limit?: number } = {}) {
+    const L = schema.catalogLessons;
+    const conds = [eq(L.programCode, program), eq(L.status, 'published')];
+    if (opts.kind) conds.push(sql`${L.kind}::text = ${opts.kind}`);
+    if (opts.skill) conds.push(eq(schema.catalogSkills.code, opts.skill));
+    if (opts.after) conds.push(sql`(${L.sortOrder}, ${L.id}) > (${opts.after.s}, ${opts.after.id}::uuid)`);
+    const q = this.dbs.db
+      .select({
+        lesson: L,
+        skillCode: schema.catalogSkills.code,
+        stepCount: sql<number>`(select count(*) from catalog.lesson_steps s where s.lesson_id = ${L.id})`.mapWith(Number),
+      })
+      .from(L)
+      .leftJoin(schema.catalogSkills, eq(schema.catalogSkills.id, L.skillId))
+      .where(and(...conds))
+      .orderBy(L.sortOrder, L.id);
+    return opts.limit ? q.limit(opts.limit) : q;
   }
 
+  /** Đợt 1: bài học `published` + các bước theo thứ tự (bản nháp/đã gỡ → null = 404) */
   async lessonWithSteps(id: string) {
-    const [lesson] = await this.dbs.db.select().from(schema.catalogLessons).where(eq(schema.catalogLessons.id, id)).limit(1);
-    if (!lesson) return null;
+    const [row] = await this.dbs.db
+      .select({ lesson: schema.catalogLessons, skillCode: schema.catalogSkills.code })
+      .from(schema.catalogLessons)
+      .leftJoin(schema.catalogSkills, eq(schema.catalogSkills.id, schema.catalogLessons.skillId))
+      .where(and(eq(schema.catalogLessons.id, id), eq(schema.catalogLessons.status, 'published')))
+      .limit(1);
+    if (!row) return null;
     const steps = await this.dbs.db.select().from(schema.catalogLessonSteps).where(eq(schema.catalogLessonSteps.lessonId, id)).orderBy(schema.catalogLessonSteps.sortOrder);
-    return { lesson, steps };
+    return { lesson: row.lesson, skillCode: row.skillCode ?? null, steps };
   }
 
   /** Bộ từ HỆ THỐNG (không gồm bộ tự tạo của người học – Đợt 1) */

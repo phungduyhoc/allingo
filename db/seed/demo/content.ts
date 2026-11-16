@@ -466,6 +466,10 @@ export const DEMO_VOCAB: Array<{
   },
 ];
 
+/**
+ * Bài học demo (tự biên soạn, source = human). Đợt 1: loại bước theo spec – teach / check / practice; bước `check` là một câu
+ * mcq_single đầy đủ (answer_key + explanation – server chỉ trả đáp án sau khi người học trả lời).
+ */
 export const DEMO_LESSON = {
   code: 'toeic-part5-tenses-intro',
   title: { vi: 'Part 5: Nhận diện thì qua dấu hiệu thời gian', en: 'Part 5: Spotting tenses from time markers' },
@@ -476,25 +480,67 @@ export const DEMO_LESSON = {
   estMinutes: 12,
   steps: [
     {
-      type: 'text',
+      type: 'teach',
       content: {
         vi: '## Bước 1 – Tìm mốc thời gian\nCác từ như *yesterday, last week, next Monday, by the time, since 2019* quyết định thì của động từ.',
         en: '## Step 1 – Find the time marker\nWords such as *yesterday, last week, next Monday, by the time, since 2019* decide the tense.',
       },
     },
     {
-      type: 'text',
+      type: 'teach',
       content: {
-        vi: '## Bước 2 – Ghép dấu hiệu với thì\n- next/tomorrow → tương lai\n- by the time + hiện tại → tương lai hoàn thành\n- since/for + hiện tại hoàn thành',
+        vi: '## Bước 2 – Ghép dấu hiệu với thì\n- next/tomorrow → tương lai\n- by the time + hiện tại → tương lai hoàn thành\n- since/for → hiện tại hoàn thành',
         en: '## Step 2 – Map marker → tense\n- next/tomorrow → future\n- by the time + present → future perfect\n- since/for → present perfect',
+      },
+    },
+    {
+      type: 'check',
+      content: {
+        question: {
+          type: 'mcq_single',
+          stem: 'By the time the auditors arrive next Monday, the accounting team ______ the quarterly report.',
+          options: [
+            { key: 'A', text: 'finishes' },
+            { key: 'B', text: 'will have finished' },
+            { key: 'C', text: 'has finished' },
+            { key: 'D', text: 'finished' },
+          ],
+          answer_key: { correct: 'B' },
+          explanation: {
+            vi: '"By the time" + hiện tại (arrive) và mốc tương lai "next Monday" → hành động xong trước một thời điểm tương lai: tương lai hoàn thành.',
+            en: '"By the time" + present (arrive) with the future marker "next Monday" → finished before a future point: future perfect.',
+          },
+          tags: ['tense'],
+        },
       },
     },
     { type: 'practice', content: { question_keys: ['p5-01', 'p5-07', 'p5-09'] } },
     {
-      type: 'text',
+      type: 'teach',
       content: {
         vi: '## Bước 3 – Kiểm tra chủ ngữ\nSau khi chọn thì, kiểm tra số ít/số nhiều và thể bị động.',
         en: '## Step 3 – Check the subject\nAfter choosing the tense, check agreement and passive voice.',
+      },
+    },
+    {
+      type: 'check',
+      content: {
+        question: {
+          type: 'mcq_single',
+          stem: 'The updated price lists ______ to every regional office yesterday afternoon.',
+          options: [
+            { key: 'A', text: 'was sent' },
+            { key: 'B', text: 'were sent' },
+            { key: 'C', text: 'sent' },
+            { key: 'D', text: 'have sent' },
+          ],
+          answer_key: { correct: 'B' },
+          explanation: {
+            vi: 'Mốc "yesterday" → quá khứ đơn; chủ ngữ số nhiều "price lists" không tự gửi → bị động số nhiều "were sent".',
+            en: '"Yesterday" → past simple; the plural subject "price lists" receives the action → plural passive "were sent".',
+          },
+          tags: ['tense', 'passive'],
+        },
       },
     },
   ],

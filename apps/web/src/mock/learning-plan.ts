@@ -2,6 +2,7 @@ import { type Attempt, type AttemptMode } from '@allingo/schemas/api/attempt';
 import { type Stats } from '@allingo/schemas/api/core';
 import { WEEKDAY_CODES, planCheckinInputSchema, planCreateInputSchema, planTaskPatchSchema, type Badge, type DiagnosticResult, type DiagnosticStep, type PlanAdjustProposal, type PlanTask, type PlanToday, type PlanWeek, type StudyPlan } from '@allingo/schemas/api/learning-plan';
 import { XP_TABLE, levelForXp } from '@allingo/schemas/product/xp';
+import { gradeLessonCheck, lessonStepCompleteSchema, nextLessonScore, normalizeLessonStepType, publicLessonStepContent, type LessonDetail, type LessonProgress } from '@allingo/schemas/api/lessons';
 import { TOEIC_PART_SKILL, buildDiagnosticPool, diagnosticAdvance, estimateToeicDiagnostic, initDiagnosticState, masteryFromDiagnostic, suggestToeicTarget, type DiagnosticItem, type DiagnosticState } from '@allingo/scoring';
 import { emitTo, notify } from './billing-core';
 import type { MockHandler, MockRouteDef } from './billing';
@@ -52,6 +53,11 @@ export const MOCK_PLAN_SECTIONS = [
   { code: 'part7', skill: 'reading', id: uid(907, '5ec7'), name: { vi: 'Part 7 – Đọc hiểu', en: 'Part 7 – Reading Comprehension' }, minutes: 12 },
 ] as const;
 
+const mockCheck = (stem: string, options: string[], correct: string, explanation: { vi: string; en: string }) => ({
+  question: { type: 'mcq_single', stem, options: options.map((text, i) => ({ key: 'ABCD'[i]!, text })), answer_key: { correct }, explanation, tags: [] },
+});
+
+/** Bài học demo (như seed demo – Đợt 1: teach / check / practice; bước check có đáp án – chỉ trả sau khi trả lời) */
 export const MOCK_LESSON = {
   id: uid(950, '1e55'),
   program: 'toeic',
@@ -62,9 +68,12 @@ export const MOCK_LESSON = {
   est_minutes: 12,
   is_free: true,
   steps: [
-    { step_no: 1, type: 'text', content: { vi: '## Bước 1 – Tìm mốc thời gian\nCác từ như *yesterday, next Monday, by the time, since 2019* quyết định thì của động từ.', en: '## Step 1 – Find the time marker\nWords such as *yesterday, next Monday, by the time, since 2019* decide the tense.' } },
-    { step_no: 2, type: 'text', content: { vi: '## Bước 2 – Ghép dấu hiệu với thì\n- next/tomorrow → tương lai\n- by the time + hiện tại → tương lai hoàn thành\n- since/for → hiện tại hoàn thành', en: '## Step 2 – Map marker → tense\n- next/tomorrow → future\n- by the time + present → future perfect\n- since/for → present perfect' } },
-    { step_no: 3, type: 'text', content: { vi: '## Bước 3 – Kiểm tra chủ ngữ\nSau khi chọn thì, kiểm tra số ít/số nhiều và thể bị động.', en: '## Step 3 – Check the subject\nAfter choosing the tense, check agreement and passive voice.' } },
+    { type: 'teach', content: { vi: '## Bước 1 – Tìm mốc thời gian\nCác từ như *yesterday, next Monday, by the time, since 2019* quyết định thì của động từ.', en: '## Step 1 – Find the time marker\nWords such as *yesterday, next Monday, by the time, since 2019* decide the tense.' } },
+    { type: 'teach', content: { vi: '## Bước 2 – Ghép dấu hiệu với thì\n- next/tomorrow → tương lai\n- by the time + hiện tại → tương lai hoàn thành\n- since/for → hiện tại hoàn thành', en: '## Step 2 – Map marker → tense\n- next/tomorrow → future\n- by the time + present → future perfect\n- since/for → present perfect' } },
+    { type: 'check', content: mockCheck('By the time the auditors arrive next Monday, the accounting team ______ the quarterly report.', ['finishes', 'will have finished', 'has finished', 'finished'], 'B', { vi: '"By the time" + hiện tại và mốc tương lai "next Monday" → tương lai hoàn thành.', en: '"By the time" + present with "next Monday" → future perfect.' }) },
+    { type: 'practice', content: { question_ids: [uid(951, 'q5a0'), uid(952, 'q5a0'), uid(953, 'q5a0')] } },
+    { type: 'teach', content: { vi: '## Bước 3 – Kiểm tra chủ ngữ\nSau khi chọn thì, kiểm tra số ít/số nhiều và thể bị động.', en: '## Step 3 – Check the subject\nAfter choosing the tense, check agreement and passive voice.' } },
+    { type: 'check', content: mockCheck('The updated price lists ______ to every regional office yesterday afternoon.', ['was sent', 'were sent', 'sent', 'have sent'], 'B', { vi: '"Yesterday" → quá khứ đơn; chủ ngữ số nhiều bị động → "were sent".', en: '"Yesterday" → past simple; plural passive → "were sent".' }) },
   ],
 };
 
@@ -306,6 +315,34 @@ export function learningPlanMock(d: LearningPlanDeps): LearningPlanApi {
     if (prev?.last_active_date !== today) awardXp(u.id, 'streak_day', XP_TABLE.streak_day, today);
     state.streaks[u.id] = next;
     evaluateBadges(u);
+  };
+
+  const lessonProgressDto = (p: NonNullable<MockState['lessonProgress']>[string][string] | undefined): LessonProgress | null =>
+    p ? { status: p.status, current_step: p.current_step, completed_at: p.completed_at, score: p.score } : null;
+
+  const lessonDto = (u: MockUserRecord | null): LessonDetail => {
+    const p = u ? state.lessonProgress?.[u.id]?.[MOCK_LESSON.id] : undefined;
+    const steps = MOCK_LESSON.steps.map((s, i) => {
+      const step_type = normalizeLessonStepType(s.type);
+      return { step_no: i + 1, step_type, content: publicLessonStepContent(step_type, s.content), done: !!p && (p.status === 'completed' || i + 1 < p.current_step) };
+    });
+    return {
+      id: MOCK_LESSON.id,
+      program: MOCK_LESSON.program,
+      kind: MOCK_LESSON.kind,
+      title: MOCK_LESSON.title,
+      summary: MOCK_LESSON.summary,
+      skill: 'reading',
+      level: null,
+      est_minutes: MOCK_LESSON.est_minutes,
+      is_free: MOCK_LESSON.is_free,
+      locked: false,
+      progress: lessonProgressDto(p),
+      step_count: steps.length,
+      steps,
+      thread_id: null,
+      related: { grammar_topic_id: null, practice_refs: [] },
+    };
   };
 
   const badgeFacts = (u: MockUserRecord) => {
@@ -1031,7 +1068,69 @@ export function learningPlanMock(d: LearningPlanDeps): LearningPlanApi {
       });
       return json(200, { data, earned_count: Object.keys(mine).length });
     }),
-    route('GET', '/lessons/{lessonId}', ({ params }) => (params.lessonId === MOCK_LESSON.id ? json(200, MOCK_LESSON) : error(404, 'not_found', 'lesson not found'))),
+    // Đợt 1 – bài học từng bước (cùng quy tắc LessonsService: tuần tự, check chấm ở "server", bước cuối → task lộ trình tự xong + XP 30)
+    route('GET', '/lessons/{lessonId}', ({ params }) => {
+      if (params.lessonId !== MOCK_LESSON.id) return error(404, 'not_found', 'lesson not found');
+      const u = requireUser();
+      return json(200, lessonDto(u instanceof Response ? null : u));
+    }),
+    route('POST', '/lessons/{lessonId}/steps/{stepNo}/complete', ({ params, body }) => {
+      const u = requireUser();
+      if (u instanceof Response) return u;
+      if (params.lessonId !== MOCK_LESSON.id) return error(404, 'not_found', 'lesson not found');
+      const stepNo = Number(params.stepNo);
+      const steps = MOCK_LESSON.steps;
+      const step = steps[stepNo - 1];
+      if (!Number.isInteger(stepNo) || !step) return error(404, 'not_found', 'lesson_step not found');
+      const input = lessonStepCompleteSchema.safeParse(body ?? {});
+      if (!input.success) return error(400, 'validation_failed', 'Invalid body', { issues: input.error.issues.map((i) => ({ path: i.path.join('.'), message: i.message })) });
+      const type = normalizeLessonStepType(step.type);
+      let result: { correct: boolean; correct_answer: unknown; explanation: { vi: string; en: string } | null } | null = null;
+      if (type === 'check') {
+        if (!input.data.answer) return error(400, 'validation_failed', 'Answer is required for a check step', { reason: 'answer_required', step_no: stepNo });
+        const g = gradeLessonCheck(step.content, input.data.answer);
+        if (g?.mismatch) return error(400, 'validation_failed', 'Answer type does not match the question', { reason: 'answer_type_mismatch', step_no: stepNo });
+        if (g) result = { correct: g.correct, correct_answer: g.correct_answer, explanation: (g.explanation as { vi: string; en: string } | null) ?? null };
+      }
+      const mine = ((state.lessonProgress ??= {})[u.id] ??= {});
+      const cur = (mine[MOCK_LESSON.id] ??= { status: 'in_progress', current_step: 1, score: null, completed_at: null });
+      if (cur.status !== 'completed' && stepNo > cur.current_step) return error(409, 'conflict', 'Complete the previous steps first', { reason: 'step_out_of_order', current_step: cur.current_step });
+      let completedNow = false;
+      let xp = 0;
+      if (cur.status !== 'completed' && stepNo === cur.current_step) {
+        if (result) cur.score = nextLessonScore(cur.score, steps.slice(0, stepNo - 1).filter((s) => normalizeLessonStepType(s.type) === 'check').length, result.correct);
+        cur.current_step = Math.min(stepNo + 1, steps.length + 1);
+        if (stepNo >= steps.length) {
+          cur.status = 'completed';
+          cur.completed_at = nowIso();
+          completedNow = true;
+          xp = awardXp(u.id, 'lesson_completed', XP_TABLE.lesson_completed, MOCK_LESSON.id);
+          if (xp) recordStudyDay(u);
+          // lesson.completed → task bài học pending của lộ trình tự xong (như PlanService.completeMatching)
+          const p = state.plans[u.id];
+          const t = p?.tasks.find((x) => x.ref_type === 'lesson' && x.ref_id === MOCK_LESSON.id && (x.status === 'pending' || x.status === 'expired'));
+          if (t) {
+            t.status = 'done';
+            t.completed_at = nowIso();
+            t.result_ref = { ...(t.result_ref ?? {}), lesson_id: MOCK_LESSON.id, source: 'auto' };
+            emitTo(state, u.id, 'plan.updated', { task_id: t.id, reason: 'task_done' });
+          }
+        }
+        persist();
+      }
+      const progress = lessonProgressDto(cur)!;
+      const total = steps.length;
+      return json(200, {
+        lesson_id: MOCK_LESSON.id,
+        step_no: stepNo,
+        done: true,
+        result,
+        progress,
+        next_step: progress.status === 'completed' ? (stepNo < total ? stepNo + 1 : null) : progress.current_step <= total ? progress.current_step : null,
+        lesson_completed: completedNow,
+        xp_earned: xp,
+      });
+    }),
     route('GET', '/vocab/lists/{listId}/items', ({ params }) => {
       if (params.listId !== MOCK_VOCAB_LIST.id) return error(404, 'not_found', 'vocab list not found');
       const data = MOCK_DICTIONARY.slice(0, 10).map((e, i) => ({ id: e.id, kind: 'word', headword: e.headword, reading: null, sino_vietnamese: null, pos: e.pos, ipa_uk: e.ipa_uk, ipa_us: e.ipa_us, audio_uk_url: null, audio_us_url: null, meanings: e.meanings, examples: e.examples, collocations: e.collocations, level: e.level, topics: e.topics, sort_order: i + 1, srs: null }));

@@ -160,7 +160,7 @@ export const DOMAIN_EVENTS = {
   PLAN_TASK_COMPLETED: 'plan_task.completed',
   /** S9: huy hiệu mới (rule engine) → growth gửi thông báo in-app */
   BADGE_AWARDED: 'badge.awarded',
-  /** S9: bài học hoàn thành (producer ở sprint bài học; learning đã nghe để tự done task lesson/grammar) */
+  /** S9: bài học hoàn thành – Đợt 1: phát bởi learning/LessonsService (bước cuối, một lần/người/bài); PlanService tự done task lesson/grammar */
   LESSON_COMPLETED: 'lesson.completed',
   /** S10: sổ lỗi cập nhật sau attempt.graded (số mục mới/gộp) – analytics xoá cache thống kê */
   ERROR_LOG_UPDATED: 'error_log.updated',

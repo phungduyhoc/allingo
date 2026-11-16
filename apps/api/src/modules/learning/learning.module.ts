@@ -20,16 +20,18 @@ import { LearningJobsService } from './learning-jobs.service.js';
 import { ErrorLogService } from './errors/error-log.service.js';
 import { ErrorsController } from './errors/errors.controller.js';
 import { ForecastService } from './forecast/forecast.service.js';
+import { LessonsController } from './lessons.controller.js';
+import { LessonsService } from './lessons.service.js';
 
 /**
  * learning: tiến bộ, tóm tắt (S5), gia sư AI /ai/threads* + tra từ & thẻ SRS (S6), S9: bài chẩn đoán thích ứng, lộ trình tuần
  * (PlanGenerator @allingo/planner), check-in + plan_adjust, streak/XP/huy hiệu; S10: ôn tập FSRS-5 + bộ từ, sổ lỗi (outbox attempt.graded),
- * dự báo điểm v0.
+ * dự báo điểm v0. Đợt 1: bài học từng bước (GET /lessons*, POST /lessons/{id}/steps/{n}/complete).
  */
 @Module({
   imports: [IamModule, TestEngineModule, AiGatewayModule, CatalogModule, BillingModule],
-  controllers: [LearningController, TutorController, VocabController, PlanController, DiagnosticController, ErrorsController],
-  providers: [AttemptSummaryService, ThreadsService, SrsService, GamificationService, PlanService, PlanAdjustService, DiagnosticService, LearningJobsService, ErrorLogService, ForecastService],
+  controllers: [LearningController, TutorController, VocabController, PlanController, DiagnosticController, ErrorsController, LessonsController],
+  providers: [AttemptSummaryService, ThreadsService, SrsService, GamificationService, PlanService, PlanAdjustService, DiagnosticService, LearningJobsService, ErrorLogService, ForecastService, LessonsService],
   exports: [AttemptSummaryService, ThreadsService, SrsService, GamificationService, PlanService, PlanAdjustService, DiagnosticService, LearningJobsService, ErrorLogService, ForecastService],
 })
 export class LearningModule {}
