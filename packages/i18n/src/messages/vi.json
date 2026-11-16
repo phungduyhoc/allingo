@@ -277,7 +277,8 @@
     "dialogStart": "Vào làm bài",
     "starting": "Đang mở đề…",
     "quotaExceeded": "Bạn đã dùng hết hạn mức đề hôm nay.",
-    "quotaCta": "Nâng cấp Pro"
+    "quotaCta": "Nâng cấp Pro",
+    "modeExamSwDesc": "Làm như phòng thi: mỗi câu có thời gian chuẩn bị/trả lời riêng, không quay lại. Mỗi câu được AI chấm sau khi nộp (tốn credit theo câu)."
   },
   "attempt": {
     "examTitle": "Thi thử",
@@ -4327,5 +4328,64 @@
     "phonemes": "Âm vị",
     "weakPhonemes": "Âm cần luyện",
     "legend": "Xanh = tốt (≥ 80) · vàng = tạm (60–79) · đỏ = cần luyện; rê chuột lên từ để xem điểm từng âm."
+  },
+  "toeicSw": {
+    "title": {
+      "speaking": "TOEIC Speaking – bài thi",
+      "writing": "TOEIC Writing – bài thi"
+    },
+    "progress": "Bước {current}/{total}",
+    "question": "Câu {n}",
+    "questionRange": "Câu {from}–{to}",
+    "noReturn": "Không quay lại câu trước",
+    "phase": {
+      "read": "Đọc thông tin",
+      "prep": "Chuẩn bị",
+      "record": "Đang ghi âm – hãy nói",
+      "save": "Đang lưu ghi âm…"
+    },
+    "timeLeft": "Thời gian còn lại",
+    "imageAlt": "Tranh của câu hỏi",
+    "keywords": "Từ bắt buộc:",
+    "answerLabel": "Câu trả lời câu {n}",
+    "words": "{count, plural, other {# từ}}",
+    "next": "Phần tiếp theo",
+    "submit": "Nộp bài",
+    "confirmNextTitle": "Chuyển sang phần tiếp theo?",
+    "confirmSubmitTitle": "Nộp bài viết?",
+    "confirmDesc": "Bài làm đã được lưu. Sau khi chuyển, bạn không quay lại sửa phần này được.",
+    "stay": "Ở lại",
+    "submitting": "Đang nộp bài – hệ thống sẽ chấm từng câu…",
+    "submitFailed": "Chưa nộp được bài. Hãy kiểm tra kết nối và thử lại.",
+    "saveFailed": "Chưa lưu được câu trả lời – kiểm tra kết nối mạng.",
+    "resultTitle": {
+      "speaking": "Kết quả TOEIC Speaking",
+      "writing": "Kết quả TOEIC Writing"
+    },
+    "backToTests": "Danh sách đề",
+    "scaledTitle": "Điểm quy đổi (0–200)",
+    "estimated": "Ước tính",
+    "level": "Mức năng lực {level}/{max}",
+    "grading": "Đang chấm {done}/{total} câu – trang tự cập nhật",
+    "rawTitle": "Điểm thô",
+    "rawHint": "Tổng điểm các câu theo thang chấm từng câu",
+    "itemsTitle": "Điểm từng câu",
+    "status": {
+      "pending": "Đang chấm",
+      "graded": "Đã chấm",
+      "failed": "Không chấm được",
+      "unanswered": "Bỏ trống"
+    },
+    "errorCodes": {
+      "text_too_short": "Bài viết quá ngắn để chấm",
+      "recording_not_uploaded": "Ghi âm chưa tải lên được",
+      "recording_in_use": "Ghi âm đã dùng cho bài khác",
+      "no_speech": "Không nhận dạng được lời nói",
+      "unsupported_audio": "Tệp ghi âm không hợp lệ",
+      "speech_failed": "Dịch vụ nhận dạng giọng nói gặp sự cố",
+      "task_not_found": "Không tìm thấy đề"
+    },
+    "detail": "Xem nhận xét",
+    "estimateNote": "Điểm 0–200 và mức năng lực là ƯỚC TÍNH của Allingo (quy đổi tuyến tính theo điểm thô), không phải điểm chính thức. Câu bỏ trống hoặc không chấm được tính 0 điểm; credit chỉ trừ cho câu đã chấm bằng AI."
   }
 }

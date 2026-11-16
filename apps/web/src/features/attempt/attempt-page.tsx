@@ -52,6 +52,7 @@ import { QuestionCountdown } from './question-countdown';
 import { useExamLock } from '@/lib/exam-lock';
 import { LookupLayer } from '@/features/dictionary/lookup-layer';
 import { recordViewed } from '@/features/offline/viewed-store';
+import { SwExamRunner } from '@/features/toeic-sw/sw-exam-page';
 import {
   answerOrEmpty,
   attemptReducer,
@@ -110,6 +111,8 @@ export function AttemptPage({ attemptId }: { attemptId: string }) {
       </div>
     );
   }
+  // C7: đề TOEIC Speaking/Writing đầy đủ – runner riêng theo bước (chuẩn bị/nói/viết), chỉ đi tiếp
+  if (query.data.sw_format) return <SwExamRunner attempt={query.data} />;
   return <AttemptRunner attempt={query.data} saver={saver} closed={closed} serverLocked={serverLocked} />;
 }
 

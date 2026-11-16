@@ -4,7 +4,7 @@
 export const APP_LAYOUT_MESSAGES = ["auth","badges","billing.banner","common","consent","errors","feedback","legalFooter","mfaStepUp","nav","notifications","programArea","programs","pwa","quota","settings.locales","tutor"] as const;
 
 export const APP_PAGE_MESSAGES = {
-  "(exam)/attempts/[id]": ["attempt","common","contentReport","dictionary","errors","questionTypes","quota","review","sections"],
+  "(exam)/attempts/[id]": ["attempt","common","contentReport","dictionary","errors","questionTypes","quota","review","sections","speechCommon","toeicSw"],
   "(shell)/[program]/dashboard": ["common","dashboard","errorLog","errors","examLock","forecast","marketing.comingSoon","marketing.waitlist","plan","programArea","programs","quota","result.subskills","sections","stats","surveys","testSets","today","tutor"],
   "(shell)/[program]/diagnostic": ["attempt","common","diagnostic","errors","marketing.comingSoon","marketing.waitlist","programArea","programs","questionTypes","result","sections"],
   "(shell)/[program]/dictation": ["common","dictation","errors","marketing.comingSoon","marketing.waitlist","programArea","programs","sections"],
@@ -29,7 +29,7 @@ export const APP_PAGE_MESSAGES = {
   "(shell)/admin/[section]": ["admin","adminOps","attempt","common","contentReport","contentTools","errors","feedback","questionTypes","support"],
   "(shell)/admin/billing/[[...tab]]": ["account","admin","checkout","common","errors"],
   "(shell)/admin": ["admin","adminOps","attempt","common","contentReport","contentTools","errors","feedback","questionTypes","support"],
-  "(shell)/attempts/[id]/result": ["common","errors","questionTypes","quota","result","sections"],
+  "(shell)/attempts/[id]/result": ["common","errors","questionTypes","quota","result","sections","speaking","toeicSw","writing"],
   "(shell)/attempts/[id]/review": ["attempt","common","contentReport","dictionary","errors","examLock","notes","questionTypes","quota","review","sections","tutor"],
   "(shell)/badges": ["badges","common","errors"],
   "(shell)/checkout": ["billing","checkout","common","errors"],

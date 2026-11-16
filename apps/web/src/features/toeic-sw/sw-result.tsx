@@ -1,0 +1,121 @@
+'use client';
+
+import * as React from 'react';
+import { ArrowDownRight, ArrowUpRight, Loader2 } from 'lucide-react';
+import { useTranslations } from 'next-intl';
+import type { ToeicSwResult } from '@allingo/schemas/api/toeic-sw';
+import { Badge, buttonVariants, Card, CardContent, CardHeader, CardTitle, cn, Progress } from '@allingo/ui';
+import { Link } from '@/i18n/navigation';
+import { PageHeader } from '@/components/page-header';
+import { programHref } from '@/features/program/program-context';
+import type { AttemptResult } from '@/lib/types';
+
+/**
+ * C7 – kết quả đề TOEIC Speaking/Writing đầy đủ: điểm quy đổi 0–200 + mức năng lực (ƯỚC TÍNH), điểm từng câu theo thang câu,
+ * liên kết sang bài chấm chi tiết (/submissions/[id] – nhận xét, lỗi, phát âm). Đang chấm → tiến độ (trang tự làm mới).
+ */
+export function SwResultView({ result }: { result: AttemptResult & { toeic_sw: ToeicSwResult } }) {
+  const t = useTranslations('toeicSw');
+  const tw = useTranslations('writing');
+  const tsp = useTranslations('speaking');
+  const taskLabel = (type: string) => (tw.has(`taskTypes.${type}`) ? tw(`taskTypes.${type}` as never) : tsp.has(`taskTypes.${type}`) ? tsp(`taskTypes.${type}` as never) : null);
+  const sw = result.toeic_sw;
+  const grading = sw.status === 'grading';
+  const delta = result.compared_to_previous?.scaled_delta ?? null;
+  return (
+    <div className="space-y-6" data-testid="sw-result" data-status={sw.status} data-skill={sw.skill}>
+      <PageHeader
+        title={t(`resultTitle.${sw.skill}`)}
+        actions={
+          <Link href={programHref('toeic', 'test-sets')} className={buttonVariants({ variant: 'outline' })}>
+            {t('backToTests')}
+          </Link>
+        }
+      />
+      <div className="grid gap-4 sm:grid-cols-3">
+        <Card className="bg-navy text-navy-foreground sm:col-span-2">
+          <CardHeader>
+            <CardTitle className="text-sm font-medium text-white/70">{t('scaledTitle')}</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-2">
+            {grading ? (
+              <div className="space-y-3" data-testid="sw-grading">
+                <p className="inline-flex items-center gap-2 text-sm">
+                  <Loader2 className="size-4 animate-spin" aria-hidden />
+                  {t('grading', { done: sw.items.filter((i) => i.status !== 'pending').length, total: sw.total })}
+                </p>
+                <Progress value={Math.round((sw.items.filter((i) => i.status !== 'pending').length / Math.max(1, sw.total)) * 100)} aria-label={t('scaledTitle')} />
+              </div>
+            ) : (
+              <>
+                <div className="flex flex-wrap items-baseline gap-2">
+                  <span className="tabular text-5xl font-extrabold tracking-tight text-accent" data-testid="sw-scaled">
+                    {sw.scaled}
+                  </span>
+                  <span className="text-white/80">/ 200</span>
+                  <Badge variant="gold">{t('estimated')}</Badge>
+                  {delta !== null && delta !== 0 ? (
+                    <span className={cn('inline-flex items-center gap-1 text-sm', delta > 0 ? 'text-success' : 'text-white/80')} data-testid="sw-delta">
+                      {delta > 0 ? <ArrowUpRight className="size-4" aria-hidden /> : <ArrowDownRight className="size-4" aria-hidden />}
+                      {delta > 0 ? `+${delta}` : delta}
+                    </span>
+                  ) : null}
+                </div>
+                <p className="text-sm text-white/90" data-testid="sw-level">
+                  {t('level', { level: sw.level ?? 0, max: sw.level_max })}
+                </p>
+              </>
+            )}
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-sm font-medium text-muted-foreground">{t('rawTitle')}</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <p className="tabular text-3xl font-bold" data-testid="sw-raw">
+              {grading ? '—' : `${sw.raw_score ?? 0}/${sw.raw_max}`}
+            </p>
+            <p className="mt-1 text-xs text-muted-foreground">{t('rawHint')}</p>
+          </CardContent>
+        </Card>
+      </div>
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">{t('itemsTitle')}</CardTitle>
+        </CardHeader>
+        <CardContent className="p-0">
+          <ul className="divide-y divide-border" data-testid="sw-items">
+            {sw.items.map((it) => (
+              <li key={it.question_id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3" data-testid="sw-item" data-number={it.number} data-status={it.status}>
+                <span className="min-w-0">
+                  <span className="font-medium">{t('question', { n: it.number })}</span>
+                  <span className="ml-2 text-sm text-muted-foreground">{taskLabel(it.task_type)}</span>
+                </span>
+                <span className="flex items-center gap-3">
+                  {it.status === 'pending' ? (
+                    <Badge variant="secondary">{t('status.pending')}</Badge>
+                  ) : it.status === 'graded' ? (
+                    <span className="tabular font-semibold" data-testid="sw-item-score">
+                      {it.score}/{it.max_score}
+                    </span>
+                  ) : (
+                    <Badge variant="outline" title={it.error_code ? (t.has(`errorCodes.${it.error_code}`) ? t(`errorCodes.${it.error_code}` as never) : it.error_code) : undefined}>
+                      {t(`status.${it.status}`)} · 0/{it.max_score}
+                    </Badge>
+                  )}
+                  {it.submission_id && it.status === 'graded' ? (
+                    <Link href={`/submissions/${it.submission_id}`} className={buttonVariants({ variant: 'ghost', size: 'sm' })} data-testid="sw-item-detail">
+                      {t('detail')}
+                    </Link>
+                  ) : null}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </CardContent>
+      </Card>
+      <p className="text-xs text-muted-foreground">{t('estimateNote')}</p>
+    </div>
+  );
+}

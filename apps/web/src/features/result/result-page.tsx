@@ -21,6 +21,7 @@ import { useClientValue } from '@/lib/use-mounted';
 import { isProgramCode, skillOfSection } from '@allingo/schemas/program/registry';
 import { programHref, useProgram } from '@/features/program/program-context';
 import { useSectionLabel } from '@/features/attempt/section-label';
+import { SwResultView } from '@/features/toeic-sw/sw-result';
 
 const SectionChart = dynamic(() => import('./section-chart'), {
   ssr: false,
@@ -35,7 +36,8 @@ export function ResultPage({ attemptId }: { attemptId: string }) {
   const tc = useTranslations('common');
   const activeProgram = useProgram();
   const tq = useTranslations('questionTypes');
-  const result = useAttemptResult(attemptId);
+  // C7: đề TOEIC Speaking/Writing đang chấm từng câu → làm mới tới khi graded
+  const result = useAttemptResult(attemptId, { refetchInterval: (q) => (q.state.data?.toeic_sw?.status === 'grading' ? 2500 : false) });
   // "Đề đã xem" cho trang offline (giữ tên đề đã biết từ lúc làm bài)
   React.useEffect(() => {
     recordViewed({ id: attemptId, kind: 'result', title: null, href: `/attempts/${attemptId}/result` });
@@ -73,6 +75,7 @@ export function ResultPage({ attemptId }: { attemptId: string }) {
     return <ErrorState error={result.error} title={t('loadError')} onRetry={() => void result.refetch()} />;
 
   const r = result.data;
+  if (r.toeic_sw) return <SwResultView result={{ ...r, toeic_sw: r.toeic_sw }} />;
   // C3: số câu đúng/tổng theo mục đánh số (IELTS /40); TOEIC: marks thiếu → theo câu như trước
   const markSum = marksTotal(r.by_section);
   const total = markSum.total;

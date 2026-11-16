@@ -19,6 +19,8 @@ export function StartAttemptDialog({ ctl }: { ctl: Ctl }) {
   const L = useLocalized();
   const [mode, setMode] = React.useState<AttemptMode>('exam');
   const summary = ctl.target?.summary;
+  // C7: đề TOEIC chỉ Speaking/chỉ Writing – chỉ Exam Mode (đồng hồ theo câu), chấm AI tốn credit theo câu
+  const examOnly = !!summary?.skills?.length && summary.skills.every((s) => s === 'speaking' || s === 'writing');
   const err = ctl.create.error;
   const code = err ? getErrorCode(err) : null;
 
@@ -33,10 +35,12 @@ export function StartAttemptDialog({ ctl }: { ctl: Ctl }) {
         <div role="radiogroup" aria-label={t('dialogTitle')} className="grid gap-3 sm:grid-cols-2">
           {(
             [
-              ['exam', Timer, t('modeExam'), t('modeExamDesc')],
+              ['exam', Timer, t('modeExam'), examOnly ? t('modeExamSwDesc') : t('modeExamDesc')],
               ['practice', BookOpen, t('modePractice'), t('modePracticeDesc')],
             ] as const
-          ).map(([value, Icon, label, desc]) => {
+          )
+            .filter(([value]) => !examOnly || value === 'exam')
+            .map(([value, Icon, label, desc]) => {
             const selected = mode === value;
             return (
               <button
@@ -69,7 +73,7 @@ export function StartAttemptDialog({ ctl }: { ctl: Ctl }) {
           <Button variant="outline" onClick={() => ctl.setTarget(null)}>
             {tc('cancel')}
           </Button>
-          <Button variant="navy" onClick={() => ctl.start(mode)} disabled={ctl.create.isPending} data-testid="start-attempt">
+          <Button variant="navy" onClick={() => ctl.start(examOnly ? 'exam' : mode)} disabled={ctl.create.isPending} data-testid="start-attempt">
             {ctl.create.isPending ? t('starting') : t('dialogStart')}
           </Button>
         </DialogFooter>

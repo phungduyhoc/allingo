@@ -1,0 +1,359 @@
+'use client';
+
+import * as React from 'react';
+import { Mic, Send, Timer } from 'lucide-react';
+import { useTranslations } from 'next-intl';
+import { toast } from 'sonner';
+import { countEssayWords } from '@allingo/schemas/api/writing';
+import type { ToeicSwFormat } from '@allingo/schemas/api/toeic-sw';
+import { Badge, Button, Card, CardContent, cn, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, Label, Textarea } from '@allingo/ui';
+import { useRouter } from '@/i18n/navigation';
+import { useSubmitAttempt } from '@/lib/queries';
+import { uploadRecording } from '@/lib/speech-api';
+import { saveSwAnswers, startSwStep } from '@/lib/toeic-sw-api';
+import type { Attempt, QuestionPublic } from '@/lib/types';
+import { formatClock } from '@/features/attempt/clock';
+import { useRecorder } from '@/features/speech/use-recorder';
+
+type Step = ToeicSwFormat['steps'][number];
+type Content = Record<string, unknown> & { stem?: string; image_asset_id?: string; reading_text?: string; info_text?: string; questions?: string[]; keywords?: string[]; request_text?: string; bullets?: string[] };
+
+/** Giờ server ước tính (`offset` = server − máy học viên) – tick 250 ms */
+function useServerNow(serverTimeIso: string): { now: number; offset: number } {
+  const [offset] = React.useState(() => Date.parse(serverTimeIso) - Date.now());
+  const [now, setNow] = React.useState(() => Date.now() + offset);
+  React.useEffect(() => {
+    const id = window.setInterval(() => setNow(Date.now() + offset), 250);
+    return () => window.clearInterval(id);
+  }, [offset]);
+  return { now, offset };
+}
+
+/** ms (đồng hồ máy) còn tới mốc giờ server `serverMs` */
+const msUntil = (serverMs: number, offset: number) => Math.max(0, serverMs - offset - Date.now());
+
+const stepTotalMs = (s: Step) => (s.read_sec + s.prep_sec + s.response_sec) * 1000;
+
+/**
+ * C7 – làm đề TOEIC Speaking/Writing đầy đủ ở Exam Mode như phòng thi (`Attempt.sw_format`): mỗi bước có đồng hồ riêng theo giờ
+ * server, chỉ đi tiếp. Speaking: đọc thông tin (Q8) → chuẩn bị → TỰ ghi âm đúng thời gian nói → tải lên → câu kế tiếp (không nghe
+ * lại/ghi lại). Writing: viết trong thời gian của bước (Q1–5 chung 8 phút), tự lưu; hết giờ tự chuyển. Bước cuối xong → nộp →
+ * trang kết quả (chấm từng câu bất đồng bộ).
+ */
+export function SwExamRunner({ attempt }: { attempt: Attempt }) {
+  const t = useTranslations('toeicSw');
+  const fmt = attempt.sw_format!;
+  const router = useRouter();
+  const submit = useSubmitAttempt(attempt.id);
+  const { now, offset } = useServerNow(attempt.server_time);
+  const [index, setIndex] = React.useState(fmt.current_step);
+  const [starts, setStarts] = React.useState<Record<string, number>>(() => Object.fromEntries(fmt.steps.filter((s) => s.started_at).map((s) => [s.key, Date.parse(s.started_at!)])));
+  const [finished, setFinished] = React.useState(false);
+  const busy = React.useRef(false);
+  const questions = React.useMemo(() => new Map(attempt.questions.map((q) => [q.question_id, q])), [attempt.questions]);
+  const initialText = React.useMemo(() => new Map(attempt.draft_answers.map((a) => [a.question_id, a.answer.type === 'essay' ? a.answer.text : ''])), [attempt.draft_answers]);
+  const step = fmt.steps[index]!;
+  const startMs = starts[step.key] ?? now;
+  const endMs = startMs + stepTotalMs(step);
+
+  const advance = React.useCallback(async () => {
+    if (busy.current) return;
+    busy.current = true;
+    try {
+      const next = fmt.steps[index + 1];
+      if (!next) {
+        setFinished(true);
+        await submit.mutateAsync();
+        router.replace(`/attempts/${attempt.id}/result`);
+        return;
+      }
+      await startSwStep(attempt.id, next.key).catch(() => undefined);
+      setStarts((s) => ({ ...s, [next.key]: s[next.key] ?? Date.now() + offset }));
+      setIndex(index + 1);
+    } catch {
+      setFinished(false);
+      toast.error(t('submitFailed'));
+    } finally {
+      busy.current = false;
+    }
+  }, [attempt.id, fmt.steps, index, offset, router, submit, t]);
+
+  const numbers = step.numbers.length > 1 ? t('questionRange', { from: step.numbers[0]!, to: step.numbers.at(-1)! }) : t('question', { n: step.numbers[0]! });
+  return (
+    <div className="min-h-dvh bg-background" data-testid="sw-exam" data-skill={fmt.skill}>
+      <header className="flex h-14 items-center justify-between gap-3 bg-navy px-4 text-navy-foreground">
+        <span className="font-semibold">{t(`title.${fmt.skill}`)}</span>
+        <span className="tabular text-sm" data-testid="sw-progress">
+          {t('progress', { current: index + 1, total: fmt.steps.length })}
+        </span>
+      </header>
+      <main className="mx-auto max-w-3xl space-y-4 px-4 py-6">
+        <div className="flex items-center justify-between gap-2">
+          <h1 className="text-lg font-semibold" data-testid="sw-step-title">
+            {numbers}
+          </h1>
+          <Badge variant="secondary">{t('noReturn')}</Badge>
+        </div>
+        {finished ? (
+          <p className="py-10 text-center text-muted-foreground" data-testid="sw-submitting">
+            {t('submitting')}
+          </p>
+        ) : fmt.skill === 'speaking' ? (
+          <SpeakingStep key={step.key} attemptId={attempt.id} step={step} question={questions.get(step.question_ids[0]!)} startMs={startMs} nowMs={now} offset={offset} onDone={advance} />
+        ) : (
+          <WritingStep key={step.key} attemptId={attempt.id} step={step} questions={step.question_ids.map((id) => questions.get(id)).filter((q): q is QuestionPublic => !!q)} initial={initialText} endMs={endMs} nowMs={now} offset={offset} last={index === fmt.steps.length - 1} onDone={advance} />
+        )}
+      </main>
+    </div>
+  );
+}
+
+function imageUrlOf(q: QuestionPublic | undefined, content: Content): string | null {
+  return content.image_asset_id ? (q?.media.find((m) => m.id === content.image_asset_id)?.url ?? null) : null;
+}
+
+function PromptView({ q, content, compact = false }: { q: QuestionPublic | undefined; content: Content; compact?: boolean }) {
+  const t = useTranslations('toeicSw');
+  const image = imageUrlOf(q, content);
+  return (
+    <div className="space-y-3">
+      {content.stem && !compact ? <p className="whitespace-pre-line text-sm text-muted-foreground">{content.stem}</p> : null}
+      {content.reading_text ? (
+        <p className="rounded-md border border-border bg-muted/40 p-4 text-base leading-relaxed" data-testid="sw-reading-text">
+          {content.reading_text}
+        </p>
+      ) : null}
+      {/* eslint-disable-next-line @next/next/no-img-element -- ảnh đề qua URL ký hết hạn (không tối ưu bằng next/image) */}
+      {image ? <img src={image} alt={t('imageAlt')} className="w-full max-w-lg rounded-md border border-border bg-white" data-testid="sw-image" /> : null}
+      {content.info_text ? (
+        <pre className="whitespace-pre-wrap rounded-md border border-border bg-muted/40 p-4 font-sans text-sm" data-testid="sw-info">
+          {content.info_text}
+        </pre>
+      ) : null}
+      {content.request_text ? (
+        <pre className="whitespace-pre-wrap rounded-md border border-border bg-muted/40 p-4 font-sans text-sm" data-testid="sw-request">
+          {content.request_text}
+        </pre>
+      ) : null}
+      {content.bullets?.length ? (
+        <ul className="list-disc pl-5 text-sm">
+          {content.bullets.map((b) => (
+            <li key={b}>{b}</li>
+          ))}
+        </ul>
+      ) : null}
+      {content.keywords?.length ? (
+        <p className="flex flex-wrap items-center gap-2 text-sm" data-testid="sw-keywords">
+          <span className="text-muted-foreground">{t('keywords')}</span>
+          {content.keywords.map((k) => (
+            <Badge key={k} variant="outline" className="text-sm">
+              {k}
+            </Badge>
+          ))}
+        </p>
+      ) : null}
+      {content.questions?.length ? (
+        <ul className="space-y-1 text-base font-medium" data-testid="sw-questions">
+          {content.questions.map((x) => (
+            <li key={x}>{x}</li>
+          ))}
+        </ul>
+      ) : null}
+    </div>
+  );
+}
+
+// ------------------------------------------------------------------ Speaking
+function SpeakingStep({ attemptId, step, question, startMs, nowMs, offset, onDone }: { attemptId: string; step: Step; question: QuestionPublic | undefined; startMs: number; nowMs: number; offset: number; onDone: () => void }) {
+  const t = useTranslations('toeicSw');
+  const ts = useTranslations('speechCommon');
+  const content = (question?.content ?? {}) as Content;
+  const rec = useRecorder({ maxMs: step.response_sec * 1000 + 500 });
+  const { start, stop } = rec;
+  const recordAt = startMs + (step.read_sec + step.prep_sec) * 1000;
+  const recordEnd = recordAt + step.response_sec * 1000;
+  const done = React.useRef(false);
+  const phase = nowMs < startMs + step.read_sec * 1000 ? 'read' : nowMs < recordAt ? 'prep' : nowMs < recordEnd ? 'record' : 'save';
+  const left = phase === 'read' ? startMs + step.read_sec * 1000 - nowMs : phase === 'prep' ? recordAt - nowMs : phase === 'record' ? recordEnd - nowMs : 0;
+
+  // onDone của runner đổi danh tính mỗi tick đồng hồ – giữ bản mới nhất qua ref để lịch ghi âm KHÔNG bị lên lại (ghi âm một lần)
+  const onDoneRef = React.useRef(onDone);
+  React.useEffect(() => {
+    onDoneRef.current = onDone;
+  }, [onDone]);
+  const begun = React.useRef(false);
+
+  // Ranh giới pha theo giờ server: tự bắt đầu/dừng ghi âm (tải lại trang giữa chừng → ghi phần thời gian còn lại)
+  React.useEffect(() => {
+    const t1 = window.setTimeout(() => {
+      if (begun.current) return;
+      begun.current = true;
+      void start();
+    }, msUntil(recordAt, offset));
+    const t2 = window.setTimeout(() => stop(), msUntil(recordEnd, offset));
+    // Không có ghi âm (micro bị chặn / lỗi) → vẫn sang câu sau khi hết giờ
+    const t3 = window.setTimeout(() => {
+      if (done.current) return;
+      done.current = true;
+      onDoneRef.current();
+    }, msUntil(recordEnd, offset) + 4000);
+    return () => {
+      window.clearTimeout(t1);
+      window.clearTimeout(t2);
+      window.clearTimeout(t3);
+    };
+  }, [recordAt, recordEnd, offset, start, stop]);
+
+  React.useEffect(() => {
+    const r = rec.recording;
+    if (!r || done.current) return;
+    done.current = true;
+    void (async () => {
+      try {
+        const id = await uploadRecording(r.blob, r.mime, r.durationMs);
+        await saveSwAnswers(attemptId, [{ question_id: step.question_ids[0]!, answer: { type: 'speaking', recording_id: id }, time_spent_ms: Math.round(r.durationMs) }]);
+      } catch {
+        toast.error(t('saveFailed'));
+      } finally {
+        onDoneRef.current();
+      }
+    })();
+  }, [rec.recording, attemptId, step.question_ids, t]);
+
+  return (
+    <Card data-testid="sw-step" data-step={step.key} data-phase={phase}>
+      <CardContent className="space-y-4 p-5">
+        <PromptView q={question} content={content} />
+        <div className={cn('flex items-center justify-between gap-3 rounded-md border p-3', phase === 'record' ? 'border-destructive/50 bg-destructive/5' : 'border-border bg-muted/30')}>
+          <span className="inline-flex items-center gap-2 text-sm font-medium">
+            {phase === 'record' ? <span className="size-2.5 animate-pulse rounded-full bg-destructive" aria-hidden /> : phase === 'save' ? <Mic className="size-4" aria-hidden /> : <Timer className="size-4" aria-hidden />}
+            {t(`phase.${phase}`)}
+          </span>
+          {phase !== 'save' ? (
+            <span className="tabular text-lg font-semibold" role="timer" data-testid="sw-phase-timer">
+              {formatClock(left)}
+            </span>
+          ) : null}
+        </div>
+        {rec.error ? <p className="text-sm text-destructive" data-testid="sw-mic-error">{ts(`errors.${rec.error}`)}</p> : null}
+      </CardContent>
+    </Card>
+  );
+}
+
+// ------------------------------------------------------------------ Writing
+function WritingStep({ attemptId, step, questions, initial, endMs, nowMs, offset, last, onDone }: { attemptId: string; step: Step; questions: QuestionPublic[]; initial: ReadonlyMap<string, string>; endMs: number; nowMs: number; offset: number; last: boolean; onDone: () => void }) {
+  const t = useTranslations('toeicSw');
+  const [texts, setTexts] = React.useState<Record<string, string>>(() => Object.fromEntries(step.question_ids.map((id) => [id, initial.get(id) ?? ''])));
+  const [confirm, setConfirm] = React.useState(false);
+  const textsRef = React.useRef(texts);
+  const dirty = React.useRef(new Set<string>());
+  const done = React.useRef(false);
+
+  const flush = React.useCallback(async () => {
+    const ids = [...dirty.current];
+    dirty.current.clear();
+    await saveSwAnswers(attemptId, ids.map((id) => ({ question_id: id, answer: { type: 'essay', text: textsRef.current[id] ?? '' } }))).catch(() => {
+      for (const id of ids) dirty.current.add(id);
+    });
+  }, [attemptId]);
+
+  // onDone của runner đổi danh tính mỗi tick đồng hồ – giữ qua ref để hẹn giờ hết bước không bị lên lại mỗi 250 ms
+  const onDoneRef = React.useRef(onDone);
+  React.useEffect(() => {
+    onDoneRef.current = onDone;
+  }, [onDone]);
+  const finish = React.useCallback(async () => {
+    if (done.current) return;
+    done.current = true;
+    await flush();
+    onDoneRef.current();
+  }, [flush]);
+
+  React.useEffect(() => {
+    textsRef.current = texts;
+    const id = window.setTimeout(() => void flush(), 2500);
+    return () => window.clearTimeout(id);
+  }, [texts, flush]);
+
+  // Hết giờ bước → lưu lần cuối và tự chuyển (giờ server)
+  React.useEffect(() => {
+    const id = window.setTimeout(() => void finish(), msUntil(endMs, offset));
+    return () => window.clearTimeout(id);
+  }, [endMs, offset, finish]);
+
+  const left = Math.max(0, endMs - nowMs);
+  return (
+    <div className="space-y-4" data-testid="sw-step" data-step={step.key} data-phase="write">
+      <div className={cn('sticky top-0 z-10 flex items-center justify-between rounded-md border bg-background p-3', left < 60_000 ? 'border-destructive/50' : 'border-border')}>
+        <span className="inline-flex items-center gap-2 text-sm font-medium">
+          <Timer className="size-4" aria-hidden />
+          {t('timeLeft')}
+        </span>
+        <span className="tabular text-lg font-semibold" role="timer" data-testid="sw-phase-timer">
+          {formatClock(left)}
+        </span>
+      </div>
+      {questions.map((q) => {
+        const content = q.content as Content & { question_number?: number; word_limit?: { min: number; max?: number } };
+        const n = content.question_number ?? q.order_no;
+        const words = countEssayWords(texts[q.question_id] ?? '');
+        return (
+          <Card key={q.question_id} data-testid={`sw-q-${n}`}>
+            <CardContent className="space-y-3 p-5">
+              <p className="font-semibold">{t('question', { n })}</p>
+              <PromptView q={q} content={content} compact={questions.length > 1 && n > (step.numbers[0] ?? 0)} />
+              <Label htmlFor={`sw-essay-${n}`} className="sr-only">
+                {t('answerLabel', { n })}
+              </Label>
+              <Textarea
+                id={`sw-essay-${n}`}
+                value={texts[q.question_id] ?? ''}
+                onChange={(e) => {
+                  const v = e.target.value;
+                  dirty.current.add(q.question_id);
+                  setTexts((s) => ({ ...s, [q.question_id]: v }));
+                }}
+                rows={content.word_limit?.min && content.word_limit.min >= 50 ? 12 : 3}
+                spellCheck={false}
+                data-testid={`sw-essay-${n}`}
+              />
+              <p className="tabular text-xs text-muted-foreground" data-testid={`sw-words-${n}`} data-words={words}>
+                {t('words', { count: words })}
+              </p>
+            </CardContent>
+          </Card>
+        );
+      })}
+      <div className="flex justify-end">
+        <Button type="button" variant="navy" className="gap-1.5" onClick={() => setConfirm(true)} data-testid="sw-next">
+          <Send className="size-4" aria-hidden />
+          {last ? t('submit') : t('next')}
+        </Button>
+      </div>
+      <Dialog open={confirm} onOpenChange={setConfirm}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{last ? t('confirmSubmitTitle') : t('confirmNextTitle')}</DialogTitle>
+            <DialogDescription>{t('confirmDesc')}</DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setConfirm(false)}>
+              {t('stay')}
+            </Button>
+            <Button
+              variant="navy"
+              onClick={() => {
+                setConfirm(false);
+                void finish();
+              }}
+              data-testid="sw-confirm-next"
+            >
+              {last ? t('submit') : t('next')}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}

@@ -277,7 +277,8 @@
     "dialogStart": "Start",
     "starting": "Opening test…",
     "quotaExceeded": "You have used today's test allowance.",
-    "quotaCta": "Upgrade to Pro"
+    "quotaCta": "Upgrade to Pro",
+    "modeExamSwDesc": "Like the real test: every question has its own preparation and response time and you cannot go back. Each question is graded by AI after you submit (credits per question)."
   },
   "attempt": {
     "examTitle": "Exam",
@@ -4327,5 +4328,64 @@
     "phonemes": "Sounds",
     "weakPhonemes": "Sounds to practise",
     "legend": "Green = good (≥ 80) · yellow = fair (60–79) · red = practise; hover a word to see each sound's score."
+  },
+  "toeicSw": {
+    "title": {
+      "speaking": "TOEIC Speaking – test",
+      "writing": "TOEIC Writing – test"
+    },
+    "progress": "Step {current}/{total}",
+    "question": "Question {n}",
+    "questionRange": "Questions {from}–{to}",
+    "noReturn": "You cannot go back",
+    "phase": {
+      "read": "Read the information",
+      "prep": "Prepare",
+      "record": "Recording – speak now",
+      "save": "Saving your recording…"
+    },
+    "timeLeft": "Time left",
+    "imageAlt": "Picture for the question",
+    "keywords": "Required words:",
+    "answerLabel": "Answer to question {n}",
+    "words": "{count, plural, one {# word} other {# words}}",
+    "next": "Next part",
+    "submit": "Submit",
+    "confirmNextTitle": "Go to the next part?",
+    "confirmSubmitTitle": "Submit your writing?",
+    "confirmDesc": "Your answers are saved. After you move on you cannot come back to edit this part.",
+    "stay": "Stay",
+    "submitting": "Submitting – each question will now be graded…",
+    "submitFailed": "Could not submit. Check your connection and try again.",
+    "saveFailed": "Your answer could not be saved – check your connection.",
+    "resultTitle": {
+      "speaking": "TOEIC Speaking result",
+      "writing": "TOEIC Writing result"
+    },
+    "backToTests": "All tests",
+    "scaledTitle": "Scaled score (0–200)",
+    "estimated": "Estimate",
+    "level": "Proficiency level {level}/{max}",
+    "grading": "Grading {done}/{total} questions – this page updates automatically",
+    "rawTitle": "Raw score",
+    "rawHint": "Sum of the per-question scores",
+    "itemsTitle": "Score by question",
+    "status": {
+      "pending": "Grading",
+      "graded": "Graded",
+      "failed": "Not graded",
+      "unanswered": "No answer"
+    },
+    "errorCodes": {
+      "text_too_short": "The response is too short to grade",
+      "recording_not_uploaded": "The recording was not uploaded",
+      "recording_in_use": "The recording was used for another answer",
+      "no_speech": "No speech was recognised",
+      "unsupported_audio": "The recording file is not valid",
+      "speech_failed": "The speech service had a problem",
+      "task_not_found": "Question not found"
+    },
+    "detail": "See feedback",
+    "estimateNote": "The 0–200 score and proficiency level are Allingo ESTIMATES (linear conversion of the raw score), not official scores. Unanswered or ungraded questions score 0; credits are only charged for questions graded by AI."
   }
 }

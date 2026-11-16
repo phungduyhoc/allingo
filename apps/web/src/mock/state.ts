@@ -5,6 +5,7 @@ import type { PlanAdjustProposal, PlanSettings, PlanTask } from '@allingo/schema
 import type { Note, NotificationPreferences } from '@allingo/schemas/api/learning-tools';
 import type { AnswerInput } from '@allingo/schemas/question/answer';
 import type { DiagnosticState } from '@allingo/scoring';
+import type { ToeicSwDraft } from '@allingo/schemas/api/toeic-sw';
 import type { MockPromotion } from './billing-fixtures';
 import type { MockS12State } from './s12';
 import type { MockContentToolsState } from './content-tools';
@@ -158,6 +159,8 @@ export interface MockAttemptRecord {
   idempotency_key?: string | null;
   /** S9: trạng thái bài chẩn đoán thích ứng (draft_state.adaptive) */
   adaptive?: DiagnosticState;
+  /** C7: đề TOEIC Speaking/Writing đầy đủ – kế hoạch + mốc bắt đầu bước (draft_state.toeic_sw) */
+  sw?: ToeicSwDraft;
 }
 
 /** S9 – lộ trình giả lập (learn.study_plans/plan_weeks/plan_tasks) */

@@ -22,6 +22,7 @@ import { s12Mock } from './s12';
 import { contentToolsMock } from './content-tools';
 import { writingMock } from './writing';
 import { speechMock } from './speech';
+import { isSwTestSet, MOCK_SW_TEST_SETS, mockSwDraft, mockSwFormat, mockSwLockedStep, mockSwResult, mockSwStartStep } from './toeic-sw';
 import { MOCK_DIAGNOSTIC_QUESTIONS, MOCK_DIAGNOSTIC_SET } from './diagnostic-fixtures';
 
 /**
@@ -183,7 +184,12 @@ export function createMockFetch(): typeof fetch {
   const referral = referralHooks(state, uuid, nowIso);
 
   // C2: đề mẫu IELTS (chương trình khác TOEIC) – không vào ngân hàng luyện tập TOEIC
-  const findTestSet = (id: string): MockTestSet | undefined => MOCK_TEST_SETS.find((t) => t.id === id) ?? MOCK_IELTS_TEST_SETS.find((t) => t.id === id) ?? (id === MOCK_DIAGNOSTIC_SET.id ? MOCK_DIAGNOSTIC_SET : undefined);
+  const findTestSet = (id: string): MockTestSet | undefined => MOCK_TEST_SETS.find((t) => t.id === id) ?? MOCK_SW_TEST_SETS.find((t) => t.id === id) ?? MOCK_IELTS_TEST_SETS.find((t) => t.id === id) ?? (id === MOCK_DIAGNOSTIC_SET.id ? MOCK_DIAGNOSTIC_SET : undefined);
+  /** C7: thời lượng ghi âm đã tải lên của người học (null = chưa tải/không thuộc) – chấm giả lập Speaking */
+  const recordingMsOf = (userId: string) => (id: string): number | null => {
+    const up = (state as { s12?: { uploads?: Record<string, { user_id: string; uploaded: boolean; duration_ms?: number | null }> } }).s12?.uploads?.[id];
+    return up && up.user_id === userId && up.uploaded ? (up.duration_ms ?? 0) : null;
+  };
   /** Câu luyện tập (đề mock) – S9: ngân hàng chẩn đoán tách riêng, chỉ dùng để tra câu theo id/phiên bản */
   const bankQuestions = (): MockQuestion[] => MOCK_TEST_SETS.flatMap((t) => t.questions);
   const allQuestions = (): MockQuestion[] => [...bankQuestions(), ...MOCK_IELTS_TEST_SETS.flatMap((t) => t.questions), ...MOCK_DIAGNOSTIC_QUESTIONS];
@@ -312,6 +318,7 @@ export function createMockFetch(): typeof fetch {
         return pub.passage?.media_asset_id && played.has(pub.passage.media_asset_id) ? { ...pub, passage: { ...pub.passage, media_url: null, media_expires_at: null } } : pub;
       }),
       exam_format: examFormat,
+      ...(a.sw ? { sw_format: mockSwFormat(a) } : {}),
       draft_answers: Object.entries(a.answers).map(([question_id, r]) => ({ question_id, answer: r.answer, time_spent_ms: r.time_spent_ms, flagged: r.flagged })),
       started_at: a.started_at,
       expires_at: a.expires_at,
@@ -878,7 +885,7 @@ export function createMockFetch(): typeof fetch {
       const u = currentUser();
       const kind = url.searchParams.get('kind');
       // C1/C2: IELTS có đề mẫu các dạng câu; JLPT/HSK chưa có nội dung
-      const sets = params.program === 'toeic' ? MOCK_TEST_SETS : params.program === 'ielts' ? MOCK_IELTS_TEST_SETS : [];
+      const sets = params.program === 'toeic' ? [...MOCK_TEST_SETS, ...MOCK_SW_TEST_SETS] : params.program === 'ielts' ? MOCK_IELTS_TEST_SETS : [];
       const data = sets.filter((t) => !kind || t.kind === kind).map((t) => summarize(t, u?.id ?? null));
       return json(200, { data, next_cursor: null });
     }),
@@ -913,11 +920,20 @@ export function createMockFetch(): typeof fetch {
         }
         return json(201, toAttemptDto(existing));
       }
+      // C7: đề TOEIC Speaking/Writing – chỉ Exam Mode, kill-switch chấm, quyền Pro (credit: API thật kiểm – mock bỏ qua)
+      const sw = isSwTestSet(t) ? mockSwDraft(t, mockFlagOn('mock.sw_fast')) : null;
+      if (sw) {
+        if (b.mode !== 'exam') return error(400, 'validation_failed', 'Exam mode only', { reason: 'exam_only' });
+        const flag = sw.skill === 'speaking' ? 'ff.grading.speaking' : 'ff.grading.writing';
+        if (!mockFlagOn(flag)) return error(503, 'feature_disabled', 'Feature is disabled', { flag, message_key: 'errors.feature_disabled', retry_after_sec: 60 });
+        if (!isPro(u)) return error(403, 'forbidden', 'Feature requires an upgrade', { feature: sw.skill === 'speaking' ? 'grade_speaking' : 'grade_writing', gate: sw.skill === 'speaking' ? 'grade_speaking' : 'grade_writing', upgrade: true });
+      }
       const over = quotaExceeded(u, feature);
       if (over) return over;
       consumeQuota(u, feature);
       const started = Date.now();
       const rec: MockAttemptRecord = {
+        ...(sw ? { sw } : {}),
         id: uuid(),
         user_id: u.id,
         test_set_id: t.id,
@@ -1014,6 +1030,26 @@ export function createMockFetch(): typeof fetch {
       // Quá hạn + ân hạn 30 s → 409 (như API)
       if (a.expires_at && Date.now() > Date.parse(a.expires_at) + ATTEMPT_GRACE_SECONDS * 1000) return error(409, 'conflict', 'Attempt has expired', { expires_at: a.expires_at });
       const b = body as { answers?: { question_id: string; answer: unknown; time_spent_ms?: number; flagged?: boolean }[]; section_elapsed_sec?: Record<string, number>; ui_state?: Record<string, unknown> };
+      // C7: đề TOEIC Speaking/Writing – khoá theo bước (chỉ đi tiếp), ghi âm phải của chính người học đã tải lên
+      if (a.sw) {
+        let lockedStep: string | null = null;
+        let accepted = 0;
+        for (const ans of b.answers ?? []) {
+          const parsed = answerInputSchema.safeParse(ans.answer);
+          if (!parsed.success) return error(400, 'validation_failed', 'Invalid answer', { question_id: ans.question_id });
+          const locked = mockSwLockedStep(a, ans.question_id);
+          if (locked) {
+            lockedStep = locked;
+            continue;
+          }
+          if (parsed.data.type === 'speaking' && recordingMsOf(u.id)(parsed.data.recording_id) === null) return error(400, 'validation_failed', 'Upload the recording first', { reason: 'recording_not_uploaded' });
+          a.answers[ans.question_id] = { answer: parsed.data, time_spent_ms: ans.time_spent_ms };
+          accepted++;
+        }
+        persist();
+        if (lockedStep && accepted === 0) return error(409, 'conflict', 'Step time is over', { reason: 'section_locked', step: lockedStep });
+        return empty(204);
+      }
       // C3: đồng hồ theo section – đáp án vào section đã hết giờ → 409 section_locked (cả lô bị từ chối, client bỏ các câu đó)
       const clock = mockSectionClock(a, findTestSet(a.test_set_id), questionsOf(a));
       const sectionOfQ = new Map(questionsOf(a).map((q) => [q.question_id, q.section_code]));
@@ -1048,6 +1084,8 @@ export function createMockFetch(): typeof fetch {
         if ((parsed.data.type === 'audio_started' || parsed.data.type === 'audio_played') && qid && a.status === 'in_progress') {
           a.audio_plays = { ...a.audio_plays, [qid]: (a.audio_plays?.[qid] ?? 0) + 1 };
         }
+        // C7: step_start (meta.step) – bắt đầu bước kế tiếp của đề TOEIC Speaking/Writing
+        if (parsed.data.type === 'step_start' && a.sw && a.status === 'in_progress' && typeof parsed.data.meta?.step === 'string') mockSwStartStep(a, parsed.data.meta.step);
         if (a.events.length > 500) a.events.shift();
         persist();
       }
@@ -1059,6 +1097,15 @@ export function createMockFetch(): typeof fetch {
       const a = state.attempts[params.attemptId!];
       if (!a || a.user_id !== u.id) return error(404, 'not_found', 'Attempt not found');
       if (a.result) return json(200, a.result); // idempotent
+      // C7: đề TOEIC Speaking/Writing – "đang chấm" ~1,5 s rồi hợp nhất (GET /result tính lại)
+      if (a.sw) {
+        if (!a.submitted_at) {
+          a.submitted_at = nowIso();
+          a.status = 'submitted';
+          persist();
+        }
+        return json(200, mockSwResult(a, findTestSet(a.test_set_id)!, recordingMsOf(u.id)));
+      }
       a.result = gradeAttempt(a);
       a.status = 'graded';
       a.submitted_at = nowIso();
@@ -1076,6 +1123,16 @@ export function createMockFetch(): typeof fetch {
       if (u instanceof Response) return u;
       const a = state.attempts[params.attemptId!];
       if (!a || a.user_id !== u.id) return error(404, 'not_found', 'Attempt not found');
+      if (a.sw && a.submitted_at) {
+        const r = mockSwResult(a, findTestSet(a.test_set_id)!, recordingMsOf(u.id));
+        // Chấm xong → chốt kết quả (lịch sử đề, điểm gần nhất) như attempt graded của API
+        if (r.toeic_sw.status === 'graded' && !a.result) {
+          a.result = r;
+          a.status = 'graded';
+          persist();
+        }
+        return json(200, r);
+      }
       if (!a.result) return error(409, 'conflict', 'Attempt not submitted yet');
       return json(200, a.result);
     }),
@@ -1265,7 +1322,9 @@ export function createMockFetch(): typeof fetch {
 
   const summarize = (t: MockTestSet, userId: string | null) => {
     const mine = userId ? Object.values(state.attempts).filter((a) => a.user_id === userId && a.test_set_id === t.id && a.result) : [];
-    const scores = mine.map((a) => a.result!.scaled_score).filter((s): s is number => s !== null);
+    // C7: đề S&W – điểm 0–200 ở toeic_sw.scaled (scaled_score null như API)
+    const scoreOf = (a: MockAttemptRecord) => a.result?.scaled_score ?? a.result?.toeic_sw?.scaled ?? null;
+    const scores = mine.map(scoreOf).filter((s): s is number => s !== null);
     return {
       id: t.id,
       code: t.code,
@@ -1277,9 +1336,10 @@ export function createMockFetch(): typeof fetch {
       locked: t.locked && !(userId && state.users[userId] && isPro(state.users[userId])),
       duration_sec: t.duration_sec,
       question_count: t.question_count,
-      last_score: scores.length ? (mine.sort((x, y) => (y.submitted_at ?? '').localeCompare(x.submitted_at ?? ''))[0]?.result?.scaled_score ?? null) : null,
+      last_score: scores.length ? (scoreOf(mine.sort((x, y) => (y.submitted_at ?? '').localeCompare(x.submitted_at ?? ''))[0]!) ?? null) : null,
       best_score: scores.length ? Math.max(...scores) : null,
       attempts_count: mine.length,
+      skills: t.skills ?? [...new Set(t.sections.map((s) => s.skill))],
     };
   };
 
