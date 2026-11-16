@@ -15,6 +15,12 @@ const PRO = { email: 'learner_pro@allingo.dev', password: 'Allingo@2026' };
 /** Ghi âm `ms` mili giây trong RecorderPanel `testId` rồi dừng (bỏ qua thời gian chuẩn bị nếu có) */
 async function record(page: Page, testId: string, ms: number): Promise<void> {
   await page.getByTestId(`${testId}-start`).click();
+  // Đợt 1 (S180): lần ghi âm đầu của tài khoản chưa đồng ý xử lý giọng nói → hộp thoại đồng ý
+  const consent = page.getByTestId('voice-consent-accept');
+  await consent
+    .waitFor({ state: 'visible', timeout: 1_500 })
+    .then(() => consent.click())
+    .catch(() => undefined);
   const skip = page.getByTestId(`${testId}-skip-prep`);
   if (await skip.isVisible().catch(() => false)) await skip.click();
   await expect(page.getByTestId(`${testId}-timer`)).toBeVisible();
@@ -228,4 +234,30 @@ test('Đợt 1 – Speaking ngẫu hứng: quay đề Part 2 + chủ đề → k
   // Lịch sử bài ngẫu hứng
   await page.goto('/vi/ielts/speaking/impromptu');
   await expect(page.getByTestId('impromptu-history').getByRole('link')).toHaveCount(1);
+});
+
+test('Đợt 1 (S180): lần ghi âm đầu hỏi đồng ý xử lý giọng nói – từ chối thì không ghi; đồng ý một lần, lần sau không hỏi', async ({ page }) => {
+  test.setTimeout(90_000);
+  await startAsGuest(page);
+  await page.goto('/vi/toeic/speaking');
+  await page.getByTestId('speaking-group-toeic_s_q1_2').getByTestId('speaking-start').first().click();
+  const recorder = page.getByTestId('speaking-recorder');
+  await page.getByTestId('speaking-recorder-start').click();
+  const dialog = page.getByTestId('voice-consent-dialog');
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByRole('link')).toHaveAttribute('href', /\/vi\/legal\/voice-consent$/);
+  if (!REAL) await expectNoSeriousViolations(page, 'voice consent dialog');
+  await page.getByTestId('voice-consent-decline').click();
+  await expect(dialog).toHaveCount(0);
+  await expect(recorder).toHaveAttribute('data-state', 'idle');
+
+  await page.getByTestId('speaking-recorder-start').click();
+  await page.getByTestId('voice-consent-accept').click();
+  await expect(page.getByTestId('speaking-recorder-prep')).toBeVisible();
+
+  // Đã đồng ý → tải lại, bắt đầu lại không hỏi nữa
+  await page.reload();
+  await page.getByTestId('speaking-recorder-start').click();
+  await expect(page.getByTestId('speaking-recorder-prep')).toBeVisible();
+  await expect(page.getByTestId('voice-consent-dialog')).toHaveCount(0);
 });

@@ -18,7 +18,7 @@ import { billingRoutes } from './billing';
 import { growthRoutes, referralHooks } from './growth';
 import { learningPlanMock } from './learning-plan';
 import { s10Mock } from './s10';
-import { s12Mock } from './s12';
+import { s12Mock, VOICE_CONSENT_VERSION } from './s12';
 import { contentToolsMock } from './content-tools';
 import { writingMock } from './writing';
 import { speechMock } from './speech';
@@ -175,6 +175,8 @@ export function createMockFetch(): typeof fetch {
     const id = uuid();
     state.users[id] = { id, email: PRO_DEMO.email, password: PRO_DEMO.password, display_name: PRO_DEMO.display_name, phone: null, avatar_url: null, ui_locale: 'vi', explain_locale: 'vi', timezone: 'Asia/Ho_Chi_Minh', roles: ['learner'], active_program: 'toeic', created_at: nowIso(), is_guest: false, plan: 'monthly' };
     state.credits[id] = 5000;
+    // Đợt 1 (S180): tài khoản demo đã đồng ý xử lý giọng nói (như seed demo của API)
+    (state.consents ??= {})[id] = [{ type: 'voice_processing', version: VOICE_CONSENT_VERSION, granted_at: nowIso(), revoked_at: null }];
     persist();
   }
   if (!Object.values(state.users).some((u) => u.email === ADMIN_DEMO.email)) {

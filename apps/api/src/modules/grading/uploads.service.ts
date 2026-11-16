@@ -6,8 +6,10 @@ import { PROGRAM_CODES } from '@allingo/schemas';
 import { DbService, type DbOrTx } from '../../shared/db/db.module.js';
 import type { AuthUser } from '../../shared/auth/auth.guard.js';
 import { baseMime, StorageService } from '../../shared/storage/storage.module.js';
+import { ConsentRequired } from '../../shared/http/errors.js';
 import { getLogger } from '../../shared/telemetry/logger.js';
 import { EntitlementService } from '../billing/index.js';
+import { ConsentsService } from '../iam/index.js';
 import { MediaAssetsService } from '../speech/index.js';
 
 const { learnRecordings } = schema;
@@ -45,6 +47,7 @@ export class UploadsService {
     private readonly storage: StorageService,
     private readonly entitlements: EntitlementService,
     private readonly media: MediaAssetsService,
+    private readonly consents: ConsentsService,
   ) {}
 
   /** Pro ở bất kỳ chương trình nào → 365 ngày (entitlement không gắn chương trình áp cho mọi chương trình) */
@@ -71,6 +74,11 @@ export class UploadsService {
     if (input.kind === 'image') {
       const r = await this.media.createUpload({ kind: 'image', mimeType: input.mime_type, sizeBytes: input.size_bytes, origin: 'learner_upload', bucket: 'recordings', createdBy: user.id });
       return { upload_url: r.uploadUrl, resource_id: r.mediaAssetId, expires_at: r.expiresAt.toISOString() };
+    }
+    // Đợt 1 (S180): ghi âm = dữ liệu giọng nói – cần đồng ý `voice_processing` của ĐÚNG phiên bản văn bản hiện hành
+    const version = this.consents.voiceConsentVersion;
+    if (!(await this.consents.has(user.id, 'voice_processing', undefined, version))) {
+      throw new ConsentRequired({ consent: 'voice_processing', version, document: 'voice_consent' });
     }
     const id = randomUUID();
     const now = new Date();

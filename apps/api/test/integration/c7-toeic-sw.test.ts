@@ -63,6 +63,8 @@ describe('C7 – đề TOEIC Speaking/Writing đầy đủ (integration)', () =>
   async function learner(opts: { features?: string[]; credits?: number }) {
     const c = client(app);
     expect((await c.call('POST', '/auth/register', { email: `c7-${uniq()}@example.com`, password: 'Hoc-vien#C7-qT7n', display_name: 'Learner C7', accept_terms: true })).status).toBe(201);
+    // Đợt 1 (S180): ghi âm cần đồng ý xử lý giọng nói (phiên bản hiện hành)
+    expect((await c.call('POST', '/me/consents', { type: 'voice_processing', granted: true, version: process.env.VOICE_CONSENT_VERSION ?? '2026-11' })).status).toBe(200);
     const userId = (await c.call('GET', '/me')).body.id as string;
     for (const featureCode of opts.features ?? []) await dbs.db.insert(schema.billingEntitlements).values({ userId, programCode: 'toeic', featureCode, source: 'promo', validFrom: new Date(Date.now() - 60_000), validTo: null });
     if (opts.credits !== undefined) {

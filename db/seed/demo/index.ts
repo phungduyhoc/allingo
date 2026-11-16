@@ -24,6 +24,7 @@ import {
   catalogVocabListItems,
   catalogVocabLists,
   iamClasses,
+  iamConsents,
   iamOrgMemberships,
   iamOrganizations,
   iamUserRoles,
@@ -31,6 +32,9 @@ import {
   learnEnrollments,
 } from '../../drizzle/schema/index.js';
 import { questionContentSchema } from '@allingo/schemas';
+
+/** Phiên bản văn bản đồng ý xử lý giọng nói – trùng VOICE_CONSENT_VERSION của API (mặc định '2026-11') */
+const VOICE_CONSENT_VERSION = process.env.VOICE_CONSENT_VERSION ?? '2026-11';
 import { DEMO_LESSON, DEMO_PART2, DEMO_PART5, DEMO_VOCAB, type DemoQuestion } from './content.js';
 import { seedGeneratedMinis, seedListeningFull01, seedLrFull01 } from './listening-01.seed.js';
 import { seedReadingFull01 } from './reading-01.seed.js';
@@ -117,6 +121,13 @@ export async function seedDemo(db: Db, opts: { webPublicUrl?: string } = {}): Pr
       .insert(billingCreditBalances)
       .values({ ownerType: 'user', ownerId: row!.id, balance: 0 })
       .onConflictDoNothing();
+    // Đợt 1 (S180): tài khoản demo đã đồng ý xử lý giọng nói (phiên bản hiện hành) – ghi âm được ngay khi thử
+    const [voice] = await db
+      .select({ id: iamConsents.id })
+      .from(iamConsents)
+      .where(and(eq(iamConsents.userId, row!.id), eq(iamConsents.type, 'voice_processing'), eq(iamConsents.version, VOICE_CONSENT_VERSION), sql`${iamConsents.revokedAt} is null`))
+      .limit(1);
+    if (!voice) await db.insert(iamConsents).values({ userId: row!.id, type: 'voice_processing', version: VOICE_CONSENT_VERSION });
   }
   const adminId = userIds.get('admin@allingo.dev')!;
 

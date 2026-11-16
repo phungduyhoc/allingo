@@ -7,6 +7,7 @@ import { Alert, AlertDescription, Button, cn, Spinner } from '@allingo/ui';
 import { Link } from '@/i18n/navigation';
 import { formatClock } from '@/features/attempt/clock';
 import { useRecorder, type Recording } from './use-recorder';
+import { ensureVoiceConsent } from '@/lib/voice-consent';
 
 /**
  * Khối ghi âm dùng chung (Speaking, Shadowing): (tuỳ chọn) đếm ngược chuẩn bị → tự bắt đầu ghi; ghi tối đa `maxSeconds` (tự dừng);
@@ -48,7 +49,12 @@ export function RecorderPanel({
     return () => window.clearTimeout(id);
   }, [prepLeft, startNow]);
 
-  const begin = () => (prepSeconds > 0 ? setPrepLeft(prepSeconds) : void start());
+  // Đợt 1 (S180): hỏi đồng ý xử lý giọng nói (một lần/phiên bản) TRƯỚC khi chuẩn bị/ghi âm; từ chối → không ghi
+  const begin = async () => {
+    if (!(await ensureVoiceConsent())) return;
+    if (prepSeconds > 0) setPrepLeft(prepSeconds);
+    else void start();
+  };
   const remaining = Math.max(0, maxSeconds * 1000 - rec.elapsedMs);
 
   return (
@@ -101,7 +107,7 @@ export function RecorderPanel({
               {t('consentLink')}
             </Link>
           </span>
-          <Button type="button" onClick={begin} disabled={disabled || rec.state === 'requesting'} className="gap-1.5" data-testid={`${testId}-start`}>
+          <Button type="button" onClick={() => void begin()} disabled={disabled || rec.state === 'requesting'} className="gap-1.5" data-testid={`${testId}-start`}>
             {rec.state === 'requesting' ? <Spinner className="size-4" aria-hidden /> : <Mic className="size-4" aria-hidden />}
             {prepSeconds > 0 ? t('startPrep', { seconds: prepSeconds }) : t('start')}
           </Button>

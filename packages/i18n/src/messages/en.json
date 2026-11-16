@@ -728,7 +728,8 @@
       "ready": "You can try again now."
     },
     "betaCta": "Enter invitation code",
-    "mfaCta": "Turn on two-factor verification"
+    "mfaCta": "Turn on two-factor verification",
+    "consent_required": "Please agree to voice data processing before recording."
   },
   "offline": {
     "title": "You are offline",
@@ -4535,5 +4536,16 @@
       "limit": "This test has been regraded the maximum of 3 times.",
       "failed": "Could not regrade – please try again later."
     }
+  },
+  "voiceConsent": {
+    "title": "Consent to voice data processing",
+    "desc": "To grade your Speaking and pronunciation, Allingo needs to record your voice.",
+    "point1": "Recordings are transcribed and scored for pronunciation automatically (by a speech provider under a data processing agreement).",
+    "point2": "Recordings are private – only you can play them back – and are deleted after 90 days (Free) or 365 days (Pro).",
+    "point3": "You can withdraw consent or request deletion at any time in Settings.",
+    "readFull": "Read the full voice processing consent",
+    "accept": "Agree and record",
+    "decline": "Decline",
+    "failed": "Could not save your consent – please try again."
   }
 }

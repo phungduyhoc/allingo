@@ -54,6 +54,8 @@ export const ERROR_CODES = [
   'beta_required',
   /** S12: admin/superadmin cần xác minh TOTP (step-up) cho endpoint quản trị */
   'mfa_required',
+  /** Đợt 1 (S180): cần đồng ý riêng (vd xử lý giọng nói) trước thao tác – details.consent/version/document */
+  'consent_required',
   'internal',
 ] as const;
 export type ErrorCode = (typeof ERROR_CODES)[number];

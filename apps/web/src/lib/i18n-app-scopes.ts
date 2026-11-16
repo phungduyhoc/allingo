@@ -1,7 +1,7 @@
 // TỰ SINH bởi `node scripts/i18n-scopes.mjs` (S11) – không sửa tay; `pnpm test` kiểm tra tệp còn khớp mã nguồn.
 // Nhánh thông điệp next-intl gửi xuống trình duyệt cho khu vực học: layout (AuthGate, AppShell, realtime…) + từng trang.
 
-export const APP_LAYOUT_MESSAGES = ["auth","badges","billing.banner","common","consent","errors","feedback","legalFooter","mfaStepUp","nav","notifications","programArea","programs","pwa","quota","settings.locales","tutor"] as const;
+export const APP_LAYOUT_MESSAGES = ["auth","badges","billing.banner","common","consent","errors","feedback","legalFooter","mfaStepUp","nav","notifications","programArea","programs","pwa","quota","settings.locales","tutor","voiceConsent"] as const;
 
 export const APP_PAGE_MESSAGES = {
   "(exam)/attempts/[id]": ["attempt","common","contentReport","dictionary","errors","questionTypes","quota","review","sections","speechCommon","toeicSw"],

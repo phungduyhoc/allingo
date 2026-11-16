@@ -728,7 +728,8 @@
       "ready": "Bạn có thể thử lại."
     },
     "betaCta": "Nhập mã mời",
-    "mfaCta": "Bật xác minh hai lớp"
+    "mfaCta": "Bật xác minh hai lớp",
+    "consent_required": "Cần bạn đồng ý xử lý dữ liệu giọng nói trước khi ghi âm."
   },
   "offline": {
     "title": "Bạn đang ngoại tuyến",
@@ -4535,5 +4536,16 @@
       "limit": "Đã chấm lại tối đa 3 lần cho bài này.",
       "failed": "Chưa chấm lại được – thử lại sau."
     }
+  },
+  "voiceConsent": {
+    "title": "Đồng ý xử lý dữ liệu giọng nói",
+    "desc": "Để chấm Speaking và phát âm, Allingo cần ghi âm giọng nói của bạn.",
+    "point1": "Ghi âm được nhận dạng lời nói và chấm phát âm tự động (nhà cung cấp dịch vụ giọng nói theo hợp đồng xử lý dữ liệu).",
+    "point2": "Ghi âm lưu riêng tư, chỉ bạn nghe lại được; tự xoá sau 90 ngày (Free) hoặc 365 ngày (Pro).",
+    "point3": "Bạn có thể rút lại đồng ý hoặc yêu cầu xoá dữ liệu bất cứ lúc nào trong Cài đặt.",
+    "readFull": "Đọc toàn văn đồng ý xử lý giọng nói",
+    "accept": "Đồng ý và ghi âm",
+    "decline": "Không đồng ý",
+    "failed": "Chưa lưu được đồng ý – thử lại."
   }
 }

@@ -857,6 +857,7 @@ paths:
     post:
       tags: [Grading]
       summary: Lấy URL tải lên trực tiếp S3 cho ghi âm/ảnh (PUT có hạn)
+      description: 'v1.1 – Đợt 1 (S180): `kind = recording` cần đồng ý xử lý giọng nói (`iam.consents.type = voice_processing`) của ĐÚNG phiên bản văn bản `voice_consent` hiện hành – thiếu/đã thu hồi/phiên bản cũ → 403 `consent_required` với `details = {consent: voice_processing, version, document: voice_consent}`; cấp qua POST /me/consents rồi gọi lại. Ảnh không cần.'
       requestBody:
         required: true
         content:
@@ -864,6 +865,8 @@ paths:
             schema: { type: object, required: [kind, mime_type, size_bytes], properties: { kind: { type: string, enum: [recording, image] }, mime_type: { type: string }, size_bytes: { type: integer, maximum: 20971520 }, duration_ms: { type: integer } } }
       responses:
         '201': { description: OK, content: { application/json: { schema: { type: object, properties: { upload_url: { type: string }, resource_id: { type: string, format: uuid }, expires_at: { type: string, format: date-time } } } } } }
+        '400': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
   /programs/{program}/writing-tasks:
     get:
       tags: [Grading]
@@ -2744,7 +2747,7 @@ components:
           type: object
           required: [code, message]
           properties:
-            code: { type: string, example: quota_exceeded, description: 'validation_failed | unauthorized | forbidden | not_found | conflict | quota_exceeded | insufficient_credits | payment_failed | rate_limited | exam_mode_locked | feature_disabled | beta_required | mfa_required | internal (v1.1 – S12: beta_required, mfa_required)' }
+            code: { type: string, example: quota_exceeded, description: 'validation_failed | unauthorized | forbidden | not_found | conflict | quota_exceeded | insufficient_credits | payment_failed | rate_limited | exam_mode_locked | feature_disabled | beta_required | mfa_required | consent_required (v1.1 – Đợt 1) | internal (v1.1 – S12: beta_required, mfa_required)' }
             message: { type: string }
             details: { type: object }
             trace_id: { type: string }

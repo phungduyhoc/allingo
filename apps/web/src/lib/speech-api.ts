@@ -3,6 +3,7 @@ import type { DictationItem, DictationResult, ImpromptuDrawInput, ImpromptuPromp
 import type { Submission } from '@allingo/schemas/api/writing';
 import { getApi, getApiFetch } from './api';
 import { fetchTts } from './learning-api';
+import { withVoiceConsent } from './voice-consent';
 import type { Page } from './types';
 
 /**
@@ -28,7 +29,8 @@ export async function getSpeakingTask(questionId: string): Promise<SpeakingTask>
 
 /** Tải ghi âm lên bucket riêng: trả recording_id. `mime` gửi nguyên chuỗi (vd audio/webm;codecs=opus) – URL ký theo đúng chuỗi */
 export async function uploadRecording(blob: Blob, mime: string, durationMs: number): Promise<string> {
-  const presign = unwrap(await getApi().POST('/uploads/presign', { body: { kind: 'recording', mime_type: mime, size_bytes: blob.size, duration_ms: Math.round(durationMs) } })) as { upload_url?: string; resource_id?: string };
+  // Đợt 1 (S180): thiếu đồng ý xử lý giọng nói → hộp thoại đồng ý → thử lại một lần
+  const presign = (await withVoiceConsent(async () => unwrap(await getApi().POST('/uploads/presign', { body: { kind: 'recording', mime_type: mime, size_bytes: blob.size, duration_ms: Math.round(durationMs) } })))) as { upload_url?: string; resource_id?: string };
   if (!presign.upload_url || !presign.resource_id) throw new ApiError(500, undefined, 'Presign failed');
   const res = await getApiFetch()(presign.upload_url, { method: 'PUT', headers: { 'Content-Type': mime }, body: blob, credentials: 'omit' });
   if (!res.ok) throw new ApiError(res.status, undefined, 'Upload failed');

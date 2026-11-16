@@ -62,6 +62,8 @@ describe('C5/C6 – Speaking, Shadowing, chép chính tả (integration)', () =>
   async function learner(opts: { pro: boolean; credits?: number }) {
     const c = client(app);
     expect((await c.call('POST', '/auth/register', { email: `c5-${uniq()}@example.com`, password: 'Hoc-vien#C5-qT7n', display_name: 'Learner C5', accept_terms: true })).status).toBe(201);
+    // Đợt 1 (S180): ghi âm cần đồng ý xử lý giọng nói (phiên bản hiện hành)
+    expect((await c.call('POST', '/me/consents', { type: 'voice_processing', granted: true, version: process.env.VOICE_CONSENT_VERSION ?? '2026-11' })).status).toBe(200);
     const userId = (await c.call('GET', '/me')).body.id as string;
     if (opts.pro) {
       for (const program of ['ielts', 'toeic']) for (const featureCode of ['grade_speaking', 'shadowing']) await dbs.db.insert(schema.billingEntitlements).values({ userId, programCode: program, featureCode, source: 'promo', validFrom: new Date(Date.now() - 60_000), validTo: null });

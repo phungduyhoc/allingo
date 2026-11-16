@@ -11,6 +11,7 @@ import { useRouter } from '@/i18n/navigation';
 import { useSubmitAttempt } from '@/lib/queries';
 import { fetchTts } from '@/lib/learning-api';
 import { uploadRecording } from '@/lib/speech-api';
+import { ensureVoiceConsent } from '@/lib/voice-consent';
 import { saveSwAnswers, startSwStep } from '@/lib/toeic-sw-api';
 import type { Attempt, QuestionPublic } from '@/lib/types';
 import { formatClock } from '@/features/attempt/clock';
@@ -53,6 +54,10 @@ export function SwExamRunner({ attempt }: { attempt: Attempt }) {
   const busy = React.useRef(false);
   const questions = React.useMemo(() => new Map(attempt.questions.map((q) => [q.question_id, q])), [attempt.questions]);
   const initialText = React.useMemo(() => new Map(attempt.draft_answers.map((a) => [a.question_id, a.answer.type === 'essay' ? a.answer.text : ''])), [attempt.draft_answers]);
+  // Đợt 1 (S180): đề Speaking ghi âm tự động theo giờ – hỏi đồng ý xử lý giọng nói ngay khi vào đề (không chờ lần tải đầu)
+  React.useEffect(() => {
+    if (fmt.skill === 'speaking') void ensureVoiceConsent();
+  }, [fmt.skill]);
   const step = fmt.steps[index]!;
   const startMs = starts[step.key] ?? now;
   const endMs = startMs + stepTotalMs(step);

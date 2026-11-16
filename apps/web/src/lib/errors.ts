@@ -14,6 +14,7 @@ export type KnownErrorCode =
   | 'feature_disabled'
   | 'beta_required'
   | 'mfa_required'
+  | 'consent_required'
   | 'ai_failed'
   | 'ai_timeout'
   | 'internal'
@@ -34,6 +35,7 @@ const KNOWN: ReadonlySet<string> = new Set<KnownErrorCode>([
   // S12: beta kín (cần mã mời) + step-up MFA cho thao tác quản trị
   'beta_required',
   'mfa_required',
+  'consent_required',
   // Mã của sự kiện SSE `error` từ AI Gateway (Sprint 5)
   'ai_failed',
   'ai_timeout',

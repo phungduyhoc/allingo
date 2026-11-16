@@ -58,6 +58,8 @@ describe('Đợt 1 – Speaking ngẫu hứng (integration)', () => {
   async function learner() {
     const c = client(app);
     expect((await c.call('POST', '/auth/register', { email: `d1i-${uniq()}@example.com`, password: 'Hoc-vien#D1-qT7n', display_name: 'Learner D1', accept_terms: true })).status).toBe(201);
+    // Đợt 1 (S180): ghi âm cần đồng ý xử lý giọng nói (phiên bản hiện hành)
+    expect((await c.call('POST', '/me/consents', { type: 'voice_processing', granted: true, version: process.env.VOICE_CONSENT_VERSION ?? '2026-11' })).status).toBe(200);
     const userId = (await c.call('GET', '/me')).body.id as string;
     for (const program of ['ielts', 'toeic']) await dbs.db.insert(schema.billingEntitlements).values({ userId, programCode: program, featureCode: 'grade_speaking', source: 'promo', validFrom: new Date(Date.now() - 60_000), validTo: null });
     const credits = app.get(CreditService);

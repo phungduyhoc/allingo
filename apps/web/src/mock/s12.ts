@@ -60,6 +60,8 @@ export interface S12Deps<R> {
   isPro: (u: MockUserRecord) => boolean;
 }
 
+/** Phiên bản văn bản đồng ý giọng nói (như GET /legal/policies của mock + VOICE_CONSENT_VERSION của API) */
+export const VOICE_CONSENT_VERSION = '2026-11';
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
 const INTERNAL_ROLES = ['admin', 'superadmin', 'teacher', 'editor', 'service', 'beta_tester'];
@@ -284,6 +286,33 @@ export function s12Mock<R>(d: S12Deps<R>) {
     }),
 
     // ------------------------------------------------------------------ ảnh, góp ý, báo lỗi câu
+    // Đợt 1 (S180): đồng ý của người dùng (như ConsentsService)
+    route('GET', '/me/consents', () => {
+      const u = requireUser();
+      if (u instanceof Response) return u;
+      return json(200, [...(state.consents?.[u.id] ?? [])].sort((a, b) => b.granted_at.localeCompare(a.granted_at)));
+    }),
+    route('POST', '/me/consents', ({ body }) => {
+      const u = requireUser();
+      if (u instanceof Response) return u;
+      const b = (body ?? {}) as { type?: string; granted?: boolean; version?: string };
+      if (!b.type || typeof b.granted !== 'boolean') return error(400, 'validation_failed', 'type and granted are required');
+      const list = ((state.consents ??= {})[u.id] ??= []);
+      const version = b.version ?? VOICE_CONSENT_VERSION;
+      if (b.granted) {
+        const active = list.find((c) => c.type === b.type && c.version === version && !c.revoked_at);
+        if (active) return json(200, active);
+        const row = { type: b.type, version, granted_at: nowIso(), revoked_at: null };
+        list.push(row);
+        persist();
+        return json(200, row);
+      }
+      const active = list.filter((c) => c.type === b.type && !c.revoked_at);
+      if (!active.length) return error(404, 'not_found', 'consent not found');
+      for (const c of active) c.revoked_at = nowIso();
+      persist();
+      return json(200, active[0]);
+    }),
     route('POST', '/uploads/presign', ({ body }) => {
       const u = requireUser();
       if (u instanceof Response) return u;
@@ -292,6 +321,10 @@ export function s12Mock<R>(d: S12Deps<R>) {
       const audioOk = b?.kind === 'recording' && /^audio\/(webm|ogg|mp4|mpeg|wav)(;.*)?$/.test(b.mime_type ?? '');
       const imageOk = b?.kind === 'image' && ['image/png', 'image/jpeg', 'image/webp'].includes(b.mime_type ?? '');
       if ((!audioOk && !imageOk) || !b.size_bytes || b.size_bytes > 20 * 1024 * 1024) return error(400, 'validation_failed', 'Invalid upload');
+      // Đợt 1 (S180): ghi âm cần đồng ý xử lý giọng nói đúng phiên bản (như UploadsService.presign)
+      if (audioOk && !(state.consents?.[u.id] ?? []).some((c) => c.type === 'voice_processing' && !c.revoked_at && c.version === VOICE_CONSENT_VERSION)) {
+        return error(403, 'consent_required', 'Voice processing consent is required before recording', { consent: 'voice_processing', version: VOICE_CONSENT_VERSION, document: 'voice_consent' });
+      }
       const id = uuid();
       s().uploads[id] = { user_id: u.id, mime: b.mime_type!, size: b.size_bytes, uploaded: false, ...(audioOk ? { duration_ms: b.duration_ms ?? null } : {}) };
       persist();
