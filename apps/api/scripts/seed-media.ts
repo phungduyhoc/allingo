@@ -14,7 +14,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { and, eq, like, ne } from 'drizzle-orm';
 import { schema } from '@allingo/db';
-import { ieltsDemoMediaSources, ieltsFullMediaSources, listeningMediaSources, type ScriptSegment, type SeedMediaSource } from '@allingo/db/seed';
+import { ieltsDemoMediaSources, ieltsFullMediaSources, listeningMediaSources, writingDemoMediaSources, type ScriptSegment, type SeedMediaSource } from '@allingo/db/seed';
 import { loadEnv, resetEnvCache } from '../src/config/env.js';
 import { DbService } from '../src/shared/db/db.module.js';
 import { StorageService } from '../src/shared/storage/storage.module.js';
@@ -94,8 +94,9 @@ if (!ffmpeg.ffmpegAvailable(cfg)) {
   process.exit(1);
 }
 
-// C2: + ảnh bản đồ/sơ đồ SVG và TTS lời thoại của đề mẫu IELTS các dạng câu; C3: + audio 4 part + ảnh của hai đề IELTS đầy đủ
-const sources = new Map<string, SeedMediaSource>([...listeningMediaSources(), ...ieltsDemoMediaSources(), ...ieltsFullMediaSources()]);
+// C2: + ảnh bản đồ/sơ đồ SVG và TTS lời thoại của đề mẫu IELTS các dạng câu; C3: + audio 4 part + ảnh của hai đề IELTS đầy đủ;
+// C4: + biểu đồ Task 1 và tranh TOEIC Writing Q1–5
+const sources = new Map<string, SeedMediaSource>([...listeningMediaSources(), ...ieltsDemoMediaSources(), ...ieltsFullMediaSources(), ...writingDemoMediaSources()]);
 const tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'allingo-seed-media-'));
 
 async function buildTts(

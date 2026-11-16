@@ -731,10 +731,12 @@ CREATE TABLE learn.submissions (
   job_id               text,
   error                text,
   created_at           timestamptz NOT NULL DEFAULT now(),
-  graded_at            timestamptz
+  graded_at            timestamptz,
+  expires_at           timestamptz                      -- v1.1 – C4: vòng đời bài viết/ghi âm theo gói (90/365 ngày, §9)
 );
 CREATE INDEX ix_submissions_user_created ON learn.submissions(user_id, created_at DESC);
 CREATE INDEX ix_submissions_status ON learn.submissions(status) WHERE status IN ('queued','processing');
+CREATE INDEX ix_submissions_expiry ON learn.submissions(expires_at) WHERE expires_at IS NOT NULL;
 
 CREATE TABLE learn.grading_results (
   id                uuid PRIMARY KEY DEFAULT gen_random_uuid(),

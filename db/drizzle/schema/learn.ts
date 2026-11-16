@@ -376,8 +376,12 @@ export const learnSubmissions = learn.table(
     error: text(),
     createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).defaultNow().notNull(),
     gradedAt: timestamp('graded_at', { withTimezone: true, mode: 'date' }),
+    expiresAt: timestamp('expires_at', { withTimezone: true, mode: 'date' }),
   },
   (table) => [
+    index('ix_submissions_expiry')
+      .using('btree', table.expiresAt.asc().nullsLast().op('timestamptz_ops'))
+      .where(sql`(expires_at IS NOT NULL)`),
     index('ix_submissions_status')
       .using('btree', table.status.asc().nullsLast().op('enum_ops'))
       .where(sql`(status = ANY (ARRAY['queued'::learn.submission_status, 'processing'::learn.submission_status]))`),
