@@ -30,7 +30,7 @@ export function WritingEditorPage({ questionId }: { questionId: string }) {
   const task = useQuery({ queryKey: writingKeys.task(questionId), queryFn: () => getWritingTask(questionId), enabled: !redoOf });
   const parent = useQuery({ queryKey: writingKeys.submission(redoOf ?? ''), queryFn: () => getSubmission(redoOf!), enabled: !!redoOf });
   // Làm lại: đề theo phiên bản bài gốc (nội dung có phiên bản – CLAUDE.md §5.9)
-  const prompt: Omit<WritingTask, 'my_last'> | null | undefined = redoOf ? parent.data?.prompt : task.data;
+  const prompt: Omit<WritingTask, 'my_last'> | null | undefined = redoOf ? writingPromptOf(parent.data?.prompt) : task.data;
   const loading = redoOf ? parent.isPending : task.isPending;
   const error = redoOf ? parent.error : task.error;
 
@@ -43,6 +43,12 @@ export function WritingEditorPage({ questionId }: { questionId: string }) {
   }
   if (error || !prompt) return <ErrorState error={error ?? new Error('not_found')} onRetry={() => void (redoOf ? parent.refetch() : task.refetch())} />;
   return <Editor key={`${prompt.question_version_id}:${redoOf ?? ''}`} prompt={prompt} program={program} redoOf={redoOf} parent={parent.data ?? null} />;
+}
+
+/** Bài gốc của "làm lại" có thể là Speaking (C5) – trình soạn Writing chỉ nhận đề Writing. */
+function writingPromptOf(p: Submission['prompt'] | undefined): Omit<WritingTask, 'my_last'> | null | undefined {
+  if (!p) return p;
+  return 'word_limit' in p ? p : null;
 }
 
 function Editor({ prompt, program, redoOf, parent }: { prompt: Omit<WritingTask, 'my_last'>; program: string; redoOf: string | null; parent: Submission | null }) {

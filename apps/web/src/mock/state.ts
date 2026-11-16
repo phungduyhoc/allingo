@@ -9,6 +9,7 @@ import type { MockPromotion } from './billing-fixtures';
 import type { MockS12State } from './s12';
 import type { MockContentToolsState } from './content-tools';
 import type { MockWritingState } from './writing';
+import type { MockSpeechState } from './speech';
 
 /** Trạng thái "máy chủ" giả lập, lưu localStorage để tải lại trang vẫn giữ phiên/nháp */
 
@@ -293,6 +294,8 @@ export interface MockState {
   contentTools?: MockContentToolsState;
   /** C4: bài Writing, Idempotency-Key, lượt Upgrade your phrasing (khởi tạo lười trong writing.ts) */
   writing?: MockWritingState;
+  /** C5/C6: điểm shadowing cao nhất, ghi âm đã chấm */
+  speech?: MockSpeechState;
 }
 
 /** S10 – thẻ SRS giả lập */

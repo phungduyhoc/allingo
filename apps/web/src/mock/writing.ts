@@ -1,5 +1,7 @@
 import { countEssayWords, locateQuote, WRITING_TASKS, type ErrorSpan, type GradingResult, type Submission, type WritingTask, type WritingTaskType } from '@allingo/schemas/api/writing';
+import { SPEAKING_TASKS } from '@allingo/schemas/api/speech';
 import { addLedger, balanceOf, emitTo } from './billing-core';
+import { MOCK_SPEAKING_TASKS, mockSpeakingResult, speakingTaskDto } from './speech';
 import type { MockState, MockUserRecord } from './state';
 
 /**
@@ -10,6 +12,9 @@ import type { MockState, MockUserRecord } from './state';
 
 interface MockSubmission {
   id: string;
+  /** C5: mặc định writing */
+  kind?: 'writing' | 'speaking';
+  recording_id?: string;
   user_id: string;
   program: Submission['program'];
   question_id: string;
@@ -104,6 +109,7 @@ function gradeMock(s: MockSubmission, task: TaskSeed, previous: number | null): 
         model_answer: 'In recent years, this issue has attracted considerable debate. On the one hand, supporters argue that the change brings clear benefits; for instance, it can save time and money. On the other hand, critics point out several drawbacks.',
         model_answer_meta: { target_band: Math.min(8.5, overall + 1.5), highlights: [{ phrase: 'attracted considerable debate', function: 'less common collocation' }, { phrase: 'On the one hand', function: 'cohesive device' }, { phrase: 'for instance', function: 'example signpost' }] },
         pronunciation: null,
+        connectors_used: [],
         confidence: tooShort ? 'low' : 'normal',
         is_estimate: true,
         previous_overall: previous,
@@ -130,6 +136,7 @@ function gradeMock(s: MockSubmission, task: TaskSeed, previous: number | null): 
       model_answer: def.type === 'toeic_w_q1_5' ? 'A woman is watering a plant next to the office window.' : 'Thank you for your message. I have two questions about the training day…',
       model_answer_meta: { target_band: null, highlights: [] },
       pronunciation: null,
+      connectors_used: [],
       confidence: tooShort ? 'low' : 'normal',
       is_estimate: true,
       previous_overall: previous,
@@ -149,6 +156,23 @@ export function writingMock<R>(deps: WritingDeps<R>): { routes: R[] } {
   /** Chốt trạng thái khi đến hạn (job giả ~0,6 s) – trừ credit lúc chấm xong như API */
   const settle = (s: MockSubmission) => {
     if (s.result || s.fail || Date.now() < s.grade_at) return;
+    if (s.kind === 'speaking') {
+      // C5: chấm giả bài nói (transcript mẫu / đoạn đọc to, phát âm tất định), trừ credit khi xong
+      const st = MOCK_SPEAKING_TASKS.find((x) => x.question_id === s.question_id)!;
+      const cost = SPEAKING_TASKS[st.task_type].credits ?? 80;
+      if (balanceOf(state, s.user_id) < cost) {
+        s.fail = true;
+        return;
+      }
+      const parent = s.parent_id ? ws().submissions[s.parent_id] : undefined;
+      const g = mockSpeakingResult(s.id, st, parent?.result?.overall_score ?? null);
+      s.result = g.result;
+      s.text = g.transcript;
+      s.graded_at = nowIso();
+      addLedger(state, s.user_id, { delta: -cost, reason: 'consume', note: SPEAKING_TASKS[st.task_type].ai_task });
+      persist();
+      return;
+    }
     const task = taskOf(s.question_id)!;
     const parent = s.parent_id ? ws().submissions[s.parent_id] : undefined;
     if (balanceOf(state, s.user_id) < costOf(task)) {
@@ -165,6 +189,26 @@ export function writingMock<R>(deps: WritingDeps<R>): { routes: R[] } {
 
   const toDto = (s: MockSubmission, summary = false): Submission => {
     settle(s);
+    if (s.kind === 'speaking') {
+      const st = MOCK_SPEAKING_TASKS.find((x) => x.question_id === s.question_id)!;
+      return {
+        id: s.id,
+        program: s.program,
+        kind: 'speaking',
+        status: s.fail ? 'failed' : s.result ? 'graded' : Date.now() - Date.parse(s.created_at) > 200 ? 'processing' : 'queued',
+        prompt: speakingTaskDto(st),
+        text_body: summary || !s.result ? null : s.text,
+        recording_url: null,
+        word_count: s.result ? s.text.split(/\s+/).length : null,
+        duration_ms: s.duration_ms,
+        parent_submission_id: s.parent_id,
+        result: s.result ? (summary ? { ...s.result, errors: [], model_answer: null, model_answer_meta: null, pronunciation: null } : s.result) : null,
+        credits_charged: s.result ? (SPEAKING_TASKS[st.task_type].credits ?? 80) : null,
+        error_code: s.fail ? 'insufficient_credits' : null,
+        created_at: s.created_at,
+        graded_at: s.graded_at,
+      };
+    }
     const task = taskOf(s.question_id)!;
     const result = s.result
       ? {
@@ -230,6 +274,27 @@ export function writingMock<R>(deps: WritingDeps<R>): { routes: R[] } {
     return json(202, toDto(s));
   };
 
+  /** C5: nộp bài nói – ghi âm (mock upload) của người học đã PUT, chưa dùng */
+  const submitSpeaking = (u: MockUserRecord, st: (typeof MOCK_SPEAKING_TASKS)[number], recordingId: string | undefined, parentId: string | null): Response => {
+    const exam = openExamId(u.id);
+    if (exam) return error(403, 'exam_mode_locked', 'Exam in progress', { attempt_id: exam });
+    if (!isPro(u)) return error(403, 'forbidden', 'Feature requires an upgrade', { feature: 'grade_speaking', program: st.program, gate: 'grade_speaking', upgrade: true });
+    const up = recordingId ? (state as { s12?: { uploads?: Record<string, { user_id: string; uploaded: boolean; duration_ms?: number | null }> } }).s12?.uploads?.[recordingId] : undefined;
+    if (!up || up.user_id !== u.id) return error(404, 'not_found', 'recording not found');
+    if (!up.uploaded) return error(400, 'validation_failed', 'Upload first', { reason: 'recording_not_uploaded' });
+    if (Object.values(ws().submissions).some((x) => x.recording_id === recordingId)) return error(409, 'conflict', 'Recording already submitted', { reason: 'recording_in_use' });
+    const s: MockSubmission = { id: uuid(), kind: 'speaking', recording_id: recordingId!, user_id: u.id, program: st.program, question_id: st.question_id, text: '', word_count: 0, duration_ms: up.duration_ms ?? null, parent_id: parentId, created_at: nowIso(), grade_at: Date.now() + 600, graded_at: null, result: null, corrections: [], fixes: {}, fail: false };
+    ws().submissions[s.id] = s;
+    persist();
+    if (typeof window !== 'undefined') {
+      window.setTimeout(() => {
+        const dto = toDto(s);
+        emitTo(state, u.id, 'submission.graded', { submission_id: s.id, status: dto.status, overall_score: dto.result?.overall_score ?? null, error_code: dto.error_code });
+      }, 700);
+    }
+    return json(202, toDto(s));
+  };
+
   const routes: R[] = [
     route('GET', '/programs/{program}/writing-tasks', ({ params, url }) => {
       const u = requireUser();
@@ -254,7 +319,13 @@ export function writingMock<R>(deps: WritingDeps<R>): { routes: R[] } {
     route('POST', '/submissions', ({ body, headers }) => {
       const u = requireUser();
       if (u instanceof Response) return u;
-      const b = (body ?? {}) as { kind?: string; prompt_ref_id?: string; text_body?: string; time_spent_sec?: number };
+      const b = (body ?? {}) as { kind?: string; prompt_ref_id?: string; text_body?: string; time_spent_sec?: number; recording_id?: string };
+      if (b.kind === 'speaking') {
+        if (!flagOn('ff.grading.speaking')) return error(503, 'feature_disabled', 'Feature disabled', { flag: 'ff.grading.speaking' });
+        const st = MOCK_SPEAKING_TASKS.find((x) => x.question_version_id === b.prompt_ref_id);
+        if (!st) return error(404, 'not_found', 'speaking_task not found');
+        return submitSpeaking(u, st, b.recording_id, null);
+      }
       if (b.kind !== 'writing') return error(400, 'validation_failed', 'Unsupported kind', { reason: 'unsupported' });
       const task = b.prompt_ref_id ? taskByVersion(b.prompt_ref_id) : undefined;
       if (!task) return error(404, 'not_found', 'writing_task not found');
@@ -265,6 +336,7 @@ export function writingMock<R>(deps: WritingDeps<R>): { routes: R[] } {
       if (u instanceof Response) return u;
       const parent = ws().submissions[params.submissionId!];
       if (!parent || parent.user_id !== u.id) return error(404, 'not_found', 'submission not found');
+      if (parent.kind === 'speaking') return submitSpeaking(u, MOCK_SPEAKING_TASKS.find((x) => x.question_id === parent.question_id)!, (body as { recording_id?: string } | null)?.recording_id, parent.id);
       return submit(u, taskOf(parent.question_id)!, body ?? {}, parent.id, headers);
     }),
     route('GET', '/submissions/{submissionId}', ({ params }) => {
@@ -279,8 +351,9 @@ export function writingMock<R>(deps: WritingDeps<R>): { routes: R[] } {
       if (u instanceof Response) return u;
       const program = url.searchParams.get('program');
       const qid = url.searchParams.get('question_id');
+      const kind = url.searchParams.get('kind');
       const list = Object.values(ws().submissions)
-        .filter((s) => s.user_id === u.id && (!program || s.program === program) && (!qid || s.question_id === qid))
+        .filter((s) => s.user_id === u.id && (!program || s.program === program) && (!qid || s.question_id === qid) && (!kind || (s.kind ?? 'writing') === kind))
         .sort((a, b) => b.created_at.localeCompare(a.created_at))
         .map((s) => toDto(s, true));
       return json(200, { data: list, next_cursor: null });

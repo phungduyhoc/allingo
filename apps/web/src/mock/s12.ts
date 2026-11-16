@@ -21,7 +21,7 @@ export interface MockS12State {
   surveys: Record<string, Partial<Record<'beta_onboarding' | 'nps_d7' | 'nps_d14', { submitted_at: string; score: number | null; answers: unknown }>>>;
   /** E2E: ép NPS đến hạn cho người dùng (thay vì chờ 7 ngày) */
   npsDue: Record<string, 'nps_d7' | 'nps_d14'>;
-  uploads: Record<string, { user_id: string; mime: string; size: number; uploaded: boolean }>;
+  uploads: Record<string, { user_id: string; mime: string; size: number; uploaded: boolean; duration_ms?: number | null }>;
   feedback: Record<string, { id: string; user_id: string; category: string; message: string; page_url: string | null; trace_id: string; screenshot_id: string | null; app_version: string | null; status: string; created_at: string }>;
   reports: Record<string, { id: string; user_id: string; question_version_id: string; reason: string; message: string | null; status: 'open' | 'confirmed' | 'rejected' | 'fixed'; resolution_note: string | null; sla_due_at: string; created_at: string; updated_at: string; resolved_at: string | null }>;
   tickets: Record<string, { id: string; user_id: string; subject: string; category: string; status: 'open' | 'waiting_user' | 'resolved' | 'closed'; priority: 'low' | 'normal' | 'high' | 'urgent'; context: Record<string, unknown>; assigned_to: string | null; first_response_due_at: string; first_responded_at: string | null; created_at: string; updated_at: string; closed_at: string | null; messages: Array<{ id: string; author: 'user' | 'agent' | 'system'; body: string; created_at: string }> }>;
@@ -287,10 +287,13 @@ export function s12Mock<R>(d: S12Deps<R>) {
     route('POST', '/uploads/presign', ({ body }) => {
       const u = requireUser();
       if (u instanceof Response) return u;
-      const b = body as { kind?: string; mime_type?: string; size_bytes?: number };
-      if (b?.kind !== 'image' || !['image/png', 'image/jpeg', 'image/webp'].includes(b.mime_type ?? '') || !b.size_bytes || b.size_bytes > 20 * 1024 * 1024) return error(400, 'validation_failed', 'Invalid upload');
+      const b = body as { kind?: string; mime_type?: string; size_bytes?: number; duration_ms?: number };
+      // C5/C6: ghi âm (audio/webm|ogg|mp4|mpeg|wav, có thể kèm ;codecs=) như ALLOWED_AUDIO_MIME của API
+      const audioOk = b?.kind === 'recording' && /^audio\/(webm|ogg|mp4|mpeg|wav)(;.*)?$/.test(b.mime_type ?? '');
+      const imageOk = b?.kind === 'image' && ['image/png', 'image/jpeg', 'image/webp'].includes(b.mime_type ?? '');
+      if ((!audioOk && !imageOk) || !b.size_bytes || b.size_bytes > 20 * 1024 * 1024) return error(400, 'validation_failed', 'Invalid upload');
       const id = uuid();
-      s().uploads[id] = { user_id: u.id, mime: b.mime_type!, size: b.size_bytes, uploaded: false };
+      s().uploads[id] = { user_id: u.id, mime: b.mime_type!, size: b.size_bytes, uploaded: false, ...(audioOk ? { duration_ms: b.duration_ms ?? null } : {}) };
       persist();
       return json(201, { upload_url: `${env.apiUrl}/mock-upload/${id}`, resource_id: id, expires_at: new Date(Date.now() + 600_000).toISOString() });
     }),

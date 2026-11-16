@@ -21,6 +21,9 @@ describe('B6/S152 – route (app) sai dạng → 404 thật ở proxy', () => {
     // C4: kết quả Writing + trình soạn theo chương trình
     for (const p of [`/submissions/${ID}`, `/ielts/writing/${ID}`, '/toeic/writing', '/ielts/writing']) expect(isMissingAppRoute(p), p).toBe(false);
     for (const p of ['/submissions/abc', '/ielts/writing/abc', `/klingon/writing/${ID}`, '/klingon/writing']) expect(isMissingAppRoute(p), p).toBe(true);
+    // C5/C6: Speaking, Shadowing, chép chính tả
+    for (const p of [`/ielts/speaking/${ID}`, `/toeic/shadowing/${ID}`, '/toeic/speaking', '/ielts/shadowing', '/toeic/dictation']) expect(isMissingAppRoute(p), p).toBe(false);
+    for (const p of ['/ielts/speaking/abc', '/toeic/shadowing/1', `/klingon/speaking/${ID}`, '/klingon/dictation']) expect(isMissingAppRoute(p), p).toBe(true);
   });
 
   it('đường dẫn khác không đụng tới (route tĩnh, marketing, catch-all tự xử lý)', () => {

@@ -8,7 +8,9 @@ const useMock = process.env.E2E_REAL_API !== '1';
 const baseURL = process.env.E2E_BASE_URL ?? 'http://localhost:3000';
 // Tham số Chrome thêm (vd. `--disable-web-security` khi chạy bản production ở cổng khác 3000 mà API chỉ cho CORS :3000)
 const chromeArgs = process.env.E2E_CHROME_ARGS?.split(' ').filter(Boolean) ?? [];
-const launchOptions = chromeArgs.length ? { args: chromeArgs } : undefined;
+// C5: micro giả của Chromium (tín hiệu âm sẵn có, không hỏi quyền) để E2E ghi âm Speaking/Shadowing không cần thiết bị
+const fakeMediaArgs = ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'];
+const launchOptions = { args: [...fakeMediaArgs, ...chromeArgs] };
 
 export default defineConfig({
   testDir: './e2e',
@@ -22,6 +24,7 @@ export default defineConfig({
     locale: 'vi-VN',
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
+    permissions: ['microphone'],
   },
   projects: [
     // E2E_CHROME_CHANNEL=chrome để dùng Google Chrome cài sẵn trên máy khi chưa tải được Chromium của Playwright

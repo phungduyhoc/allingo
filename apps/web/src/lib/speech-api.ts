@@ -1,0 +1,73 @@
+import { ApiError, unwrap } from '@allingo/api-client';
+import type { DictationItem, DictationResult, PronunciationScore, ShadowingScore, SpeakingTask, SpeakingTaskType, Video, VideoDetail } from '@allingo/schemas/api/speech';
+import type { Submission } from '@allingo/schemas/api/writing';
+import { getApi, getApiFetch } from './api';
+import { fetchTts } from './learning-api';
+import type { Page } from './types';
+
+/**
+ * C5/C6 – Speaking, Shadowing, chấm phát âm, chép chính tả (OpenAPI v1.1). Ghi âm: presign → PUT trực tiếp (Content-Type đúng
+ * chuỗi đã khai báo, không cookie) → `resource_id` dùng làm `recording_id`. Quyền/quota/credit do server quyết định.
+ */
+
+export const speechKeys = {
+  speakingTasks: (program: string, taskType?: SpeakingTaskType | null) => ['speech', 'speaking-tasks', program, taskType ?? 'all'] as const,
+  speakingTask: (questionId: string) => ['speech', 'speaking-task', questionId] as const,
+  videos: (program: string) => ['speech', 'videos', program] as const,
+  video: (id: string) => ['speech', 'video', id] as const,
+  dictation: (program: string, section: string | null) => ['speech', 'dictation', program, section ?? 'all'] as const,
+};
+
+export async function getSpeakingTasks(program: string, taskType?: SpeakingTaskType | null): Promise<Page<SpeakingTask>> {
+  return unwrap(await getApi().GET('/programs/{program}/speaking-tasks', { params: { path: { program: program as never }, query: (taskType ? { task_type: taskType, limit: 50 } : { limit: 50 }) as never } })) as unknown as Page<SpeakingTask>;
+}
+
+export async function getSpeakingTask(questionId: string): Promise<SpeakingTask> {
+  return unwrap(await getApi().GET('/speaking-tasks/{questionId}', { params: { path: { questionId } } })) as unknown as SpeakingTask;
+}
+
+/** Tải ghi âm lên bucket riêng: trả recording_id. `mime` gửi nguyên chuỗi (vd audio/webm;codecs=opus) – URL ký theo đúng chuỗi */
+export async function uploadRecording(blob: Blob, mime: string, durationMs: number): Promise<string> {
+  const presign = unwrap(await getApi().POST('/uploads/presign', { body: { kind: 'recording', mime_type: mime, size_bytes: blob.size, duration_ms: Math.round(durationMs) } })) as { upload_url?: string; resource_id?: string };
+  if (!presign.upload_url || !presign.resource_id) throw new ApiError(500, undefined, 'Presign failed');
+  const res = await getApiFetch()(presign.upload_url, { method: 'PUT', headers: { 'Content-Type': mime }, body: blob, credentials: 'omit' });
+  if (!res.ok) throw new ApiError(res.status, undefined, 'Upload failed');
+  return presign.resource_id;
+}
+
+export async function submitSpeaking(input: { program: string; questionVersionId: string; recordingId: string }, idempotencyKey: string): Promise<Submission> {
+  return unwrap(await getApi().POST('/submissions', { params: { header: { 'Idempotency-Key': idempotencyKey } }, body: { program: input.program, kind: 'speaking', prompt_ref_type: 'question', prompt_ref_id: input.questionVersionId, recording_id: input.recordingId } as never })) as unknown as Submission;
+}
+
+export async function redoSpeaking(parentId: string, recordingId: string, idempotencyKey: string): Promise<Submission> {
+  return unwrap(await getApi().POST('/submissions/{submissionId}/redo', { params: { path: { submissionId: parentId }, header: { 'Idempotency-Key': idempotencyKey } } as never, body: { recording_id: recordingId } as never })) as unknown as Submission;
+}
+
+export async function getVideos(program: string): Promise<Page<Video>> {
+  return unwrap(await getApi().GET('/videos', { params: { query: { program, limit: 50 } as never } })) as unknown as Page<Video>;
+}
+
+export async function getVideo(id: string): Promise<VideoDetail> {
+  return unwrap(await getApi().GET('/videos/{videoId}', { params: { path: { videoId: id } } })) as unknown as VideoDetail;
+}
+
+export async function scoreShadowing(videoSentenceId: string, recordingId: string): Promise<ShadowingScore> {
+  return unwrap(await getApi().POST('/shadowing/score', { body: { video_sentence_id: videoSentenceId, recording_id: recordingId } })) as unknown as ShadowingScore;
+}
+
+export async function scorePronunciation(referenceText: string, recordingId: string): Promise<PronunciationScore> {
+  return unwrap(await getApi().POST('/pronunciation/score', { body: { reference_text: referenceText, language: 'en-US', recording_id: recordingId } })) as unknown as PronunciationScore;
+}
+
+export async function getDictationItems(program: string, section?: string | null): Promise<{ data: DictationItem[] }> {
+  return unwrap(await getApi().GET('/programs/{program}/dictation-items', { params: { path: { program: program as never }, query: (section ? { section, limit: 10 } : { limit: 10 }) as never } })) as unknown as { data: DictationItem[] };
+}
+
+export async function checkDictation(itemId: string, text: string): Promise<DictationResult> {
+  return unwrap(await getApi().POST('/dictation/check', { body: { item_id: itemId, text } })) as unknown as DictationResult;
+}
+
+/** Audio mẫu một câu shadowing (TTS cache ở server, theo giọng của bộ câu) */
+export async function sentenceAudioUrl(text: string, voice: string | null): Promise<string> {
+  return (await fetchTts(text, voice ?? 'en-US-neural-f')).url;
+}

@@ -11,6 +11,8 @@ import { ExamLockBanner } from '@/features/exam-lock/exam-lock-banner';
 
 /** Tiêu chí IELTS Writing theo thứ tự hiển thị (khoá criterion_scores) */
 export const IELTS_CRITERIA = ['task', 'coherence_cohesion', 'lexical_resource', 'grammatical_range_accuracy'] as const;
+/** C5: tiêu chí IELTS Speaking (FC, LR, GRA, P) */
+export const IELTS_SPEAKING_CRITERIA = ['fluency_coherence', 'lexical_resource', 'grammatical_range_accuracy', 'pronunciation'] as const;
 
 /** Nhãn loại nhiệm vụ Writing (i18n `writing.taskTypes.*`) */
 export function useTaskTypeLabel(): (type: string) => string {
@@ -54,7 +56,9 @@ export function WritingErrorNotice({ error, className }: { error: unknown; class
         ? t('errors.tooLong', { max: Number(isApiError(error) ? (error.details?.max_words ?? 0) : 0) })
         : reason === 'stale_version'
           ? t('errors.staleVersion')
-          : te(`codes.${getErrorCode(error)}`);
+          : reason && t.has(`errors.${reason}` as never)
+            ? t(`errors.${reason}` as never) // C5/C6: recording_too_short, recording_not_uploaded, recording_in_use, no_speech
+            : te(`codes.${getErrorCode(error)}`);
   return (
     <Alert variant="destructive" className={className} data-testid="writing-error" data-reason={reason ?? getErrorCode(error)}>
       <TriangleAlert aria-hidden />

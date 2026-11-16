@@ -42,7 +42,7 @@ export function useProgramDef(): ProgramDef {
 }
 
 /** Trang trong khu học của chương trình: programHref('ielts', 'dashboard') → '/ielts/dashboard' */
-export const PROGRAM_PAGES = ['dashboard', 'diagnostic', 'errors', 'plan', 'practice', 'stats', 'test-sets', 'today', 'vocab', 'writing'] as const;
+export const PROGRAM_PAGES = ['dashboard', 'diagnostic', 'errors', 'plan', 'practice', 'stats', 'test-sets', 'today', 'vocab', 'writing', 'speaking', 'shadowing', 'dictation'] as const;
 export type ProgramPage = (typeof PROGRAM_PAGES)[number];
 
 export function programHref(program: string, page: ProgramPage | `vocab/${string}`, query?: string): string {

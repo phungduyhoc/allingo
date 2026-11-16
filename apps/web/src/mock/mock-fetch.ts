@@ -21,6 +21,7 @@ import { s10Mock } from './s10';
 import { s12Mock } from './s12';
 import { contentToolsMock } from './content-tools';
 import { writingMock } from './writing';
+import { speechMock } from './speech';
 import { MOCK_DIAGNOSTIC_QUESTIONS, MOCK_DIAGNOSTIC_SET } from './diagnostic-fixtures';
 
 /**
@@ -129,6 +130,9 @@ const KILL_SWITCHES: Array<[string, RegExp, string]> = [
   ['POST', /^\/submissions$/, 'ff.grading.writing'],
   ['POST', /^\/submissions\/[^/]+\/redo$/, 'ff.grading.writing'],
   ['POST', /^\/grading-results\/[^/]+\/phrasing-fixes$/, 'ff.grading.writing'],
+  // C6
+  ['POST', /^\/shadowing\/score$/, 'ff.speech.shadowing'],
+  ['POST', /^\/pronunciation\/score$/, 'ff.speech.shadowing'],
 ];
 const killSwitchFor = (method: string, path: string) => KILL_SWITCHES.find(([m, re]) => m === method && re.test(path))?.[2] ?? null;
 
@@ -641,9 +645,14 @@ export function createMockFetch(): typeof fetch {
     openExamId: (userId) => Object.values(state.attempts).find((a) => a.user_id === userId && a.status === 'in_progress' && a.mode === 'exam')?.id ?? null,
   });
 
+  // C5/C6: đề Speaking, shadowing, chấm phát âm, chép chính tả (bài nộp Speaking đi qua writing mock – chung /submissions)
+  const speech = speechMock<Route>({ state, persist, route, json, error, uuid, requireUser, isPro, flagOn: (key) => mockFlagOn(key) });
+
   const routes: Route[] = [
     // --------------------------------------------------------------------- C4
     ...writing.routes,
+    // --------------------------------------------------------------------- C5/C6
+    ...speech.routes,
     // --------------------------------------------------------------------- S12
     ...s12.routes,
     // --------------------------------------------------------------------- B2

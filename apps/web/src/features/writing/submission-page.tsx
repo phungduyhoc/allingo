@@ -14,7 +14,8 @@ import { getSubmission, isSettledSubmission, postPhrasingFix, submissionPollInte
 import { useRealtimeEvent } from '@/features/realtime/realtime-provider';
 import { ProgramProvider } from '@/features/program/program-context';
 import { essaySegments, formatWritingScore, highlightPhrases } from './writing-model';
-import { IELTS_CRITERIA, useTaskTypeLabel, WritingErrorNotice } from './writing-ui';
+import { IELTS_CRITERIA, IELTS_SPEAKING_CRITERIA, useTaskTypeLabel, WritingErrorNotice } from './writing-ui';
+import { PronunciationView } from '@/features/speech/pronunciation-view';
 
 /**
  * C4 – `/submissions/[id]`: chờ chấm (Socket.IO `submission.graded`, dự phòng polling 2 → 5 → 15 s) → kết quả: band/điểm ước tính,
@@ -44,7 +45,8 @@ export function SubmissionPage({ id }: { id: string }) {
   if (sub.isError) return <ErrorState error={sub.error} onRetry={() => void sub.refetch()} />;
   const s = sub.data;
   const program = s.program;
-  const editorHref = s.prompt ? `/${program}/writing/${s.prompt.question_id}?redo=${s.id}` : `/${program}/writing`;
+  const area = s.kind === 'speaking' ? 'speaking' : 'writing';
+  const editorHref = s.prompt ? `/${program}/${area}/${s.prompt.question_id}?redo=${s.id}` : `/${program}/${area}`;
 
   return (
     <ProgramProvider program={program}>
@@ -66,7 +68,7 @@ export function SubmissionPage({ id }: { id: string }) {
           <XCircle aria-hidden />
           <AlertTitle>{t('result.failedTitle')}</AlertTitle>
           <AlertDescription className="space-y-2">
-            <p>{t(`result.failed.${(['insufficient_credits', 'ai_timeout'] as const).includes(s.error_code as 'ai_timeout') ? s.error_code : 'ai_failed'}` as never)}</p>
+            <p>{t(`result.failed.${s.error_code && t.has(`result.failed.${s.error_code}` as never) ? s.error_code : 'ai_failed'}` as never)}</p>
             <Link href={editorHref} className={cn(buttonVariants({ variant: 'outline', size: 'sm' }))} data-testid="submission-retry">
               {t('result.retry')}
             </Link>
@@ -82,7 +84,10 @@ export function SubmissionPage({ id }: { id: string }) {
 
 function Graded({ s, result, editorHref }: { s: Submission; result: GradingResult; editorHref: string }) {
   const t = useTranslations('writing');
-  const label = useTaskTypeLabel();
+  const ts = useTranslations('speaking');
+  const writingLabel = useTaskTypeLabel();
+  const speaking = s.kind === 'speaking';
+  const label = (type: string) => (speaking && ts.has(`taskTypes.${type}` as never) ? ts(`taskTypes.${type}` as never) : writingLabel(type));
   const [selected, setSelected] = React.useState<number | null>(null);
   const delta = result.previous_overall !== null && result.overall_score !== null ? result.overall_score - result.previous_overall : null;
   const selectedError = result.errors.find((e) => e.index === selected) ?? null;
@@ -140,12 +145,29 @@ function Graded({ s, result, editorHref }: { s: Submission; result: GradingResul
         </CardContent>
       </Card>
 
+      {speaking ? (
+        <Card data-testid="submission-speech">
+          <CardHeader>
+            <CardTitle className="text-base">{ts('result.pronunciation')}</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            {s.recording_url ? (
+              <audio controls src={s.recording_url} className="w-full" data-testid="submission-recording">
+                <track kind="captions" />
+              </audio>
+            ) : null}
+            {result.pronunciation ? <PronunciationView score={result.pronunciation} testId="submission-pronunciation" /> : null}
+            {result.connectors_used.length ? <p className="text-sm">{ts('result.connectors', { list: result.connectors_used.join(', ') })}</p> : null}
+          </CardContent>
+        </Card>
+      ) : null}
+
       {result.scale === 'band' ? <Criteria result={result} /> : <Requirements result={result} />}
 
       <div className="grid gap-4 lg:grid-cols-[3fr_2fr]">
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">{t('result.yourEssay')}</CardTitle>
+            <CardTitle className="text-base">{speaking ? ts('result.transcript') : t('result.yourEssay')}</CardTitle>
             <p className="text-xs text-muted-foreground">{result.errors.length ? t('result.errorsHint', { count: result.errors.length }) : t('result.noErrors')}</p>
           </CardHeader>
           <CardContent>
@@ -153,7 +175,22 @@ function Graded({ s, result, editorHref }: { s: Submission; result: GradingResul
           </CardContent>
         </Card>
         <div className="space-y-4">
-          {selectedError ? (
+          {selectedError && speaking ? (
+            <Card data-testid="speech-error-detail">
+              <CardContent className="space-y-2 p-5 text-sm">
+                <p className="font-medium">&ldquo;{selectedError.quote}&rdquo;</p>
+                <p className="text-muted-foreground">{selectedError.explanation}</p>
+                {selectedError.suggestion ? (
+                  <p className="rounded-md bg-success/10 p-3">
+                    <strong>{t('phrasing.suggestion')}</strong> {selectedError.suggestion}
+                  </p>
+                ) : null}
+                <Button type="button" size="sm" variant="outline" onClick={() => setSelected(null)}>
+                  {ts('result.backToErrors')}
+                </Button>
+              </CardContent>
+            </Card>
+          ) : selectedError ? (
             <PhrasingPanel key={selectedError.index} submissionId={s.id} resultId={result.id} error={selectedError} text={s.text_body ?? ''} />
           ) : (
             <ErrorList errors={result.errors} onSelect={setSelected} />
@@ -177,7 +214,7 @@ function Criteria({ result }: { result: GradingResult }) {
   const t = useTranslations('writing');
   return (
     <div className="grid gap-4 sm:grid-cols-2" data-testid="submission-criteria">
-      {IELTS_CRITERIA.map((code) => {
+      {('fluency_coherence' in result.criterion_scores ? IELTS_SPEAKING_CRITERIA : IELTS_CRITERIA).map((code) => {
         const band = result.criterion_scores[code];
         const fb = result.feedback.by_criterion[code];
         const weakest = result.weakest_criterion === code;

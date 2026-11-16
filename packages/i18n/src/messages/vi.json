@@ -871,6 +871,18 @@
     "writingCard": {
       "title": "Luyện Writing có AI chấm",
       "desc": "IELTS Task 1/2 · TOEIC Writing – band theo tiêu chí, lỗi cụ thể, tự sửa câu"
+    },
+    "speakingCard": {
+      "title": "Luyện Speaking có AI chấm",
+      "desc": "Ghi âm theo đề thi · chấm phát âm từng từ · band theo tiêu chí"
+    },
+    "shadowingCard": {
+      "title": "Shadowing – nói theo câu mẫu",
+      "desc": "Nghe → nói lặp → điểm phát âm theo từ và âm"
+    },
+    "dictationCard": {
+      "title": "Chép chính tả",
+      "desc": "Nghe từng câu Listening và gõ lại, so khớp từng từ"
     }
   },
   "quota": {
@@ -4061,7 +4073,11 @@
     "errors": {
       "tooShort": "Bài cần ít nhất {min} từ để AI chấm.",
       "tooLong": "Bài vượt quá {max} từ cho dạng câu này.",
-      "staleVersion": "Đề vừa được cập nhật – hãy tải lại trang và nộp lại."
+      "staleVersion": "Đề vừa được cập nhật – hãy tải lại trang và nộp lại.",
+      "recording_too_short": "Ghi âm quá ngắn để chấm.",
+      "recording_not_uploaded": "Ghi âm chưa tải lên xong – hãy thử lại.",
+      "recording_in_use": "Ghi âm này đã được nộp. Hãy ghi âm mới.",
+      "no_speech": "Không nhận dạng được lời nói – hãy ghi lại gần micro hơn."
     },
     "editor": {
       "title": "Viết bài",
@@ -4090,7 +4106,10 @@
       "failed": {
         "ai_failed": "Hệ thống AI gặp sự cố. Bài của bạn không bị trừ credit – hãy thử lại.",
         "ai_timeout": "AI phản hồi quá lâu. Bạn không bị trừ credit – hãy thử lại.",
-        "insufficient_credits": "Không đủ credit để chấm bài này. Bạn không bị trừ credit."
+        "insufficient_credits": "Không đủ credit để chấm bài này. Bạn không bị trừ credit.",
+        "no_speech": "Không nhận dạng được lời nói trong ghi âm. Bạn không bị trừ credit – hãy ghi lại gần micro hơn.",
+        "unsupported_audio": "Tệp ghi âm không hợp lệ. Bạn không bị trừ credit – hãy ghi lại.",
+        "speech_failed": "Dịch vụ nhận dạng giọng nói gặp sự cố. Bạn không bị trừ credit – hãy thử lại."
       },
       "retry": "Thử lại",
       "bandTitle": "Band ước tính",
@@ -4120,7 +4139,9 @@
       "language_mismatch": "Bài không viết bằng tiếng Anh.",
       "memorized_template": "Có đoạn văn mẫu học thuộc không liên quan đề – chỉ câu tự viết được tính.",
       "plagiarism_suspected": "Bài giống văn mẫu phổ biến.",
-      "low_confidence": "Độ tin cậy của kết quả thấp – hãy xem như tham khảo."
+      "low_confidence": "Độ tin cậy của kết quả thấp – hãy xem như tham khảo.",
+      "memorized_script": "Có dấu hiệu nói thuộc lòng văn mẫu không liên quan câu hỏi.",
+      "no_speech": "Không nhận dạng được lời nói."
     },
     "criteria": {
       "task": {
@@ -4138,6 +4159,14 @@
       "grammatical_range_accuracy": {
         "name": "Grammatical Range and Accuracy",
         "gloss": "Đa dạng và chính xác ngữ pháp"
+      },
+      "fluency_coherence": {
+        "name": "Fluency and Coherence",
+        "gloss": "Trôi chảy và mạch lạc"
+      },
+      "pronunciation": {
+        "name": "Pronunciation",
+        "gloss": "Phát âm"
       }
     },
     "errorTypes": {
@@ -4182,5 +4211,121 @@
       "remaining": "{count, plural, other {Còn # lượt hôm nay}}",
       "check": "Kiểm tra"
     }
+  },
+  "speaking": {
+    "title": "Luyện Speaking – AI chấm",
+    "subtitle": "Ghi âm câu trả lời theo đúng định dạng đề thi; hệ thống nhận dạng lời nói, chấm phát âm từng từ và AI chấm theo tiêu chí giám khảo. Điểm là ước tính để luyện tập.",
+    "disabled": "Chấm Speaking tạm thời bảo trì – bạn vẫn có thể xem bài đã chấm.",
+    "loading": "Đang tải…",
+    "backToList": "Danh sách đề Speaking",
+    "taskTitle": "Làm bài Speaking",
+    "empty": {
+      "title": "Chưa có đề Speaking",
+      "desc": "Đề cho chương trình này đang được biên soạn."
+    },
+    "taskTypes": {
+      "ielts_part1": "IELTS Speaking Part 1 – Câu hỏi quen thuộc",
+      "ielts_part2": "IELTS Speaking Part 2 – Cue card (nói 1–2 phút)",
+      "ielts_part3": "IELTS Speaking Part 3 – Thảo luận",
+      "toeic_s_q1_2": "TOEIC Speaking Q1–2 – Đọc to đoạn văn",
+      "toeic_s_q3_4": "TOEIC Speaking Q3–4 – Miêu tả tranh",
+      "toeic_s_q5_7": "TOEIC Speaking Q5–7 – Trả lời câu hỏi",
+      "toeic_s_q8_10": "TOEIC Speaking Q8–10 – Trả lời dựa trên thông tin",
+      "toeic_s_q11": "TOEIC Speaking Q11 – Nêu ý kiến"
+    },
+    "task": {
+      "prepAndSpeak": "Chuẩn bị {prep} giây · nói {speak} giây",
+      "speak": "Nói tối đa {speak} giây",
+      "start": "Luyện nói"
+    },
+    "historyEmpty": "Bạn chưa nộp bài Speaking nào.",
+    "youShouldSay": "Bạn nên nói về:",
+    "imageAlt": "Hình của đề bài",
+    "scaleBand": "Chấm theo 4 tiêu chí IELTS Speaking, band 0–9 (ước tính); phát âm chấm bằng công cụ nhận dạng giọng nói.",
+    "scalePoints": "Chấm theo hướng dẫn chấm TOEIC Speaking, thang 0–{max} cho câu này (ước tính).",
+    "submit": "Nộp để chấm",
+    "estimateNote": "Kết quả là ước tính để luyện tập, không phải điểm chính thức. Ghi âm được lưu riêng tư và tự xoá theo thời hạn lưu giữ.",
+    "result": {
+      "pronunciation": "Phát âm & ghi âm",
+      "transcript": "Lời bạn nói (nhận dạng tự động)",
+      "connectors": "Từ nối bạn đã dùng: {list}",
+      "backToErrors": "Xem các lỗi khác"
+    }
+  },
+  "shadowing": {
+    "title": "Shadowing – nói theo câu mẫu",
+    "subtitle": "Nghe câu mẫu, nói lặp lại ngay và xem điểm phát âm từng từ, từng âm.",
+    "empty": {
+      "title": "Chưa có bộ câu",
+      "desc": "Bộ câu cho chương trình này đang được biên soạn."
+    },
+    "sentences": "{count, plural, other {# câu}}",
+    "progress": "Tiến độ",
+    "continue": "Luyện tiếp",
+    "start": "Bắt đầu",
+    "loading": "Đang tải…",
+    "backToList": "Các bộ câu",
+    "setTitle": "Shadowing",
+    "sentenceList": "Danh sách câu",
+    "listen": "Nghe mẫu",
+    "listenSlow": "Nghe chậm",
+    "score": "Chấm phát âm",
+    "best": "Điểm cao nhất của câu này: {best}",
+    "next": "Câu tiếp theo",
+    "done": "Bạn đã luyện hết bộ câu!"
+  },
+  "dictation": {
+    "title": "Chép chính tả",
+    "subtitle": "Nghe từng câu trong bài Listening, gõ lại chính xác – hệ thống so khớp từng từ.",
+    "section": "Phần thi",
+    "allSections": "Tất cả",
+    "newSet": "Lượt câu mới",
+    "loading": "Đang tải…",
+    "empty": {
+      "title": "Chưa có câu chép chính tả",
+      "desc": "Cần audio Listening có mốc thời gian cho phần thi này."
+    },
+    "progress": "Câu {current}/{total}",
+    "play": "Nghe",
+    "playSlow": "Nghe chậm",
+    "words": "{count, plural, other {# từ}}",
+    "typeWhatYouHear": "Gõ lại câu bạn nghe được",
+    "check": "Kiểm tra",
+    "resultCorrect": "Chính xác! {score}%",
+    "resultScore": "Đúng {score}% – xem các từ được tô màu",
+    "youTyped": "Bạn gõ: {typed}",
+    "extra": "Từ thừa: {words}",
+    "legend": "Xanh = đúng · vàng = gần đúng · đỏ gạch = sai · xám = thiếu",
+    "retry": "Làm lại câu này",
+    "next": "Câu tiếp"
+  },
+  "speechCommon": {
+    "prep": "Thời gian chuẩn bị: {seconds} giây",
+    "startNow": "Bắt đầu nói ngay",
+    "recording": "Đang ghi âm – còn {left}",
+    "stop": "Dừng",
+    "duration": "Thời lượng {time}",
+    "again": "Ghi lại",
+    "consentNote": "Ghi âm được dùng để chấm phát âm và lưu riêng tư theo thời hạn.",
+    "consentLink": "Điều khoản xử lý giọng nói",
+    "startPrep": "Bắt đầu (chuẩn bị {seconds} giây)",
+    "start": "Bắt đầu ghi âm",
+    "errors": {
+      "denied": "Trình duyệt chưa cho phép dùng micro. Hãy cấp quyền micro cho trang này rồi thử lại.",
+      "no_device": "Không tìm thấy micro trên thiết bị.",
+      "unsupported": "Trình duyệt này không hỗ trợ ghi âm. Hãy dùng Chrome, Edge, Firefox hoặc Safari mới.",
+      "failed": "Không ghi âm được. Hãy thử lại."
+    },
+    "metrics": {
+      "overall": "Tổng",
+      "accuracy": "Chính xác",
+      "fluency": "Trôi chảy",
+      "prosody": "Ngữ điệu",
+      "completeness": "Đầy đủ"
+    },
+    "bandHint": "Band phát âm IELTS ước tính: {band}",
+    "phonemes": "Âm vị",
+    "weakPhonemes": "Âm cần luyện",
+    "legend": "Xanh = tốt (≥ 80) · vàng = tạm (60–79) · đỏ = cần luyện; rê chuột lên từ để xem điểm từng âm."
   }
 }

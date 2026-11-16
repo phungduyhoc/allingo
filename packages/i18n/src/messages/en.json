@@ -871,6 +871,18 @@
     "writingCard": {
       "title": "AI-graded writing practice",
       "desc": "IELTS Task 1/2 · TOEIC Writing – criterion bands, specific errors, rewrite practice"
+    },
+    "speakingCard": {
+      "title": "AI-graded speaking practice",
+      "desc": "Exam-style recording · word-level pronunciation · criterion bands"
+    },
+    "shadowingCard": {
+      "title": "Shadowing – speak along",
+      "desc": "Listen → repeat → pronunciation by word and sound"
+    },
+    "dictationCard": {
+      "title": "Dictation",
+      "desc": "Listen to Listening sentences and type them, checked word by word"
     }
   },
   "quota": {
@@ -4061,7 +4073,11 @@
     "errors": {
       "tooShort": "Write at least {min} words to get AI grading.",
       "tooLong": "Your answer is longer than {max} words for this task.",
-      "staleVersion": "This task was just updated – reload the page and submit again."
+      "staleVersion": "This task was just updated – reload the page and submit again.",
+      "recording_too_short": "The recording is too short to grade.",
+      "recording_not_uploaded": "The recording has not finished uploading – please try again.",
+      "recording_in_use": "This recording was already submitted. Please record a new one.",
+      "no_speech": "No speech recognised – record again closer to the microphone."
     },
     "editor": {
       "title": "Write",
@@ -4090,7 +4106,10 @@
       "failed": {
         "ai_failed": "The AI service had a problem. No credits were charged – please try again.",
         "ai_timeout": "The AI took too long. No credits were charged – please try again.",
-        "insufficient_credits": "Not enough credits to grade this answer. No credits were charged."
+        "insufficient_credits": "Not enough credits to grade this answer. No credits were charged.",
+        "no_speech": "No speech was recognised in the recording. No credits were charged – record again closer to the microphone.",
+        "unsupported_audio": "The recording file is not valid. No credits were charged – please record again.",
+        "speech_failed": "The speech service had a problem. No credits were charged – please try again."
       },
       "retry": "Try again",
       "bandTitle": "Estimated band",
@@ -4120,7 +4139,9 @@
       "language_mismatch": "The answer is not written in English.",
       "memorized_template": "Memorised template text unrelated to the task – only your own sentences count.",
       "plagiarism_suspected": "The answer is very similar to a well-known model essay.",
-      "low_confidence": "Low confidence result – treat it as a rough guide."
+      "low_confidence": "Low confidence result – treat it as a rough guide.",
+      "memorized_script": "The answer sounds memorised and unrelated to the question.",
+      "no_speech": "No speech was recognised."
     },
     "criteria": {
       "task": {
@@ -4138,6 +4159,14 @@
       "grammatical_range_accuracy": {
         "name": "Grammatical Range and Accuracy",
         "gloss": "Grammar range and accuracy"
+      },
+      "fluency_coherence": {
+        "name": "Fluency and Coherence",
+        "gloss": "Fluency and coherence"
+      },
+      "pronunciation": {
+        "name": "Pronunciation",
+        "gloss": "Pronunciation"
       }
     },
     "errorTypes": {
@@ -4182,5 +4211,121 @@
       "remaining": "{count, plural, one {# try left today} other {# tries left today}}",
       "check": "Check"
     }
+  },
+  "speaking": {
+    "title": "Speaking practice – AI graded",
+    "subtitle": "Record answers in the real exam format; speech recognition scores your pronunciation word by word and AI grades by the examiner criteria. Scores are practice estimates.",
+    "disabled": "Speaking grading is under maintenance – you can still view graded work.",
+    "loading": "Loading…",
+    "backToList": "Speaking tasks",
+    "taskTitle": "Speaking task",
+    "empty": {
+      "title": "No speaking tasks yet",
+      "desc": "Tasks for this programme are being prepared."
+    },
+    "taskTypes": {
+      "ielts_part1": "IELTS Speaking Part 1 – Introduction & interview",
+      "ielts_part2": "IELTS Speaking Part 2 – Cue card (long turn)",
+      "ielts_part3": "IELTS Speaking Part 3 – Discussion",
+      "toeic_s_q1_2": "TOEIC Speaking Q1–2 – Read a text aloud",
+      "toeic_s_q3_4": "TOEIC Speaking Q3–4 – Describe a picture",
+      "toeic_s_q5_7": "TOEIC Speaking Q5–7 – Respond to questions",
+      "toeic_s_q8_10": "TOEIC Speaking Q8–10 – Respond using information",
+      "toeic_s_q11": "TOEIC Speaking Q11 – Express an opinion"
+    },
+    "task": {
+      "prepAndSpeak": "Prepare {prep}s · speak {speak}s",
+      "speak": "Speak up to {speak}s",
+      "start": "Practise"
+    },
+    "historyEmpty": "You have not submitted any speaking yet.",
+    "youShouldSay": "You should say:",
+    "imageAlt": "Task image",
+    "scaleBand": "Graded on the four IELTS Speaking criteria, band 0–9 (estimate); pronunciation is scored by speech recognition.",
+    "scalePoints": "Graded with the TOEIC Speaking scoring guide, 0–{max} for this question (estimate).",
+    "submit": "Submit for grading",
+    "estimateNote": "Results are practice estimates, not official scores. Recordings are stored privately and deleted after the retention period.",
+    "result": {
+      "pronunciation": "Pronunciation & recording",
+      "transcript": "What you said (automatic transcript)",
+      "connectors": "Linking words you used: {list}",
+      "backToErrors": "See other errors"
+    }
+  },
+  "shadowing": {
+    "title": "Shadowing – speak along",
+    "subtitle": "Listen to a model sentence, repeat it right away and see your pronunciation score word by word and sound by sound.",
+    "empty": {
+      "title": "No sentence sets yet",
+      "desc": "Sets for this programme are being prepared."
+    },
+    "sentences": "{count, plural, one {# sentence} other {# sentences}}",
+    "progress": "Progress",
+    "continue": "Continue",
+    "start": "Start",
+    "loading": "Loading…",
+    "backToList": "Sentence sets",
+    "setTitle": "Shadowing",
+    "sentenceList": "Sentences",
+    "listen": "Listen",
+    "listenSlow": "Listen slowly",
+    "score": "Score pronunciation",
+    "best": "Best score for this sentence: {best}",
+    "next": "Next sentence",
+    "done": "You have practised the whole set!"
+  },
+  "dictation": {
+    "title": "Dictation",
+    "subtitle": "Listen to each sentence from a Listening recording and type it exactly – checked word by word.",
+    "section": "Section",
+    "allSections": "All",
+    "newSet": "New set",
+    "loading": "Loading…",
+    "empty": {
+      "title": "No dictation sentences",
+      "desc": "This section needs Listening audio with timestamps."
+    },
+    "progress": "Sentence {current}/{total}",
+    "play": "Play",
+    "playSlow": "Play slowly",
+    "words": "{count, plural, one {# word} other {# words}}",
+    "typeWhatYouHear": "Type what you hear",
+    "check": "Check",
+    "resultCorrect": "Correct! {score}%",
+    "resultScore": "{score}% correct – see the coloured words",
+    "youTyped": "You typed: {typed}",
+    "extra": "Extra words: {words}",
+    "legend": "Green = correct · yellow = close · red struck = wrong · grey = missing",
+    "retry": "Try again",
+    "next": "Next"
+  },
+  "speechCommon": {
+    "prep": "Preparation time: {seconds}s",
+    "startNow": "Start speaking now",
+    "recording": "Recording – {left} left",
+    "stop": "Stop",
+    "duration": "Length {time}",
+    "again": "Record again",
+    "consentNote": "Recordings are used to score pronunciation and stored privately for a limited time.",
+    "consentLink": "Voice processing terms",
+    "startPrep": "Start ({seconds}s preparation)",
+    "start": "Start recording",
+    "errors": {
+      "denied": "Microphone access is blocked. Allow the microphone for this site and try again.",
+      "no_device": "No microphone was found.",
+      "unsupported": "This browser cannot record audio. Use a recent Chrome, Edge, Firefox or Safari.",
+      "failed": "Recording failed. Please try again."
+    },
+    "metrics": {
+      "overall": "Overall",
+      "accuracy": "Accuracy",
+      "fluency": "Fluency",
+      "prosody": "Prosody",
+      "completeness": "Completeness"
+    },
+    "bandHint": "Estimated IELTS pronunciation band: {band}",
+    "phonemes": "Sounds",
+    "weakPhonemes": "Sounds to practise",
+    "legend": "Green = good (≥ 80) · yellow = fair (60–79) · red = practise; hover a word to see each sound's score."
   }
 }

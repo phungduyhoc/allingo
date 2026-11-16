@@ -2,7 +2,8 @@
 
 import * as React from 'react';
 import { useSearchParams } from 'next/navigation';
-import { ChevronRight, PenLine, X } from 'lucide-react';
+import { AudioLines, ChevronRight, Headphones, Mic, PenLine, X } from 'lucide-react';
+import { programDef } from '@allingo/schemas/program/registry';
 import { writingTasksOf } from '@allingo/schemas/api/writing';
 import { useTranslations } from 'next-intl';
 import { Alert, AlertDescription, Badge, Button, Card, CardContent, CardDescription, CardHeader, CardTitle, Input, Label, NativeSelect } from '@allingo/ui';
@@ -171,6 +172,25 @@ export function PracticePage() {
           <ChevronRight className="size-4 text-muted-foreground" aria-hidden />
         </Link>
       ) : null}
+      {/* C5/C6: luyện nói (chương trình có kỹ năng speaking), shadowing, chép chính tả (có kỹ năng listening) */}
+      {[
+        { page: 'speaking', icon: Mic, show: programDef(program)?.skills.includes('speaking') ?? false },
+        { page: 'shadowing', icon: AudioLines, show: programDef(program)?.skills.includes('speaking') ?? false },
+        { page: 'dictation', icon: Headphones, show: programDef(program)?.skills.includes('listening') ?? false },
+      ]
+        .filter((c) => c.show)
+        .map((c) => (
+          <Link key={c.page} href={`/${program}/${c.page}`} className="flex items-center justify-between gap-3 rounded-lg border border-border p-4 hover:bg-muted/50" data-testid={`practice-${c.page}-link`}>
+            <span className="flex items-center gap-3">
+              <c.icon className="size-5 text-primary" aria-hidden />
+              <span>
+                <span className="block font-medium">{t(`${c.page}Card.title` as never)}</span>
+                <span className="block text-sm text-muted-foreground">{t(`${c.page}Card.desc` as never)}</span>
+              </span>
+            </span>
+            <ChevronRight className="size-4 text-muted-foreground" aria-hidden />
+          </Link>
+        ))}
     </div>
   );
 }
