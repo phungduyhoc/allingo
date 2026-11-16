@@ -1,10 +1,12 @@
-# HANDOFF — Sprint 1 → 12 và backlog tính năng B6 · B7 · B5 · B2 · C1 · C2 · C3 · C4 (16/11/2026)
+# HANDOFF — Sprint 1 → 12 và backlog tính năng B6 · B7 · B5 · B2 · C1 · C2 · C3 · C4 · C5 · C6 (16/11/2026)
 
-Bàn giao sau phiên Claude Code chạy lần lượt Sprint 1–12 theo `docs/prompts/ALLINGO-SPRINT-PROMPTS.md`, rồi backlog tính năng (chủ dự án: **xây đủ tính năng trước, thu phí/thương mại hoá làm sau cùng**). Đọc cùng `README.md`, `CLAUDE.md`, `docs/ASSUMPTIONS.md` (A1–A281), `docs/SPEC-ISSUES.md` (S1–S179), ADR 0001–0040, `docs/gates/GATE-2-report.md`. Bàn giao Sprint 0 xem lịch sử git của tệp này (`git log -p docs/HANDOFF.md`).
+Bàn giao sau phiên Claude Code chạy lần lượt Sprint 1–12 theo `docs/prompts/ALLINGO-SPRINT-PROMPTS.md`, rồi backlog tính năng (chủ dự án: **xây đủ tính năng trước, thu phí/thương mại hoá làm sau cùng**). Đọc cùng `README.md`, `CLAUDE.md`, `docs/ASSUMPTIONS.md` (A1–A295), `docs/SPEC-ISSUES.md` (S1–S187), ADR 0001–0041, `docs/gates/GATE-2-report.md`. Bàn giao Sprint 0 xem lịch sử git của tệp này (`git log -p docs/HANDOFF.md`).
 
 Mọi kiểm tra dưới đây chạy trong phiên cloud: Postgres 16 + pgvector, Valkey/Redis cục bộ, không Docker, không Meilisearch/MinIO/Azure/khoá AI/cổng thanh toán thật (A1, A25). Quy trình cài trên máy mới đã chạy thử trên bản clone sạch (A214).
 
-## 0. Chuyển máy – đọc trước khi mở phiên mới (09/11/2026; cập nhật 16/11/2026 sau C4)
+## 0. Chuyển máy – đọc trước khi mở phiên mới (09/11/2026; cập nhật 16/11/2026 sau C5 + C6)
+
+**C5 + C6 (16/11/2026).** Speaking chấm AI (IELTS Part 1–3, TOEIC Q1–11), shadowing và chép chính tả làm trên nhánh `feat/speech-c5-c6` – tách từ `feat/grading-c4-writing` (cả hai nhánh chưa push/PR, chờ chủ dự án duyệt; merge C4 trước): ADR-0041, A282–A295, S180–S187, migration 0014 (`catalog.videos.source`/`voice`, `youtube_id` nullable). Tiếp theo: C7 (đề TOEIC Speaking & Writing đầy đủ). Sau khi merge: `pnpm db:migrate`, `pnpm db:seed --set demo` (9 đề Speaking + 3 bộ câu shadowing tự biên soạn); API/worker cần `ffmpeg` để chuyển ghi âm sang WAV 16 kHz khi dùng Azure (`SPEECH_PROVIDER=azure` + khoá mới – xem bước 3 bên dưới).
 
 **C4 (16/11/2026).** Writing chấm AI (IELTS Task 1 Academic/General, Task 2; TOEIC Q1–5/Q6–7/Q8) làm trên nhánh `feat/grading-c4-writing` (máy WSL, chưa push/PR – chờ chủ dự án duyệt): ADR-0040, A268–A281, S174–S179, migration 0013 (`learn.submissions.expires_at`). Tiếp theo: C5 + C6 (Speaking, phát âm, shadowing, chép chính tả). Sau khi merge: chạy `pnpm db:migrate`, `pnpm db:seed --set core` (quota `phrasing_fix`), `pnpm db:seed --set demo` + `pnpm --filter @allingo/api seed:media` (đề Writing mẫu + ảnh SVG).
 
@@ -199,6 +201,7 @@ Bổ sung bảo mật: MFA TOTP step-up cho admin (RFC 6238), mật khẩu ≥ 1
 
 | Đầu mục | Nội dung chính | Tài liệu |
 | --- | --- | --- |
+| C5 + C6 – Speaking, shadowing, chép chính tả | `SpeechProvider` thêm STT (`transcribe`) + phát âm mức âm vị; `SpeechAnalysisService` (WAV 16 kHz, cắt ≤ 28 s, gộp điểm theo thời lượng); `SPEAKING_TASKS` (IELTS Part 1–3 cue card + chuẩn bị 60 s; TOEIC Q1–2/3–4/5–7/8–10/11) + `GET /programs/{p}/speaking-tasks`, `/speaking-tasks/{id}`; `POST /submissions` kind speaking (kill-switch `ff.grading.speaking`, Exam Mode, quyền `grade_speaking`, ghi âm đủ dài/đã tải/chưa dùng, credit, quota) → job `grade.speaking` (band Pronunciation do server đặt từ PA, credit cùng transaction, lỗi `no_speech`/`unsupported_audio`/`speech_failed` hoàn quota); shadowing bộ câu TTS (`catalog.videos.source = tts`, migration 0014), `POST /shadowing/score` + `/pronunciation/score` đồng bộ, điểm cao nhất mỗi câu; chép chính tả từ audio Listening đã phát hành (`GET /programs/{p}/dictation-items`, `POST /dictation/check`, `diffDictation` dùng chung web/server); web: `useRecorder`/`RecorderPanel` (đếm ngược chuẩn bị, giới hạn thời gian, nghe lại), `/[program]/speaking|shadowing|dictation`, kết quả Speaking trong `/submissions/[id]` (ghi âm URL ký 10 phút, điểm từng từ/âm vị, transcript); 9 đề + 3 bộ câu tự biên soạn | ADR-0041, A282–A295, S180–S187 |
 | C4 – Writing chấm AI | Đề Writing theo nhiệm vụ (`WRITING_TASKS`: IELTS T1 Academic/GT, T2; TOEIC Q1–5/6–7/8; nội dung essay thêm mô tả ảnh, từ khoá, e-mail, gạch đầu dòng) + `GET /programs/{p}/writing-tasks`, `/writing-tasks/{id}`; `POST /submissions` (Idempotency-Key, kill-switch `ff.grading.writing`, Exam Mode 403, quyền `grade_writing`, số từ nhận chấm, credit, quota) → job `grade.writing` → `AiGateway` (credit trừ cùng transaction kết quả; lỗi → `failed`, không trừ, hoàn quota) → Socket.IO `submission.graded`; server tính lại band (trần too_short/off_topic, hạ confidence), định vị lỗi `(quote, occurrence)`; Upgrade your phrasing (gate `phrasing_fix`, bản sửa ẩn tới khi `fixed`/lần 3); redo + `previous_overall`; lịch sử `GET /me/submissions`; `expires_at` 90/365 ngày + purger xoá tài khoản; bộ sinh Zod giải `$ref` (S174); web `/[program]/writing`, trình soạn (đếm từ cùng quy tắc server, đồng hồ, nháp), `/submissions/[id]` (band 4 tiêu chí tên chính thức + giải nghĩa, bài tô lỗi, tự sửa, bài mẫu tô cụm); 8 đề mẫu tự biên soạn | ADR-0040, A268–A281, S174–S179 |
 | B6 – nợ kỹ thuật S12 | 403 `mfa_required` kèm `details.enrolled` (S144); OpenAPI required + Zod admin (S145); NPS chỉ cho beta tester (S146); gửi mời theo lô/đã chọn (S147); link báo lỗi câu về trang xem lại (S148); gộp mẫu thông báo (S149); `/feedback` miễn beta gate (S150); seed superadmin (S151); 404 thật cho route sai dạng (S152); runbook SMTP (S153); tách `@allingo/schemas` thành ESM nhiều entry, `sideEffects:false` (S141) | A224–A233, S155–S157 |
 | B7 – độ bền | Outbox giao theo từng consumer, lấy việc `FOR UPDATE SKIP LOCKED` + lease, retry backoff, dead-letter `ops.jobs_deadletter` + replay (S26, migration 0010) | ADR-0036 |
@@ -234,19 +237,21 @@ Bổ sung bảo mật: MFA TOTP step-up cho admin (RFC 6238), mật khẩu ≥ 1
 
 **Sửa lỗi quan trọng phát hiện trong phiên.** `QueueService.enqueue` luôn thất bại âm thầm vì jobId chứa `:` (BullMQ ≥ 5) → `jobIdFor()`; Postgres jsonb đổi thứ tự khoá làm so sánh nội dung sai → so sánh chuẩn hoá; `@allingo/db` dist nhúng kiểu cũ → luôn build lại sau khi sửa schema; SSE thiếu header CORS làm trình duyệt chặn explain/gia sư (S6); CMS production thiếu migration Payload (S6); deadlock pool kết nối dưới tải (S11); `POST /submit` 500 khi truyền Date vào SQL thô (S11); `seed:media` không dựng được context và thoát im lặng, `db:migrate` không đọc `.env`, compose dev thiếu bucket hoá đơn (phát hiện khi chạy thử cài máy mới). Sau Sprint 12: cài sạch (CI, Docker) không có `node_modules/.bin/esbuild` nên bản build thiếu service worker (PWA offline/push hỏng) → esbuild thành devDependency trực tiếp của web, `build-sw` dừng hẳn khi thiếu; E2E Web Push đỏ vì chromium headless shell luôn từ chối quyền thông báo → CI chạy Chromium đầy đủ; quét axe khi hộp thoại đang fade báo tương phản giả → chờ animation xong.
 
-## 3. Số liệu kiểm thử (lần chạy cuối, 16/11/2026 – sau C4, máy Windows WSL2 + Docker Engine)
+## 3. Số liệu kiểm thử (lần chạy cuối, 16/11/2026 – sau C5 + C6, máy Windows WSL2 + Docker Engine)
 
 | Bộ | Kết quả |
 | --- | --- |
 | `pnpm turbo run lint typecheck` | 29/29 task xanh (concurrency 1) |
-| api (unit + integration Postgres/Redis thật) | 550: 549 pass, 1 đỏ cục bộ – referral do `.env` đặt `REFERRAL_SHARE_BASE_URL=` rỗng (S173); chạy không có `.env` như CI: tệp `s8-billing-growth` 17/17 xanh. C4: `c4-writing.test.ts` 8 ca integration + `c4-writing-result.test.ts` 8 ca unit |
-| web unit | 409 |
-| schemas | 704 (C4: `writing.test.ts` 17 ca) |
-| db | 101 (migration guard nhận 0013) |
+| api (unit + integration Postgres/Redis thật) | 562: 561 pass, 1 đỏ cục bộ – referral do `.env` đặt `REFERRAL_SHARE_BASE_URL=` rỗng (S173); chạy không có `.env` như CI: tệp `s8-billing-growth` 17/17 xanh. C5/C6: `c5-c6-speaking.test.ts` 5 ca integration (WAV sinh trong test, ffmpeg cắt đoạn thật) + `c5-speech.test.ts` 7 ca unit. Sửa trong lượt: câu mẫu chép chính tả Part 1 không `pause_ms` lọt vào `test-engine-s5` chạy song song → chuyển sang Part 2 + gỡ phát hành sau test |
+| web unit | 411 (C5: `use-recorder.test.ts` 2 ca, app-routes thêm đường dẫn speaking/shadowing/dictation) |
+| schemas | 710 (C5/C6: `speech.test.ts` 6 ca; JSON Schema `speaking.json` sinh lại) |
+| db | 101 (migration guard nhận 0014) |
 | cms | 85 |
-| scoring / planner / fsrs / api-client | 151 / 28 / 10 / 8 |
-| **Tổng unit + integration** | **2.046** |
-| E2E mock sau C4 | `writing.spec.ts` chromium + mobile 6/6; spec liên quan (practice, programs, flags, ai-explain, a11y, guest-flow, dashboard) chromium 19 pass / 2 skip. Chưa chạy: E2E toàn bộ, E2E API thật cho Writing |
+| scoring / planner / fsrs / api-client | 153 / 28 / 10 / 8 (planner, fsrs không đổi – không chạy lại) |
+| **Tổng unit + integration** | **2.068** |
+| E2E mock sau C5 + C6 | `speaking.spec.ts` 6 ca (IELTS Part 2 ghi âm → band + phát âm, TOEIC Free → CTA, shadowing, chép chính tả, axe + tràn ngang + MISSING_MESSAGE, lối vào) chromium + mobile 12/12 – micro giả Chromium (`--use-fake-device-for-media-stream`); spec liên quan (writing, practice, flags, s12-pages, a11y, errors) chromium 18 pass / 2 skip. Chưa chạy: E2E toàn bộ, E2E API thật cho Speaking |
+| Seed demo sau C5 + C6 | `db:seed --set demo` chạy lại được (idempotent): 9 đề Speaking, 3 bộ câu shadowing / 17 câu (`source = tts`) |
+| Sau C4 (lần chạy trước) | api 550, web 409, schemas 704, scoring 151 – tổng 2.046; E2E `writing.spec.ts` chromium + mobile 6/6 |
 | Sau C3 (lần chạy trước) | api 533, web 405, schemas 687, scoring 140 – tổng 1.997 |
 | Sau C1 + C2 | api 514, web 382, schemas 657, cms 74, scoring 42 – tổng 1.816 |
 | E2E mock cục bộ sau C3 (chromium: ielts-full, ielts-question-types, programs, listening, exam-layout) | 15/15 pass; luồng Web của C3 chạy thêm chromium + mobile các spec liên quan 18/18. Chưa chạy: E2E toàn bộ, E2E API thật cho `ielts-full.spec.ts` |
@@ -254,8 +259,9 @@ Bổ sung bảo mật: MFA TOTP step-up cho admin (RFC 6238), mật khẩu ≥ 1
 | E2E mock cục bộ mô phỏng CI sau C1/C2 | lượt toàn bộ 166 pass, 24 skip, 2 fail (onboarding, a11y admin – lỗi do C1, đã sửa); chạy lại chromium 91 pass / 5 skip, mobile các spec liên quan 14 pass / 3 skip |
 | E2E API thật sau C1/C2 (programs, ielts-question-types, onboarding, content-tools, cms-builder) | chromium 16/16 pass; mobile 2 pass, 3 skip (test đổi cờ toàn cục chỉ chạy desktop) |
 | E2E API thật toàn bộ (Sprint 12, 168 ca) | 147 pass, 21 skip có chủ đích, 0 fail – 38,8 phút |
-| `db:diff` | 106 bảng, 241 index, 4 policy khớp spec (C4: migration 0013) |
-| `api:diff` | 213/232 operation đã triển khai, 0 lệch hợp đồng (C4: +2 đường dẫn writing-tasks) |
+| `db:diff` | 106 bảng, 241 index, 4 policy khớp spec (C5/C6: migration 0014) |
+| `api:diff` | 221/236 operation đã triển khai, 0 lệch hợp đồng (C5/C6: +4 đường dẫn speaking-tasks, dictation; shadowing/phát âm/videos đã có trong spec) |
+| `i18n-scopes --check` | khớp (C5/C6: namespace `speaking`, `shadowing`, `dictation`, `speechCommon`) |
 | `pnpm install --frozen-lockfile` | lockfile khớp |
 | Cài máy mới (bản clone sạch) | install → build → migrate → seed core+demo → seed:media → API đăng nhập + 15 đề (A214) |
 
@@ -285,11 +291,10 @@ Windows: chạy trong WSL2 (Ubuntu), mã nguồn đặt trong thư mục nhà c�
 
 | # | Đầu mục | Phạm vi |
 | --- | --- | --- |
-| C5 + C6 | Speaking + phát âm; shadowing + chép chính tả | Speaking IELTS Part 1–3 (cue card, 1 phút chuẩn bị) và TOEIC Speaking: ghi âm trên web, tải lên bucket riêng (URL ký 10 phút, vòng đời 90/365 ngày), ASR + đánh giá phát âm qua `SpeechProvider` (Azure; mock), chấm `grade_speaking_*`. Shadowing: nghe câu → ghi âm lặp → chấm phát âm theo từ/âm vị. Chép chính tả từ audio Listening sẵn có, so khớp từng từ |
 | C7 | Đề TOEIC Speaking & Writing đầy đủ | Speaking 11 câu (~20 phút), Writing 8 câu (~60 phút), quy đổi 0–200 (`toeic_speaking_scaled`/`toeic_writing_scaled` – ghi "ước tính"), đề mẫu tự biên soạn |
 | #25 | Chốt backlog | Kiểm thử tổng; cập nhật `docs/HANDOFF.md` và danh mục tính năng Excel; sửa số liệu `CLAUDE.md` (sau khi duyệt); bộ cài Windows cập nhật; chuyển job E2E thành bắt buộc sau vài lượt xanh liên tiếp; branch protection; tag `v0.9.0-beta` |
 
-**Dọn nhỏ đã biết.** (1) Turbo race `@allingo/api-client` (`gen` chạy ở cả `typecheck` và `build`) → bỏ `gen` khỏi `typecheck` hoặc cho `typecheck` phụ thuộc `build` trong `turbo.json`. (2) `billing-s7` thỉnh thoảng đỏ vì sắp thông báo chỉ theo `created_at` → thêm khoá phụ `id` trong truy vấn. (3) Nhập Excel mới hỗ trợ `mcq_single`; đề Listening do AI soạn chưa có audio; ngưỡng lọc trùng embedding đang đặt theo mock; chưa đồng bộ ngược catalog → CMS (B2). (4) Trước khi bật model thật cho IELTS: chạy eval `explain_mcq_ielts_v1` (157 dòng, S169) với model thật. (5) C3: đề mini IELTS tự sinh còn đếm câu catalog (S171); kịch bản `ielts-listening-01` ngắn hơn đề thật (S172); `.env.example` `REFERRAL_SHARE_BASE_URL=` rỗng làm test referral đỏ cục bộ (S173); E2E API thật cho `ielts-full.spec.ts` chưa chạy (Listening exam bỏ qua khi API thật vì audio seed dài). (6) C4: worker không phát được Socket.IO (S177 – web dự phòng polling); `outline` chưa lưu (S176); giá TOEIC Writing theo câu cần chốt spec (S178); cấp lẻ entitlement làm mất quyền Free (S179); eval Writing với model thật chưa chạy (cần bài có band giáo viên – T5); E2E `writing.spec.ts` mới chạy mock (chưa chạy API thật).
+**Dọn nhỏ đã biết.** (1) Turbo race `@allingo/api-client` (`gen` chạy ở cả `typecheck` và `build`) → bỏ `gen` khỏi `typecheck` hoặc cho `typecheck` phụ thuộc `build` trong `turbo.json`. (2) `billing-s7` thỉnh thoảng đỏ vì sắp thông báo chỉ theo `created_at` → thêm khoá phụ `id` trong truy vấn. (3) Nhập Excel mới hỗ trợ `mcq_single`; đề Listening do AI soạn chưa có audio; ngưỡng lọc trùng embedding đang đặt theo mock; chưa đồng bộ ngược catalog → CMS (B2). (4) Trước khi bật model thật cho IELTS: chạy eval `explain_mcq_ielts_v1` (157 dòng, S169) với model thật. (5) C3: đề mini IELTS tự sinh còn đếm câu catalog (S171); kịch bản `ielts-listening-01` ngắn hơn đề thật (S172); `.env.example` `REFERRAL_SHARE_BASE_URL=` rỗng làm test referral đỏ cục bộ (S173); E2E API thật cho `ielts-full.spec.ts` chưa chạy (Listening exam bỏ qua khi API thật vì audio seed dài). (6) C4: worker không phát được Socket.IO (S177 – web dự phòng polling); `outline` chưa lưu (S176); giá TOEIC Writing theo câu cần chốt spec (S178); cấp lẻ entitlement làm mất quyền Free (S179); eval Writing với model thật chưa chạy (cần bài có band giáo viên – T5); E2E `writing.spec.ts` mới chạy mock (chưa chạy API thật). (7) C5/C6: chưa thử với Azure Speech thật (mock STT trả transcript cố định – A291; cần khoá mới + ghi âm thật + band giáo viên để hiệu chỉnh `paToIeltsBand`); E2E `speaking.spec.ts` mới chạy mock (chưa chạy với API thật); consent giọng nói riêng (S180); shadowing đồng bộ cần đo p95 (S185); bài nói dài tốn 5–7 lượt REST (S186); JLPT/HSK Speaking chưa hỗ trợ (S184); giá TOEIC Speaking theo câu (S187).
 
 ### 5b. Hạ tầng, credential, vận hành
 
