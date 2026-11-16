@@ -8,7 +8,7 @@ import { PageHeader } from '@/components/page-header';
 import { CardSkeleton, ErrorState } from '@/components/states';
 import { useStats } from '@/lib/queries';
 
-import { AccuracyCard, CommunityCard, ForecastCard, KpiGrid, MinutesCard, ScoreCard, WeekSummaryCard } from './stats-cards';
+import { AccuracyCard, CommunityCard, ForecastCard, KpiGrid, MinutesCard, ScoreCard, SwScoresCard, WeekSummaryCard } from './stats-cards';
 import { useProgram, useProgramHref } from '@/features/program/program-context';
 
 /**
@@ -51,6 +51,7 @@ export function StatsPage() {
           <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
             <div className="space-y-6">
               <ScoreCard stats={stats.data} />
+              <SwScoresCard stats={stats.data} />
               <AccuracyCard stats={stats.data} subskills />
               <MinutesCard stats={stats.data} />
             </div>

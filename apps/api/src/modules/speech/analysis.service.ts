@@ -6,7 +6,7 @@ import { ENV, type Env } from '../../config/env.js';
 import { getLogger } from '../../shared/telemetry/logger.js';
 import { MediaToolError, probeMedia, sniffMedia, splitWav, toAssessmentWav } from './media/ffmpeg.js';
 import { ffmpegConfigFromEnv } from './media/media-processor.service.js';
-import { wavDurationMs } from './providers/mock-speech.provider.js';
+import { truncateWav, wavDurationMs } from './providers/mock-speech.provider.js';
 import { SPEECH_PROVIDER, SpeechProviderError, type PronunciationWord, type SpeechProvider, type SpeechProviderName, type TranscriptSegment } from './speech-provider.js';
 
 /** Độ dài tối đa mỗi đoạn gửi REST short-audio (Azure ≤ 30 s khi đánh giá phát âm – chừa biên) */
@@ -14,8 +14,10 @@ export const ANALYSIS_CHUNK_SEC = 28;
 
 export interface SpeechAnalysis {
   provider: SpeechProviderName;
-  /** Thời lượng ghi âm đo bằng ffprobe (null khi không đo được – chỉ mock không ffmpeg) */
+  /** Thời lượng ghi âm ĐÃ phân tích, đo bằng ffprobe (null khi không đo được – chỉ mock không ffmpeg) */
   durationMs: number | null;
+  /** Đợt 1 (S194): ghi âm gốc dài hơn `maxMs` – phần thừa không được chấm */
+  truncated: boolean;
   transcript: { text: string; confidence: number | null; segments: TranscriptSegment[] };
   /** null khi không nhận dạng được lời nói (im lặng, sai ngôn ngữ) */
   assessment: { accuracy: number; fluency: number; prosody: number | null; completeness: number; pronScore: number; words: PronunciationWord[] } | null;
@@ -62,7 +64,11 @@ export class SpeechAnalysisService {
     return this.provider.name;
   }
 
-  async analyze(input: { data: Buffer; mime: string; locale: string; referenceText: string | null }): Promise<SpeechAnalysis> {
+  /**
+   * Đợt 1 (S194): `maxMs` → chỉ phân tích `maxMs` đầu của ghi âm (thời gian nói của câu + dung sai); `durationMs` trả về là thời
+   * lượng ĐÃ phân tích, `truncated` = ghi âm gốc dài hơn.
+   */
+  async analyze(input: { data: Buffer; mime: string; locale: string; referenceText: string | null; maxMs?: number | null }): Promise<SpeechAnalysis> {
     const cfg = ffmpegConfigFromEnv(this.env);
     const sniff = sniffMedia(input.data.subarray(0, 64));
     if (!sniff || !['wav', 'ogg', 'webm', 'mp3', 'mp4'].includes(sniff.container)) throw new SpeechProviderError('unsupported_input', 'Recording is not a supported audio file');
@@ -72,10 +78,20 @@ export class SpeechAnalysisService {
       await fs.writeFile(src, input.data);
       let chunks: Array<{ data: Buffer; mime: string; offsetMs: number; lengthMs: number | null }>;
       let durationMs: number | null;
+      let originalMs: number | null = null;
       try {
         const wav = path.join(dir, 'norm.wav');
-        await toAssessmentWav(cfg, src, sniff.demuxer, wav);
+        if (input.maxMs) {
+          // Đo bản gốc để biết có cắt hay không (cờ truncated)
+          const full = path.join(dir, 'full.wav');
+          await toAssessmentWav(cfg, src, sniff.demuxer, full);
+          originalMs = (await probeMedia(cfg, full, 'wav')).durationMs ?? null;
+          await toAssessmentWav(cfg, src, sniff.demuxer, wav, input.maxMs / 1000);
+        } else {
+          await toAssessmentWav(cfg, src, sniff.demuxer, wav);
+        }
         durationMs = (await probeMedia(cfg, wav, 'wav')).durationMs ?? null;
+        originalMs ??= durationMs;
         const parts = durationMs !== null && durationMs > ANALYSIS_CHUNK_SEC * 1000 ? await splitWav(cfg, wav, await fs.mkdtemp(path.join(dir, 'c-')), ANALYSIS_CHUNK_SEC) : [wav];
         chunks = await Promise.all(
           parts.map(async (p, i) => {
@@ -87,8 +103,10 @@ export class SpeechAnalysisService {
         // Dev/test không có ffmpeg: provider mock không cần WAV chuẩn → dùng nguyên tệp; Azure bắt buộc chuyển đổi
         if (!(err instanceof MediaToolError) || this.provider.name !== 'mock') throw err;
         this.logger.warn({ err: err.message.slice(0, 200) }, 'ffmpeg unavailable – mock speech analysis on raw audio');
-        durationMs = wavDurationMs(input.data);
-        chunks = [{ data: input.data, mime: input.mime, offsetMs: 0, lengthMs: durationMs }];
+        originalMs = wavDurationMs(input.data);
+        const raw = input.maxMs ? truncateWav(input.data, input.maxMs) : input.data;
+        durationMs = wavDurationMs(raw);
+        chunks = [{ data: raw, mime: input.mime, offsetMs: 0, lengthMs: durationMs }];
       }
 
       const scriptedSingle = !!input.referenceText && chunks.length === 1;
@@ -135,6 +153,7 @@ export class SpeechAnalysisService {
       return {
         provider: this.provider.name,
         durationMs,
+        truncated: originalMs !== null && durationMs !== null && originalMs - durationMs > 250,
         transcript: { text, confidence: confidences.length ? Math.round((confidences.reduce((a, b) => a + b, 0) / confidences.length) * 1000) / 1000 : null, segments },
         assessment,
         scripted: !!input.referenceText,

@@ -162,6 +162,9 @@ export interface MockAttemptRecord {
   adaptive?: DiagnosticState;
   /** C7: đề TOEIC Speaking/Writing đầy đủ – kế hoạch + mốc bắt đầu bước (draft_state.toeic_sw) */
   sw?: ToeicSwDraft;
+  /** Đợt 1 (S190) – E2E: cờ `mock.sw_ai_fail` lúc mở đề → câu chấm được báo lỗi kỹ thuật tới khi chấm lại */
+  sw_ai_fail?: boolean;
+  sw_regrades?: number;
 }
 
 /** S9 – lộ trình giả lập (learn.study_plans/plan_weeks/plan_tasks) */

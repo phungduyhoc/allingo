@@ -583,6 +583,18 @@ paths:
       responses:
         '200': { description: Kết quả, content: { application/json: { schema: { $ref: '#/components/schemas/AttemptResult' } } } }
         '409': { $ref: '#/components/responses/Error' }
+  /attempts/{attemptId}/regrade:
+    post:
+      tags: [Attempts]
+      summary: Chấm lại câu lỗi kỹ thuật của đề TOEIC Speaking/Writing (v1.1 – Đợt 1, S190)
+      description: 'Chỉ chủ attempt; chỉ đề S&W đã nộp (`submitted`/`graded`). Chấm lại các câu `failed` vì lỗi kỹ thuật (`ai_failed`, `ai_timeout`, `not_configured`, `internal`, `speech_failed`, `insufficient_credits`) – KHÔNG chấm lại câu bỏ trống, không có lời nói (`no_speech`), ghi âm không hợp lệ, dưới số từ nhận chấm. Lần chấm hỏng không trừ credit; lần chấm lại trừ credit theo câu như bình thường khi chấm xong (kiểm đủ tổng trước → 402). Không tiêu thêm quota `full_test`. Attempt quay về `submitted` (`toeic_sw.status = grading`) rồi `graded` lại khi xong (sự kiện attempt.graded idempotent theo XP/lộ trình). Tối đa 3 lần/attempt (409 `regrade_limit`); không còn câu lỗi kỹ thuật → 409 `nothing_to_regrade`. Exam Mode không áp dụng (đề đã nộp).'
+      parameters: [ { $ref: '#/components/parameters/AttemptId' } ]
+      responses:
+        '202': { description: Đã xếp hàng chấm lại, content: { application/json: { schema: { $ref: '#/components/schemas/AttemptRegrade' } } } }
+        '400': { $ref: '#/components/responses/Error' }
+        '402': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
   /attempts/{attemptId}/media:
     get:
       tags: [Attempts]
@@ -3605,6 +3617,16 @@ components:
                   effective_from: { type: string, format: date-time, description: Mặc định ngay bây giờ; không lùi về quá khứ }
         quotas: { type: array, maxItems: 200, items: { $ref: '#/components/schemas/AdminQuota' } }
         credit_costs: { type: array, maxItems: 100, items: { type: object, required: [task_code, credits_cost], properties: { task_code: { type: string }, credits_cost: { type: integer, minimum: 0, maximum: 10000 } } } }
+    AttemptRegrade:
+      type: object
+      description: 'v1.1 – Đợt 1 (S190): kết quả POST /attempts/{attemptId}/regrade'
+      required: [attempt_id, status, round, items, credits_required]
+      properties:
+        attempt_id: { type: string, format: uuid }
+        status: { type: string, enum: [submitted] }
+        round: { type: integer, description: Lần chấm lại thứ mấy (1–3) }
+        items: { type: array, items: { type: object, properties: { question_id: { type: string, format: uuid }, submission_id: { type: string, format: uuid }, previous_error: { type: string } } } }
+        credits_required: { type: integer, description: Credit sẽ trừ khi chấm xong (theo câu) }
     VocabListCreate:
       type: object
       description: 'v1.1 – Đợt 1: tạo bộ từ của tôi (POST /vocab/lists)'
@@ -3981,6 +4003,26 @@ components:
         community: { type: object, description: 'v1.1 – S10: percentile ẩn danh (cùng chương trình + mức mục tiêu, ≥ 10 người)', properties: { percentile: { type: [number, 'null'] }, cohort_size: { type: integer }, target_bucket: { type: [string, 'null'] }, reason: { type: string, enum: [ok, no_estimate, cohort_too_small] } } }
         generated_at: { type: string, format: date-time, description: v1.1 – S10 }
         cached: { type: boolean, description: v1.1 – S10 }
+        sw_history:
+          type: array
+          description: 'v1.1 – Đợt 1 (S192): điểm đề TOEIC Speaking/Writing đầy đủ thang 0–200 (KHÔNG trộn vào score_history 10–990), cũ → mới; chương trình khác toeic → []'
+          items: { type: object, properties: { date: { type: string, format: date }, at: { type: string, format: date-time }, skill: { type: string, enum: [speaking, writing] }, scaled: { type: number }, level: { type: [integer, 'null'] }, attempt_id: { type: string, format: uuid } } }
+        sw_latest:
+          type: object
+          description: 'v1.1 – Đợt 1 (S192): điểm gần nhất / cao nhất / số đề theo kỹ năng S&W (null khi chưa làm)'
+          properties:
+            speaking: { $ref: '#/components/schemas/SwLatest' }
+            writing: { $ref: '#/components/schemas/SwLatest' }
+    SwLatest:
+      type: object
+      nullable: true
+      description: v1.1 – Đợt 1 (S192)
+      properties:
+        scaled: { type: number }
+        level: { type: [integer, 'null'] }
+        best: { type: number }
+        count: { type: integer }
+        at: { type: string, format: date-time }
     AccuracyCompare:
       type: object
       description: v1.1 – S10

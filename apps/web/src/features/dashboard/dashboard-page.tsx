@@ -17,7 +17,7 @@ import { quotaOf } from '@/lib/quota';
 import { DashboardTutorCard } from '@/features/tutor/tutor-entry';
 import { TodayCard } from '@/features/plan/today-card';
 import { SurveyPrompts } from '@/features/surveys/survey-prompts';
-import { AccuracyCard, CommunityCard, ErrorsToReviewCard, ForecastCard, KpiGrid, ScoreCard, VocabDueCard, WeekSummaryCard } from '@/features/stats/stats-cards';
+import { AccuracyCard, CommunityCard, ErrorsToReviewCard, ForecastCard, KpiGrid, ScoreCard, SwScoresCard, VocabDueCard, WeekSummaryCard } from '@/features/stats/stats-cards';
 import { useProgram, useProgramHref } from '@/features/program/program-context';
 
 const SHOWN_QUOTAS = ['mini_test', 'part_drill', 'ai_explain', 'full_test'] as const;
@@ -163,6 +163,7 @@ function ChartsSection() {
   return (
     <>
       <ScoreCard stats={stats.data} />
+      <SwScoresCard stats={stats.data} />
       <AccuracyCard stats={stats.data} />
     </>
   );

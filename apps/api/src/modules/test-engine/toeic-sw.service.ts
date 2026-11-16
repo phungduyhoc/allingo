@@ -27,10 +27,14 @@ import {
   type ToeicSwFormat,
   type ToeicSwItem,
   type ToeicSwResult,
+  isRegradableItem,
+  TOEIC_SW_MAX_REGRADES,
+  TOEIC_SW_REGRADABLE_ERRORS,
+  type AttemptRegrade,
 } from '@allingo/schemas';
 import { DbService, type DbOrTx } from '../../shared/db/db.module.js';
 import { OutboxService } from '../../shared/events/outbox.service.js';
-import { Conflict, FeatureDisabled, InsufficientCredits, ValidationFailed } from '../../shared/http/errors.js';
+import { Conflict, FeatureDisabled, InsufficientCredits, NotFound, ValidationFailed } from '../../shared/http/errors.js';
 import { getLogger } from '../../shared/telemetry/logger.js';
 import { CreditService, FeatureFlagService, FeatureGateService } from '../billing/index.js';
 import { CatalogQueryService, type LoadedQuestion } from '../catalog/index.js';
@@ -281,6 +285,43 @@ export class ToeicSwService {
     this.outbox.emitLocal(DOMAIN_EVENTS.ATTEMPT_GRADED, payload);
     this.logger.info({ attempt_id: attemptId, scaled: payload.toeic_sw.scaled }, 'toeic s&w attempt graded');
     return true;
+  }
+
+  // ------------------------------------------------------------------ Đợt 1 (S190): chấm lại câu lỗi kỹ thuật
+  /**
+   * POST /attempts/{id}/regrade – chủ attempt, đề S&W đã nộp; câu `failed` vì lỗi kỹ thuật → chấm lại (tối đa 3 lần/attempt).
+   * Kiểm đủ credit cho các câu chấm lại TRƯỚC (402); không tiêu quota đề. Attempt → `submitted` (đang chấm) rồi `graded` qua finalize.
+   */
+  async regrade(userId: string, attemptId: string): Promise<AttemptRegrade> {
+    const [row] = await this.dbs.db.select().from(learnAttempts).where(eq(learnAttempts.id, attemptId)).limit(1);
+    if (!row || row.userId !== userId) throw new NotFound('attempt', attemptId);
+    const prev = row.scoreBreakdown?.toeic_sw;
+    if (!prev) throw new ValidationFailed({ reason: 'not_toeic_sw', issues: [{ path: 'attemptId', message: 'Only TOEIC Speaking/Writing tests can be regraded' }] });
+    if (row.status !== 'graded' && row.status !== 'submitted') throw new Conflict('Attempt is not submitted', { reason: 'not_submitted', status: row.status });
+    const items = this.merge(prev.items, await this.grading.rowsOf(attemptId));
+    const candidates = items.filter(isRegradableItem);
+    if (!candidates.length) throw new Conflict('No technically failed item to regrade', { reason: 'nothing_to_regrade' });
+    const round = (prev.regrades ?? 0) + 1;
+    if (round > TOEIC_SW_MAX_REGRADES) throw new Conflict('Regrade limit reached', { reason: 'regrade_limit', max: TOEIC_SW_MAX_REGRADES });
+    const loaded = await this.catalog.loadByVersionIds(candidates.map((c) => c.question_version_id));
+    const required = candidates.reduce((t, c) => t + (taskOf(loaded.get(c.question_version_id)?.content ?? ({} as QuestionContent))?.credits ?? 0), 0);
+    const balance = await this.credits.balance(userId);
+    if (balance < required) throw new InsufficientCredits({ required, balance });
+
+    const ids = new Set(candidates.map((c) => c.submission_id!));
+    const { dispatch, count } = await this.dbs.db.transaction(async (tx) => {
+      const [locked] = await tx.select().from(learnAttempts).where(eq(learnAttempts.id, attemptId)).limit(1).for('update');
+      const cur = locked?.scoreBreakdown?.toeic_sw;
+      if (!locked || !cur || (locked.status !== 'graded' && locked.status !== 'submitted') || (cur.regrades ?? 0) + 1 !== round) throw new Conflict('Attempt changed, retry', { reason: 'concurrent_regrade' });
+      const r = await this.grading.regrade(tx, { attemptId, submissionIds: [...ids], round, errors: TOEIC_SW_REGRADABLE_ERRORS });
+      const next: ToeicSwResult = { ...cur, status: 'grading', regrades: round, items: cur.items.map((i) => (i.submission_id && ids.has(i.submission_id) ? { ...i, status: 'pending', score: null, error_code: null } : i)) };
+      await tx.update(learnAttempts).set({ status: 'submitted', scoreBreakdown: { ...this.breakdownOf(next), auto_submitted: locked.scoreBreakdown?.auto_submitted ?? false } }).where(eq(learnAttempts.id, attemptId));
+      return r;
+    });
+    if (!count) throw new Conflict('No technically failed item to regrade', { reason: 'nothing_to_regrade' });
+    await dispatch();
+    this.logger.info({ attempt_id: attemptId, round, items: count }, 'toeic s&w regrade queued');
+    return { attempt_id: attemptId, status: 'submitted', round, items: candidates.map((c) => ({ question_id: c.question_id, submission_id: c.submission_id!, previous_error: c.error_code! })), credits_required: required };
   }
 
   // ------------------------------------------------------------------ kết quả

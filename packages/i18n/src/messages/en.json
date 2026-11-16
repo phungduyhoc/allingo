@@ -2755,7 +2755,14 @@
       "mastered": "Mastered",
       "due_today": "Due today",
       "reviews_7d": "Reviews (7 days)"
-    }
+    },
+    "swTitle": "TOEIC Speaking & Writing",
+    "swSkill": {
+      "speaking": "Speaking",
+      "writing": "Writing"
+    },
+    "swMeta": "Level {level} · best {best} · {count, plural, one {# test} other {# tests}} · {date}",
+    "swNone": "No full test yet."
   },
   "forecast": {
     "label": {
@@ -4474,7 +4481,8 @@
       "read": "Read the information",
       "prep": "Prepare",
       "record": "Recording – speak now",
-      "save": "Saving your recording…"
+      "save": "Saving your recording…",
+      "listen": "Listen to the question"
     },
     "timeLeft": "Time left",
     "imageAlt": "Picture for the question",
@@ -4518,6 +4526,14 @@
       "task_not_found": "Question not found"
     },
     "detail": "See feedback",
-    "estimateNote": "The 0–200 score and proficiency level are Allingo ESTIMATES (linear conversion of the raw score), not official scores. Unanswered or ungraded questions score 0; credits are only charged for questions graded by AI."
+    "estimateNote": "The 0–200 score and proficiency level are Allingo ESTIMATES (linear conversion of the raw score), not official scores. Unanswered or ungraded questions score 0; credits are only charged for questions graded by AI.",
+    "regrade": {
+      "desc": "{count, plural, one {# question} other {# questions}} could not be graded because of a technical error (scored 0). Regrade – credits are only charged once grading succeeds.",
+      "button": "Regrade failed questions",
+      "queued": "Queued {count, plural, one {# question} other {# questions}} for regrading.",
+      "noCredits": "Not enough credits to regrade – top up and try again.",
+      "limit": "This test has been regraded the maximum of 3 times.",
+      "failed": "Could not regrade – please try again later."
+    }
   }
 }

@@ -46,7 +46,7 @@ export const isSwTestSet = (t: MockTestSet | undefined): boolean => !!t && MOCK_
 export function mockSwDraft(t: MockTestSet, fast: boolean): ToeicSwDraft | null {
   const plan = toeicSwPlan(t.questions.map((q) => ({ question_id: q.question_id, section_code: q.section_code, content: q.content })));
   if (!plan) return null;
-  const steps = fast && plan.skill === 'speaking' ? plan.steps.map((s) => ({ ...s, read_sec: s.read_sec ? 1 : 0, prep_sec: 1, response_sec: 3 })) : plan.steps;
+  const steps = fast && plan.skill === 'speaking' ? plan.steps.map((s) => ({ ...s, read_sec: s.read_sec ? 1 : 0, listen_sec: s.listen_sec ? 1 : 0, prep_sec: 1, response_sec: 3 })) : plan.steps;
   return { skill: plan.skill, grace_sec: TOEIC_SW_GRACE_SEC[plan.skill], steps, started_at: {} };
 }
 
@@ -108,14 +108,17 @@ export function mockSwResult(a: MockAttemptRecord, t: MockTestSet, recordingMs: 
     const number = step ? (step.numbers[step.question_ids.indexOf(q.question_id)] ?? q.order_no) : q.order_no;
     const c = q.content as { type: string; task_type?: string };
     const def = c.type === 'essay' ? writingTaskOf(c.task_type) : speakingTaskOf(c.task_type);
-    const g = mockScore(q, a.answers[q.question_id]?.answer ?? null, recordingMs);
-    const base = { question_id: q.question_id, question_version_id: q.question_version_id, number, section_code: q.section_code, task_type: c.task_type ?? '', max_score: def?.max_score ?? 0, submission_id: null };
-    return !done && g.status === 'graded' ? { ...base, status: 'pending', score: null, error_code: null } : { ...base, ...g };
+    const g0 = mockScore(q, a.answers[q.question_id]?.answer ?? null, recordingMs);
+    // Đợt 1 (S190): cờ mock.sw_ai_fail – câu chấm được báo ai_failed (có bài chấm giả = version id) tới khi chấm lại
+    const aiFail = !!a.sw_ai_fail && !a.sw_regrades && g0.status === 'graded';
+    const g = aiFail ? { status: 'failed' as const, score: 0, error_code: 'ai_failed' } : g0;
+    const base = { question_id: q.question_id, question_version_id: q.question_version_id, number, section_code: q.section_code, task_type: c.task_type ?? '', max_score: def?.max_score ?? 0, submission_id: aiFail ? q.question_version_id : null };
+    return !done && g0.status === 'graded' ? { ...base, status: 'pending', score: null, error_code: null } : { ...base, ...g };
   });
   const rawMax = items.reduce((s, i) => s + i.max_score, 0);
   const raw = items.reduce((s, i) => s + (i.score ?? 0), 0);
   const scaled = done ? toeicSwScaled(sw.skill, raw, rawMax) : null;
-  const toeic_sw: ToeicSwResult = { status: done ? 'graded' : 'grading', skill: sw.skill, raw_score: done ? raw : null, raw_max: rawMax, scaled, level: scaled === null ? null : toeicSwLevel(sw.skill, scaled), level_max: TOEIC_SW_LEVEL_MAX[sw.skill], estimated: true, graded_count: items.filter((i) => i.status === 'graded').length, total: items.length, items };
+  const toeic_sw: ToeicSwResult = { status: done ? 'graded' : 'grading', skill: sw.skill, raw_score: done ? raw : null, raw_max: rawMax, scaled, level: scaled === null ? null : toeicSwLevel(sw.skill, scaled), level_max: TOEIC_SW_LEVEL_MAX[sw.skill], estimated: true, graded_count: items.filter((i) => i.status === 'graded').length, total: items.length, items, regrades: a.sw_regrades ?? 0 };
   const bySection: AttemptResult['by_section'] = {};
   for (const it of items) {
     const s = (bySection[it.section_code] ??= { correct: 0, total: 0, avg_time_ms: null, score: null, marks: 0, max_marks: 0 });

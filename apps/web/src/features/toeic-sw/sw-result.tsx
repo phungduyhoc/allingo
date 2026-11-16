@@ -1,10 +1,15 @@
 'use client';
 
 import * as React from 'react';
-import { ArrowDownRight, ArrowUpRight, Loader2 } from 'lucide-react';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { ArrowDownRight, ArrowUpRight, Loader2, RefreshCw } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import type { ToeicSwResult } from '@allingo/schemas/api/toeic-sw';
-import { Badge, buttonVariants, Card, CardContent, CardHeader, CardTitle, cn, Progress } from '@allingo/ui';
+import { toast } from 'sonner';
+import { ApiError } from '@allingo/api-client';
+import { isRegradableItem, TOEIC_SW_MAX_REGRADES, type ToeicSwResult } from '@allingo/schemas/api/toeic-sw';
+import { Alert, AlertDescription, Badge, Button, buttonVariants, Card, CardContent, CardHeader, CardTitle, cn, Progress, Spinner } from '@allingo/ui';
+import { resultKey } from '@/lib/queries';
+import { regradeSwAttempt } from '@/lib/toeic-sw-api';
 import { Link } from '@/i18n/navigation';
 import { PageHeader } from '@/components/page-header';
 import { programHref } from '@/features/program/program-context';
@@ -115,7 +120,38 @@ export function SwResultView({ result }: { result: AttemptResult & { toeic_sw: T
           </ul>
         </CardContent>
       </Card>
+      {!grading ? <RegradeBar attemptId={result.attempt_id} sw={sw} /> : null}
       <p className="text-xs text-muted-foreground">{t('estimateNote')}</p>
     </div>
+  );
+}
+
+/** Đợt 1 (S190): câu lỗi kỹ thuật (AI/nhận dạng giọng nói) → chấm lại; câu bỏ trống/không có lời nói không chấm lại */
+function RegradeBar({ attemptId, sw }: { attemptId: string; sw: ToeicSwResult }) {
+  const t = useTranslations('toeicSw');
+  const qc = useQueryClient();
+  const regradable = sw.items.filter(isRegradableItem);
+  const regrade = useMutation({
+    mutationFn: () => regradeSwAttempt(attemptId),
+    onSuccess: (r) => {
+      toast.success(t('regrade.queued', { count: r.items.length }));
+      void qc.invalidateQueries({ queryKey: resultKey(attemptId) });
+    },
+    onError: (err) => {
+      const reason = err instanceof ApiError ? (err.details as { reason?: string } | undefined)?.reason : undefined;
+      toast.error(err instanceof ApiError && err.status === 402 ? t('regrade.noCredits') : reason === 'regrade_limit' ? t('regrade.limit') : t('regrade.failed'));
+    },
+  });
+  if (!regradable.length || (sw.regrades ?? 0) >= TOEIC_SW_MAX_REGRADES) return null;
+  return (
+    <Alert data-testid="sw-regrade">
+      <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
+        <span>{t('regrade.desc', { count: regradable.length })}</span>
+        <Button variant="navy" size="sm" onClick={() => regrade.mutate()} disabled={regrade.isPending} data-testid="sw-regrade-button">
+          {regrade.isPending ? <Spinner className="size-4" /> : <RefreshCw aria-hidden />}
+          {t('regrade.button')}
+        </Button>
+      </AlertDescription>
+    </Alert>
   );
 }

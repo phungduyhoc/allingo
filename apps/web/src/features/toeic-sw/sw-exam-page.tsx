@@ -9,6 +9,7 @@ import type { ToeicSwFormat } from '@allingo/schemas/api/toeic-sw';
 import { Badge, Button, Card, CardContent, cn, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, Label, Textarea } from '@allingo/ui';
 import { useRouter } from '@/i18n/navigation';
 import { useSubmitAttempt } from '@/lib/queries';
+import { fetchTts } from '@/lib/learning-api';
 import { uploadRecording } from '@/lib/speech-api';
 import { saveSwAnswers, startSwStep } from '@/lib/toeic-sw-api';
 import type { Attempt, QuestionPublic } from '@/lib/types';
@@ -32,7 +33,7 @@ function useServerNow(serverTimeIso: string): { now: number; offset: number } {
 /** ms (đồng hồ máy) còn tới mốc giờ server `serverMs` */
 const msUntil = (serverMs: number, offset: number) => Math.max(0, serverMs - offset - Date.now());
 
-const stepTotalMs = (s: Step) => (s.read_sec + s.prep_sec + s.response_sec) * 1000;
+const stepTotalMs = (s: Step) => (s.read_sec + (s.listen_sec ?? 0) + s.prep_sec + s.response_sec) * 1000;
 
 /**
  * C7 – làm đề TOEIC Speaking/Writing đầy đủ ở Exam Mode như phòng thi (`Attempt.sw_format`): mỗi bước có đồng hồ riêng theo giờ
@@ -164,17 +165,49 @@ function PromptView({ q, content, compact = false }: { q: QuestionPublic | undef
 }
 
 // ------------------------------------------------------------------ Speaking
+/**
+ * Đợt 1 (S191): đọc câu hỏi bằng TTS (GET /tts – cache server) khi tới pha nghe; dừng khi hết pha để không lọt vào ghi âm.
+ * Trình duyệt chặn tự phát → câu hỏi vẫn hiển thị chữ (như trước).
+ */
+function useQuestionAudio(text: string, fromMs: number, toMs: number, offset: number) {
+  React.useEffect(() => {
+    if (!text.trim()) return;
+    let audio: HTMLAudioElement | null = null;
+    let cancelled = false;
+    const startTimer = window.setTimeout(() => {
+      void fetchTts(text)
+        .then((r) => {
+          if (cancelled || !r.url) return;
+          audio = new Audio(r.url);
+          return audio.play();
+        })
+        .catch(() => undefined);
+    }, Math.max(0, msUntil(fromMs, offset)));
+    const stopTimer = window.setTimeout(() => audio?.pause(), Math.max(0, msUntil(toMs, offset)));
+    return () => {
+      cancelled = true;
+      window.clearTimeout(startTimer);
+      window.clearTimeout(stopTimer);
+      audio?.pause();
+    };
+  }, [text, fromMs, toMs, offset]);
+}
+
 function SpeakingStep({ attemptId, step, question, startMs, nowMs, offset, onDone }: { attemptId: string; step: Step; question: QuestionPublic | undefined; startMs: number; nowMs: number; offset: number; onDone: () => void }) {
   const t = useTranslations('toeicSw');
   const ts = useTranslations('speechCommon');
   const content = (question?.content ?? {}) as Content;
   const rec = useRecorder({ maxMs: step.response_sec * 1000 + 500 });
   const { start, stop } = rec;
-  const recordAt = startMs + (step.read_sec + step.prep_sec) * 1000;
+  // Đợt 1 (S191): đọc thông tin → NGHE câu hỏi (TTS, Q5–10) → chuẩn bị → nói
+  const listenAt = startMs + step.read_sec * 1000;
+  const prepAt = listenAt + (step.listen_sec ?? 0) * 1000;
+  const recordAt = prepAt + step.prep_sec * 1000;
   const recordEnd = recordAt + step.response_sec * 1000;
   const done = React.useRef(false);
-  const phase = nowMs < startMs + step.read_sec * 1000 ? 'read' : nowMs < recordAt ? 'prep' : nowMs < recordEnd ? 'record' : 'save';
-  const left = phase === 'read' ? startMs + step.read_sec * 1000 - nowMs : phase === 'prep' ? recordAt - nowMs : phase === 'record' ? recordEnd - nowMs : 0;
+  const phase = nowMs < listenAt ? 'read' : nowMs < prepAt ? 'listen' : nowMs < recordAt ? 'prep' : nowMs < recordEnd ? 'record' : 'save';
+  const left = phase === 'read' ? listenAt - nowMs : phase === 'listen' ? prepAt - nowMs : phase === 'prep' ? recordAt - nowMs : phase === 'record' ? recordEnd - nowMs : 0;
+  useQuestionAudio(step.listen_sec ? (content.stem ?? '') : '', listenAt, prepAt, offset);
 
   // onDone của runner đổi danh tính mỗi tick đồng hồ – giữ bản mới nhất qua ref để lịch ghi âm KHÔNG bị lên lại (ghi âm một lần)
   const onDoneRef = React.useRef(onDone);

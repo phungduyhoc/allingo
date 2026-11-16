@@ -794,6 +794,11 @@ export class AttemptsService {
     return this.toResult(row.id, b, Number(row.rawScore ?? 0), scaledScore, previous, b.xp_earned ?? 0);
   }
 
+  /** Đợt 1 (S190): chấm lại câu lỗi kỹ thuật của đề TOEIC Speaking/Writing */
+  regrade(userId: string, attemptId: string) {
+    return this.sw.regrade(userId, attemptId);
+  }
+
   async result(userId: string, attemptId: string): Promise<AttemptResult> {
     const row = await this.ownedAttempt(userId, attemptId);
     // C7: đề TOEIC Speaking/Writing – đang chấm (`submitted`) vẫn trả 200 với tiến độ từng câu

@@ -205,8 +205,10 @@ export async function generateTestMedia(cfg: FfmpegConfig, spec: { kind: 'sine';
 }
 
 /** Chuyển audio bất kỳ (đã nhận dạng) → WAV PCM 16 kHz mono (đầu vào Pronunciation Assessment REST) */
-export async function toAssessmentWav(cfg: FfmpegConfig, inPath: string, demuxer: string, outPath: string): Promise<void> {
-  await run(cfg.ffmpegPath, [...BASE, '-protocol_whitelist', 'file', '-f', demuxer, '-i', inPath, '-vn', '-ac', '1', '-ar', '16000', '-c:a', 'pcm_s16le', '-f', 'wav', '-y', outPath], { timeoutMs: cfg.timeoutMs });
+/** Đợt 1 (S194): `maxSec` > 0 → chỉ giữ `maxSec` giây đầu (`-t`) – ghi âm dài hơn thời gian nói của câu không được chấm phần thừa */
+export async function toAssessmentWav(cfg: FfmpegConfig, inPath: string, demuxer: string, outPath: string, maxSec: number | null = null): Promise<void> {
+  const limit = maxSec !== null && maxSec > 0 ? ['-t', maxSec.toFixed(3)] : [];
+  await run(cfg.ffmpegPath, [...BASE, '-protocol_whitelist', 'file', '-f', demuxer, '-i', inPath, '-vn', '-ac', '1', '-ar', '16000', '-c:a', 'pcm_s16le', ...limit, '-f', 'wav', '-y', outPath], { timeoutMs: cfg.timeoutMs });
 }
 
 /**

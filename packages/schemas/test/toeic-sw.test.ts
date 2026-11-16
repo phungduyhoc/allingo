@@ -22,14 +22,15 @@ const SPEAKING: ToeicSwPlanItem[] = [
 const WRITING: ToeicSwPlanItem[] = [1, 2, 3, 4, 5].map((n) => wr(n, 'writing_q1_5', 96)).concat([wr(6, 'writing_q6_7', 600), wr(7, 'writing_q6_7', 600), wr(8, 'writing_q8', 1800)]);
 
 describe('C7 – kế hoạch đồng hồ đề TOEIC Speaking/Writing', () => {
-  it('Speaking: 11 bước, đọc thông tin 45 s trước Q8, tổng ≈ 10,3 phút', () => {
+  it('Speaking: 11 bước, đọc thông tin 45 s trước Q8, nghe câu hỏi 6 s ở Q5–10 (Đợt 1 – S191), tổng ≈ 10,9 phút', () => {
     const plan = toeicSwPlan(SPEAKING)!;
     expect(plan.skill).toBe('speaking');
     expect(plan.steps.map((s) => s.key)).toEqual(['s1', 's2', 's3', 's4', 's5', 's6', 's7', 's8', 's9', 's10', 's11']);
-    expect(plan.steps[7]).toMatchObject({ read_sec: 45, prep_sec: 3, response_sec: 15 });
+    expect(plan.steps[7]).toMatchObject({ read_sec: 45, listen_sec: 6, prep_sec: 3, response_sec: 15 });
+    expect(plan.steps.map((s) => s.listen_sec)).toEqual([0, 0, 0, 0, 6, 6, 6, 6, 6, 6, 0]);
     expect(plan.steps[8]!.read_sec).toBe(0);
     expect(plan.steps[0]).toMatchObject({ prep_sec: 45, response_sec: 45 });
-    expect(toeicSwPlanTotalSec(plan.steps)).toBe(618);
+    expect(toeicSwPlanTotalSec(plan.steps)).toBe(654);
     // prep_seconds 0 (mặc định của schema) → thời gian chuẩn bị mặc định của phần thi
     expect(toeicSwPlan([sp(1, 'speaking_q1_2', 45, 0)])!.steps[0]!.prep_sec).toBe(45);
   });

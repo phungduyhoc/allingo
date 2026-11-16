@@ -17,17 +17,18 @@ export type ToeicSwSkillCode = z.infer<typeof toeicSwSkillSchema>;
 /**
  * Đồng hồ mặc định theo phần thi (gần định dạng công bố – A296). `response_sec[i]` cho câu thứ i của phần (câu cuối nhóm Q5–7,
  * Q8–10 nói 30 s); Speaking lấy thời gian chuẩn bị/nói từ nội dung câu khi có (`prep_seconds` > 0, `response_seconds`).
- * Writing Q1–5 là MỘT bước 8 phút cho cả 5 câu.
+ * Writing Q1–5 là MỘT bước 8 phút cho cả 5 câu. Đợt 1 (S191): `listen_sec` = thời gian NGHE câu hỏi được đọc (TTS) trước khi
+ * chuẩn bị – Q5–7 và Q8–10 (đề thật đọc câu hỏi; chữ vẫn hiển thị).
  */
-export const TOEIC_SW_TIMING: Readonly<Record<string, { skill: ToeicSwSkillCode; read_sec: number; prep_sec: number; response_sec: readonly number[]; group: boolean }>> = {
-  speaking_q1_2: { skill: 'speaking', read_sec: 0, prep_sec: 45, response_sec: [45], group: false },
-  speaking_q3_4: { skill: 'speaking', read_sec: 0, prep_sec: 45, response_sec: [30], group: false },
-  speaking_q5_7: { skill: 'speaking', read_sec: 0, prep_sec: 3, response_sec: [15, 15, 30], group: false },
-  speaking_q8_10: { skill: 'speaking', read_sec: 45, prep_sec: 3, response_sec: [15, 15, 30], group: false },
-  speaking_q11: { skill: 'speaking', read_sec: 0, prep_sec: 45, response_sec: [60], group: false },
-  writing_q1_5: { skill: 'writing', read_sec: 0, prep_sec: 0, response_sec: [480], group: true },
-  writing_q6_7: { skill: 'writing', read_sec: 0, prep_sec: 0, response_sec: [600], group: false },
-  writing_q8: { skill: 'writing', read_sec: 0, prep_sec: 0, response_sec: [1800], group: false },
+export const TOEIC_SW_TIMING: Readonly<Record<string, { skill: ToeicSwSkillCode; read_sec: number; listen_sec: number; prep_sec: number; response_sec: readonly number[]; group: boolean }>> = {
+  speaking_q1_2: { skill: 'speaking', read_sec: 0, listen_sec: 0, prep_sec: 45, response_sec: [45], group: false },
+  speaking_q3_4: { skill: 'speaking', read_sec: 0, listen_sec: 0, prep_sec: 45, response_sec: [30], group: false },
+  speaking_q5_7: { skill: 'speaking', read_sec: 0, listen_sec: 6, prep_sec: 3, response_sec: [15, 15, 30], group: false },
+  speaking_q8_10: { skill: 'speaking', read_sec: 45, listen_sec: 6, prep_sec: 3, response_sec: [15, 15, 30], group: false },
+  speaking_q11: { skill: 'speaking', read_sec: 0, listen_sec: 0, prep_sec: 45, response_sec: [60], group: false },
+  writing_q1_5: { skill: 'writing', read_sec: 0, listen_sec: 0, prep_sec: 0, response_sec: [480], group: true },
+  writing_q6_7: { skill: 'writing', read_sec: 0, listen_sec: 0, prep_sec: 0, response_sec: [600], group: false },
+  writing_q8: { skill: 'writing', read_sec: 0, listen_sec: 0, prep_sec: 0, response_sec: [1800], group: false },
 };
 
 /** Dung sai sau khi hết giờ một bước: tải ghi âm lên (Speaking) / lưu bài lần cuối (Writing) – server vẫn nhận đáp án của bước */
@@ -45,6 +46,8 @@ export const toeicSwStepSchema = z.object({
   numbers: z.array(z.number().int().min(1)).min(1),
   /** Thời gian đọc thông tin trước khi chuẩn bị (Speaking Q8: lịch/thông tin cho Q8–10) */
   read_sec: z.number().int().min(0),
+  /** Đợt 1 (S191): nghe câu hỏi được đọc (TTS) sau khi đọc thông tin, trước khi chuẩn bị – Speaking Q5–10 (attempt cũ: 0) */
+  listen_sec: z.number().int().min(0).default(0),
   prep_sec: z.number().int().min(0),
   /** Speaking: thời gian nói; Writing: thời gian viết của bước */
   response_sec: z.number().int().min(1),
@@ -104,8 +107,25 @@ export const toeicSwResultSchema = z.object({
   graded_count: z.number().int(),
   total: z.number().int(),
   items: z.array(toeicSwItemSchema),
+  /** v1.1 – Đợt 1 (S190): số lần đã chấm lại câu lỗi kỹ thuật (tối đa TOEIC_SW_MAX_REGRADES) */
+  regrades: z.number().int().min(0).optional(),
 });
 export type ToeicSwResult = z.infer<typeof toeicSwResultSchema>;
+
+// ----------------------------------------------------------------------------- Đợt 1 (S190): chấm lại câu lỗi kỹ thuật
+/** Lỗi kỹ thuật được chấm lại (KHÔNG gồm no_speech, ghi âm/bài không hợp lệ, dưới số từ nhận chấm – lỗi của bài làm) */
+export const TOEIC_SW_REGRADABLE_ERRORS: readonly string[] = ['ai_failed', 'ai_timeout', 'not_configured', 'internal', 'speech_failed', 'insufficient_credits'];
+export const TOEIC_SW_MAX_REGRADES = 3;
+export const isRegradableItem = (it: Pick<ToeicSwItem, 'status' | 'error_code' | 'submission_id'>): boolean => it.status === 'failed' && !!it.submission_id && !!it.error_code && TOEIC_SW_REGRADABLE_ERRORS.includes(it.error_code);
+
+export const attemptRegradeSchema = z.object({
+  attempt_id: uuidSchema,
+  status: z.literal('submitted'),
+  round: z.number().int(),
+  items: z.array(z.object({ question_id: uuidSchema, submission_id: uuidSchema, previous_error: z.string() })),
+  credits_required: z.number().int(),
+});
+export type AttemptRegrade = z.infer<typeof attemptRegradeSchema>;
 
 // ----------------------------------------------------------------------------- kế hoạch & cửa sổ (thuần)
 
@@ -151,17 +171,18 @@ export function toeicSwPlan(items: readonly ToeicSwPlanItem[]): { skill: ToeicSw
         question_ids: [it.question_id],
         numbers: [number],
         read_sec: idx === 0 ? t.read_sec : 0,
+        listen_sec: t.listen_sec,
         prep_sec: it.content.prep_seconds && it.content.prep_seconds > 0 ? it.content.prep_seconds : t.prep_sec,
         response_sec: it.content.response_seconds ?? defaultResponse,
       });
     } else {
-      steps.push({ key: `w${number}`, section_code: it.section_code, question_ids: [it.question_id], numbers: [number], read_sec: 0, prep_sec: 0, response_sec: t.group ? defaultResponse : (it.content.time_limit_sec ?? defaultResponse) });
+      steps.push({ key: `w${number}`, section_code: it.section_code, question_ids: [it.question_id], numbers: [number], read_sec: 0, listen_sec: 0, prep_sec: 0, response_sec: t.group ? defaultResponse : (it.content.time_limit_sec ?? defaultResponse) });
     }
   });
   return { skill, steps };
 }
 
-export const toeicSwStepTotalSec = (s: Pick<ToeicSwStep, 'read_sec' | 'prep_sec' | 'response_sec'>): number => s.read_sec + s.prep_sec + s.response_sec;
+export const toeicSwStepTotalSec = (s: Pick<ToeicSwStep, 'read_sec' | 'prep_sec' | 'response_sec'> & { listen_sec?: number }): number => s.read_sec + (s.listen_sec ?? 0) + s.prep_sec + s.response_sec;
 
 /** Tổng thời gian các bước (giây) – hạn chung của attempt không nhỏ hơn giá trị này */
 export const toeicSwPlanTotalSec = (steps: readonly ToeicSwStep[]): number => steps.reduce((t, s) => t + toeicSwStepTotalSec(s), 0);

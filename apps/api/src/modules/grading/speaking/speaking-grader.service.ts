@@ -1,7 +1,7 @@
 import { Inject, Injectable, type OnModuleInit } from '@nestjs/common';
 import { and, eq, inArray } from 'drizzle-orm';
 import { schema } from '@allingo/db';
-import { DOMAIN_EVENTS, JOB_NAMES, SPEECH_LOCALE, type GradeSpeakingIeltsOutput, type GradeSpeakingToeicOutput, type ProgramCode, type SubmissionGradedEvent } from '@allingo/schemas';
+import { DOMAIN_EVENTS, JOB_NAMES, SPEAKING_RESPONSE_GRACE_MS, SPEECH_LOCALE, type GradeSpeakingIeltsOutput, type GradeSpeakingToeicOutput, type ProgramCode, type SubmissionGradedEvent } from '@allingo/schemas';
 import { CLOCK, type Clock } from '../../../shared/clock/clock.module.js';
 import { DbService } from '../../../shared/db/db.module.js';
 import { OutboxService } from '../../../shared/events/outbox.service.js';
@@ -65,7 +65,9 @@ export class SpeakingGraderService implements OnModuleInit {
       if (!rec) throw new Error('recording not found');
       const { def, prompt } = task;
       const data = await this.uploads.recordingBuffer(rec);
-      const analysis = await this.speech.analyze({ data, mime: rec.mimeType, locale: SPEECH_LOCALE, referenceText: def.scripted ? (prompt.reading_text ?? null) : null });
+      // Đợt 1 (S194): chỉ chấm trong thời gian nói của câu + dung sai (ghi âm dài hơn – phần thừa bỏ qua, như phòng thi)
+      const maxMs = (prompt.response_seconds ?? def.response_sec) * 1000 + SPEAKING_RESPONSE_GRACE_MS;
+      const analysis = await this.speech.analyze({ data, mime: rec.mimeType, locale: SPEECH_LOCALE, referenceText: def.scripted ? (prompt.reading_text ?? null) : null, maxMs });
       await this.uploads.saveTranscript(rec.id, { segments: analysis.transcript.segments, confidence: analysis.transcript.confidence, durationMs: analysis.durationMs });
       await this.dbs.db.update(learnSubmissions).set({ durationMs: analysis.durationMs, wordCount: analysis.transcript.text.split(/\s+/).filter(Boolean).length }).where(eq(learnSubmissions.id, row.id));
       if (!analysis.transcript.text.trim() || !analysis.assessment) throw new NoSpeechError();

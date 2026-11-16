@@ -1,6 +1,6 @@
 import { unwrap } from '@allingo/api-client';
 import type { AttemptAnswerInput } from '@allingo/schemas/api/attempt';
-import { TOEIC_SW_STEP_EVENT } from '@allingo/schemas/api/toeic-sw';
+import { TOEIC_SW_STEP_EVENT, type AttemptRegrade } from '@allingo/schemas/api/toeic-sw';
 import { getApi } from './api';
 
 /**
@@ -15,4 +15,9 @@ export async function saveSwAnswers(attemptId: string, answers: AttemptAnswerInp
 
 export async function startSwStep(attemptId: string, step: string): Promise<void> {
   unwrap(await getApi().POST('/attempts/{attemptId}/events', { params: { path: { attemptId } }, body: { type: TOEIC_SW_STEP_EVENT, at: new Date().toISOString(), meta: { step } } as never }));
+}
+
+/** Đợt 1 (S190): chấm lại câu lỗi kỹ thuật (202) – kết quả theo dõi qua GET /attempts/{id}/result */
+export async function regradeSwAttempt(attemptId: string): Promise<AttemptRegrade> {
+  return unwrap(await getApi().POST('/attempts/{attemptId}/regrade', { params: { path: { attemptId } } })) as unknown as AttemptRegrade;
 }

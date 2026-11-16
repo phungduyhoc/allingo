@@ -63,6 +63,9 @@ export function speakingTasksOf(program: string): SpeakingTaskDef[] {
 /** Locale STT/đánh giá phát âm mặc định theo chương trình (tiếng Anh) */
 export const SPEECH_LOCALE = 'en-US';
 
+/** Đợt 1 (S194): dung sai sau thời gian nói của câu khi chấm (tải/kết thúc ghi âm trễ); phần sau đó không được chấm */
+export const SPEAKING_RESPONSE_GRACE_MS = 3_000;
+
 // ----------------------------------------------------------------------------- Phát âm
 export const pronunciationWordSchema = z.object({
   word: z.string(),

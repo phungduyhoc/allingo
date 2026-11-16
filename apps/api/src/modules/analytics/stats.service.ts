@@ -33,9 +33,12 @@ type AttemptRow = {
   by_skill: Record<string, { correct: number; total: number }> | null;
   scaled: { listening?: number | null; reading?: number | null; total?: number | null } | null;
   scale: Record<string, unknown> | null;
+  /** Đợt 1 (S192): đề TOEIC S&W đầy đủ */
+  toeic_sw: { skill: string; scaled: number | null; level: number | null } | null;
 };
 
-export const statsCacheKey = (userId: string, program: string) => `stats:v1:${userId}:${program}`;
+// Đợt 1: v2 – thêm sw_history/sw_latest (bản cache v1 thiếu trường)
+export const statsCacheKey = (userId: string, program: string) => `stats:v2:${userId}:${program}`;
 const cohortKey = (program: string, bucket: string) => `stats:cohort:v1:${program}:${bucket}`;
 
 /**
@@ -143,7 +146,8 @@ export class StatsService {
                  a.score_breakdown -> 'by_section' as by_section, a.score_breakdown -> 'by_subskill' as by_subskill,
                  a.score_breakdown -> 'by_question_type' as by_question_type,
                  (select jsonb_object_agg(k, jsonb_build_object('correct', v -> 'correct', 'total', v -> 'total')) from jsonb_each(coalesce(a.score_breakdown -> 'by_skill', '{}'::jsonb)) as s(k, v)) as by_skill,
-                 a.score_breakdown -> 'scaled' as scaled, a.score_breakdown -> 'scale' as scale
+                 a.score_breakdown -> 'scaled' as scaled, a.score_breakdown -> 'scale' as scale,
+                 case when a.score_breakdown -> 'toeic_sw' is not null then jsonb_build_object('skill', a.score_breakdown -> 'toeic_sw' -> 'skill', 'scaled', a.score_breakdown -> 'toeic_sw' -> 'scaled', 'level', a.score_breakdown -> 'toeic_sw' -> 'level') end as toeic_sw
             from learn.attempts a left join catalog.test_sets ts on ts.id = a.test_set_id
            where a.user_id = ${userId}::uuid and a.program_code = ${program} and a.status = 'graded'
              and a.submitted_at >= ${new Date(now - HISTORY_DAYS * DAY_MS).toISOString()}::timestamptz
@@ -217,6 +221,16 @@ export class StatsService {
     });
     // S12 (fix web S10): cùng nguồn với minutes_by_week (tuần hiện tại từ thứ Hai giờ người học, bài làm + ôn thẻ) – trước đây 7 ngày trượt, chỉ bài làm
     const minutesThisWeek = minutesByWeek.at(-1)?.minutes ?? 0;
+    // Đợt 1 (S192): đề TOEIC S&W đầy đủ – thang 0–200 riêng (scaled_score null, A301), không vào score_history
+    const swRows = rows
+      .filter((a): a is typeof a & { toeic_sw: { skill: 'speaking' | 'writing'; scaled: number; level: number | null } } => !!a.toeic_sw && typeof a.toeic_sw.scaled === 'number' && (a.toeic_sw.skill === 'speaking' || a.toeic_sw.skill === 'writing'))
+      .sort((x, y) => x.at - y.at);
+    const swHistory = swRows.map((a) => ({ date: localDate(a.at, tz), at: new Date(a.at).toISOString(), skill: a.toeic_sw.skill, scaled: Number(a.toeic_sw.scaled), level: a.toeic_sw.level ?? null, attempt_id: a.id }));
+    const swLatestOf = (skill: 'speaking' | 'writing') => {
+      const list = swHistory.filter((h) => h.skill === skill);
+      const last = list.at(-1);
+      return last ? { scaled: last.scaled, level: last.level, best: Math.max(...list.map((h) => h.scaled)), count: list.length, at: last.at } : null;
+    };
     const community = await this.community(program, target, latest?.scaled_num ?? null);
     this.logger.debug({ ms: Date.now() - t0, attempts: rows.length, replica: this.store.usesReplica }, 'stats computed');
     return {
@@ -234,6 +248,8 @@ export class StatsService {
       vocab: { total: Number(out.vocab?.total ?? 0), new: Number(out.vocab?.new ?? 0), learning: Number(out.vocab?.learning ?? 0), mastered: Number(out.vocab?.mastered ?? 0), due_today: Number(out.vocab?.due_today ?? 0), reviews_7d: out.reviews7d },
       errors: { open: Number(out.errors?.open ?? 0), resolved: Number(out.errors?.resolved ?? 0), by_kind: Object.fromEntries(out.errorKinds.map((k) => [k.k, Number(k.n)])) },
       community,
+      sw_history: swHistory,
+      sw_latest: { speaking: swLatestOf('speaking'), writing: swLatestOf('writing') },
       generated_at: new Date(now).toISOString(),
     };
   }

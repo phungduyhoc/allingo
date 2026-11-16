@@ -1,7 +1,7 @@
 import { Controller, Get, Header, Headers, HttpCode, Post, Put } from '@nestjs/common';
 import { ApiHeader, ApiTags } from '@nestjs/swagger';
 import { z } from 'zod';
-import { attemptAnswersPutSchema, attemptCreateSchema, attemptEventSchema, attemptMediaListSchema, attemptResultSchema, attemptReviewQuerySchema, attemptReviewSchema, type AttemptReviewQuery, attemptSchema, attemptSummarySchema, myAttemptsQuerySchema, pageSchema, practiceQuestionsQuerySchema, type AttemptAnswersPut, type AttemptCreate, type AttemptEvent } from '@allingo/schemas';
+import { attemptAnswersPutSchema, attemptCreateSchema, attemptEventSchema, attemptMediaListSchema, attemptRegradeSchema, attemptResultSchema, attemptReviewQuerySchema, attemptReviewSchema, type AttemptReviewQuery, attemptSchema, attemptSummarySchema, myAttemptsQuerySchema, pageSchema, practiceQuestionsQuerySchema, type AttemptAnswersPut, type AttemptCreate, type AttemptEvent } from '@allingo/schemas';
 import { CurrentUser, type AuthUser } from '../../shared/auth/auth.guard.js';
 import { ApiZod, ZodBody, ZodParams, ZodQuery } from '../../shared/http/zod.js';
 import { AttemptsService } from './attempts.service.js';
@@ -50,6 +50,14 @@ export class AttemptsController {
   @ApiZod({ responses: { 200: attemptResultSchema } })
   submit(@CurrentUser() user: AuthUser, @ZodParams(attemptParam) p: z.infer<typeof attemptParam>) {
     return this.attempts.submit(user.id, p.attemptId);
+  }
+
+  /** Đợt 1 (S190): chấm lại câu lỗi kỹ thuật (đề TOEIC S&W) – 202, theo dõi qua GET result */
+  @Post('attempts/:attemptId/regrade')
+  @HttpCode(202)
+  @ApiZod({ responses: { 202: attemptRegradeSchema, 400: 'empty', 402: 'empty', 404: 'empty', 409: 'empty' } })
+  regrade(@CurrentUser() user: AuthUser, @ZodParams(attemptParam) p: z.infer<typeof attemptParam>) {
+    return this.attempts.regrade(user.id, p.attemptId);
   }
 
   @Get('attempts/:attemptId/result')

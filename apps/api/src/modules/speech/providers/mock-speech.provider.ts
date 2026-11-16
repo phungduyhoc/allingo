@@ -6,6 +6,36 @@ import { countWords, normalizeScript, type AudioInput, type PronunciationAssessm
 export const MOCK_MS_PER_WORD = 350;
 
 /** Đọc thời lượng từ header WAV (RIFF/fmt/data) nếu có – không cần ffprobe */
+/**
+ * Đợt 1 (S194): cắt WAV PCM (chưa qua ffmpeg – dev/test không có ffmpeg) còn `maxMs` đầu; không phải WAV → trả nguyên tệp.
+ */
+export function truncateWav(buf: Buffer, maxMs: number): Buffer {
+  if (buf.length < 44 || buf.toString('latin1', 0, 4) !== 'RIFF' || buf.toString('latin1', 8, 12) !== 'WAVE') return buf;
+  let off = 12;
+  let byteRate = 0;
+  let blockAlign = 1;
+  while (off + 8 <= buf.length) {
+    const id = buf.toString('latin1', off, off + 4);
+    const size = buf.readUInt32LE(off + 4);
+    if (id === 'fmt ' && off + 16 <= buf.length) {
+      byteRate = buf.readUInt32LE(off + 16);
+      blockAlign = Math.max(1, buf.readUInt16LE(off + 20));
+    }
+    if (id === 'data') {
+      const dataSize = Math.min(size, buf.length - off - 8);
+      if (byteRate <= 0) return buf;
+      const keep = Math.min(dataSize, Math.floor((byteRate * maxMs) / 1000 / blockAlign) * blockAlign);
+      if (keep >= dataSize) return buf;
+      const out = Buffer.from(buf.subarray(0, off + 8 + keep));
+      out.writeUInt32LE(keep, off + 4);
+      out.writeUInt32LE(out.length - 8, 4);
+      return out;
+    }
+    off += 8 + size + (size % 2);
+  }
+  return buf;
+}
+
 export function wavDurationMs(buf: Buffer): number | null {
   if (buf.length < 44 || buf.toString('latin1', 0, 4) !== 'RIFF' || buf.toString('latin1', 8, 12) !== 'WAVE') return null;
   let off = 12;

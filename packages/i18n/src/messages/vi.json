@@ -2755,7 +2755,14 @@
       "mastered": "Đã thuộc",
       "due_today": "Đến hạn hôm nay",
       "reviews_7d": "Lượt ôn 7 ngày"
-    }
+    },
+    "swTitle": "TOEIC Speaking & Writing",
+    "swSkill": {
+      "speaking": "Speaking",
+      "writing": "Writing"
+    },
+    "swMeta": "Mức {level} · cao nhất {best} · {count, plural, other {# đề}} · {date}",
+    "swNone": "Chưa làm đề đầy đủ."
   },
   "forecast": {
     "label": {
@@ -4474,7 +4481,8 @@
       "read": "Đọc thông tin",
       "prep": "Chuẩn bị",
       "record": "Đang ghi âm – hãy nói",
-      "save": "Đang lưu ghi âm…"
+      "save": "Đang lưu ghi âm…",
+      "listen": "Nghe câu hỏi"
     },
     "timeLeft": "Thời gian còn lại",
     "imageAlt": "Tranh của câu hỏi",
@@ -4518,6 +4526,14 @@
       "task_not_found": "Không tìm thấy đề"
     },
     "detail": "Xem nhận xét",
-    "estimateNote": "Điểm 0–200 và mức năng lực là ƯỚC TÍNH của Allingo (quy đổi tuyến tính theo điểm thô), không phải điểm chính thức. Câu bỏ trống hoặc không chấm được tính 0 điểm; credit chỉ trừ cho câu đã chấm bằng AI."
+    "estimateNote": "Điểm 0–200 và mức năng lực là ƯỚC TÍNH của Allingo (quy đổi tuyến tính theo điểm thô), không phải điểm chính thức. Câu bỏ trống hoặc không chấm được tính 0 điểm; credit chỉ trừ cho câu đã chấm bằng AI.",
+    "regrade": {
+      "desc": "{count, plural, other {# câu}} chưa chấm được do lỗi kỹ thuật (tính 0 điểm). Chấm lại – credit chỉ trừ khi chấm xong.",
+      "button": "Chấm lại câu lỗi",
+      "queued": "Đã xếp hàng chấm lại {count, plural, other {# câu}}.",
+      "noCredits": "Không đủ credit để chấm lại – nạp thêm rồi thử lại.",
+      "limit": "Đã chấm lại tối đa 3 lần cho bài này.",
+      "failed": "Chưa chấm lại được – thử lại sau."
+    }
   }
 }

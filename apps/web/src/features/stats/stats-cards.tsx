@@ -132,6 +132,46 @@ export function ScoreCard({ stats, className }: { stats: Stats; className?: stri
   );
 }
 
+/** Đợt 1 (S192): điểm đề TOEIC Speaking/Writing đầy đủ – thang 0–200 riêng (không vẽ chung trục 10–990) */
+export function SwScoresCard({ stats, className }: { stats: Stats; className?: string }) {
+  const t = useTranslations('stats');
+  const fmt = useFormatter();
+  const latest = stats.sw_latest;
+  if (!latest || (!latest.speaking && !latest.writing)) return null;
+  return (
+    <section aria-labelledby="sw-scores-title" className={cn('space-y-3', className)} data-testid="sw-scores">
+      <h2 id="sw-scores-title" className="text-lg font-semibold">
+        {t('swTitle')}
+      </h2>
+      <div className="grid gap-3 sm:grid-cols-2">
+        {(['speaking', 'writing'] as const).map((skill) => {
+          const v = latest[skill];
+          return (
+            <Card key={skill} data-testid={`sw-score-${skill}`}>
+              <CardContent className="space-y-1">
+                <p className="text-sm text-muted-foreground">{t(`swSkill.${skill}`)}</p>
+                {v ? (
+                  <>
+                    <p className="tabular text-3xl font-bold">
+                      {v.scaled}
+                      <span className="text-base font-normal text-muted-foreground"> / 200</span>
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      {t('swMeta', { level: v.level ?? 0, best: v.best, count: v.count, date: fmt.dateTime(new Date(v.at), { dateStyle: 'medium' }) })}
+                    </p>
+                  </>
+                ) : (
+                  <p className="text-sm text-muted-foreground">{t('swNone')}</p>
+                )}
+              </CardContent>
+            </Card>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
 /** Độ chính xác theo Part: 30 ngày gần nhất vs 30 ngày trước */
 export function AccuracyCard({ stats, className, subskills = false }: { stats: Stats; className?: string; subskills?: boolean }) {
   const t = useTranslations('stats');

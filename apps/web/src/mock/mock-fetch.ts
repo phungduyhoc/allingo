@@ -22,6 +22,7 @@ import { s12Mock } from './s12';
 import { contentToolsMock } from './content-tools';
 import { writingMock } from './writing';
 import { speechMock } from './speech';
+import { isRegradableItem, TOEIC_SW_MAX_REGRADES } from '@allingo/schemas/api/toeic-sw';
 import { isSwTestSet, MOCK_SW_TEST_SETS, mockSwDraft, mockSwFormat, mockSwLockedStep, mockSwResult, mockSwStartStep } from './toeic-sw';
 import { MOCK_DIAGNOSTIC_QUESTIONS, MOCK_DIAGNOSTIC_SET } from './diagnostic-fixtures';
 
@@ -933,7 +934,7 @@ export function createMockFetch(): typeof fetch {
       consumeQuota(u, feature);
       const started = Date.now();
       const rec: MockAttemptRecord = {
-        ...(sw ? { sw } : {}),
+        ...(sw ? { sw, ...(mockFlagOn('mock.sw_ai_fail') ? { sw_ai_fail: true } : {}) } : {}),
         id: uuid(),
         user_id: u.id,
         test_set_id: t.id,
@@ -1117,6 +1118,26 @@ export function createMockFetch(): typeof fetch {
       s10.onAttemptGraded(a, questionsOf(a));
       persist();
       return json(200, a.result);
+    }),
+    // Đợt 1 (S190): chấm lại câu lỗi kỹ thuật của đề S&W (như ToeicSwService.regrade)
+    route('POST', '/attempts/{attemptId}/regrade', ({ params }) => {
+      const u = requireUser();
+      if (u instanceof Response) return u;
+      const a = state.attempts[params.attemptId!];
+      if (!a || a.user_id !== u.id) return error(404, 'not_found', 'Attempt not found');
+      if (!a.sw) return error(400, 'validation_failed', 'Only TOEIC Speaking/Writing tests can be regraded', { reason: 'not_toeic_sw' });
+      if (!a.submitted_at) return error(409, 'conflict', 'Attempt is not submitted', { reason: 'not_submitted' });
+      const r = mockSwResult(a, findTestSet(a.test_set_id)!, recordingMsOf(u.id));
+      const items = r.toeic_sw.items.filter(isRegradableItem);
+      if (!items.length) return error(409, 'conflict', 'No technically failed item to regrade', { reason: 'nothing_to_regrade' });
+      const round = (a.sw_regrades ?? 0) + 1;
+      if (round > TOEIC_SW_MAX_REGRADES) return error(409, 'conflict', 'Regrade limit reached', { reason: 'regrade_limit', max: TOEIC_SW_MAX_REGRADES });
+      a.sw_regrades = round;
+      a.submitted_at = nowIso();
+      a.status = 'submitted';
+      a.result = null;
+      persist();
+      return json(202, { attempt_id: a.id, status: 'submitted', round, items: items.map((i) => ({ question_id: i.question_id, submission_id: i.submission_id!, previous_error: i.error_code! })), credits_required: items.length * (a.sw.skill === 'speaking' ? 7 : 5) });
     }),
     route('GET', '/attempts/{attemptId}/result', ({ params }) => {
       const u = requireUser();

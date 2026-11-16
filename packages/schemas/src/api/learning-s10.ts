@@ -319,6 +319,16 @@ export const statsS10Schema = z.object({
   generated_at: z.string(),
   /** true khi trả từ cache Redis (≤ 1 giờ, xoá khi attempt.graded) */
   cached: z.boolean(),
+  /**
+   * v1.1 – Đợt 1 (S192): điểm đề TOEIC Speaking/Writing đầy đủ (thang 0–200 riêng – KHÔNG trộn vào score_history 10–990), cũ → mới.
+   * Chỉ chương trình toeic; chương trình khác → [].
+   */
+  sw_history: z.array(z.object({ date: z.string(), at: z.string(), skill: z.enum(['speaking', 'writing']), scaled: z.number(), level: z.number().int().nullable(), attempt_id: uuidSchema })),
+  /** Điểm gần nhất + cao nhất theo kỹ năng S&W (null khi chưa làm đề) */
+  sw_latest: z.object({
+    speaking: z.object({ scaled: z.number(), level: z.number().int().nullable(), best: z.number(), count: z.number().int(), at: z.string() }).nullable(),
+    writing: z.object({ scaled: z.number(), level: z.number().int().nullable(), best: z.number(), count: z.number().int(), at: z.string() }).nullable(),
+  }),
 });
 
 // ----------------------------------------------------------------------------- Dự báo v0

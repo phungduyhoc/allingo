@@ -97,6 +97,9 @@ test('Speaking 11 câu: đọc → chuẩn bị → tự ghi âm → câu kế t
   await expect(step).toHaveAttribute('data-step', 's2', { timeout: 20_000 });
   await expect(step).toHaveAttribute('data-step', 's3', { timeout: 20_000 });
   await expect(page.getByTestId('sw-image')).toBeVisible();
+  // Đợt 1 (S191): Q5–10 nghe câu hỏi (TTS) trước khi chuẩn bị
+  await expect(step).toHaveAttribute('data-step', 's5', { timeout: 40_000 });
+  await expect(step).toHaveAttribute('data-phase', 'listen');
   await expect(step).toHaveAttribute('data-step', 's8', { timeout: 60_000 });
   await expect(page.getByTestId('sw-info')).toContainText('Brightwater');
   await expect(step).toHaveAttribute('data-phase', 'read');
@@ -125,4 +128,32 @@ test('a11y + không tràn ngang: màn làm đề Writing (bước Q1–5)', asyn
   await expect(page.getByTestId('sw-step')).toHaveAttribute('data-step', 'w1_2_3_4_5');
   await expectNoSeriousViolations(page, 'sw writing step');
   await expectNoHorizontalOverflow(page, 'sw writing step');
+});
+
+test('Đợt 1 (S190): câu lỗi kỹ thuật → chấm lại → điểm cập nhật; không còn câu lỗi thì ẩn nút', async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.goto('/vi/login');
+  await loginViaUi(page, PRO.email, PRO.password);
+  await setFlag(page, 'mock.sw_ai_fail', true);
+  await openTest(page, 'toeic-writing-full-01');
+  await page.getByTestId('start-attempt').click();
+  await expect(page.getByTestId('sw-step')).toHaveAttribute('data-step', 'w1_2_3_4_5');
+  await page.getByTestId('sw-essay-1').fill('A man reads a newspaper while he sits on a bench.');
+  for (const next of ['w6', 'w7', 'w8']) {
+    await nextPart(page);
+    await expect(page.getByTestId('sw-step')).toHaveAttribute('data-step', next);
+  }
+  await nextPart(page);
+
+  const result = page.getByTestId('sw-result');
+  await expect(result).toHaveAttribute('data-status', 'graded', { timeout: 20_000 });
+  const q1 = page.locator('[data-testid="sw-item"][data-number="1"]');
+  await expect(q1).toHaveAttribute('data-status', 'failed');
+  await expect(page.getByTestId('sw-regrade')).toBeVisible();
+  await setFlag(page, 'mock.sw_ai_fail', false);
+  await page.getByTestId('sw-regrade-button').click();
+  await expect(page.getByText(/Đã xếp hàng chấm lại 1 câu/)).toBeVisible();
+  await expect(result).toHaveAttribute('data-status', 'graded', { timeout: 20_000 });
+  await expect(q1).toHaveAttribute('data-status', 'graded', { timeout: 20_000 });
+  await expect(page.getByTestId('sw-regrade')).toHaveCount(0);
 });

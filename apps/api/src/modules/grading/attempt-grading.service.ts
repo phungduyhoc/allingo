@@ -139,6 +139,39 @@ export class AttemptGradingService {
     await this.outbox.write(tx, { aggregateType: 'submission', aggregateId: id, eventType: DOMAIN_EVENTS.SUBMISSION_CREATED, payload: { submission_id: id, user_id: input.userId, program: input.program, kind, task_type: taskType, attempt_id: input.attemptId } });
   }
 
+  /**
+   * Đợt 1 (S190) – chấm lại bài lỗi kỹ thuật của attempt (trong transaction của người gọi, đã khoá attempt): bài `failed` với mã
+   * lỗi thuộc `errors` → `queued` + jobId mới; trả `dispatch` gọi SAU commit (businessId `<id>:r<vòng>` – job cũ đã hoàn tất không
+   * chặn). Credit trừ khi chấm xong như lần đầu; lần hỏng trước không trừ.
+   */
+  async regrade(tx: DbOrTx, input: { attemptId: string; submissionIds: string[]; round: number; errors: readonly string[] }): Promise<{ count: number; dispatch: () => Promise<void> }> {
+    if (!input.submissionIds.length) return { count: 0, dispatch: async () => undefined };
+    const rows = await tx
+      .select({ id: learnSubmissions.id, kind: learnSubmissions.kind, error: learnSubmissions.error })
+      .from(learnSubmissions)
+      .where(and(eq(learnSubmissions.attemptId, input.attemptId), inArray(learnSubmissions.id, input.submissionIds), eq(learnSubmissions.status, 'failed')))
+      .for('update');
+    const jobs: Array<{ id: string; name: string; businessId: string }> = [];
+    for (const r of rows) {
+      if (!r.error || !input.errors.includes(r.error)) continue;
+      const name = r.kind === 'writing' ? JOB_NAMES.GRADE_WRITING : JOB_NAMES.GRADE_SPEAKING;
+      const businessId = `${r.id}:r${input.round}`;
+      await tx.update(learnSubmissions).set({ status: 'queued', error: null, gradedAt: null, jobId: `${name}__${businessId}` }).where(eq(learnSubmissions.id, r.id));
+      jobs.push({ id: r.id, name, businessId });
+    }
+    const dispatch = async () => {
+      for (const j of jobs) {
+        try {
+          await this.jobs.dispatch('grading', j.name, j.businessId, { submission_id: j.id });
+        } catch (err) {
+          this.logger.error({ submission_id: j.id, attempt_id: input.attemptId, err: (err as Error).message }, 'dispatch attempt regrade failed');
+          await this.dbs.db.update(learnSubmissions).set({ status: 'failed', error: 'internal' }).where(eq(learnSubmissions.id, j.id));
+        }
+      }
+    };
+    return { count: jobs.length, dispatch };
+  }
+
   /** Bài chấm của attempt (trạng thái + điểm câu) – test-engine hợp nhất điểm đề */
   async rowsOf(attemptId: string, db: DbOrTx = this.dbs.db): Promise<AttemptGradingRow[]> {
     const rows = await db
