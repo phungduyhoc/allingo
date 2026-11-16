@@ -24,6 +24,9 @@ describe('B6/S152 – route (app) sai dạng → 404 thật ở proxy', () => {
     // C5/C6: Speaking, Shadowing, chép chính tả
     for (const p of [`/ielts/speaking/${ID}`, `/toeic/shadowing/${ID}`, '/toeic/speaking', '/ielts/shadowing', '/toeic/dictation']) expect(isMissingAppRoute(p), p).toBe(false);
     for (const p of ['/ielts/speaking/abc', '/toeic/shadowing/1', `/klingon/speaking/${ID}`, '/klingon/dictation']) expect(isMissingAppRoute(p), p).toBe(true);
+    // Đợt 1: Speaking ngẫu hứng – chỉ dưới /speaking
+    expect(isMissingAppRoute('/ielts/speaking/impromptu')).toBe(false);
+    for (const p of ['/ielts/shadowing/impromptu', '/toeic/writing/impromptu', '/klingon/speaking/impromptu']) expect(isMissingAppRoute(p), p).toBe(true);
   });
 
   it('đường dẫn khác không đụng tới (route tĩnh, marketing, catch-all tự xử lý)', () => {

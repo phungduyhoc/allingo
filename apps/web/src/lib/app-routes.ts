@@ -32,8 +32,8 @@ const RULES: ReadonlyArray<{ re: RegExp; ok: (m: RegExpExecArray) => boolean }> 
   { re: /^\/support\/tickets\/([^/]+)$/, ok: (m) => UUID.test(m[1]!) },
   // C4: /submissions/<uuid> (kết quả Writing); /[program]/writing/<uuid> (trình soạn)
   { re: /^\/submissions\/([^/]+)$/, ok: (m) => UUID.test(m[1]!) },
-  // C5/C6: /[program]/speaking/<uuid> (làm bài nói), /[program]/shadowing/<uuid> (bộ câu)
-  { re: /^\/([^/]+)\/(?:writing|speaking|shadowing)\/([^/]+)$/, ok: (m) => isProgramCode(m[1]) && UUID.test(m[2]!) },
+  // C5/C6: /[program]/speaking/<uuid> (làm bài nói), /[program]/shadowing/<uuid> (bộ câu); Đợt 1: /[program]/speaking/impromptu
+  { re: /^\/([^/]+)\/(writing|speaking|shadowing)\/([^/]+)$/, ok: (m) => isProgramCode(m[1]) && (UUID.test(m[3]!) || (m[2] === 'speaking' && m[3] === 'impromptu')) },
   { re: /^\/account\/orders\/([^/]+)$/, ok: (m) => UUID.test(m[1]!) },
   // C1: khu học theo chương trình `/[program]/<trang>` – mã chương trình phải thuộc catalog.programs (registry); đoạn đầu là route
   // tĩnh khác (blog, legal…) thì để Next tự khớp route của nó

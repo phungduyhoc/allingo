@@ -182,3 +182,50 @@ test('Trang Luyện tập có lối vào Speaking, Shadowing, chép chính tả'
   await expect(page.getByTestId('practice-shadowing-link')).toHaveAttribute('href', /\/vi\/toeic\/shadowing$/);
   await expect(page.getByTestId('practice-dictation-link')).toHaveAttribute('href', /\/vi\/toeic\/dictation$/);
 });
+
+test('Đợt 1 – Speaking ngẫu hứng: quay đề Part 2 + chủ đề → khung gợi ý → đề khác → ghi âm → chấm như Speaking', async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.goto('/vi/login');
+  await loginViaUi(page, PRO.email, PRO.password);
+  await setFlag(page, 'ff.catalog.program.ielts', true);
+
+  await page.goto('/vi/ielts/speaking');
+  await page.getByTestId('speaking-impromptu').click();
+  await expect(page).toHaveURL(/\/vi\/ielts\/speaking\/impromptu$/);
+  await expect(page.getByTestId('impromptu-page')).toBeVisible();
+
+  // Part 2 + Công nghệ → cue card + khung PPF, cụm từ, từ nối
+  await page.getByTestId('impromptu-part-part2').click();
+  await page.getByTestId('impromptu-topic-technology').click();
+  await page.getByTestId('impromptu-draw').click();
+  const prompt = page.getByTestId('impromptu-prompt');
+  await expect(prompt).toHaveAttribute('data-part', 'part2');
+  await expect(prompt).toHaveAttribute('data-topic', 'technology');
+  await expect(page.getByTestId('impromptu-cue-card')).toBeVisible();
+  await expect(page.getByTestId('impromptu-framework')).toContainText('PPF');
+  if (!REAL) {
+    await expectNoSeriousViolations(page, 'impromptu');
+    await expectNoHorizontalOverflow(page, 'impromptu');
+  }
+
+  // Part 1 – một câu hỏi, không có cue card; nút Đề khác giữ Part đã chọn
+  await page.getByTestId('impromptu-part-part1').click();
+  await page.getByTestId('impromptu-topic-any').click();
+  await page.getByTestId('impromptu-draw').click();
+  await expect(prompt).toHaveAttribute('data-part', 'part1');
+  await expect(page.getByTestId('impromptu-cue-card')).toHaveCount(0);
+  await expect(page.getByTestId('impromptu-text')).toHaveText(/\?$/);
+  await page.getByTestId('impromptu-draw').click();
+  await expect(prompt).toHaveAttribute('data-part', 'part1');
+
+  await record(page, 'impromptu-recorder', 5_500);
+  await page.getByTestId('impromptu-recorder-submit').click();
+  await expect(page).toHaveURL(/\/vi\/submissions\/[0-9a-f-]{36}$/);
+  await expect(page.getByTestId('submission-page')).toHaveAttribute('data-status', 'graded', { timeout: 60_000 });
+  await expect(page.getByTestId('submission-overall')).toHaveText(/^\d\.\d$/);
+  await expect(page.getByTestId('submission-speech')).toBeVisible();
+
+  // Lịch sử bài ngẫu hứng
+  await page.goto('/vi/ielts/speaking/impromptu');
+  await expect(page.getByTestId('impromptu-history').getByRole('link')).toHaveCount(1);
+});

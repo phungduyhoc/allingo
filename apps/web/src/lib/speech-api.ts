@@ -1,5 +1,5 @@
 import { ApiError, unwrap } from '@allingo/api-client';
-import type { DictationItem, DictationResult, PronunciationScore, ShadowingScore, SpeakingTask, SpeakingTaskType, Video, VideoDetail } from '@allingo/schemas/api/speech';
+import type { DictationItem, DictationResult, ImpromptuDrawInput, ImpromptuPrompt, PronunciationScore, ShadowingScore, SpeakingTask, SpeakingTaskType, Video, VideoDetail } from '@allingo/schemas/api/speech';
 import type { Submission } from '@allingo/schemas/api/writing';
 import { getApi, getApiFetch } from './api';
 import { fetchTts } from './learning-api';
@@ -70,4 +70,17 @@ export async function checkDictation(itemId: string, text: string): Promise<Dict
 /** Audio mẫu một câu shadowing (TTS cache ở server, theo giọng của bộ câu) */
 export async function sentenceAudioUrl(text: string, voice: string | null): Promise<string> {
   return (await fetchTts(text, voice ?? 'en-US-neural-f')).url;
+}
+
+// ----------------------------------------------------------------------------- Đợt 1: Speaking ngẫu hứng
+export type ImpromptuDrawRequest = Partial<ImpromptuDrawInput> & Pick<ImpromptuDrawInput, 'program'>;
+
+/** POST /impromptu/draw – quay đề theo Part/nhóm chủ đề (không tốn credit); `exclude` = đề vừa gặp */
+export async function drawImpromptu(input: ImpromptuDrawRequest): Promise<ImpromptuPrompt> {
+  return unwrap(await getApi().POST('/impromptu/draw', { body: input as never })) as unknown as ImpromptuPrompt;
+}
+
+/** POST /submissions kind = impromptu (prompt_ref_id = prompt_id) – chấm như Speaking */
+export async function submitImpromptu(input: { program: string; promptId: string; recordingId: string }, idempotencyKey: string): Promise<Submission> {
+  return unwrap(await getApi().POST('/submissions', { params: { header: { 'Idempotency-Key': idempotencyKey } }, body: { program: input.program, kind: 'impromptu', prompt_ref_type: 'impromptu_prompt', prompt_ref_id: input.promptId, recording_id: input.recordingId } as never })) as unknown as Submission;
 }

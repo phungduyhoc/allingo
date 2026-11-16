@@ -876,7 +876,7 @@ paths:
     post:
       tags: [Grading]
       summary: Nộp bài Writing/Speaking/Impromptu/câu ngữ pháp → hàng đợi chấm (trừ credit khi hoàn tất)
-      description: 'v1.1 – C4: nhận `kind = writing`, `prompt_ref_type = question`, `prompt_ref_id` = question_version_id của đề essay đã phát hành. C5: `kind = speaking` + `recording_id` (ghi âm của chính người học, đã PUT xong – 400 `recording_not_uploaded`, chưa dùng – 409 `recording_in_use`; quá ngắn – 400 `recording_too_short`) → job `grade.speaking` (STT + đánh giá phát âm → grade_speaking_*; không có lời nói → failed `no_speech`); kill-switch `ff.grading.speaking`, quyền `grade_speaking`. Dạng khác → 400. Kiểm ở server theo thứ tự: Exam Mode (403 `exam_mode_locked`) → quyền `grade_writing` (403 `forbidden` + `upgrade`) → đủ credit (402) → quota (429) → số từ tối thiểu nhận chấm (400 `text_too_short`, không tiêu lượt). Job `grade.writing` (jobId = submission id) → AiGateway; credit trừ cùng transaction với grading_results; thất bại → `status = failed`, không trừ credit, hoàn quota. WS `submission.graded` khi xong (cả khi failed).'
+      description: 'v1.1 – C4: nhận `kind = writing`, `prompt_ref_type = question`, `prompt_ref_id` = question_version_id của đề essay đã phát hành. C5: `kind = speaking` + `recording_id` (ghi âm của chính người học, đã PUT xong – 400 `recording_not_uploaded`, chưa dùng – 409 `recording_in_use`; quá ngắn – 400 `recording_too_short`) → job `grade.speaking` (STT + đánh giá phát âm → grade_speaking_*; không có lời nói → failed `no_speech`); kill-switch `ff.grading.speaking`, quyền `grade_speaking`. Đợt 1: `kind = impromptu` + `prompt_ref_type = impromptu_prompt` + `prompt_ref_id` = `prompt_id` của POST /impromptu/draw (đề phải là đề ngẫu hứng, phiên bản hiện hành) – cùng kiểm tra/chấm như Speaking. Dạng khác → 400. Kiểm ở server theo thứ tự: Exam Mode (403 `exam_mode_locked`) → quyền `grade_writing` (403 `forbidden` + `upgrade`) → đủ credit (402) → quota (429) → số từ tối thiểu nhận chấm (400 `text_too_short`, không tiêu lượt). Job `grade.writing` (jobId = submission id) → AiGateway; credit trừ cùng transaction với grading_results; thất bại → `status = failed`, không trừ credit, hoàn quota. WS `submission.graded` khi xong (cả khi failed).'
       parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
       requestBody:
         required: true
@@ -939,12 +939,22 @@ paths:
     post:
       tags: [Grading]
       summary: Quay đề Speaking bất ngờ theo Part/nhóm chủ đề + khung gợi ý
+      description: 'v1.1 – Đợt 1: đề ngẫu hứng là câu `speaking` đã phát hành có khối `impromptu` (nhóm chủ đề, khung trả lời, cụm từ, từ nối) – không vào danh sách đề luyện thường. IELTS Part 1/3 mỗi đề MỘT câu hỏi (trả lời từng câu – S183), Part 2 cue card (chuẩn bị 60 s), TOEIC Q11 nêu ý kiến. Chọn ngẫu nhiên trong đề khớp Part/nhóm, bỏ qua `exclude` khi còn đề khác. Quay đề không tốn credit/quota; nộp bài: POST /submissions `{kind: impromptu, prompt_ref_type: impromptu_prompt, prompt_ref_id: prompt_id, recording_id}` – cùng kiểm tra và cách chấm như Speaking. Chương trình chưa ra mắt hoặc không có đề khớp → 404.'
       requestBody:
         content:
           application/json:
-            schema: { type: object, properties: { program: { type: string, default: ielts }, part: { type: string, enum: [part1, part2, part3, toeic_q11] }, topic_group: { type: string } } }
+            schema:
+              type: object
+              properties:
+                program: { type: string, enum: [ielts, toeic], default: ielts }
+                part: { type: string, enum: [part1, part2, part3, toeic_q11], description: 'Bỏ trống = mọi Part của chương trình; part1–3 chỉ IELTS, toeic_q11 chỉ TOEIC' }
+                topic_group: { type: string, enum: [people, places, objects, experiences, work_study, leisure, technology, society] }
+                exclude: { type: array, maxItems: 30, items: { type: string, format: uuid }, description: 'v1.1 – Đợt 1: prompt_id vừa gặp (nút "Đề khác")' }
       responses:
         '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/ImpromptuPrompt' } } } }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
   /me/submissions:
     get:
       tags: [Grading]
@@ -3379,16 +3389,23 @@ components:
     ImpromptuPrompt:
       type: object
       properties:
-        prompt_id: { type: string, format: uuid }
+        prompt_id: { type: string, format: uuid, description: 'v1.1 – Đợt 1: = question_version_id (prompt_ref_id khi nộp)' }
+        question_id: { type: string, format: uuid, description: v1.1 – Đợt 1 }
+        program: { type: string, enum: [ielts, toeic], description: v1.1 – Đợt 1 }
         part: { type: string }
+        task_type: { type: string, description: 'v1.1 – Đợt 1: ielts_part1 | ielts_part2 | ielts_part3 | toeic_s_q11' }
         topic_group: { type: string }
         text: { type: string }
+        questions: { type: array, items: { type: string }, description: v1.1 – Đợt 1 }
         cue_card: { type: array, items: { type: string } }
         prep_seconds: { type: integer }
         answer_seconds: { type: integer }
-        framework: { type: object, properties: { name: { type: string, example: PPF }, hints: { type: array, items: { type: string } } } }
+        framework: { type: object, nullable: true, properties: { name: { type: string, example: PPF }, hints: { type: array, items: { type: string } } } }
         useful_phrases: { type: array, items: { type: string } }
         connectors: { type: array, items: { type: string } }
+        scale: { type: string, enum: [band, points], description: v1.1 – Đợt 1 }
+        max_score: { type: number, description: v1.1 – Đợt 1 }
+        topic_groups: { type: array, items: { type: string }, description: 'v1.1 – Đợt 1: nhóm chủ đề còn đề của Part (chip lọc)' }
     Video:
       type: object
       properties:

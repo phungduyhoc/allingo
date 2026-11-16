@@ -2,10 +2,10 @@
 
 import * as React from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, Clock, Mic } from 'lucide-react';
+import { ArrowLeft, Clock, Dices, Mic } from 'lucide-react';
 import { useFormatter, useTranslations } from 'next-intl';
 import { useSearchParams } from 'next/navigation';
-import { speakingTasksOf, type SpeakingTask } from '@allingo/schemas/api/speech';
+import { impromptuPartsOf, speakingTasksOf, type SpeakingTask } from '@allingo/schemas/api/speech';
 import type { Submission } from '@allingo/schemas/api/writing';
 import { Badge, buttonVariants, Card, CardContent, cn, Spinner } from '@allingo/ui';
 import { Link, useRouter } from '@/i18n/navigation';
@@ -44,6 +44,20 @@ export function SpeakingListPage() {
         <p className="text-sm text-muted-foreground">{t('subtitle')}</p>
         {!enabled ? <p className="text-sm text-destructive">{t('disabled')}</p> : null}
       </header>
+      {impromptuPartsOf(program).length ? (
+        <Card className="border-accent/50 bg-accent/5">
+          <CardContent className="flex flex-wrap items-center justify-between gap-3 p-5">
+            <div className="min-w-0 space-y-1">
+              <p className="font-semibold">{t('impromptu.entry')}</p>
+              <p className="text-sm text-muted-foreground">{t('impromptu.entryDesc')}</p>
+            </div>
+            <Link href={`/${program}/speaking/impromptu`} className={cn(buttonVariants({ variant: 'gold', size: 'sm' }), 'gap-1.5')} data-testid="speaking-impromptu">
+              <Dices className="size-4" aria-hidden />
+              {t('impromptu.draw')}
+            </Link>
+          </CardContent>
+        </Card>
+      ) : null}
       {tasks.isPending ? (
         <CardSkeleton />
       ) : tasks.isError ? (

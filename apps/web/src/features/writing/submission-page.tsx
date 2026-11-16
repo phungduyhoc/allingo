@@ -45,7 +45,8 @@ export function SubmissionPage({ id }: { id: string }) {
   if (sub.isError) return <ErrorState error={sub.error} onRetry={() => void sub.refetch()} />;
   const s = sub.data;
   const program = s.program;
-  const area = s.kind === 'speaking' ? 'speaking' : 'writing';
+  // Đợt 1: bài nói ngẫu hứng làm lại qua trang Speaking (?redo= – prompt lấy từ bài gốc)
+  const area = s.kind === 'speaking' || s.kind === 'impromptu' ? 'speaking' : 'writing';
   const editorHref = s.prompt ? `/${program}/${area}/${s.prompt.question_id}?redo=${s.id}` : `/${program}/${area}`;
 
   return (
@@ -86,7 +87,7 @@ function Graded({ s, result, editorHref }: { s: Submission; result: GradingResul
   const t = useTranslations('writing');
   const ts = useTranslations('speaking');
   const writingLabel = useTaskTypeLabel();
-  const speaking = s.kind === 'speaking';
+  const speaking = s.kind === 'speaking' || s.kind === 'impromptu';
   const label = (type: string) => (speaking && ts.has(`taskTypes.${type}` as never) ? ts(`taskTypes.${type}` as never) : writingLabel(type));
   const [selected, setSelected] = React.useState<number | null>(null);
   const delta = result.previous_overall !== null && result.overall_score !== null ? result.overall_score - result.previous_overall : null;

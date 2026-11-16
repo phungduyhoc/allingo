@@ -98,7 +98,7 @@ export class SpeakingGraderService implements OnModuleInit {
           const pr = pronunciationRow(facts);
           if (pr) await tx.insert(learnPronunciationScores).values({ submissionId: row.id, ...pr });
           await tx.update(learnSubmissions).set({ status: 'graded', gradedAt: now, error: null }).where(eq(learnSubmissions.id, row.id));
-          await this.outbox.write(tx, { aggregateType: 'submission', aggregateId: row.id, eventType: DOMAIN_EVENTS.SUBMISSION_GRADED, payload: { submission_id: row.id, user_id: row.userId, attempt_id: row.attemptId ?? null, program, kind: 'speaking', task_type: def.type, rubric_code: normalized.rubric_code, overall_score: normalized.overall, confidence: normalized.confidence, ai_task_id: r.aiTaskId } });
+          await this.outbox.write(tx, { aggregateType: 'submission', aggregateId: row.id, eventType: DOMAIN_EVENTS.SUBMISSION_GRADED, payload: { submission_id: row.id, user_id: row.userId, attempt_id: row.attemptId ?? null, program, kind: row.kind, task_type: def.type, rubric_code: normalized.rubric_code, overall_score: normalized.overall, confidence: normalized.confidence, ai_task_id: r.aiTaskId } });
         },
       );
       const overall = (normalized as (NormalizedResult & { connectors_used: string[] }) | null)?.overall ?? null;

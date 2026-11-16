@@ -75,17 +75,21 @@ export class SubmissionsService implements OnModuleInit {
       if (prior.hash !== hash) throw new Conflict('Idempotency-Key reused with a different request', { reason: 'idempotency_key_reused', submission_id: prior.submission_id });
       return this.get(user.id, prior.submission_id);
     }
-    if (input.kind !== 'writing' && input.kind !== 'speaking') throw unsupported('kind', 'Only kind = writing | speaking is supported (shadowing: POST /shadowing/score)');
-    if (input.prompt_ref_type !== 'question' || !input.prompt_ref_id) throw unsupported('prompt_ref_type', 'prompt_ref_type = question and prompt_ref_id = question_version_id are required');
+    if (input.kind !== 'writing' && input.kind !== 'speaking' && input.kind !== 'impromptu') throw unsupported('kind', 'Only kind = writing | speaking | impromptu is supported (shadowing: POST /shadowing/score)');
+    // Đợt 1: bài nói ngẫu hứng trỏ prompt_id của POST /impromptu/draw (= question_version_id của câu speaking có khối impromptu)
+    const refType = input.kind === 'impromptu' ? 'impromptu_prompt' : 'question';
+    if (input.prompt_ref_type !== refType || !input.prompt_ref_id) throw unsupported('prompt_ref_type', `prompt_ref_type = ${refType} and prompt_ref_id are required`);
     if (input.attempt_id || input.attachment_id) throw unsupported('attempt_id', 'attempt_id/attachment_id are not supported yet');
-    if (input.kind === 'speaking') {
+    if (input.kind === 'speaking' || input.kind === 'impromptu') {
       if (!input.recording_id || input.text_body) throw unsupported('recording_id', 'Speaking requires recording_id (and no text_body)');
       const st = await this.speakingTasks.byVersion(input.prompt_ref_id);
-      if (!st || st.def.program !== input.program) throw new NotFound('speaking_task', input.prompt_ref_id);
-      const cur = await this.speakingTasks.get(user.id, st.question.question_id).catch(() => null);
-      if (!cur) throw new NotFound('speaking_task', input.prompt_ref_id);
-      if (cur.question_version_id !== input.prompt_ref_id) throw new Conflict('Speaking task has a newer version', { reason: 'stale_version', question_version_id: cur.question_version_id });
-      const sub = await this.submitSpeaking(user, st, { recordingId: input.recording_id, parentId: null });
+      const entity = input.kind === 'impromptu' ? 'impromptu_prompt' : 'speaking_task';
+      if (!st || st.def.program !== input.program || !!st.impromptu !== (input.kind === 'impromptu')) throw new NotFound(entity, input.prompt_ref_id);
+      // Bài mới chỉ cho phiên bản ĐANG phát hành của chương trình đã ra mắt (§5.9)
+      const current = await this.speakingTasks.currentVersion(user.id, st);
+      if (!current) throw new NotFound(entity, input.prompt_ref_id);
+      if (current !== input.prompt_ref_id) throw new Conflict('Speaking task has a newer version', { reason: 'stale_version', question_version_id: current });
+      const sub = await this.submitSpeaking(user, st, { recordingId: input.recording_id, parentId: null, kind: input.kind });
       await this.idem.set(user.id, idempotencyKey, { submission_id: sub.id, hash });
       return sub;
     }
@@ -109,13 +113,13 @@ export class SubmissionsService implements OnModuleInit {
       return this.get(user.id, prior.submission_id);
     }
     const parent = await this.ownRow(user.id, parentId);
-    if ((parent.kind !== 'writing' && parent.kind !== 'speaking') || !parent.promptRefId) throw unsupported('submission_id', 'Only writing/speaking submissions can be redone');
+    if ((parent.kind !== 'writing' && parent.kind !== 'speaking' && parent.kind !== 'impromptu') || !parent.promptRefId) throw unsupported('submission_id', 'Only writing/speaking submissions can be redone');
     let sub: Submission;
-    if (parent.kind === 'speaking') {
+    if (parent.kind === 'speaking' || parent.kind === 'impromptu') {
       if (!input.recording_id) throw unsupported('recording_id', 'Speaking redo requires recording_id');
       const st = await this.speakingTasks.byVersion(parent.promptRefId);
       if (!st) throw new NotFound('speaking_task', parent.promptRefId);
-      sub = await this.submitSpeaking(user, st, { recordingId: input.recording_id, parentId: parent.id });
+      sub = await this.submitSpeaking(user, st, { recordingId: input.recording_id, parentId: parent.id, kind: parent.kind });
     } else {
       if (input.text_body === undefined) throw unsupported('text_body', 'Writing redo requires text_body');
       const task = await this.tasks.byVersion(parent.promptRefId);
@@ -187,7 +191,7 @@ export class SubmissionsService implements OnModuleInit {
    * đã tải lên (HEAD đối tượng) và chưa dùng cho bài khác → credit → quota → insert queued → job `grade.speaking`.
    * Thời lượng thật đo bằng ffprobe trong job (thời lượng client khai chỉ để chặn sớm ghi âm quá ngắn).
    */
-  private async submitSpeaking(user: AuthUser, task: LoadedSpeakingTask, input: { recordingId: string; parentId: string | null }): Promise<Submission> {
+  private async submitSpeaking(user: AuthUser, task: LoadedSpeakingTask, input: { recordingId: string; parentId: string | null; kind: 'speaking' | 'impromptu' }): Promise<Submission> {
     const { def } = task;
     const program = def.program;
     if (!(await this.flags.isEnabled(SPEAKING_FLAG, { userId: user.id, program }))) throw new FeatureDisabled(SPEAKING_FLAG);
@@ -210,10 +214,10 @@ export class SubmissionsService implements OnModuleInit {
       row = await this.dbs.db.transaction(async (tx) => {
         const [r] = await tx
           .insert(learnSubmissions)
-          .values({ userId: user.id, programCode: program, kind: 'speaking', promptRefType: 'question', promptRefId: task.question.question_version_id, parentSubmissionId: input.parentId, recordingId: rec.id, durationMs: rec.durationMs, status: 'queued', jobId: null, createdAt: now, expiresAt: new Date(now.getTime() + days * 86_400_000) })
+          .values({ userId: user.id, programCode: program, kind: input.kind, promptRefType: input.kind === 'impromptu' ? 'impromptu_prompt' : 'question', promptRefId: task.question.question_version_id, parentSubmissionId: input.parentId, recordingId: rec.id, durationMs: rec.durationMs, status: 'queued', jobId: null, createdAt: now, expiresAt: new Date(now.getTime() + days * 86_400_000) })
           .returning();
         await tx.update(learnSubmissions).set({ jobId: `${JOB_NAMES.GRADE_SPEAKING}__${r!.id}` }).where(eq(learnSubmissions.id, r!.id));
-        await this.outbox.write(tx, { aggregateType: 'submission', aggregateId: r!.id, eventType: DOMAIN_EVENTS.SUBMISSION_CREATED, payload: { submission_id: r!.id, user_id: user.id, program, kind: 'speaking', task_type: def.type } });
+        await this.outbox.write(tx, { aggregateType: 'submission', aggregateId: r!.id, eventType: DOMAIN_EVENTS.SUBMISSION_CREATED, payload: { submission_id: r!.id, user_id: user.id, program, kind: input.kind, task_type: def.type } });
         return r!;
       });
     } catch (err) {
@@ -340,12 +344,12 @@ export class SubmissionsService implements OnModuleInit {
         kind: r.kind,
         status: r.status,
         prompt: (r.promptRefId && prompts.get(r.promptRefId)) || null,
-        text_body: opts.summary ? null : r.kind === 'speaking' ? transcript || null : (r.textBody ?? null),
+        text_body: opts.summary ? null : r.kind === 'speaking' || r.kind === 'impromptu' ? transcript || null : (r.textBody ?? null),
         recording_url: r.recordingId ? (urls.get(r.recordingId) ?? null) : null,
         word_count: r.wordCount ?? null,
         duration_ms: r.durationMs ?? null,
         parent_submission_id: r.parentSubmissionId ?? null,
-        result: res ? toGradingResultDto(res, { fixes: fixes.get(res.id), previousOverall: parentRes?.overallScore != null ? Number(parentRes.overallScore) : null, summary: opts.summary, pronunciation: p ? toPronunciationDto(p, transcript, band) : null, revealSuggestions: r.kind === 'speaking' }) : null,
+        result: res ? toGradingResultDto(res, { fixes: fixes.get(res.id), previousOverall: parentRes?.overallScore != null ? Number(parentRes.overallScore) : null, summary: opts.summary, pronunciation: p ? toPronunciationDto(p, transcript, band) : null, revealSuggestions: r.kind === 'speaking' || r.kind === 'impromptu' }) : null,
         credits_charged: res?.aiTaskId ? (credits.get(res.aiTaskId) ?? null) : null,
         error_code: r.status === 'failed' ? (r.error ?? 'internal') : null,
         created_at: r.createdAt.toISOString(),

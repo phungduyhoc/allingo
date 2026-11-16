@@ -7,6 +7,8 @@ import {
   dictationItemSchema,
   dictationItemsQuerySchema,
   dictationResultSchema,
+  impromptuDrawSchema,
+  impromptuPromptSchema,
   pageSchema,
   programCodeSchema,
   pronunciationScoreInputSchema,
@@ -20,6 +22,7 @@ import {
   videosQuerySchema,
   type DictationCheckInput,
   type DictationItemsQuery,
+  type ImpromptuDrawInput,
   type PronunciationScoreInput,
   type ShadowingScoreInput,
   type SpeakingTasksQuery,
@@ -61,6 +64,15 @@ export class SpeechPracticeController {
   @ApiZod({ responses: { 200: speakingTaskSchema, 404: 'empty' } })
   getTask(@CurrentUser() user: AuthUser, @ZodParams(questionParam) p: z.infer<typeof questionParam>) {
     return this.tasks.get(user.id, p.questionId);
+  }
+
+  /** Đợt 1 – quay đề Speaking ngẫu hứng (tag Grading theo spec); không tốn credit/quota – chấm khi nộp kind = impromptu */
+  @ApiTags('Grading')
+  @Post('impromptu/draw')
+  @HttpCode(200)
+  @ApiZod({ body: impromptuDrawSchema, responses: { 200: impromptuPromptSchema, 400: 'empty', 404: 'empty' } })
+  draw(@CurrentUser() user: AuthUser, @ZodBody(impromptuDrawSchema) body: ImpromptuDrawInput) {
+    return this.tasks.draw(user.id, body);
   }
 
   @Get('videos')

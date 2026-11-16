@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { and, desc, eq, sql } from 'drizzle-orm';
 import { schema } from '@allingo/db';
-import { programDef, speakingTaskOf, speakingTasksOf, type SpeakingTask, type SpeakingTaskDef, type SpeakingTasksQuery } from '@allingo/schemas';
+import { IMPROMPTU_PART_TASK, impromptuPartOfTask, impromptuPartsOf, programDef, speakingTaskOf, speakingTasksOf, type ImpromptuDrawInput, type ImpromptuMeta, type ImpromptuPrompt, type ImpromptuTopicGroup, type SpeakingTask, type SpeakingTaskDef, type SpeakingTasksQuery } from '@allingo/schemas';
 import { DbService } from '../../../shared/db/db.module.js';
 import { decodeCursor, encodeCursor } from '../../../shared/http/cursor.js';
 import { NotFound } from '../../../shared/http/errors.js';
@@ -15,6 +15,8 @@ export interface LoadedSpeakingTask {
   question: LoadedQuestion;
   def: SpeakingTaskDef;
   prompt: SpeakingPrompt & { image_asset_id?: string };
+  /** Đợt 1 – có khối này = đề ngẫu hứng (POST /impromptu/draw), không vào danh sách đề luyện thường */
+  impromptu: ImpromptuMeta | null;
 }
 
 /**
@@ -38,6 +40,7 @@ export class SpeakingTasksService {
       question: q,
       def,
       prompt: { stem: c.stem ?? '', questions: c.questions, cue_points: c.cue_points, reading_text: c.reading_text, info_text: c.info_text, image_description: c.image_description, prep_seconds: c.prep_seconds, response_seconds: c.response_seconds, image_asset_id: c.image_asset_id, question_number: c.question_number },
+      impromptu: c.impromptu ?? null,
     };
   }
 
@@ -58,7 +61,8 @@ export class SpeakingTasksService {
       .map((b) => loaded.get(b.question_version_id))
       .filter((x): x is LoadedQuestion => !!x)
       .map((x) => SpeakingTasksService.asSpeakingTask(x))
-      .filter((t): t is LoadedSpeakingTask => !!t && order(t) >= 0)
+      // Đợt 1: đề ngẫu hứng chỉ đến qua POST /impromptu/draw
+      .filter((t): t is LoadedSpeakingTask => !!t && order(t) >= 0 && !t.impromptu)
       .sort((a, b) => order(a) - order(b) || a.question.question_id.localeCompare(b.question.question_id));
     const offset = Math.max(0, Number(decodeCursor<{ o: number }>(q.cursor)?.o ?? 0) || 0);
     const page = tasks.slice(offset, offset + q.limit);
@@ -74,9 +78,62 @@ export class SpeakingTasksService {
     throw new NotFound('speaking_task', questionId);
   }
 
+  /**
+   * Đợt 1 – quay đề ngẫu hứng: câu speaking đã phát hành có khối `impromptu` của chương trình (đã ra mắt), lọc Part/nhóm chủ đề,
+   * chọn ngẫu nhiên, tránh `exclude` khi còn đề khác. `topic_groups` = nhóm còn đề của Part đang lọc (chip trên web).
+   */
+  async draw(userId: string, input: ImpromptuDrawInput): Promise<ImpromptuPrompt> {
+    const program = input.program;
+    if (!(await this.launched(program, userId))) throw new NotFound('impromptu_prompt', program);
+    const parts = input.part ? [input.part] : impromptuPartsOf(program);
+    const types = new Set(parts.map((p) => IMPROMPTU_PART_TASK[p]));
+    const defs = speakingTasksOf(program).filter((d) => types.has(d.type));
+    const bank = await this.catalog.publishedBank(program, [...new Set(defs.map((d) => d.section_code))], { excludeTestSetKinds: ['full'] });
+    const loaded = await this.catalog.loadByVersionIds(bank.map((b) => b.question_version_id));
+    const pool = bank
+      .map((b) => loaded.get(b.question_version_id))
+      .filter((x): x is LoadedQuestion => !!x)
+      .map((x) => SpeakingTasksService.asSpeakingTask(x))
+      .filter((t): t is LoadedSpeakingTask & { impromptu: ImpromptuMeta } => !!t && !!t.impromptu && types.has(t.def.type));
+    const topicGroups = [...new Set(pool.map((t) => t.impromptu.topic_group))].sort() as ImpromptuTopicGroup[];
+    const matching = pool.filter((t) => !input.topic_group || t.impromptu.topic_group === input.topic_group);
+    if (!matching.length) throw new NotFound('impromptu_prompt', input.topic_group ?? input.part ?? program);
+    const excluded = new Set(input.exclude);
+    const fresh = matching.filter((t) => !excluded.has(t.question.question_version_id));
+    const choices = fresh.length ? fresh : matching;
+    const pick = choices[Math.floor(Math.random() * choices.length)]!;
+    const meta = pick.impromptu;
+    return {
+      prompt_id: pick.question.question_version_id,
+      question_id: pick.question.question_id,
+      program,
+      part: impromptuPartOfTask(pick.def.type)!,
+      task_type: pick.def.type,
+      topic_group: meta.topic_group,
+      text: pick.prompt.stem,
+      questions: pick.prompt.questions ?? [],
+      cue_card: pick.prompt.cue_points ?? [],
+      prep_seconds: pick.prompt.prep_seconds ?? pick.def.prep_sec,
+      answer_seconds: pick.prompt.response_seconds ?? pick.def.response_sec,
+      framework: meta.framework ? { name: meta.framework.name, hints: meta.framework.hints } : null,
+      useful_phrases: meta.useful_phrases,
+      connectors: meta.connectors,
+      scale: pick.def.scale,
+      max_score: pick.def.max_score,
+      topic_groups: topicGroups,
+    };
+  }
+
   async byVersion(versionId: string): Promise<LoadedSpeakingTask | null> {
     const q = (await this.catalog.loadByVersionIds([versionId])).get(versionId);
     return q ? SpeakingTasksService.asSpeakingTask(q) : null;
+  }
+
+  /** Phiên bản đang phát hành của đề (chương trình đã ra mắt) – null khi đề đã gỡ / chương trình chưa mở */
+  async currentVersion(userId: string, t: LoadedSpeakingTask): Promise<string | null> {
+    if (!(await this.launched(t.def.program, userId))) return null;
+    const [q] = await this.catalog.loadPublishedByQuestionIds(t.def.program, [t.question.question_id]);
+    return q?.question_version_id ?? null;
   }
 
   async promptDtos(tasks: LoadedSpeakingTask[]): Promise<Map<string, Omit<SpeakingTask, 'my_last'>>> {

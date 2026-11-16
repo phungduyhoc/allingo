@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { isoDateTimeSchema, programCodeSchema, uuidSchema, type ProgramCode } from '../common.js';
+import { IMPROMPTU_TOPIC_GROUPS } from '../question/content.js';
 
 /**
  * C5/C6 – Speaking (IELTS Part 1–3, TOEIC Q1–11), Shadowing, chấm phát âm và chép chính tả: cấu hình nhiệm vụ, DTO
@@ -116,6 +117,51 @@ export const speakingTaskSchema = z.object({
   my_last: z.object({ submission_id: uuidSchema, status: z.string(), overall_score: z.number().nullable(), created_at: isoDateTimeSchema }).nullable(),
 });
 export type SpeakingTask = z.infer<typeof speakingTaskSchema>;
+
+// ----------------------------------------------------------------------------- Đợt 1: Speaking ngẫu hứng
+export { IMPROMPTU_TOPIC_GROUPS, type ImpromptuTopicGroup } from '../question/content.js';
+export const IMPROMPTU_PARTS = ['part1', 'part2', 'part3', 'toeic_q11'] as const;
+export type ImpromptuPart = (typeof IMPROMPTU_PARTS)[number];
+/** Part ngẫu hứng → loại nhiệm vụ Speaking (chấm bằng cùng rubric/prompt grade_speaking_*) */
+export const IMPROMPTU_PART_TASK: Readonly<Record<ImpromptuPart, SpeakingTaskType>> = { part1: 'ielts_part1', part2: 'ielts_part2', part3: 'ielts_part3', toeic_q11: 'toeic_s_q11' };
+export const impromptuPartsOf = (program: string): ImpromptuPart[] => IMPROMPTU_PARTS.filter((p) => SPEAKING_TASKS[IMPROMPTU_PART_TASK[p]].program === program);
+export const impromptuPartOfTask = (taskType: string): ImpromptuPart | null => IMPROMPTU_PARTS.find((p) => IMPROMPTU_PART_TASK[p] === taskType) ?? null;
+
+export const impromptuDrawSchema = z
+  .object({
+    program: z.enum(['ielts', 'toeic']).default('ielts'),
+    /** Bỏ trống = mọi Part của chương trình */
+    part: z.enum(IMPROMPTU_PARTS).optional(),
+    topic_group: z.enum(IMPROMPTU_TOPIC_GROUPS).optional(),
+    /** v1.1 – Đợt 1: prompt_id vừa gặp (nút "Đề khác") – tránh lặp khi còn đề khác */
+    exclude: z.array(uuidSchema).max(30).default([]),
+  })
+  .default({ program: 'ielts', exclude: [] })
+  .refine((v) => !v.part || impromptuPartsOf(v.program).includes(v.part), { message: 'part does not belong to program', path: ['part'] });
+export type ImpromptuDrawInput = z.infer<typeof impromptuDrawSchema>;
+
+export const impromptuPromptSchema = z.object({
+  /** = question_version_id – nộp bài: POST /submissions { kind: impromptu, prompt_ref_type: impromptu_prompt, prompt_ref_id } */
+  prompt_id: uuidSchema,
+  question_id: uuidSchema,
+  program: z.enum(['ielts', 'toeic']),
+  part: z.enum(IMPROMPTU_PARTS),
+  task_type: speakingTaskTypeSchema,
+  topic_group: z.enum(IMPROMPTU_TOPIC_GROUPS),
+  text: z.string(),
+  questions: z.array(z.string()),
+  cue_card: z.array(z.string()),
+  prep_seconds: z.number().int(),
+  answer_seconds: z.number().int(),
+  framework: z.object({ name: z.string(), hints: z.array(z.string()) }).nullable(),
+  useful_phrases: z.array(z.string()),
+  connectors: z.array(z.string()),
+  scale: z.enum(['band', 'points']),
+  max_score: z.number(),
+  /** Nhóm chủ đề còn đề của Part (chip lọc trên web) */
+  topic_groups: z.array(z.enum(IMPROMPTU_TOPIC_GROUPS)),
+});
+export type ImpromptuPrompt = z.infer<typeof impromptuPromptSchema>;
 
 export const speakingTasksQuerySchema = z.object({
   task_type: speakingTaskTypeSchema.optional(),

@@ -4338,6 +4338,42 @@
       "transcript": "What you said (automatic transcript)",
       "connectors": "Linking words you used: {list}",
       "backToErrors": "See other errors"
+    },
+    "impromptu": {
+      "title": "Impromptu speaking",
+      "subtitle": "Draw a surprise question by part and topic, read the answer framework while you prepare, then speak as in the exam. AI grades it like a regular Speaking task.",
+      "entry": "Impromptu speaking",
+      "entryDesc": "Draw a surprise question – Part 1/3 one question at a time, Part 2 cue cards – with an answer framework, phrases and connectors.",
+      "unsupported": "Impromptu speaking is not available for this program yet.",
+      "part": "Part",
+      "parts": {
+        "part1": "Part 1 – single question",
+        "part2": "Part 2 – Cue card",
+        "part3": "Part 3 – Discussion",
+        "toeic_q11": "TOEIC Q11 – Express an opinion"
+      },
+      "topic": "Topic group",
+      "anyTopic": "Any topic",
+      "topics": {
+        "people": "People",
+        "places": "Places",
+        "objects": "Objects",
+        "experiences": "Experiences",
+        "work_study": "Work & study",
+        "leisure": "Leisure",
+        "technology": "Technology",
+        "society": "Society"
+      },
+      "draw": "Draw a question",
+      "drawAgain": "Another question",
+      "none": "No question for this choice yet – try another topic group.",
+      "pickFirst": "Choose a part and topic, then draw a question.",
+      "hintsTitle": "Answer tips",
+      "framework": "{name} framework",
+      "phrases": "Useful phrases",
+      "connectors": "Connectors",
+      "history": "Your impromptu answers",
+      "historyEmpty": "You have not submitted any impromptu answers yet."
     }
   },
   "shadowing": {

@@ -232,6 +232,20 @@ export const essayContentSchema = z.object({
   answer_key: z.object({ model_answer: z.string().max(6000).optional(), notes: z.string().max(2000).optional() }).default({}),
 });
 
+/** Đợt 1 – nhóm chủ đề của đề Speaking ngẫu hứng (POST /impromptu/draw) */
+export const IMPROMPTU_TOPIC_GROUPS = ['people', 'places', 'objects', 'experiences', 'work_study', 'leisure', 'technology', 'society'] as const;
+export type ImpromptuTopicGroup = (typeof IMPROMPTU_TOPIC_GROUPS)[number];
+
+/** Đợt 1 – đề ngẫu hứng: câu `speaking` có khối này (không vào danh sách đề luyện thường) + khung gợi ý hiển thị khi chuẩn bị */
+export const impromptuMetaSchema = z.object({
+  topic_group: z.enum(IMPROMPTU_TOPIC_GROUPS),
+  /** Khung trả lời (vd PPF, ARE, OREO) + gợi ý từng bước */
+  framework: z.object({ name: z.string().min(1).max(40), hints: z.array(z.string().min(1).max(200)).max(8).default([]) }).optional(),
+  useful_phrases: z.array(z.string().min(1).max(160)).max(12).default([]),
+  connectors: z.array(z.string().min(1).max(60)).max(12).default([]),
+});
+export type ImpromptuMeta = z.infer<typeof impromptuMetaSchema>;
+
 export const speakingContentSchema = z.object({
   type: z.literal('speaking'),
   ...baseFields,
@@ -249,6 +263,8 @@ export const speakingContentSchema = z.object({
   reading_text: z.string().max(2000).optional(),
   /** C5 – TOEIC Q8–10: lịch/thông tin người học dựa vào để trả lời */
   info_text: z.string().max(3000).optional(),
+  /** Đợt 1 – đề Speaking ngẫu hứng (POST /impromptu/draw) */
+  impromptu: impromptuMetaSchema.optional(),
   /** C5 – TOEIC Q3–4: mô tả tranh cho AI chấm (không hiển thị) */
   image_description: z.string().max(3000).optional(),
   /** C7 – số câu trong đề TOEIC Speaking/Writing đầy đủ (biến prompt `question_number`; thiếu → theo SPEAKING_TASKS/WRITING_TASKS) */

@@ -1,4 +1,4 @@
-import { SPEAKING_TASKS, diffDictation, type DictationItem, type PronunciationScore, type SpeakingTask, type SpeakingTaskType, type Video, type VideoDetail } from '@allingo/schemas/api/speech';
+import { IMPROMPTU_PART_TASK, SPEAKING_TASKS, diffDictation, impromptuDrawSchema, impromptuPartOfTask, impromptuPartsOf, type DictationItem, type ImpromptuPrompt, type ImpromptuTopicGroup, type PronunciationScore, type SpeakingTask, type SpeakingTaskType, type Video, type VideoDetail } from '@allingo/schemas/api/speech';
 import type { GradingResult } from '@allingo/schemas/api/writing';
 import type { MockState, MockUserRecord } from './state';
 
@@ -35,6 +35,47 @@ export const MOCK_SPEAKING_TASKS: SpeakingSeed[] = [
   { question_id: sid(3), question_version_id: svid(3), program: 'toeic', task_type: 'toeic_s_q1_2', stem: 'Read the text on the screen aloud.', questions: [], cue_points: [], reading_text: 'Welcome to the Harbourview Community Library. Our opening hours have changed this month.', info_text: null, image: null, topic_code: 'office', difficulty: 'B1', prep_seconds: 3 },
   { question_id: sid(4), question_version_id: svid(4), program: 'toeic', task_type: 'toeic_s_q11', stem: 'Some people think employees should be allowed to choose their own working hours. Do you agree or disagree?', questions: [], cue_points: [], reading_text: null, info_text: null, image: null, topic_code: 'hr', difficulty: 'B2' },
 ];
+
+/** Đợt 1 – đề Speaking ngẫu hứng giả lập (như seed impromptu-demo: Part 1/3 một câu hỏi, Part 2 cue card, TOEIC Q11) */
+const iid = (n: number) => `00000000-0000-4000-8000-0000000d14${String(n).padStart(2, '0')}`;
+const ivid = (n: number) => `00000000-0000-4000-8000-0000000d15${String(n).padStart(2, '0')}`;
+interface ImpromptuMetaSeed {
+  topic_group: ImpromptuTopicGroup;
+  framework: { name: string; hints: string[] };
+  useful_phrases: string[];
+  connectors: string[];
+}
+type ImpromptuSeed = SpeakingSeed & { impromptu: ImpromptuMetaSeed };
+const IMP_PART2: Omit<ImpromptuMetaSeed, 'topic_group'> = { framework: { name: 'PPF', hints: ['Past: bối cảnh – chuyện xảy ra khi nào, ở đâu', 'Present: hiện tại bạn nghĩ/cảm thấy thế nào', 'Future: điều bạn mong muốn hoặc dự định'] }, useful_phrases: ['I would like to talk about …', 'What made it special was …'], connectors: ['first of all', 'after that', 'as a result'] };
+const IMP_PART1: Omit<ImpromptuMetaSeed, 'topic_group'> = { framework: { name: 'ARE', hints: ['Answer: trả lời thẳng câu hỏi', 'Reason: nêu một lý do', 'Example: thêm một ví dụ ngắn'] }, useful_phrases: ['To be honest, …', 'The main reason is that …'], connectors: ['because', 'for example', 'so'] };
+const IMP_Q11: Omit<ImpromptuMetaSeed, 'topic_group'> = { framework: { name: 'OREO', hints: ['Opinion: chọn một phía', 'Reason: hai lý do', 'Example: ví dụ ở nơi làm việc', 'Opinion: nhắc lại quan điểm'] }, useful_phrases: ['In my opinion, …', 'For these reasons, I believe …'], connectors: ['first', 'second', 'therefore'] };
+const imp = (n: number, program: 'ielts' | 'toeic', task_type: SpeakingTaskType, stem: string, meta: ImpromptuMetaSeed, extra: Partial<SpeakingSeed> = {}): ImpromptuSeed => ({
+  question_id: iid(n),
+  question_version_id: ivid(n),
+  program,
+  task_type,
+  stem,
+  questions: [],
+  cue_points: [],
+  reading_text: null,
+  info_text: null,
+  image: null,
+  topic_code: null,
+  difficulty: 'B1',
+  impromptu: meta,
+  ...extra,
+});
+export const MOCK_IMPROMPTU: ImpromptuSeed[] = [
+  imp(1, 'ielts', 'ielts_part2', 'Describe a piece of technology that makes your life easier.', { topic_group: 'technology', ...IMP_PART2 }, { prep_seconds: 60, response_seconds: 120, cue_points: ['what it is', 'when you started using it', 'how you use it', 'and explain why it makes your life easier'] }),
+  imp(2, 'ielts', 'ielts_part2', 'Describe a quiet place where you like to relax.', { topic_group: 'places', ...IMP_PART2 }, { prep_seconds: 60, response_seconds: 120, cue_points: ['where it is', 'how often you go there', 'what you do there', 'and explain why you find it relaxing'] }),
+  imp(3, 'ielts', 'ielts_part1', 'How often do you use your phone during the day?', { topic_group: 'technology', ...IMP_PART1 }, { response_seconds: 40 }),
+  imp(4, 'ielts', 'ielts_part1', 'How do you usually spend your weekends?', { topic_group: 'leisure', ...IMP_PART1 }, { response_seconds: 40 }),
+  imp(5, 'ielts', 'ielts_part3', 'Do you think people will still read printed books in the future?', { topic_group: 'technology', framework: { name: 'OREC', hints: ['Opinion', 'Reason', 'Example', 'Contrast'] }, useful_phrases: ['It depends on …'], connectors: ['however', 'in the long run'] }, { response_seconds: 60 }),
+  imp(6, 'toeic', 'toeic_s_q11', 'Some companies allow employees to work from home several days a week. Do you think this is a good policy? Give reasons and examples to support your opinion.', { topic_group: 'work_study', ...IMP_Q11 }, { prep_seconds: 45, response_seconds: 60 }),
+];
+
+/** Đề Speaking theo question_id – cả đề luyện thường lẫn đề ngẫu hứng */
+export const speakingSeedOf = (questionId: string): SpeakingSeed | undefined => MOCK_SPEAKING_TASKS.find((x) => x.question_id === questionId) ?? MOCK_IMPROMPTU.find((x) => x.question_id === questionId);
 
 export function speakingTaskDto(t: SpeakingSeed): Omit<SpeakingTask, 'my_last'> {
   const def = SPEAKING_TASKS[t.task_type];
@@ -155,6 +196,43 @@ export function speechMock<R>(deps: SpeechMockDeps<R>): { routes: R[] } {
   const audioUri = () => (audio ??= silentWavDataUri(3));
 
   const routes: R[] = [
+    // Đợt 1 – quay đề ngẫu hứng (như SpeakingTasksService.draw)
+    route('POST', '/impromptu/draw', ({ body }) => {
+      const u = requireUser();
+      if (u instanceof Response) return u;
+      const parsed = impromptuDrawSchema.safeParse(body ?? {});
+      if (!parsed.success) return error(400, 'validation_failed', 'Invalid body', { issues: parsed.error.issues.map((i) => ({ path: i.path.join('.'), message: i.message })) });
+      const q = parsed.data;
+      if (!launched(q.program)) return error(404, 'not_found', 'impromptu_prompt not found');
+      const types = new Set((q.part ? [q.part] : impromptuPartsOf(q.program)).map((p) => IMPROMPTU_PART_TASK[p]));
+      const pool = MOCK_IMPROMPTU.filter((t) => t.program === q.program && types.has(t.task_type));
+      const matching = pool.filter((t) => !q.topic_group || t.impromptu.topic_group === q.topic_group);
+      if (!matching.length) return error(404, 'not_found', 'impromptu_prompt not found');
+      const fresh = matching.filter((t) => !q.exclude.includes(t.question_version_id));
+      const choices = fresh.length ? fresh : matching;
+      const pick = choices[Math.floor(Math.random() * choices.length)]!;
+      const dto = speakingTaskDto(pick);
+      const out: ImpromptuPrompt = {
+        prompt_id: pick.question_version_id,
+        question_id: pick.question_id,
+        program: q.program,
+        part: impromptuPartOfTask(pick.task_type)!,
+        task_type: pick.task_type,
+        topic_group: pick.impromptu.topic_group,
+        text: pick.stem,
+        questions: pick.questions,
+        cue_card: pick.cue_points,
+        prep_seconds: dto.prep_seconds,
+        answer_seconds: dto.response_seconds,
+        framework: pick.impromptu.framework,
+        useful_phrases: pick.impromptu.useful_phrases,
+        connectors: pick.impromptu.connectors,
+        scale: dto.scale,
+        max_score: dto.max_score,
+        topic_groups: [...new Set(pool.map((t) => t.impromptu.topic_group))].sort(),
+      };
+      return json(200, out);
+    }),
     route('GET', '/programs/{program}/speaking-tasks', ({ params, url }) => {
       const u = requireUser();
       if (u instanceof Response) return u;

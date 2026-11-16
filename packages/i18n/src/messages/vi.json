@@ -4338,6 +4338,42 @@
       "transcript": "Lời bạn nói (nhận dạng tự động)",
       "connectors": "Từ nối bạn đã dùng: {list}",
       "backToErrors": "Xem các lỗi khác"
+    },
+    "impromptu": {
+      "title": "Speaking ngẫu hứng",
+      "subtitle": "Quay một đề bất ngờ theo phần thi và chủ đề, xem khung gợi ý trong lúc chuẩn bị rồi nói như phòng thi. AI chấm như bài Speaking thường.",
+      "entry": "Speaking ngẫu hứng",
+      "entryDesc": "Quay đề bất ngờ – Part 1/3 luyện từng câu, Part 2 cue card – kèm khung trả lời, cụm từ và từ nối.",
+      "unsupported": "Chương trình này chưa có Speaking ngẫu hứng.",
+      "part": "Phần thi",
+      "parts": {
+        "part1": "Part 1 – một câu hỏi",
+        "part2": "Part 2 – Cue card",
+        "part3": "Part 3 – Thảo luận",
+        "toeic_q11": "TOEIC Q11 – Nêu ý kiến"
+      },
+      "topic": "Nhóm chủ đề",
+      "anyTopic": "Mọi chủ đề",
+      "topics": {
+        "people": "Con người",
+        "places": "Địa điểm",
+        "objects": "Đồ vật",
+        "experiences": "Trải nghiệm",
+        "work_study": "Học tập & công việc",
+        "leisure": "Giải trí",
+        "technology": "Công nghệ",
+        "society": "Xã hội"
+      },
+      "draw": "Quay đề",
+      "drawAgain": "Đề khác",
+      "none": "Chưa có đề cho lựa chọn này – thử nhóm chủ đề khác.",
+      "pickFirst": "Chọn phần thi và chủ đề rồi bấm Quay đề.",
+      "hintsTitle": "Gợi ý trả lời",
+      "framework": "Khung {name}",
+      "phrases": "Cụm từ hữu ích",
+      "connectors": "Từ nối",
+      "history": "Bài nói ngẫu hứng đã nộp",
+      "historyEmpty": "Bạn chưa nộp bài nói ngẫu hứng nào."
     }
   },
   "shadowing": {

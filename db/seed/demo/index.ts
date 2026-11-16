@@ -39,6 +39,7 @@ import { seedIeltsTypesDemo } from './ielts-types-demo.seed.js';
 import { seedIeltsFull } from './ielts-full.seed.js';
 import { seedWritingDemo } from './writing-demo.seed.js';
 import { seedSpeakingDemo } from './speaking-demo.seed.js';
+import { seedImpromptuDemo } from './impromptu.seed.js';
 import { seedToeicSwFull } from './toeic-sw-full.seed.js';
 
 // nosemgrep: ajinabraham.njsscan.generic.hardcoded_secrets.node_password – mật khẩu tài khoản demo cục bộ (công khai trong README), seed demo chặn chạy ở production
@@ -405,6 +406,8 @@ export async function seedDemo(db: Db, opts: { webPublicUrl?: string } = {}): Pr
   await seedSpeakingDemo(db, adminId);
   // C7: đề TOEIC Speaking / Writing đầy đủ mẫu
   await seedToeicSwFull(db, adminId);
+  // Đợt 1: đề Speaking ngẫu hứng (POST /impromptu/draw)
+  await seedImpromptuDemo(db, adminId);
 
   // ---------------------------------------------------------------- Từ vựng
   const vocabIds: string[] = [];
