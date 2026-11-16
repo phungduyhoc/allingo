@@ -23,6 +23,8 @@ export const FEATURE_CODES = {
   STUDY_PLAN: 'study_plan',
   SRS_NEW_CARDS: 'srs_new_cards',
   STREAK_FREEZE: 'streak_freeze',
+  /** C4: Upgrade your phrasing – người học tự sửa một lỗi trong bài Writing, AI chấm fixed/partly/not_yet (quota ngày) */
+  PHRASING_FIX: 'phrasing_fix',
 } as const;
 export type FeatureCode = (typeof FEATURE_CODES)[keyof typeof FEATURE_CODES];
 
@@ -52,18 +54,22 @@ export const DEFAULT_QUOTAS: ReadonlyArray<{ plan_kind: 'free' | 'monthly' | 'ye
   { plan_kind: 'monthly', feature: 'ai_tutor_thread_turns', period: 'lifetime', limit: 200 },
   { plan_kind: 'monthly', feature: 'ai_tutor', period: 'day', limit: 200 },
   { plan_kind: 'monthly', feature: 'srs_new_cards', period: 'day', limit: 30 },
+  { plan_kind: 'monthly', feature: 'phrasing_fix', period: 'day', limit: 50 },
   { plan_kind: 'yearly', feature: 'ai_explain', period: 'day', limit: 300 },
   { plan_kind: 'yearly', feature: 'ai_tutor_thread_turns', period: 'lifetime', limit: 200 },
   { plan_kind: 'yearly', feature: 'ai_tutor', period: 'day', limit: 200 },
   { plan_kind: 'yearly', feature: 'srs_new_cards', period: 'day', limit: 30 },
+  { plan_kind: 'yearly', feature: 'phrasing_fix', period: 'day', limit: 50 },
   { plan_kind: 'lifetime', feature: 'ai_explain', period: 'day', limit: 300 },
   { plan_kind: 'lifetime', feature: 'ai_tutor_thread_turns', period: 'lifetime', limit: 200 },
   { plan_kind: 'lifetime', feature: 'ai_tutor', period: 'day', limit: 200 },
   { plan_kind: 'lifetime', feature: 'srs_new_cards', period: 'day', limit: 30 },
+  { plan_kind: 'lifetime', feature: 'phrasing_fix', period: 'day', limit: 50 },
   { plan_kind: 'combo', feature: 'ai_explain', period: 'day', limit: 500 },
   { plan_kind: 'combo', feature: 'ai_tutor_thread_turns', period: 'lifetime', limit: 200 },
   { plan_kind: 'combo', feature: 'ai_tutor', period: 'day', limit: 300 },
   { plan_kind: 'combo', feature: 'srs_new_cards', period: 'day', limit: 40 },
+  { plan_kind: 'combo', feature: 'phrasing_fix', period: 'day', limit: 80 },
 ];
 
 /**
@@ -119,6 +125,10 @@ export const DOMAIN_EVENTS = {
   ATTEMPT_STARTED: 'attempt.started',
   ATTEMPT_SUBMITTED: 'attempt.submitted',
   ATTEMPT_GRADED: 'attempt.graded',
+  /** C4: bài Writing/Speaking nộp chấm (queued) / đã chấm (grading_results) / chấm thất bại (không trừ credit, hoàn quota) */
+  SUBMISSION_CREATED: 'submission.created',
+  SUBMISSION_GRADED: 'submission.graded',
+  SUBMISSION_FAILED: 'submission.failed',
   AI_TASK_COMPLETED: 'ai_task.completed',
   ORDER_PAID: 'order.paid',
   /** S7: hoàn tiền thủ công (admin) – thu hồi entitlement/credit */
@@ -221,6 +231,8 @@ export const JOB_NAMES = {
   CONTENT_IMPORT: 'content.import',
   /** B2 – lọc trùng bằng embedding (fallback pg_trgm) cho câu vừa tạo/sửa (API, CMS, nhập) – jobId = question_version_id */
   CONTENT_DEDUP: 'content.dedup',
+  /** C4 – chấm một bài Writing qua AiGateway (grade_writing_ielts | grade_writing_toeic) – jobId = submission_id (hàng đợi grading) */
+  GRADE_WRITING: 'grade.writing',
 } as const;
 export type JobName = (typeof JOB_NAMES)[keyof typeof JOB_NAMES];
 

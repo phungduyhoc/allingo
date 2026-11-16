@@ -28,7 +28,8 @@ export type GateFeatureCode =
   | 'shadowing'
   | 'study_plan'
   | 'srs_new_cards'
-  | 'streak_freeze';
+  | 'streak_freeze'
+  | 'phrasing_fix';
 
 /** Mã tác vụ AI tính credit (ai.prompt_templates.code / ai.model_routes.task_code) */
 export type GateCreditTask =
@@ -40,7 +41,8 @@ export type GateCreditTask =
   | 'grade_writing_toeic'
   | 'grade_speaking_ielts'
   | 'grade_speaking_toeic'
-  | 'plan_adjust';
+  | 'plan_adjust'
+  | 'upgrade_phrasing';
 
 export interface FeatureGate {
   /** Quyền phải có (Free lấy từ `plans.features` của gói `free`, Pro từ `billing.v_active_entitlements`); null = ai cũng dùng được */
@@ -120,8 +122,15 @@ export const FEATURE_GATES = {
     entitlement: 'grade_writing',
     quota: 'grade_writing',
     creditTask: 'grade_writing_ielts',
-    endpoints: ['POST /submissions (writing) – S9'],
-    note: 'Chấm Writing AI – chỉ Pro (endpoint làm ở sprint chấm bài)',
+    endpoints: ['POST /submissions (kind = writing)', 'POST /submissions/{submissionId}/redo'],
+    note: 'Chấm Writing AI (C4) – chỉ Pro; credit theo tác vụ: grade_writing_ielts (route) hoặc grade_writing_toeic (40/8 câu = 5 mỗi câu – WRITING_TASKS.credits), trừ khi chấm xong',
+  },
+  phrasing_fix: {
+    entitlement: 'grade_writing',
+    quota: 'phrasing_fix',
+    creditTask: 'upgrade_phrasing',
+    endpoints: ['POST /grading-results/{resultId}/phrasing-fixes'],
+    note: 'Upgrade your phrasing (C4) – người học tự sửa lỗi trong bài đã chấm; cần quyền chấm Writing, quota ngày (Pro 50) + credit upgrade_phrasing',
   },
   grade_speaking: {
     entitlement: 'grade_speaking',

@@ -205,7 +205,10 @@ export const dictationContentSchema = z.object({
 export const essayContentSchema = z.object({
   type: z.literal('essay'),
   ...baseFields,
-  /** Loại nhiệm vụ: ielts_task1 | ielts_task2 | toeic_w_q1_5 | toeic_w_q6_7 | toeic_w_q8 | generic */
+  /**
+   * Loại nhiệm vụ: ielts_task1_academic | ielts_task1_general | ielts_task2 | toeic_w_q1_5 | toeic_w_q6_7 | toeic_w_q8 | generic
+   * (`ielts_task1` cũ = Academic). Cấu hình chấm theo loại: WRITING_TASKS (api/writing.ts – C4).
+   */
   task_type: z.string().max(40),
   word_limit: z.object({ min: z.number().int().min(0), max: z.number().int().min(1).optional() }).default({ min: 0 }),
   time_limit_sec: z.number().int().min(60).max(7200).optional(),
@@ -213,6 +216,17 @@ export const essayContentSchema = z.object({
   rubric_code: z.string().max(60),
   /** Ảnh/biểu đồ cho Task 1 hoặc TOEIC Q1–5 */
   image_asset_id: uuidSchema.optional(),
+  /**
+   * C4: mô tả số liệu/biểu đồ/tranh bằng chữ cho AI chấm (IELTS Task 1 Academic: nguồn số liệu DUY NHẤT – prompt
+   * grade_writing_ielts; TOEIC Q1–5: picture_description). Không phải đáp án; người học xem ảnh, không xem mô tả.
+   */
+  image_description: z.string().max(3000).optional(),
+  /** C4 – TOEIC Q1–5: hai từ bắt buộc dùng trong câu */
+  keywords: z.array(z.string().min(1).max(40)).max(2).optional(),
+  /** C4 – TOEIC Q6–7: e-mail/yêu cầu cần trả lời (hiển thị cho người học) */
+  request_text: z.string().max(4000).optional(),
+  /** C4 – IELTS Task 1 General (gạch đầu dòng của thư) / TOEIC Q6–7 (việc cần làm trong thư trả lời) */
+  bullets: z.array(z.string().min(1).max(240)).max(5).optional(),
   answer_key: z.object({ model_answer: z.string().max(6000).optional(), notes: z.string().max(2000).optional() }).default({}),
 });
 
