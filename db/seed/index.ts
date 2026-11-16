@@ -6,6 +6,7 @@ export { DEMO_PART5, DEMO_PART2, DEMO_VOCAB, DEMO_LESSON, type DemoQuestion } fr
 export { listeningMediaSources, questionReadout, LR_FULL_01, type SeedMediaSource } from './demo/listening-01.seed.js';
 export { ieltsDemoMediaSources, ieltsDemoItems, IELTS_DEMO_CODE } from './demo/ielts-types-demo.seed.js';
 export { seedSpeakingDemo, speakingDemoItems, SHADOWING_SETS, SPEAKING_DEMO_TEST_CODE } from './demo/speaking-demo.seed.js';
+export { seedToeicSwFull, toeicSwMediaSources } from './demo/toeic-sw-full.seed.js';
 export { writingDemoMediaSources, writingDemoItems, seedWritingDemo, WRITING_DEMO_TEST_CODE } from './demo/writing-demo.seed.js';
 export { ieltsFullMediaSources, seedIeltsFull, enableIeltsLaunchFlag, IELTS_LAUNCH_FLAG } from './demo/ielts-full.seed.js';
 export {
