@@ -1710,7 +1710,8 @@
       "dead-letters": "Dead-letter",
       "reconciliations": "Đối soát",
       "promotions": "Khuyến mãi",
-      "jobs": "Job"
+      "jobs": "Job",
+      "plans": "Gói & giá"
     },
     "any": "Tất cả",
     "apply": "Lọc",
@@ -1896,7 +1897,54 @@
     "newUsersOnly": "Chỉ người dùng mới",
     "standalone": "Đổi trực tiếp (không cần mua)",
     "save": "Lưu",
-    "promoCredits": "{count, plural, other {# credit}}"
+    "promoCredits": "{count, plural, other {# credit}}",
+    "plans": {
+      "plansTitle": "Gói & giá",
+      "plansDesc": "Đổi giá không sửa giá cũ: hệ thống đóng giá hiện hành và tạo giá mới (đơn đã tạo giữ giá cũ). Có thể hẹn giờ áp giá.",
+      "kind": {
+        "free": "Miễn phí",
+        "monthly": "Tháng",
+        "yearly": "Năm",
+        "lifetime": "Trọn đời",
+        "combo": "Combo",
+        "credit_pack": "Gói credit",
+        "b2b_seat": "B2B (chỗ)"
+      },
+      "price": "Giá hiện hành",
+      "scheduled": "→ {amount} từ",
+      "credits": "Credit kèm gói",
+      "editPlan": "Sửa gói {code}",
+      "amount": "Giá mới (VND)",
+      "compareAt": "Giá gạch (VND)",
+      "effectiveFrom": "Áp dụng từ (giờ VN)",
+      "effectiveHint": "Để trống = áp dụng ngay. Hẹn giờ mới sẽ thay giá đã hẹn trước đó.",
+      "onSale": "Đang bán",
+      "features": "Quyền của gói",
+      "featuresHint": "Áp dụng cho gói Free ngay và đơn mới; người đang dùng giữ quyền đã cấp đến hết kỳ.",
+      "reason": "Lý do thay đổi (ghi nhật ký)",
+      "reasonPlaceholder": "VD: Khuyến mãi mùa thi tháng 12",
+      "save": "Lưu gói",
+      "saveChanges": "Lưu {count, plural, other {# thay đổi}}",
+      "saved": "Đã lưu cấu hình – áp dụng ngay trên mọi máy chủ.",
+      "saveFailed": "Chưa lưu được ({code}).",
+      "quotasTitle": "Hạn mức theo gói",
+      "quotasDesc": "Giới hạn lượt dùng theo loại gói và kỳ (giờ VN). Để trống = không giới hạn (xoá hạn mức).",
+      "feature": "Tính năng",
+      "period": "Kỳ",
+      "periods": {
+        "day": "Ngày",
+        "month": "Tháng",
+        "lifetime": "Trọn đời"
+      },
+      "limit": "Giới hạn",
+      "limitFor": "Giới hạn {feature} cho gói {kind}",
+      "addQuota": "Thêm hạn mức",
+      "creditsTitle": "Bảng credit theo tác vụ AI",
+      "creditsDesc": "Số credit trừ cho mỗi lần chạy tác vụ (ai.model_routes) – áp dụng cho lượt tiếp theo.",
+      "task": "Tác vụ",
+      "creditCost": "Credit / lượt",
+      "creditCostFor": "Credit cho tác vụ {task}"
+    }
   },
   "onboarding": {
     "title": "Lập lộ trình của bạn",

@@ -32,3 +32,5 @@ export { evaluatePromotion, isNewUser, type PromotionRow } from './pricing.js';
 // S12
 export { BetaGrantService, type BetaGrantResult } from './beta-grant.service.js';
 export { reconciliationEmail, type DailyReconDetail } from './reconciliation.service.js';
+// Đợt 1
+export { PlanAdminService, type PlanChange, type QuotaChange } from './plan-admin.service.js';

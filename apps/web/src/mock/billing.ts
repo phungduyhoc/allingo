@@ -1,4 +1,6 @@
 import { BILLING_JOBS, adminCreditAdjustInputSchema, buyerInfoSchema, promotionCreateInputSchema, promotionPatchInputSchema, refundInputSchema, type ReconciliationMismatch, type ReconciliationRun } from '@allingo/schemas/api/billing';
+import { KNOWN_FEATURE_CODES, adminPlansUpdateSchema, type AdminPlanConfig } from '@allingo/schemas/api/admin-plans';
+import { DEFAULT_QUOTAS } from '@allingo/schemas/product';
 import { MOCK_PLANS, type MockPromotion } from './billing-fixtures';
 import {
   addLedger,
@@ -75,6 +77,34 @@ const isAdmin = (u: MockUserRecord) => u.roles.some((r) => r === 'admin' || r ==
 export function billingRoutes(d: BillingDeps): MockRouteDef[] {
   const { state, persist, route, json, error, uuid, nowIso } = d;
   const checkoutEnabled = () => state.flags['ff.billing.checkout']?.enabled !== false;
+  /** Đợt 1 – cấu hình admin gói/giá (khởi tạo lười, bám seed: MOCK_PLANS + DEFAULT_QUOTAS + bảng credit /me/credits) */
+  const planConfigOf = (): AdminPlanConfig => {
+    if (state.planConfig) return state.planConfig;
+    const cfg: AdminPlanConfig = {
+      plans: MOCK_PLANS.map((p, i) => ({
+        id: p.id,
+        code: p.code,
+        kind: p.kind,
+        programs: p.programs,
+        name: p.name,
+        description: p.description,
+        credits_included: p.credits_included,
+        credits_period: p.credits_period,
+        duration_days: p.duration_days,
+        features: p.features,
+        is_active: true,
+        sort_order: i,
+        price: p.price ? { id: p.price.id, amount: p.price.amount, currency: p.price.currency, compare_at: p.price.compare_at, valid_from: '2026-01-01T00:00:00.000Z', valid_to: p.price.valid_to ?? null } : null,
+        scheduled_price: null,
+      })),
+      quotas: DEFAULT_QUOTAS.map((q) => ({ plan_kind: q.plan_kind, feature_code: q.feature, period: q.period, limit_value: q.limit })),
+      credit_costs: Object.entries({ explain_mcq: 1, tutor_chat: 2, diagnose_rl: 10, segment_translate: 0 }).map(([task_code, credits_cost]) => ({ task_code, credits_cost, is_active: true })),
+      known: { feature_codes: [...KNOWN_FEATURE_CODES] },
+    };
+    state.planConfig = cfg;
+    return cfg;
+  };
+
   const requireAdmin = (): MockUserRecord | Response => {
     const u = d.requireUser();
     if (u instanceof Response) return u;
@@ -652,6 +682,55 @@ export function billingRoutes(d: BillingDeps): MockRouteDef[] {
         return new Response([head, ...rows].join('\n'), { status: 200, headers: { 'Content-Type': 'text/csv; charset=utf-8' } });
       }
       return json(200, run);
+    }),
+    // --------------------------------------------------------------------- Đợt 1: gói/giá/quota/bảng credit
+    route('GET', '/admin/plans', () => {
+      const a = requireAdmin();
+      if (a instanceof Response) return a;
+      return json(200, planConfigOf());
+    }),
+    route('PUT', '/admin/plans', ({ body }) => {
+      const a = requireAdmin();
+      if (a instanceof Response) return a;
+      const parsed = adminPlansUpdateSchema.safeParse(body);
+      if (!parsed.success) return error(400, 'validation_failed', 'Invalid body', { issues: parsed.error.issues.map((i) => ({ path: i.path.join('.'), message: i.message })) });
+      const cfg = structuredClone(planConfigOf());
+      const now = Date.now();
+      for (const patch of parsed.data.plans) {
+        const plan = cfg.plans.find((p) => p.code === patch.code);
+        if (!plan) return error(404, 'not_found', 'plan not found', { entity: 'plan', id: patch.code });
+        if (patch.credits_included !== undefined) plan.credits_included = patch.credits_included;
+        if (patch.is_active !== undefined) plan.is_active = patch.is_active;
+        if (patch.features) plan.features = Object.fromEntries(Object.entries(patch.features).filter(([, v]) => v));
+        if (patch.price) {
+          if (plan.kind === 'free' || plan.kind === 'b2b_seat') return error(400, 'validation_failed', 'plan has no price', { issues: [{ path: 'plans.price', message: 'price_not_allowed', code: 'price_not_allowed' }] });
+          const at = patch.price.effective_from ? Date.parse(patch.price.effective_from) : now;
+          if (at < now - 60_000) return error(400, 'validation_failed', 'effective_from in the past', { issues: [{ path: 'plans.price.effective_from', message: 'effective_from_in_past', code: 'effective_from_in_past' }] });
+          const next = { id: uuid(), amount: patch.price.amount, currency: 'VND', compare_at: patch.price.compare_at ?? null, valid_from: new Date(Math.max(at, now)).toISOString(), valid_to: null };
+          if (at > now) {
+            if (plan.price) plan.price.valid_to = next.valid_from;
+            plan.scheduled_price = next;
+          } else {
+            plan.price = next;
+            plan.scheduled_price = null;
+          }
+        }
+      }
+      for (const q of parsed.data.quotas) {
+        const i = cfg.quotas.findIndex((x) => x.plan_kind === q.plan_kind && x.feature_code === q.feature_code && x.period === q.period);
+        if (q.limit_value === null) {
+          if (i >= 0) cfg.quotas.splice(i, 1);
+        } else if (i >= 0) cfg.quotas[i] = q;
+        else cfg.quotas.push(q);
+      }
+      for (const c of parsed.data.credit_costs) {
+        const row = cfg.credit_costs.find((x) => x.task_code === c.task_code);
+        if (!row) return error(404, 'not_found', 'model route not found', { entity: 'model_route', id: c.task_code });
+        row.credits_cost = c.credits_cost;
+      }
+      state.planConfig = cfg;
+      persist();
+      return json(200, cfg);
     }),
     route('GET', '/admin/promotions', ({ url }) => {
       const a = requireAdmin();

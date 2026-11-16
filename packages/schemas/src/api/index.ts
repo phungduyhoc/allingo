@@ -17,3 +17,4 @@ export * from './writing.js';
 export * from './speech.js';
 export * from './toeic-sw.js';
 export * from './lessons.js';
+export * from './admin-plans.js';

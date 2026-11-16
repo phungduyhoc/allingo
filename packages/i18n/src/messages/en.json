@@ -1710,7 +1710,8 @@
       "dead-letters": "Dead letters",
       "reconciliations": "Reconciliation",
       "promotions": "Promotions",
-      "jobs": "Jobs"
+      "jobs": "Jobs",
+      "plans": "Plans & pricing"
     },
     "any": "Any",
     "apply": "Filter",
@@ -1896,7 +1897,54 @@
     "newUsersOnly": "New users only",
     "standalone": "Redeem directly (no purchase)",
     "save": "Save",
-    "promoCredits": "{count, plural, =1 {1 credit} other {# credits}}"
+    "promoCredits": "{count, plural, =1 {1 credit} other {# credits}}",
+    "plans": {
+      "plansTitle": "Plans & pricing",
+      "plansDesc": "Changing a price never edits the old one: the current price is closed and a new one is created (existing orders keep their price). Prices can be scheduled.",
+      "kind": {
+        "free": "Free",
+        "monthly": "Monthly",
+        "yearly": "Yearly",
+        "lifetime": "Lifetime",
+        "combo": "Combo",
+        "credit_pack": "Credit pack",
+        "b2b_seat": "B2B (seat)"
+      },
+      "price": "Current price",
+      "scheduled": "→ {amount} from",
+      "credits": "Included credits",
+      "editPlan": "Edit plan {code}",
+      "amount": "New price (VND)",
+      "compareAt": "Strike-through price (VND)",
+      "effectiveFrom": "Effective from (Vietnam time)",
+      "effectiveHint": "Leave empty to apply now. A new schedule replaces the previously scheduled price.",
+      "onSale": "On sale",
+      "features": "Plan entitlements",
+      "featuresHint": "Applies to the Free plan immediately and to new orders; current subscribers keep what they were granted until the period ends.",
+      "reason": "Reason for change (audit log)",
+      "reasonPlaceholder": "e.g. December exam-season promotion",
+      "save": "Save plan",
+      "saveChanges": "Save {count, plural, one {# change} other {# changes}}",
+      "saved": "Configuration saved – live on every server now.",
+      "saveFailed": "Could not save ({code}).",
+      "quotasTitle": "Usage limits by plan",
+      "quotasDesc": "Usage limits per plan kind and period (Vietnam time). Leave empty for unlimited (removes the limit).",
+      "feature": "Feature",
+      "period": "Period",
+      "periods": {
+        "day": "Day",
+        "month": "Month",
+        "lifetime": "Lifetime"
+      },
+      "limit": "Limit",
+      "limitFor": "Limit of {feature} for {kind} plans",
+      "addQuota": "Add limit",
+      "creditsTitle": "AI credits per task",
+      "creditsDesc": "Credits charged per task run (ai.model_routes) – applies from the next run.",
+      "task": "Task",
+      "creditCost": "Credits / run",
+      "creditCostFor": "Credits for task {task}"
+    }
   },
   "onboarding": {
     "title": "Build your study plan",

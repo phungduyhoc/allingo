@@ -21,6 +21,7 @@ import { PaymentsService } from './payments.service.js';
 import { PlansService } from './plans.service.js';
 import { PromotionsService } from './promotions.service.js';
 import { QuotaService } from './quota.service.js';
+import { PlanAdminService } from './plan-admin.service.js';
 import { ReconciliationService } from './reconciliation.service.js';
 import { SubscriptionsService } from './subscriptions.service.js';
 import { WebhooksController } from './webhooks.controller.js';
@@ -41,6 +42,7 @@ import { WebhooksController } from './webhooks.controller.js';
     FeatureFlagService,
     KillSwitchGuard,
     PlansService,
+    PlanAdminService,
     PromotionsService,
     PaymentProviderRegistry,
     FulfillmentService,
@@ -54,6 +56,6 @@ import { WebhooksController } from './webhooks.controller.js';
     InvoicesService,
     FreeCreditsService,
   ],
-  exports: [BetaGrantService, EntitlementService, QuotaService, CreditService, FeatureGateService, FeatureFlagService, KillSwitchGuard, BillingJobsService, PaymentProviderRegistry, PaymentsService, SubscriptionsService, OrdersService, ReconciliationService, PromotionsService, InvoicesService, InvoiceProviderRegistry, FreeCreditsService],
+  exports: [PlanAdminService, BetaGrantService, EntitlementService, QuotaService, CreditService, FeatureGateService, FeatureFlagService, KillSwitchGuard, BillingJobsService, PaymentProviderRegistry, PaymentsService, SubscriptionsService, OrdersService, ReconciliationService, PromotionsService, InvoicesService, InvoiceProviderRegistry, FreeCreditsService],
 })
 export class BillingModule {}

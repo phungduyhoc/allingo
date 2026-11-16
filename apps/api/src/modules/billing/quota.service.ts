@@ -1,9 +1,10 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, Optional } from '@nestjs/common';
 import { and, eq, inArray, sql } from 'drizzle-orm';
 import { schema } from '@allingo/db';
 import { SCOPED_QUOTA_FEATURES, type FeatureCode } from '@allingo/schemas';
 import { CLOCK, type Clock } from '../../shared/clock/clock.module.js';
 import { DbService } from '../../shared/db/db.module.js';
+import { ConfigBus } from '../../shared/cache/config-bus.js';
 import { RedisService } from '../../shared/cache/redis.module.js';
 import { QuotaExceeded } from '../../shared/http/errors.js';
 import { getLogger } from '../../shared/telemetry/logger.js';
@@ -75,7 +76,11 @@ export class QuotaService {
     private readonly dbs: DbService,
     private readonly redis: RedisService,
     @Inject(CLOCK) private readonly clock: Clock,
-  ) {}
+    @Optional() bus?: ConfigBus,
+  ) {
+    // Đợt 1: PUT /admin/plans đổi billing.quotas → mọi replica xoá cache giới hạn ngay (pub/sub), dự phòng TTL 60 s
+    bus?.on('billing.quotas', () => this.invalidateLimits());
+  }
 
   private now(): number {
     return this.clock.now();

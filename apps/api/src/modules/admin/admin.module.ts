@@ -11,14 +11,16 @@ import { AdminController } from './admin.controller.js';
 import { AdminAiController } from './admin-ai.controller.js';
 import { AdminOpsController } from './admin-ops.controller.js';
 import { AdminOpsService } from './admin-ops.service.js';
+import { AdminPlansController } from './admin-plans.controller.js';
+import { AdminPlansService } from './admin-plans.service.js';
 import { AdminUsersController } from './admin-users.controller.js';
 import { RetentionService } from './retention.service.js';
 
-/** admin (tầng 4): S1/S5 vai trò & AI; S12 người dùng (khoá/impersonate), nội dung, hệ thống (DLQ, partition), audit, retention */
+/** admin (tầng 4): S1/S5 vai trò & AI; S12 người dùng (khoá/impersonate), nội dung, hệ thống (DLQ, partition), audit, retention; Đợt 1 gói/giá/quota/bảng credit */
 @Module({
   imports: [AiGatewayModule, IamModule, BillingModule, CatalogModule, GradingModule, GrowthModule, AnalyticsModule, TestEngineModule],
-  controllers: [AdminController, AdminAiController, AdminUsersController, AdminOpsController],
-  providers: [AdminOpsService, RetentionService],
+  controllers: [AdminController, AdminAiController, AdminUsersController, AdminOpsController, AdminPlansController],
+  providers: [AdminOpsService, RetentionService, AdminPlansService],
   exports: [AdminOpsService, RetentionService],
 })
 export class AdminModule {}

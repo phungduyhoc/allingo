@@ -89,4 +89,19 @@ export class EntitlementService {
       return null;
     });
   }
+
+  /** Đợt 1: admin đổi quyền của gói (PUT /admin/plans) → xoá cache mọi người dùng (SCAN theo lô, không KEYS chặn Redis) */
+  async invalidateAll(): Promise<number> {
+    const n = await this.redis.safe(async (r) => {
+      let cursor = '0';
+      let total = 0;
+      do {
+        const [next, keys] = await r.scan(cursor, 'MATCH', 'ent:*', 'COUNT', 500);
+        cursor = next;
+        if (keys.length) total += await r.del(...keys);
+      } while (cursor !== '0');
+      return total;
+    });
+    return n ?? 0;
+  }
 }

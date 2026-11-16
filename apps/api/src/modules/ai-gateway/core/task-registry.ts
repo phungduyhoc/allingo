@@ -1,8 +1,9 @@
 import { createHash } from 'node:crypto';
-import { Injectable } from '@nestjs/common';
+import { Injectable, Optional } from '@nestjs/common';
 import { and, desc, eq, inArray } from 'drizzle-orm';
 import { schema } from '@allingo/db';
 import { modelPolicySchema, type AiTaskCode } from '@allingo/schemas';
+import { ConfigBus } from '../../../shared/cache/config-bus.js';
 import { DbService } from '../../../shared/db/db.module.js';
 import type { ResolvedTask } from './types.js';
 
@@ -18,7 +19,13 @@ type RouteRow = typeof aiModelRoutes.$inferSelect;
 @Injectable()
 export class TaskRegistry {
   private cache = new Map<string, { at: number; tasks: ResolvedTask[] }>();
-  constructor(private readonly dbs: DbService) {}
+  constructor(
+    private readonly dbs: DbService,
+    @Optional() bus?: ConfigBus,
+  ) {
+    // Đợt 1: PUT /admin/plans đổi ai.model_routes.credits_cost → xoá cache registry trên mọi replica
+    bus?.on('ai.model_routes', () => this.invalidate());
+  }
 
   invalidate(): void {
     this.cache.clear();

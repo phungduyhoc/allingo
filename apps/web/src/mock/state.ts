@@ -1,4 +1,5 @@
 import type { AttemptMode, AttemptResult } from '@allingo/schemas/api/attempt';
+import type { AdminPlanConfig } from '@allingo/schemas/api/admin-plans';
 import type { ReconciliationRun } from '@allingo/schemas/api/billing';
 import type { AttemptAiDiagnosis, Enrollment, Explanation, RefusalCode, TutorCitation, User } from '@allingo/schemas/api/core';
 import type { PlanAdjustProposal, PlanSettings, PlanTask } from '@allingo/schemas/api/learning-plan';
@@ -285,6 +286,8 @@ export interface MockState {
   srs: Record<string, MockSrsRecord>;
   /** Đợt 1: bộ từ tự tạo (POST /vocab/lists) – `words` là id mục từ điển giả lập */
   customVocabLists?: Array<{ id: string; owner_id: string; title: { vi: string; en: string }; kind: 'custom'; topic: null; is_free: true; sort_order: number; words: string[] }>;
+  /** Đợt 1: cấu hình gói/giá/quota/bảng credit (GET/PUT /admin/plans) – khởi tạo lười từ MOCK_PLANS + DEFAULT_QUOTAS */
+  planConfig?: AdminPlanConfig;
   /** Đợt 1: tiến độ bài học từng bước theo người dùng → bài */
   lessonProgress?: Record<string, Record<string, { status: 'in_progress' | 'completed'; current_step: number; score: number | null; completed_at: string | null }>>;
   /** S10: khoá idempotent `${card_id}|${reviewed_at}` của POST /me/srs/review */

@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { schema } from '@allingo/db';
 import { AI_TASK_CODES, MODEL_ALIASES, programCodeSchema, type AiTaskCode } from '@allingo/schemas';
 import { ENV, type Env } from '../../../config/env.js';
-import { DbService } from '../../../shared/db/db.module.js';
+import { DbService, type DbOrTx } from '../../../shared/db/db.module.js';
 import { AuditService } from '../../../shared/events/audit.service.js';
 import { AppError, Conflict, NotFound, ValidationFailed } from '../../../shared/http/errors.js';
 import { getLogger } from '../../../shared/telemetry/logger.js';
@@ -121,6 +121,31 @@ export class PromptAdminService {
         };
       }),
     };
+  }
+
+  /** Đợt 1 – bảng credit theo tác vụ AI (GET /admin/plans): `ai.model_routes.credits_cost` của mọi route */
+  async creditCosts(db: DbOrTx = this.dbs.db): Promise<Array<{ task_code: string; credits_cost: number; is_active: boolean }>> {
+    const rows = await db.select({ task: aiModelRoutes.taskCode, cost: aiModelRoutes.creditsCost, active: aiModelRoutes.isActive }).from(aiModelRoutes).orderBy(aiModelRoutes.taskCode);
+    return rows.map((r) => ({ task_code: r.task, credits_cost: r.cost, is_active: r.active }));
+  }
+
+  /**
+   * Đợt 1 – PUT /admin/plans: sửa `credits_cost` trong transaction của người gọi (module admin điều phối + audit). Mã tác vụ
+   * không có route → 404. Người gọi phát ConfigBus `ai.model_routes` sau commit để mọi replica tải lại registry.
+   */
+  async setCreditCosts(tx: DbOrTx, items: Array<{ task_code: string; credits_cost: number }>): Promise<Array<{ task_code: string; before: number; after: number }>> {
+    if (!items.length) return [];
+    const rows = await tx.select().from(aiModelRoutes).where(inArray(aiModelRoutes.taskCode, items.map((i) => i.task_code))).for('update');
+    const by = new Map(rows.map((r) => [r.taskCode, r]));
+    const changes: Array<{ task_code: string; before: number; after: number }> = [];
+    for (const it of items) {
+      const route = by.get(it.task_code);
+      if (!route) throw new NotFound('model_route', it.task_code);
+      if (route.creditsCost === it.credits_cost) continue;
+      await tx.update(aiModelRoutes).set({ creditsCost: it.credits_cost, updatedAt: new Date() }).where(eq(aiModelRoutes.id, route.id));
+      changes.push({ task_code: it.task_code, before: route.creditsCost, after: it.credits_cost });
+    }
+    return changes;
   }
 
   /** POST /admin/prompts – tạo template (mã task thuộc 15 task_code có Zod đầu ra) */
