@@ -8,6 +8,7 @@ import type { DiagnosticState } from '@allingo/scoring';
 import type { MockPromotion } from './billing-fixtures';
 import type { MockS12State } from './s12';
 import type { MockContentToolsState } from './content-tools';
+import type { MockWritingState } from './writing';
 
 /** Trạng thái "máy chủ" giả lập, lưu localStorage để tải lại trang vẫn giữ phiên/nháp */
 
@@ -290,6 +291,8 @@ export interface MockState {
   s12?: MockS12State;
   /** B2: hàng chờ duyệt / nhập Excel / AI soạn đề (khởi tạo lười trong content-tools.ts) */
   contentTools?: MockContentToolsState;
+  /** C4: bài Writing, Idempotency-Key, lượt Upgrade your phrasing (khởi tạo lười trong writing.ts) */
+  writing?: MockWritingState;
 }
 
 /** S10 – thẻ SRS giả lập */

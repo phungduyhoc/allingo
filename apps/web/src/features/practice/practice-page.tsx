@@ -2,10 +2,11 @@
 
 import * as React from 'react';
 import { useSearchParams } from 'next/navigation';
-import { X } from 'lucide-react';
+import { ChevronRight, PenLine, X } from 'lucide-react';
+import { writingTasksOf } from '@allingo/schemas/api/writing';
 import { useTranslations } from 'next-intl';
 import { Alert, AlertDescription, Badge, Button, Card, CardContent, CardDescription, CardHeader, CardTitle, Input, Label, NativeSelect } from '@allingo/ui';
-import { useRouter } from '@/i18n/navigation';
+import { Link, useRouter } from '@/i18n/navigation';
 import { TIMED_DRILL_FALLBACK_SEC, TIMED_DRILL_SEC_PER_QUESTION } from '@allingo/schemas/api/attempt';
 import { unwrap } from '@allingo/api-client';
 import { getApi } from '@/lib/api';
@@ -157,6 +158,19 @@ export function PracticePage() {
           </form>
         </CardContent>
       </Card>
+      {/* C4: Writing chấm AI – trang riêng theo chương trình (chương trình có nhiệm vụ Writing: IELTS, TOEIC) */}
+      {writingTasksOf(program).length > 0 ? (
+        <Link href={`/${program}/writing`} className="flex items-center justify-between gap-3 rounded-lg border border-border p-4 hover:bg-muted/50" data-testid="practice-writing-link">
+          <span className="flex items-center gap-3">
+            <PenLine className="size-5 text-primary" aria-hidden />
+            <span>
+              <span className="block font-medium">{t('writingCard.title')}</span>
+              <span className="block text-sm text-muted-foreground">{t('writingCard.desc')}</span>
+            </span>
+          </span>
+          <ChevronRight className="size-4 text-muted-foreground" aria-hidden />
+        </Link>
+      ) : null}
     </div>
   );
 }

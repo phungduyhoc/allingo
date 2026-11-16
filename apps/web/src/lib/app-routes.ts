@@ -18,9 +18,9 @@ const SECTIONS: readonly string[] = ['billing', ...ADMIN_SECTIONS];
 const BILLING_TABS: readonly string[] = ADMIN_TABS;
 
 /** Trang dưới `/[program]` (app/[locale]/(app)/(shell)/[program]) */
-const PROGRAM_AREA_PAGES = ['dashboard', 'diagnostic', 'errors', 'plan', 'practice', 'stats', 'test-sets', 'today', 'vocab'];
+const PROGRAM_AREA_PAGES = ['dashboard', 'diagnostic', 'errors', 'plan', 'practice', 'stats', 'test-sets', 'today', 'vocab', 'writing'];
 /** Đoạn đầu là route tĩnh của [locale] (không phải mã chương trình) – không áp quy tắc chương trình */
-const STATIC_TOP_SEGMENTS: ReadonlySet<string> = new Set(['account', 'admin', 'attempts', 'badges', 'checkout', 'lessons', 'notes', 'notifications', 'onboarding', 'referral', 'settings', 'support', 'vocab', 'about', 'beta', 'blog', 'contact', 'legal', 'login', 'pricing', 'privacy', 'register', 'signup', 'terms', 'r', 'mock-gateway', 'offline']);
+const STATIC_TOP_SEGMENTS: ReadonlySet<string> = new Set(['account', 'admin', 'attempts', 'badges', 'checkout', 'lessons', 'notes', 'notifications', 'onboarding', 'referral', 'settings', 'submissions', 'support', 'vocab', 'about', 'beta', 'blog', 'contact', 'legal', 'login', 'pricing', 'privacy', 'register', 'signup', 'terms', 'r', 'mock-gateway', 'offline']);
 
 const RULES: ReadonlyArray<{ re: RegExp; ok: (m: RegExpExecArray) => boolean }> = [
   // /admin/<mục> – S12 (8 mục) + billing (S8)
@@ -30,6 +30,9 @@ const RULES: ReadonlyArray<{ re: RegExp; ok: (m: RegExpExecArray) => boolean }> 
   // /attempts/<uuid>, /attempts/<uuid>/result|review
   { re: /^\/attempts\/([^/]+)(?:\/(?:result|review))?$/, ok: (m) => UUID.test(m[1]!) },
   { re: /^\/support\/tickets\/([^/]+)$/, ok: (m) => UUID.test(m[1]!) },
+  // C4: /submissions/<uuid> (kết quả Writing); /[program]/writing/<uuid> (trình soạn)
+  { re: /^\/submissions\/([^/]+)$/, ok: (m) => UUID.test(m[1]!) },
+  { re: /^\/([^/]+)\/writing\/([^/]+)$/, ok: (m) => isProgramCode(m[1]) && UUID.test(m[2]!) },
   { re: /^\/account\/orders\/([^/]+)$/, ok: (m) => UUID.test(m[1]!) },
   // C1: khu học theo chương trình `/[program]/<trang>` – mã chương trình phải thuộc catalog.programs (registry); đoạn đầu là route
   // tĩnh khác (blog, legal…) thì để Next tự khớp route của nó

@@ -20,6 +20,7 @@ import { learningPlanMock } from './learning-plan';
 import { s10Mock } from './s10';
 import { s12Mock } from './s12';
 import { contentToolsMock } from './content-tools';
+import { writingMock } from './writing';
 import { MOCK_DIAGNOSTIC_QUESTIONS, MOCK_DIAGNOSTIC_SET } from './diagnostic-fixtures';
 
 /**
@@ -124,6 +125,10 @@ const KILL_SWITCHES: Array<[string, RegExp, string]> = [
   ['POST', /^\/ai\/threads$/, 'ff.ai.tutor'],
   ['POST', /^\/attempts\/[^/]+\/diagnosis$/, 'ff.ai.diagnose'],
   ['POST', /^\/ai\/threads\/[^/]+\/messages$/, 'ff.ai.tutor'],
+  // C4: chấm Writing (FeatureDisabled ở SubmissionsService/PhrasingService)
+  ['POST', /^\/submissions$/, 'ff.grading.writing'],
+  ['POST', /^\/submissions\/[^/]+\/redo$/, 'ff.grading.writing'],
+  ['POST', /^\/grading-results\/[^/]+\/phrasing-fixes$/, 'ff.grading.writing'],
 ];
 const killSwitchFor = (method: string, path: string) => KILL_SWITCHES.find(([m, re]) => m === method && re.test(path))?.[2] ?? null;
 
@@ -621,7 +626,24 @@ export function createMockFetch(): typeof fetch {
   // B2: hàng chờ duyệt, nhập Excel, AI soạn đề nháp, phát hành đề nháp
   const contentTools = contentToolsMock<Route>({ state, persist, route, json, error, uuid, nowIso, currentUser });
 
+  // C4: Writing – đề, nộp/chấm, làm lại, Upgrade your phrasing
+  const writing = writingMock<Route>({
+    state,
+    persist,
+    route,
+    json,
+    error,
+    uuid,
+    nowIso,
+    requireUser,
+    isPro,
+    flagOn: (key) => mockFlagOn(key),
+    openExamId: (userId) => Object.values(state.attempts).find((a) => a.user_id === userId && a.status === 'in_progress' && a.mode === 'exam')?.id ?? null,
+  });
+
   const routes: Route[] = [
+    // --------------------------------------------------------------------- C4
+    ...writing.routes,
     // --------------------------------------------------------------------- S12
     ...s12.routes,
     // --------------------------------------------------------------------- B2

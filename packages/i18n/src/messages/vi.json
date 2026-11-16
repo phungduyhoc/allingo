@@ -867,7 +867,11 @@
     "timedPerQuestionHint": "Mỗi câu có giới hạn giây, hết giờ tự sang câu kế; đáp án hiện sau khi nộp. Listening phát một lần như thi thật.",
     "perQuestionLabel": "Giây mỗi câu",
     "perQuestionAuto": "Mặc định theo Part ({seconds} giây)",
-    "perQuestionSeconds": "{seconds} giây"
+    "perQuestionSeconds": "{seconds} giây",
+    "writingCard": {
+      "title": "Luyện Writing có AI chấm",
+      "desc": "IELTS Task 1/2 · TOEIC Writing – band theo tiêu chí, lỗi cụ thể, tự sửa câu"
+    }
   },
   "quota": {
     "feature": {
@@ -4007,5 +4011,176 @@
     "desc": "Allingo đang hoàn thiện đề, chấm điểm và lộ trình cho {program}. Đăng ký để nhận thông báo ngay khi mở – trong lúc chờ bạn vẫn luyện các chương trình đang mở.",
     "backTo": "Tiếp tục luyện {program}",
     "unknownTitle": "Không tìm thấy chương trình này"
+  },
+  "writing": {
+    "title": "Luyện Writing – AI chấm",
+    "subtitle": "Viết bài theo đúng định dạng đề thi, AI chấm theo tiêu chí giám khảo, chỉ ra lỗi cụ thể và gợi ý viết lại. Điểm là ước tính để luyện tập.",
+    "disabled": "Chấm Writing tạm thời bảo trì – bạn vẫn có thể xem bài đã chấm.",
+    "loading": "Đang tải…",
+    "backToList": "Danh sách đề Writing",
+    "empty": {
+      "title": "Chưa có đề Writing",
+      "desc": "Đề cho chương trình này đang được biên soạn. Hãy quay lại sau."
+    },
+    "history": {
+      "title": "Bài đã nộp",
+      "empty": "Bạn chưa nộp bài Writing nào.",
+      "unknownTask": "Đề Writing",
+      "words": "{count, plural, other {# từ}}"
+    },
+    "task": {
+      "minWords": "Tối thiểu {min} từ",
+      "maxWords": "Tối đa {max} từ",
+      "minutes": "{minutes} phút",
+      "hasImage": "Có hình",
+      "lastScore": "Lần gần nhất: {score}",
+      "writeAgain": "Viết lại",
+      "write": "Viết bài"
+    },
+    "status": {
+      "queued": "Đang chờ chấm",
+      "processing": "Đang chấm",
+      "graded": "Đã chấm",
+      "failed": "Chấm lỗi",
+      "cancelled": "Đã huỷ"
+    },
+    "taskTypes": {
+      "ielts_task1_academic": "IELTS Task 1 – Academic (biểu đồ/sơ đồ)",
+      "ielts_task1_general": "IELTS Task 1 – General Training (viết thư)",
+      "ielts_task2": "IELTS Task 2 – Bài luận",
+      "toeic_w_q1_5": "TOEIC Writing Q1–5 – Viết câu theo tranh",
+      "toeic_w_q6_7": "TOEIC Writing Q6–7 – Trả lời e-mail",
+      "toeic_w_q8": "TOEIC Writing Q8 – Bài luận nêu ý kiến"
+    },
+    "upgrade": {
+      "title": "Chấm Writing bằng AI dành cho gói Pro",
+      "desc": "Nâng cấp để được chấm theo tiêu chí giám khảo, xem lỗi cụ thể và luyện viết lại câu.",
+      "cta": "Xem gói Pro"
+    },
+    "examLocked": "Bạn đang làm một bài thi ở chế độ Thi thử – chấm Writing và trợ giúp AI tạm khoá tới khi nộp bài thi.",
+    "errors": {
+      "tooShort": "Bài cần ít nhất {min} từ để AI chấm.",
+      "tooLong": "Bài vượt quá {max} từ cho dạng câu này.",
+      "staleVersion": "Đề vừa được cập nhật – hãy tải lại trang và nộp lại."
+    },
+    "editor": {
+      "title": "Viết bài",
+      "redoBadge": "Làm lại",
+      "startTimer": "Bắt đầu tính giờ ({minutes} phút)",
+      "timeUp": "Hết giờ – vẫn có thể nộp",
+      "imageAlt": "Hình của đề bài",
+      "keywords": "Từ bắt buộc:",
+      "bullets": "Bài viết cần:",
+      "scaleBand": "Chấm theo 4 tiêu chí IELTS, band 0–9 (ước tính).",
+      "scalePoints": "Chấm theo hướng dẫn chấm TOEIC, thang 0–{max} cho câu này (ước tính).",
+      "yourAnswer": "Bài viết của bạn",
+      "wordsOfMin": "{count} / tối thiểu {min} từ",
+      "wordsOfMax": "{count} / tối đa {max} từ",
+      "words": "{count, plural, other {# từ}}",
+      "placeholder": "Viết bài bằng tiếng Anh tại đây…",
+      "draftSaved": "Bản nháp được lưu tự động trên thiết bị này.",
+      "estimateNote": "Kết quả là ước tính để luyện tập, không phải điểm chính thức.",
+      "submit": "Nộp để AI chấm"
+    },
+    "result": {
+      "title": "Kết quả Writing",
+      "pendingTitle": "AI đang chấm bài của bạn…",
+      "pendingDesc": "Thường mất 20–40 giây. Bạn có thể rời trang – kết quả được lưu trong mục Bài đã nộp.",
+      "failedTitle": "Chưa chấm được bài này",
+      "failed": {
+        "ai_failed": "Hệ thống AI gặp sự cố. Bài của bạn không bị trừ credit – hãy thử lại.",
+        "ai_timeout": "AI phản hồi quá lâu. Bạn không bị trừ credit – hãy thử lại.",
+        "insufficient_credits": "Không đủ credit để chấm bài này. Bạn không bị trừ credit."
+      },
+      "retry": "Thử lại",
+      "bandTitle": "Band ước tính",
+      "pointsTitle": "Điểm ước tính",
+      "estimateNote": "Điểm luyện tập do AI ước tính theo tiêu chí công khai – không phải kết quả chính thức.",
+      "delta": "{delta} so với lần trước ({previous})",
+      "meta": "{words} từ · {credits} credit",
+      "warningsTitle": "Lưu ý về bài viết",
+      "fixFirst": "Sửa trước tiên:",
+      "yourEssay": "Bài viết của bạn",
+      "errorsHint": "{count, plural, other {# lỗi được đánh dấu – bấm vào lỗi để tự sửa}}",
+      "noErrors": "Không có lỗi nào được đánh dấu.",
+      "redo": "Làm lại đề này",
+      "weakest": "Tiêu chí cần cải thiện nhất",
+      "requirements": "Yêu cầu của đề",
+      "met": "Đạt",
+      "notMet": "Chưa đạt",
+      "errorAria": "Lỗi {type}: {text}",
+      "errorsTitle": "Lỗi trong bài",
+      "modelAnswer": "Bài mẫu từ ý của bạn",
+      "modelAnswerBand": "Bài mẫu từ ý của bạn (band {band})",
+      "modelAnswerHint": "Viết lại từ chính ý và quan điểm của bạn; các cụm tô màu là cách diễn đạt nên học."
+    },
+    "warnings": {
+      "too_short": "Bài chưa đủ số từ tối thiểu – band Task Response/Achievement bị giới hạn.",
+      "off_topic": "Bài có dấu hiệu lạc đề.",
+      "language_mismatch": "Bài không viết bằng tiếng Anh.",
+      "memorized_template": "Có đoạn văn mẫu học thuộc không liên quan đề – chỉ câu tự viết được tính.",
+      "plagiarism_suspected": "Bài giống văn mẫu phổ biến.",
+      "low_confidence": "Độ tin cậy của kết quả thấp – hãy xem như tham khảo."
+    },
+    "criteria": {
+      "task": {
+        "name": "Task Response / Task Achievement",
+        "gloss": "Đáp ứng yêu cầu đề"
+      },
+      "coherence_cohesion": {
+        "name": "Coherence and Cohesion",
+        "gloss": "Mạch lạc và liên kết"
+      },
+      "lexical_resource": {
+        "name": "Lexical Resource",
+        "gloss": "Vốn từ vựng"
+      },
+      "grammatical_range_accuracy": {
+        "name": "Grammatical Range and Accuracy",
+        "gloss": "Đa dạng và chính xác ngữ pháp"
+      }
+    },
+    "errorTypes": {
+      "subject_verb_agreement": "Hoà hợp chủ ngữ – động từ",
+      "tense": "Thì động từ",
+      "article": "Mạo từ",
+      "preposition": "Giới từ",
+      "word_form": "Dạng từ",
+      "word_choice": "Chọn từ",
+      "collocation": "Kết hợp từ (collocation)",
+      "spelling": "Chính tả",
+      "punctuation": "Dấu câu",
+      "run_on": "Câu dính liền (run-on)",
+      "fragment": "Câu thiếu thành phần",
+      "sentence_structure": "Cấu trúc câu",
+      "cohesion": "Liên kết câu/đoạn",
+      "register": "Văn phong",
+      "task_response": "Đáp ứng đề",
+      "pronoun_reference": "Đại từ thay thế",
+      "countability": "Danh từ đếm được/không đếm được",
+      "comparison": "So sánh",
+      "conditional": "Câu điều kiện",
+      "passive": "Bị động",
+      "relative_clause": "Mệnh đề quan hệ",
+      "other": "Lỗi khác"
+    },
+    "severity": {
+      "minor": "Nhẹ",
+      "moderate": "Vừa",
+      "major": "Nặng"
+    },
+    "phrasing": {
+      "title": "Upgrade your phrasing – tự sửa câu",
+      "label": "Viết lại câu chứa lỗi",
+      "verdict": {
+        "fixed": "Đã sửa đúng",
+        "partly": "Sửa được một phần",
+        "not_yet": "Chưa sửa được"
+      },
+      "suggestion": "Gợi ý sửa:",
+      "hiddenHint": "Gợi ý sửa được mở khi bạn sửa đúng hoặc sau 3 lần thử.",
+      "remaining": "{count, plural, other {Còn # lượt hôm nay}}",
+      "check": "Kiểm tra"
+    }
   }
 }

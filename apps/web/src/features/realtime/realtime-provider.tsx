@@ -12,6 +12,7 @@ import { queryKeys, useMe } from '@/lib/queries';
 import { useFeedDispatch } from '@/features/notifications/use-notifications';
 import { notificationText, resolveNotificationHref } from '@/features/notifications/notification-text';
 import { planKeys } from '@/features/plan/queries';
+import { writingKeys } from '@/lib/writing-api';
 import { badgeNameOf } from '@/features/badges/badge-toast';
 import { useProgram } from '@/features/program/program-context';
 import { DEFAULT_PROGRAM } from '@allingo/schemas/program/registry';
@@ -65,6 +66,15 @@ export function RealtimeProvider({ children }: { children: React.ReactNode }) {
         void qc.invalidateQueries({ queryKey: planKeys.all });
         void qc.invalidateQueries({ queryKey: ['me', 'stats'] });
         void qc.invalidateQueries({ queryKey: ['me', 'badges'] });
+      }),
+      // C4: bài Writing chấm xong/thất bại → bài nộp, lịch sử, danh sách đề (my_last), số dư credit
+      realtimeHub.on('submission.graded', (data) => {
+        const id = (data as { submission_id?: string } | null)?.submission_id;
+        if (id) void qc.invalidateQueries({ queryKey: writingKeys.submission(id) });
+        void qc.invalidateQueries({ queryKey: ['writing', 'history'] });
+        void qc.invalidateQueries({ queryKey: ['writing', 'tasks'] });
+        void qc.invalidateQueries({ queryKey: billingKeys.credits });
+        void qc.invalidateQueries({ queryKey: queryKeys.entitlements });
       }),
       realtimeHub.on('notification.new', (data) => {
         const parsed = notificationItemSchema.safeParse(data);

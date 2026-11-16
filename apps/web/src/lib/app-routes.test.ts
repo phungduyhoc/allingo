@@ -18,6 +18,9 @@ describe('B6/S152 – route (app) sai dạng → 404 thật ở proxy', () => {
   it('id không phải UUID ở attempts / ticket / đơn hàng → thiếu', () => {
     for (const p of [`/attempts/${ID}`, `/attempts/${ID}/result`, `/attempts/${ID}/review`, `/support/tickets/${ID}`, `/account/orders/${ID}`]) expect(isMissingAppRoute(p), p).toBe(false);
     for (const p of ['/attempts/abc', '/attempts/abc/review', '/support/tickets/1', '/account/orders/x-y']) expect(isMissingAppRoute(p), p).toBe(true);
+    // C4: kết quả Writing + trình soạn theo chương trình
+    for (const p of [`/submissions/${ID}`, `/ielts/writing/${ID}`, '/toeic/writing', '/ielts/writing']) expect(isMissingAppRoute(p), p).toBe(false);
+    for (const p of ['/submissions/abc', '/ielts/writing/abc', `/klingon/writing/${ID}`, '/klingon/writing']) expect(isMissingAppRoute(p), p).toBe(true);
   });
 
   it('đường dẫn khác không đụng tới (route tĩnh, marketing, catch-all tự xử lý)', () => {
