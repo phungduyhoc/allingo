@@ -37,6 +37,8 @@ export const PUBLIC_FLAG_KEYS = [
   'ff.billing.checkout',
   'ff.growth.referral',
   'ff.learning.study_plan',
+  /** C4: kill-switch chấm Writing (POST /submissions kind=writing, redo, phrasing-fixes) */
+  'ff.grading.writing',
   'ff.catalog.program.ielts',
   'ff.catalog.program.jlpt',
   'ff.catalog.program.hsk',
@@ -50,6 +52,7 @@ export const FLAG_FALLBACKS: Record<string, boolean> = {
   'ff.billing.checkout': true,
   'ff.growth.referral': true,
   'ff.learning.study_plan': true,
+  'ff.grading.writing': true,
   'ff.catalog.program.ielts': false,
   'ff.catalog.program.jlpt': false,
   'ff.catalog.program.hsk': false,

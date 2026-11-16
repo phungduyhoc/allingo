@@ -48,6 +48,12 @@ export class RealtimeGateway implements OnGatewayConnection {
     this.emitToUser(payload.user_id, 'order.updated', { order_id: payload.order_id, status: payload.status, paid_at: payload.paid_at ?? null });
   }
 
+  /** C4: bài Writing chấm xong hoặc thất bại – web dừng chờ/polling GET /submissions/{id} */
+  @OnEvent('local.submission.graded')
+  onSubmissionGraded(payload: { user_id: string; submission_id: string; status: string; overall_score?: number | null; error_code?: string | null }): void {
+    this.emitToUser(payload.user_id, 'submission.graded', { submission_id: payload.submission_id, status: payload.status, overall_score: payload.overall_score ?? null, error_code: payload.error_code ?? null });
+  }
+
   /** S7: số dư credit đổi (balance null → client gọi lại GET /me/credits) */
   @OnEvent('local.credits.changed')
   onCreditsChanged(payload: { user_id: string; balance?: number | null }): void {

@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { Inject, Injectable } from '@nestjs/common';
 import type { Span } from '@opentelemetry/api';
-import { and, eq, gte, lte, sql } from 'drizzle-orm';
+import { and, eq, gte, inArray, lte, sql } from 'drizzle-orm';
 import { schema } from '@allingo/db';
 import { costUsd, DOMAIN_EVENTS, priceFor, type AiStreamEvent, type AiTaskCode } from '@allingo/schemas';
 import { ENV, type Env } from '../../../config/env.js';
@@ -79,7 +79,8 @@ export class AiGatewayService {
   }
 
   private chargeOf(task: ResolvedTask, input: RunTaskInput): number {
-    return (input.chargeCredits ?? !!input.userId) && !!input.userId ? task.route.creditsCost : 0;
+    if (!((input.chargeCredits ?? !!input.userId) && !!input.userId)) return 0;
+    return input.creditsCost !== undefined ? Math.max(0, Math.floor(input.creditsCost)) : task.route.creditsCost;
   }
 
   private async assertCredits(input: RunTaskInput, charge: number): Promise<void> {
@@ -192,6 +193,14 @@ export class AiGatewayService {
       .values({ userId, taskCode, status: 'refused', inputRef: inputRef ?? null, error: reason, errorCode: 'refused', creditsCharged: 0, finishedAt: new Date(this.clock.now()) })
       .returning({ id: aiAiTasks.id });
     return row!.id;
+  }
+
+  /** C4: credit đã trừ theo ai_task_id (Submission.credits_charged) – id không có → không có trong map */
+  async creditsCharged(aiTaskIds: string[]): Promise<Map<string, number>> {
+    const ids = [...new Set(aiTaskIds.filter(Boolean))];
+    if (ids.length === 0) return new Map();
+    const rows = await this.dbs.db.select({ id: aiAiTasks.id, credits: aiAiTasks.creditsCharged }).from(aiAiTasks).where(inArray(aiAiTasks.id, ids));
+    return new Map(rows.map((r) => [r.id, r.credits]));
   }
 
   /** Chủ sở hữu tác vụ (cho POST /ai/feedback) – null nếu không tồn tại */

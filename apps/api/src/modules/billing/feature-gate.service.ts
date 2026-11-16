@@ -70,6 +70,17 @@ export class FeatureGateService {
   }
 
   /**
+   * C4: hoàn `amount` lượt quota của gate khi nghiệp vụ thất bại NGOÀI request đã tiêu (job nền – vé GateTicket không qua được
+   * hàng đợi). Gói tính lại theo ngữ cảnh hiện tại; gate không có quota → bỏ qua.
+   */
+  async refund(userId: string, program: string, gate: GateKey, amount = 1): Promise<void> {
+    const feature = FEATURE_GATES[gate].quota as FeatureCode | null;
+    if (!feature) return;
+    const ctx = await this.entitlements.getContext(userId, program);
+    await this.quotas.refund(userId, ctx.planKind, feature, amount);
+  }
+
+  /**
    * S10: trạng thái quota của gate (không tiêu) – vd số thẻ mới còn được học hôm nay. `limit = null` = không giới hạn.
    */
   async quotaStatus(userId: string, program: string, gate: GateKey): Promise<{ limit: number | null; used: number; remaining: number | null; resets_at: string | null; planKind: EntitlementContext['planKind'] }> {

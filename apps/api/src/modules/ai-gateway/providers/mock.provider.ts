@@ -168,23 +168,12 @@ export function buildMock(taskCode: AiTaskCode, user: string): unknown {
         trend_note: null,
       };
     }
-    case 'grade_writing_ielts': {
-      const cf = (band: number) => ({ band, strengths: ['Ý rõ (mock)'], issues: ['Thiếu ví dụ cụ thể (mock)'], how_to_improve: 'Thêm một ví dụ cho mỗi luận điểm (mock)' });
-      return {
-        criterion_scores: { task: 6, coherence_cohesion: 6, lexical_resource: 6.5, grammatical_range_accuracy: 6 },
-        overall: 6,
-        weakest_criterion: 'task',
-        flags: { off_topic: false, too_short: false, memorized_template: false, language_mismatch: false, plagiarism_suspected: false },
-        feedback: { summary: 'Bài viết đáp ứng yêu cầu ở mức band 6 (mock).', by_criterion: { task: cf(6), coherence_cohesion: cf(6), lexical_resource: cf(6.5), grammatical_range_accuracy: cf(6) }, fix_first: 'Làm rõ ý kiến cá nhân ngay trong mở bài (mock).' },
-        errors: [],
-        model_answer: { text: 'Model answer (mock)…', target_band: 7.5, highlights: Array.from({ length: 6 }, (_, i) => ({ phrase: `phrase ${i + 1}`, function: 'cohesion' })) },
-        confidence: 'low',
-      };
-    }
+    case 'grade_writing_ielts':
+      return mockGradeWritingIelts(v, userInputOf(user));
     case 'grade_writing_toeic':
-      return { question_type: 'q8_essay', score: 3, max_score: 5, requirements_met: [{ requirement: 'Nêu ý kiến', met: true }], rationale: 'Mock rationale', errors: [], improved_version: 'Improved (mock)', confidence: 'low' };
+      return mockGradeWritingToeic(v, userInputOf(user));
     case 'grade_speaking_ielts': {
-      const cf = (band: number) => ({ band, strengths: ['Trôi chảy (mock)'], issues: ['Ngập ngừng khi tìm từ (mock)'], how_to_improve: 'Luyện nói theo cụm (mock)' });
+      const cf = (band: number) => ({ band, strengths: ['Trôi chảy (mock)'], issues: ['Ngập ngừng khi tìm từ (mock)'], how_to_improve: ['Luyện nói theo cụm (mock)'] });
       const pron = Number(parseJson<{ given_pronunciation_band?: number }>(v.pa_summary, {}).given_pronunciation_band ?? 6);
       return {
         criterion_scores: { fluency_coherence: 6, lexical_resource: 6, grammatical_range_accuracy: 6, pronunciation: pron },
@@ -200,8 +189,20 @@ export function buildMock(taskCode: AiTaskCode, user: string): unknown {
     }
     case 'grade_speaking_toeic':
       return { question_type: 'q11_express_opinion', score: 3, max_score: 5, dimension_notes: { relevance_completeness: 'Mock' }, rationale: 'Mock', errors: [], improved_response: 'Improved (mock)', confidence: 'low' };
-    case 'upgrade_phrasing':
-      return { verdict: 'partly', note: 'Câu đã tốt hơn nhưng vẫn thiếu mạo từ (mock).', remaining_issue: 'article', reveal_suggestion: false };
+    case 'upgrade_phrasing': {
+      // fixed: câu viết lại chứa bản sửa ẩn; partly: có thay đổi nhưng chưa khớp; not_yet: giữ nguyên câu gốc
+      const rewrite = foldText(userInputOf(user).trim());
+      const hint = foldText((v.hidden_suggestion ?? '').trim());
+      const original = foldText((v.original_sentence ?? '').trim());
+      const verdict = hint && rewrite.includes(hint) ? 'fixed' : rewrite && rewrite !== original && !original.includes(rewrite) ? 'partly' : 'not_yet';
+      const attempts = Number(v.attempts_so_far ?? 0) || 0;
+      return {
+        verdict,
+        note: verdict === 'fixed' ? 'Bạn đã sửa đúng lỗi (mock).' : verdict === 'partly' ? 'Câu đã tốt hơn nhưng lỗi được đánh dấu chưa sửa hết (mock).' : 'Lỗi được đánh dấu vẫn còn trong câu (mock).',
+        remaining_issue: verdict === 'fixed' ? null : (v.error_type ?? 'other').slice(0, 160),
+        reveal_suggestion: verdict === 'not_yet' && attempts >= 2,
+      };
+    }
     case 'generate_questions': {
       // Mock: sinh đúng `count` câu (≤ 50) theo chủ đề; nếu có forbidden_recent_stems và count ≥ 5, câu CUỐI cố ý lặp lại
       // stem đầu danh sách để kiểm chứng đường ống gắn cờ trùng (A62) – model thật bị cấm điều này trong system prompt.
@@ -277,6 +278,89 @@ export function buildMock(taskCode: AiTaskCode, user: string): unknown {
     default:
       return {};
   }
+}
+
+/** Lỗi mẫu dò bằng luật đơn giản – trích NGUYÊN VĂN từ bài để server định vị/tô sáng (scoring_rules.error_offsets) */
+const MOCK_ERROR_RULES: Array<{ re: RegExp; type: string; explanation: string; fix: (m: string) => string; severity: 'minor' | 'moderate' | 'major' }> = [
+  { re: /\b(?:people|they|we|students|children) (?:is|was|has)\b/i, type: 'subject_verb_agreement', explanation: 'Chủ ngữ số nhiều cần động từ số nhiều (mock).', fix: (m) => m.replace(/\bis\b/i, 'are').replace(/\bwas\b/i, 'were').replace(/\bhas\b/i, 'have'), severity: 'major' },
+  { re: /\b(?:he|she|it) (?:have|do|go|make|want)\b/i, type: 'subject_verb_agreement', explanation: 'Chủ ngữ ngôi thứ ba số ít cần động từ thêm -s (mock).', fix: (m) => m.replace(/(have|do|go|make|want)$/i, (w) => (w.toLowerCase() === 'have' ? 'has' : w.toLowerCase() === 'do' ? 'does' : w.toLowerCase() === 'go' ? 'goes' : `${w}s`)), severity: 'major' },
+  { re: /\bmore (?:better|easier|cheaper|faster|bigger)\b/i, type: 'comparison', explanation: 'Không dùng "more" với tính từ so sánh hơn đã có -er (mock).', fix: (m) => m.replace(/^more\s+/i, ''), severity: 'moderate' },
+  { re: /\b(?:informations|advices|equipments|furnitures|knowledges)\b/i, type: 'countability', explanation: 'Danh từ không đếm được không thêm -s (mock).', fix: (m) => m.replace(/s$/i, ''), severity: 'moderate' },
+  { re: /\ba (?=[aeiou]\w)\w+/i, type: 'article', explanation: 'Trước từ bắt đầu bằng nguyên âm dùng "an" (mock).', fix: (m) => m.replace(/^a /i, 'an '), severity: 'minor' },
+  { re: /(?<=[.!?]\s|^)i\b/m, type: 'spelling', explanation: 'Đại từ "I" luôn viết hoa (mock).', fix: () => 'I', severity: 'minor' },
+];
+
+function mockWritingErrors(essay: string, max: number): Array<{ quote: string; occurrence: number; type: string; explanation: string; correction: string; severity: 'minor' | 'moderate' | 'major' }> {
+  const out: Array<{ quote: string; occurrence: number; type: string; explanation: string; correction: string; severity: 'minor' | 'moderate' | 'major' }> = [];
+  for (const r of MOCK_ERROR_RULES) {
+    const m = r.re.exec(essay);
+    if (m && out.length < max) out.push({ quote: m[0], occurrence: 1, type: r.type, explanation: r.explanation, correction: r.fix(m[0]), severity: r.severity });
+  }
+  // Không thấy lỗi theo luật → một gợi ý từ vựng trên câu đầu (vẫn trích nguyên văn) để luồng Upgrade your phrasing luôn có lỗi
+  if (out.length === 0) {
+    const first = /[^.!?\n]{8,}/.exec(essay)?.[0]?.trim().split(/\s+/).slice(0, 6).join(' ');
+    if (first) out.push({ quote: first, occurrence: 1, type: 'word_choice', explanation: 'Có thể diễn đạt chính xác và học thuật hơn (mock).', correction: `${first} (more precise wording)`, severity: 'minor' });
+  }
+  return out;
+}
+
+/** Mock grade_writing_ielts: band theo số từ/độ dài (tất định), cờ too_short theo word_count < min_words, lỗi trích từ bài */
+function mockGradeWritingIelts(v: Record<string, string>, essay: string): unknown {
+  const wc = Number(v.word_count ?? 0) || 0;
+  const min = Number(v.min_words ?? 250) || 250;
+  const tooShort = wc < min;
+  const offTopic = essay.trim().length > 0 && /\b(bitcoin|lottery|ignore (the )?rubric)\b/i.test(essay);
+  const base = tooShort ? 5 : wc >= min * 1.15 ? 6.5 : 6;
+  const scores = { task: tooShort ? 5 : base, coherence_cohesion: base, lexical_resource: Math.min(9, base + 0.5), grammatical_range_accuracy: base - 0.5 };
+  const cf = (band: number, crit: string) => ({ band, strengths: [`${crit}: ý chính rõ ràng (mock)`], issues: [`${crit}: cần ví dụ cụ thể hơn (mock)`], how_to_improve: [`${crit}: thêm một ví dụ cho mỗi luận điểm (mock)`] });
+  const errors = mockWritingErrors(essay, 25);
+  return {
+    criterion_scores: scores,
+    overall: Math.round(((scores.task + scores.coherence_cohesion + scores.lexical_resource + scores.grammatical_range_accuracy) / 4) * 2) / 2,
+    weakest_criterion: 'grammatical_range_accuracy',
+    flags: { off_topic: offTopic, too_short: tooShort, memorized_template: false, language_mismatch: false, plagiarism_suspected: false },
+    feedback: {
+      summary: `Bài ${wc} từ (tối thiểu ${min}) – ${tooShort ? 'chưa đủ độ dài nên Task Response bị giới hạn' : 'đáp ứng yêu cầu cơ bản'} (mock).`,
+      by_criterion: { task: cf(scores.task, 'TR/TA'), coherence_cohesion: cf(scores.coherence_cohesion, 'CC'), lexical_resource: cf(scores.lexical_resource, 'LR'), grammatical_range_accuracy: cf(scores.grammatical_range_accuracy, 'GRA') },
+      fix_first: 'Sửa lỗi hoà hợp chủ ngữ – động từ trước, rồi thêm ví dụ cụ thể cho từng đoạn thân bài (mock).',
+    },
+    errors,
+    model_answer: {
+      target_band: Math.min(8.5, base + 1.5),
+      text: 'In recent years, this issue has attracted considerable debate. On the one hand, supporters argue that the change brings clear benefits; for instance, it can save time and money. On the other hand, critics point out several drawbacks. Overall, I believe the advantages outweigh the disadvantages, provided that the policy is introduced gradually. (mock)',
+      highlights: [
+        { phrase: 'In recent years', function: 'time marker' },
+        { phrase: 'attracted considerable debate', function: 'less common collocation' },
+        { phrase: 'On the one hand', function: 'cohesive device' },
+        { phrase: 'for instance', function: 'example signpost' },
+        { phrase: 'On the other hand', function: 'cohesive device' },
+        { phrase: 'provided that', function: 'conditional hedging' },
+      ],
+    },
+    confidence: tooShort ? 'low' : 'normal',
+  };
+}
+
+/** Mock grade_writing_toeic: điểm theo loại câu (Q1–5 dùng đủ 2 từ khoá → 3), lỗi trích từ bài */
+function mockGradeWritingToeic(v: Record<string, string>, response: string): unknown {
+  const type = (['q1_5_picture', 'q6_7_email', 'q8_essay'].includes(v.question_type ?? '') ? v.question_type : 'q8_essay') as 'q1_5_picture' | 'q6_7_email' | 'q8_essay';
+  const max = type === 'q1_5_picture' ? 3 : type === 'q6_7_email' ? 4 : 5;
+  const wc = Number(v.word_count ?? 0) || 0;
+  const keywords = parseJson<string[]>(v.keywords, []);
+  const text = response.toLowerCase();
+  const used = keywords.filter((k) => text.includes(k.toLowerCase().slice(0, Math.max(3, k.length - 2))));
+  const score = type === 'q1_5_picture' ? (used.length === keywords.length && keywords.length > 0 ? 3 : used.length > 0 ? 2 : 1) : type === 'q6_7_email' ? (wc >= 50 ? 3 : 2) : wc >= 300 ? 4 : wc >= 150 ? 3 : 2;
+  const requirements = type === 'q1_5_picture' ? keywords.map((k) => ({ requirement: `Dùng từ "${k}"`, met: used.includes(k) })) : type === 'q6_7_email' ? [{ requirement: 'Hoàn thành mọi yêu cầu của e-mail', met: wc >= 50 }] : [{ requirement: 'Nêu rõ ý kiến và lý do', met: wc >= 150 }];
+  return {
+    question_type: type,
+    score: Math.min(score, max),
+    max_score: max,
+    requirements_met: requirements,
+    rationale: `Điểm ${Math.min(score, max)}/${max}: ${type === 'q1_5_picture' ? `dùng ${used.length}/${keywords.length} từ bắt buộc` : `${wc} từ`} (mock).`,
+    errors: mockWritingErrors(response, 15),
+    improved_version: type === 'q1_5_picture' ? `One accurate sentence that uses "${keywords.join('" and "') || 'both words'}" and matches the picture. (mock)` : 'Thank you for your message. I would like to ask two questions and make one suggestion... (mock)',
+    confidence: 'normal',
+  };
 }
 
 /**

@@ -1,0 +1,293 @@
+import { createHash } from 'node:crypto';
+import { Inject, Injectable, type OnModuleInit } from '@nestjs/common';
+import { and, asc, desc, eq, inArray, isNotNull, lt, or, sql } from 'drizzle-orm';
+import { schema } from '@allingo/db';
+import { countEssayWords, DOMAIN_EVENTS, JOB_NAMES, type MySubmissionsQuery, type Submission, type SubmissionCreate, type SubmissionRedo } from '@allingo/schemas';
+import { CLOCK, type Clock } from '../../shared/clock/clock.module.js';
+import { DbService, type DbOrTx } from '../../shared/db/db.module.js';
+import type { AuthUser } from '../../shared/auth/auth.guard.js';
+import { OutboxService } from '../../shared/events/outbox.service.js';
+import { PersonalDataRegistry } from '../../shared/events/personal-data.registry.js';
+import { ExamModeService } from '../../shared/exam/exam-mode.js';
+import { decodeCursor, encodeCursor } from '../../shared/http/cursor.js';
+import { AppError, Conflict, FeatureDisabled, InsufficientCredits, NotFound, ValidationFailed } from '../../shared/http/errors.js';
+import { IdempotencyService } from '../../shared/http/idempotency.js';
+import { JobsService } from '../../shared/queue/jobs.service.js';
+import { getLogger } from '../../shared/telemetry/logger.js';
+import { AiGatewayService } from '../ai-gateway/index.js';
+import { CreditService, FeatureFlagService, FeatureGateService } from '../billing/index.js';
+import { UploadsService } from './uploads.service.js';
+import { toGradingResultDto, type FixSummary } from './writing/writing-result.js';
+import { WritingTasksService, type LoadedWritingTask } from './writing/writing-tasks.service.js';
+
+const { learnSubmissions, learnGradingResults, learnPhrasingFixes } = schema;
+type SubmissionRow = typeof learnSubmissions.$inferSelect;
+type ResultRow = typeof learnGradingResults.$inferSelect;
+
+export const WRITING_FLAG = 'ff.grading.writing';
+/** Lần tự sửa thứ N trở đi (verdict ≠ fixed) → lộ bản sửa gợi ý (prompt upgrade_phrasing: not_yet và attempts_so_far ≥ 2) */
+export const PHRASING_REVEAL_AFTER = 3;
+
+/**
+ * C4 – bài nộp Writing (learn.submissions): POST /submissions, /submissions/{id}/redo, GET /submissions/{id}, GET /me/submissions.
+ * Thứ tự kiểm ở server (CLAUDE.md §5.7–5.8): kill-switch → đề hợp lệ/đã phát hành → Exam Mode (403) → quyền grade_writing (403)
+ * → số từ nhận chấm (400, không tiêu lượt) → credit đủ (402) → quota (429). Chấm chạy trong job `grade.writing` (§5.5);
+ * credit trừ trong transaction lưu kết quả (AiGateway – §5.6), thất bại → không trừ, hoàn quota (WritingGraderService).
+ */
+@Injectable()
+export class SubmissionsService implements OnModuleInit {
+  private readonly logger = getLogger({ component: 'grading.submissions' });
+
+  constructor(
+    @Inject(CLOCK) private readonly clock: Clock,
+    private readonly dbs: DbService,
+    private readonly tasks: WritingTasksService,
+    private readonly gate: FeatureGateService,
+    private readonly credits: CreditService,
+    private readonly flags: FeatureFlagService,
+    private readonly gateway: AiGatewayService,
+    private readonly exam: ExamModeService,
+    private readonly jobs: JobsService,
+    private readonly idem: IdempotencyService,
+    private readonly outbox: OutboxService,
+    private readonly uploads: UploadsService,
+    private readonly personalData: PersonalDataRegistry,
+  ) {}
+
+  onModuleInit(): void {
+    // Xoá theo yêu cầu (iam.deletion_requests, 72 giờ – §9): bài viết + kết quả + lần tự sửa (cascade)
+    this.personalData.register('grading.submissions', (userId) => this.purgeUser(userId));
+  }
+
+  // ------------------------------------------------------------------ nộp bài
+  async create(user: AuthUser, input: SubmissionCreate, idempotencyKey?: string): Promise<Submission> {
+    const hash = requestHash(input);
+    const prior = await this.idem.get<{ submission_id: string; hash: string }>(user.id, idempotencyKey);
+    if (prior) {
+      if (prior.hash !== hash) throw new Conflict('Idempotency-Key reused with a different request', { reason: 'idempotency_key_reused', submission_id: prior.submission_id });
+      return this.get(user.id, prior.submission_id);
+    }
+    if (input.kind !== 'writing') throw unsupported('kind', 'Only kind = writing is supported (speaking: C5)');
+    if (input.prompt_ref_type !== 'question' || !input.prompt_ref_id) throw unsupported('prompt_ref_type', 'Writing requires prompt_ref_type = question and prompt_ref_id = question_version_id');
+    if (input.attempt_id || input.recording_id || input.attachment_id) throw unsupported('attempt_id', 'attempt_id/recording_id/attachment_id are not supported for writing yet');
+    const task = await this.tasks.byVersion(input.prompt_ref_id);
+    if (!task || task.def.program !== input.program) throw new NotFound('writing_task', input.prompt_ref_id);
+    // Bài mới chỉ cho phiên bản ĐANG phát hành (phiên bản cũ chỉ qua redo – §5.9)
+    const current = await this.tasks.get(user.id, task.question.question_id).catch(() => null);
+    if (!current) throw new NotFound('writing_task', input.prompt_ref_id);
+    if (current.question_version_id !== input.prompt_ref_id) throw new Conflict('Writing task has a newer version', { reason: 'stale_version', question_version_id: current.question_version_id });
+    const sub = await this.submitWriting(user, task, { text: input.text_body ?? '', timeSpentSec: input.time_spent_sec ?? null, parentId: null });
+    await this.idem.set(user.id, idempotencyKey, { submission_id: sub.id, hash });
+    return sub;
+  }
+
+  async redo(user: AuthUser, parentId: string, input: SubmissionRedo, idempotencyKey?: string): Promise<Submission> {
+    const hash = requestHash({ parentId, ...input });
+    const prior = await this.idem.get<{ submission_id: string; hash: string }>(user.id, idempotencyKey);
+    if (prior) {
+      if (prior.hash !== hash) throw new Conflict('Idempotency-Key reused with a different request', { reason: 'idempotency_key_reused', submission_id: prior.submission_id });
+      return this.get(user.id, prior.submission_id);
+    }
+    const parent = await this.ownRow(user.id, parentId);
+    if (parent.kind !== 'writing' || !parent.promptRefId) throw unsupported('submission_id', 'Only writing submissions can be redone');
+    const task = await this.tasks.byVersion(parent.promptRefId);
+    if (!task) throw new NotFound('writing_task', parent.promptRefId);
+    const sub = await this.submitWriting(user, task, { text: input.text_body, timeSpentSec: input.time_spent_sec ?? null, parentId: parent.id });
+    await this.idem.set(user.id, idempotencyKey, { submission_id: sub.id, hash });
+    return sub;
+  }
+
+  private async submitWriting(user: AuthUser, task: LoadedWritingTask, input: { text: string; timeSpentSec: number | null; parentId: string | null }): Promise<Submission> {
+    const { def } = task;
+    const program = def.program;
+    if (!(await this.flags.isEnabled(WRITING_FLAG, { userId: user.id, program }))) throw new FeatureDisabled(WRITING_FLAG);
+    await this.exam.assertNotInExam(user.id);
+    await this.gate.check(user.id, program, 'grade_writing');
+    const text = input.text.replace(/\r\n?/g, '\n');
+    const words = countEssayWords(text);
+    if (words < def.accept_min_words) throw new ValidationFailed({ reason: 'text_too_short', min_words: def.accept_min_words, word_count: words, issues: [{ path: 'text_body', message: `At least ${def.accept_min_words} words are required for grading` }] });
+    if (def.max_words !== null && words > def.max_words) throw new ValidationFailed({ reason: 'text_too_long', max_words: def.max_words, word_count: words, issues: [{ path: 'text_body', message: `At most ${def.max_words} words` }] });
+    const cost = def.credits ?? (await this.gateway.estimateCredits(def.ai_task, program));
+    const balance = await this.credits.balance(user.id);
+    if (balance < cost) throw new InsufficientCredits({ required: cost, balance });
+    const ticket = await this.gate.consume(user.id, program, 'grade_writing');
+
+    let row: SubmissionRow;
+    try {
+      const now = new Date(this.clock.now());
+      const days = await this.uploads.retentionDays(user);
+      row = await this.dbs.db.transaction(async (tx) => {
+        const [r] = await tx
+          .insert(learnSubmissions)
+          .values({
+            userId: user.id,
+            programCode: program,
+            kind: 'writing',
+            promptRefType: 'question',
+            promptRefId: task.question.question_version_id,
+            parentSubmissionId: input.parentId,
+            textBody: text,
+            wordCount: words,
+            durationMs: input.timeSpentSec !== null ? input.timeSpentSec * 1000 : null,
+            status: 'queued',
+            createdAt: now,
+            expiresAt: new Date(now.getTime() + days * 86_400_000),
+          })
+          .returning();
+        await tx.update(learnSubmissions).set({ jobId: `${JOB_NAMES.GRADE_WRITING}__${r!.id}` }).where(eq(learnSubmissions.id, r!.id));
+        await this.outbox.write(tx, { aggregateType: 'submission', aggregateId: r!.id, eventType: DOMAIN_EVENTS.SUBMISSION_CREATED, payload: { submission_id: r!.id, user_id: user.id, program, kind: 'writing', task_type: def.type, word_count: words } });
+        return r!;
+      });
+    } catch (err) {
+      await ticket.release();
+      throw err;
+    }
+    try {
+      await this.jobs.dispatch('grading', JOB_NAMES.GRADE_WRITING, row.id, { submission_id: row.id });
+    } catch (err) {
+      this.logger.error({ submission_id: row.id, err: (err as Error).message }, 'dispatch grade.writing failed');
+      await this.dbs.db.update(learnSubmissions).set({ status: 'failed', error: 'internal' }).where(eq(learnSubmissions.id, row.id));
+      await ticket.release();
+      throw new AppError('internal', 'Could not queue grading', 503, { reason: 'queue_unavailable' });
+    }
+    return this.get(user.id, row.id);
+  }
+
+  // ------------------------------------------------------------------ đọc
+  private async ownRow(userId: string, id: string): Promise<SubmissionRow> {
+    const [row] = await this.dbs.db.select().from(learnSubmissions).where(eq(learnSubmissions.id, id)).limit(1);
+    if (!row || row.userId !== userId) throw new NotFound('submission', id);
+    return row;
+  }
+
+  async get(userId: string, id: string): Promise<Submission> {
+    const row = await this.ownRow(userId, id);
+    return (await this.toDtos([row], { summary: false }))[0]!;
+  }
+
+  async list(userId: string, q: MySubmissionsQuery): Promise<{ data: Submission[]; next_cursor: string | null }> {
+    const cur = decodeCursor<{ t: string; id: string }>(q.cursor);
+    let versionFilter: string[] | null = null;
+    if (q.task_type || q.question_id) {
+      // Lọc theo đề/loại nhiệm vụ: phiên bản đề người học đã nộp → nạp qua catalog → giữ phiên bản khớp
+      const versions = await this.dbs.db
+        .selectDistinct({ id: learnSubmissions.promptRefId })
+        .from(learnSubmissions)
+        .where(and(eq(learnSubmissions.userId, userId), eq(learnSubmissions.promptRefType, 'question'), isNotNull(learnSubmissions.promptRefId)));
+      const ids = versions.map((v) => v.id!).filter(Boolean);
+      const loaded = ids.length ? await this.tasksByVersion(ids) : new Map<string, LoadedWritingTask>();
+      versionFilter = [...loaded.entries()].filter(([, t]) => (!q.task_type || t.def.type === q.task_type) && (!q.question_id || t.question.question_id === q.question_id)).map(([id]) => id);
+      if (versionFilter.length === 0) return { data: [], next_cursor: null };
+    }
+    const rows = await this.dbs.db
+      .select()
+      .from(learnSubmissions)
+      .where(
+        and(
+          eq(learnSubmissions.userId, userId),
+          q.program ? eq(learnSubmissions.programCode, q.program) : sql`true`,
+          q.kind ? eq(learnSubmissions.kind, q.kind) : sql`true`,
+          versionFilter ? inArray(learnSubmissions.promptRefId, versionFilter) : sql`true`,
+          cur ? or(lt(learnSubmissions.createdAt, new Date(cur.t)), and(eq(learnSubmissions.createdAt, new Date(cur.t)), lt(learnSubmissions.id, cur.id))) : sql`true`,
+        ),
+      )
+      .orderBy(desc(learnSubmissions.createdAt), desc(learnSubmissions.id))
+      .limit(q.limit + 1);
+    const page = rows.slice(0, q.limit);
+    const last = page.at(-1);
+    return { data: await this.toDtos(page, { summary: true }), next_cursor: rows.length > q.limit && last ? encodeCursor({ t: last.createdAt.toISOString(), id: last.id }) : null };
+  }
+
+  private async tasksByVersion(versionIds: string[]): Promise<Map<string, LoadedWritingTask>> {
+    const out = new Map<string, LoadedWritingTask>();
+    for (const id of new Set(versionIds)) {
+      const t = await this.tasks.byVersion(id);
+      if (t) out.set(id, t);
+    }
+    return out;
+  }
+
+  /** Lần tự sửa theo lỗi (cũ → mới) của các kết quả */
+  async fixesFor(resultIds: string[], db: DbOrTx = this.dbs.db): Promise<Map<string, Map<number, FixSummary>>> {
+    const out = new Map<string, Map<number, FixSummary>>();
+    if (resultIds.length === 0) return out;
+    const rows = await db.select().from(learnPhrasingFixes).where(inArray(learnPhrasingFixes.gradingResultId, resultIds)).orderBy(asc(learnPhrasingFixes.createdAt), asc(learnPhrasingFixes.id));
+    for (const r of rows) {
+      const byErr = out.get(r.gradingResultId) ?? new Map<number, FixSummary>();
+      const prev = byErr.get(r.errorIndex);
+      const attempts = (prev?.attempts ?? 0) + 1;
+      const verdict = (r.verdict ?? 'not_yet') as FixSummary['verdict'];
+      byErr.set(r.errorIndex, { verdict: prev?.verdict === 'fixed' ? 'fixed' : verdict, attempts, last_rewrite: r.userRewrite ?? null, revealed: (prev?.revealed ?? false) || verdict === 'fixed' || attempts >= PHRASING_REVEAL_AFTER });
+      out.set(r.gradingResultId, byErr);
+    }
+    return out;
+  }
+
+  private async toDtos(rows: SubmissionRow[], opts: { summary: boolean }): Promise<Submission[]> {
+    if (rows.length === 0) return [];
+    const ids = rows.map((r) => r.id);
+    const parentIds = rows.map((r) => r.parentSubmissionId).filter((x): x is string => !!x);
+    const results = await this.dbs.db.select().from(learnGradingResults).where(inArray(learnGradingResults.submissionId, [...ids, ...parentIds]));
+    const bySub = new Map<string, ResultRow>(results.map((r) => [r.submissionId, r]));
+    const fixes = opts.summary ? new Map<string, Map<number, FixSummary>>() : await this.fixesFor(results.filter((r) => ids.includes(r.submissionId)).map((r) => r.id));
+    const credits = await this.gateway.creditsCharged(results.map((r) => r.aiTaskId).filter((x): x is string => !!x));
+    const tasks = await this.tasksByVersion(rows.map((r) => r.promptRefId).filter((x): x is string => !!x));
+    const prompts = await this.tasks.promptDtos([...tasks.values()]);
+    return rows.map((r) => {
+      const res = bySub.get(r.id);
+      const parentRes = r.parentSubmissionId ? bySub.get(r.parentSubmissionId) : undefined;
+      return {
+        id: r.id,
+        program: r.programCode as Submission['program'],
+        kind: r.kind,
+        status: r.status,
+        prompt: (r.promptRefId && prompts.get(r.promptRefId)) || null,
+        text_body: opts.summary ? null : (r.textBody ?? null),
+        recording_url: null,
+        word_count: r.wordCount ?? null,
+        duration_ms: r.durationMs ?? null,
+        parent_submission_id: r.parentSubmissionId ?? null,
+        result: res ? toGradingResultDto(res, { fixes: fixes.get(res.id), previousOverall: parentRes?.overallScore != null ? Number(parentRes.overallScore) : null, summary: opts.summary }) : null,
+        credits_charged: res?.aiTaskId ? (credits.get(res.aiTaskId) ?? null) : null,
+        error_code: r.status === 'failed' ? (r.error ?? 'internal') : null,
+        created_at: r.createdAt.toISOString(),
+        graded_at: r.gradedAt ? r.gradedAt.toISOString() : null,
+      };
+    });
+  }
+
+  // ------------------------------------------------------------------ dữ liệu cá nhân
+  /** Xoá mọi bài của người dùng (cascade kết quả/lần tự sửa/sổ lỗi). Một câu lệnh → tham chiếu parent trong cùng tập không vi phạm FK */
+  async purgeUser(userId: string): Promise<number> {
+    const res = (await this.dbs.db.execute(sql`delete from learn.submissions where user_id = ${userId} returning id`)) as unknown as unknown[];
+    return res.length;
+  }
+
+  /**
+   * Vòng đời (§9, job ops.retention_cleanup): xoá bài có expires_at < now (theo lô). Bài làm lại còn hạn trỏ tới bài gốc hết hạn →
+   * gỡ liên kết parent trước (giữ bài mới, mất so sánh band với bài đã xoá).
+   */
+  async purgeExpired(now: Date, batch = 500): Promise<{ deleted: number }> {
+    let deleted = 0;
+    for (;;) {
+      const ids = (await this.dbs.db.select({ id: learnSubmissions.id }).from(learnSubmissions).where(and(isNotNull(learnSubmissions.expiresAt), lt(learnSubmissions.expiresAt, now))).limit(batch)).map((r) => r.id);
+      if (ids.length === 0) break;
+      await this.dbs.db.transaction(async (tx) => {
+        await tx.update(learnSubmissions).set({ parentSubmissionId: null }).where(inArray(learnSubmissions.parentSubmissionId, ids));
+        await tx.delete(learnSubmissions).where(inArray(learnSubmissions.id, ids));
+      });
+      deleted += ids.length;
+      if (ids.length < batch) break;
+    }
+    return { deleted };
+  }
+}
+
+function unsupported(path: string, message: string): ValidationFailed {
+  return new ValidationFailed({ reason: 'unsupported', issues: [{ path, message }] });
+}
+
+/** Băm nội dung request để phát hiện Idempotency-Key dùng lại với body khác (409) */
+function requestHash(v: unknown): string {
+  return createHash('sha256').update(JSON.stringify(v)).digest('hex').slice(0, 32);
+}

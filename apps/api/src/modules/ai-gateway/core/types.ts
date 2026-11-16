@@ -79,6 +79,11 @@ export interface RunTaskInput {
   program?: string | null;
   /** Mặc định true khi có userId; false cho tác vụ nội bộ */
   chargeCredits?: boolean;
+  /**
+   * C4: số credit tính cho lần chạy này thay cho `ai.model_routes.credits_cost` (vd TOEIC Writing: 40 credit/bài 8 câu chia đều
+   * theo prompt registry → 5/câu). Số nguyên ≥ 0.
+   */
+  creditsCost?: number;
   /** Khoá cache tuỳ tác vụ (explain dùng explanation_cache riêng) */
   traceId?: string;
   signal?: AbortSignal;

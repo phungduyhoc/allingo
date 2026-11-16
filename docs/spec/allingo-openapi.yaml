@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Allingo API
-  version: 1.1.0-c2
+  version: 1.1.0-c4
   summary: API nền tảng luyện thi AI Allingo (TOEIC · IELTS · JLPT · HSK)
   description: |
     Đặc tả REST API v1 cho web/PWA, mobile và Payload CMS.
@@ -815,10 +815,31 @@ paths:
             schema: { type: object, required: [kind, mime_type, size_bytes], properties: { kind: { type: string, enum: [recording, image] }, mime_type: { type: string }, size_bytes: { type: integer, maximum: 20971520 }, duration_ms: { type: integer } } }
       responses:
         '201': { description: OK, content: { application/json: { schema: { type: object, properties: { upload_url: { type: string }, resource_id: { type: string, format: uuid }, expires_at: { type: string, format: date-time } } } } } }
+  /programs/{program}/writing-tasks:
+    get:
+      tags: [Grading]
+      summary: Đề Writing đã phát hành của chương trình (v1.1 – C4)
+      description: 'IELTS Task 1 Academic/General, Task 2; TOEIC Q1–5/Q6–7/Q8 (`task_type`). Không trả answer_key/model_answer/image_description; ảnh đề là URL ký. `my_last` = lần nộp gần nhất của người học cho đề. Chương trình chưa ra mắt (cờ `ff.catalog.program.<code>` tắt) → danh sách rỗng.'
+      parameters:
+        - { $ref: '#/components/parameters/ProgramPath' }
+        - { name: task_type, in: query, schema: { type: string, enum: [ielts_task1_academic, ielts_task1_general, ielts_task2, toeic_w_q1_5, toeic_w_q6_7, toeic_w_q8] } }
+        - { $ref: '#/components/parameters/Cursor' }
+        - { $ref: '#/components/parameters/Limit' }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: object, properties: { data: { type: array, items: { $ref: '#/components/schemas/WritingTask' } }, next_cursor: { type: [string, 'null'] } } } } } }
+  /writing-tasks/{questionId}:
+    get:
+      tags: [Grading]
+      summary: Một đề Writing (phiên bản đã phát hành hiện tại) cho trình soạn (v1.1 – C4)
+      parameters: [ { name: questionId, in: path, required: true, schema: { type: string, format: uuid } } ]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/WritingTask' } } } }
+        '404': { $ref: '#/components/responses/Error' }
   /submissions:
     post:
       tags: [Grading]
       summary: Nộp bài Writing/Speaking/Impromptu/câu ngữ pháp → hàng đợi chấm (trừ credit khi hoàn tất)
+      description: 'v1.1 – C4: nhận `kind = writing`, `prompt_ref_type = question`, `prompt_ref_id` = question_version_id của đề essay đã phát hành (dạng khác → 400 tới C5/C6). Kiểm ở server theo thứ tự: Exam Mode (403 `exam_mode_locked`) → quyền `grade_writing` (403 `forbidden` + `upgrade`) → đủ credit (402) → quota (429) → số từ tối thiểu nhận chấm (400 `text_too_short`, không tiêu lượt). Job `grade.writing` (jobId = submission id) → AiGateway; credit trừ cùng transaction với grading_results; thất bại → `status = failed`, không trừ credit, hoàn quota. WS `submission.graded` khi xong (cả khi failed).'
       parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
       requestBody:
         required: true
@@ -827,37 +848,56 @@ paths:
             schema: { $ref: '#/components/schemas/SubmissionCreate' }
       responses:
         '202': { description: 'Đã xếp hàng; theo dõi qua GET hoặc WS `submission.graded`', content: { application/json: { schema: { $ref: '#/components/schemas/Submission' } } } }
+        '400': { $ref: '#/components/responses/Error' }
         '402': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
   /submissions/{submissionId}:
     get:
       tags: [Grading]
       summary: Trạng thái submission + kết quả (nếu đã chấm)
+      description: 'v1.1 – C4: chỉ chủ bài (người khác 404). `result.errors[].suggestion` ẩn (null, `suggestion_hidden: true`) tới khi người học tự sửa đạt `fixed` hoặc AI cho lộ gợi ý.'
       parameters: [ { $ref: '#/components/parameters/SubmissionId' } ]
       responses:
         '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Submission' } } } }
+        '404': { $ref: '#/components/responses/Error' }
   /submissions/{submissionId}/redo:
     post:
       tags: [Grading]
       summary: Làm lại cùng đề (liên kết parent để so band)
-      parameters: [ { $ref: '#/components/parameters/SubmissionId' } ]
+      description: 'v1.1 – C4: bài viết mới cho CÙNG phiên bản đề của bài gốc (`parent_submission_id`), cùng kiểm tra như POST /submissions; `result.previous_overall` = band/điểm của bài gốc.'
+      parameters: [ { $ref: '#/components/parameters/SubmissionId' }, { $ref: '#/components/parameters/IdempotencyKey' } ]
       requestBody:
         content:
           application/json:
-            schema: { $ref: '#/components/schemas/SubmissionCreate' }
+            schema: { $ref: '#/components/schemas/SubmissionRedo' }
       responses:
         '202': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Submission' } } } }
+        '400': { $ref: '#/components/responses/Error' }
+        '402': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
   /grading-results/{resultId}/phrasing-fixes:
     post:
       tags: [Grading]
       summary: Upgrade your phrasing – gửi câu tự sửa cho một lỗi, AI chấm Fixed/Partly/Not yet
+      description: 'v1.1 – C4: chỉ chủ bài; Exam Mode → 403; gate `phrasing_fix` (quyền grade_writing, quota ngày, credit upgrade_phrasing). `suggestion` = bản sửa gợi ý, chỉ trả khi `fixed` hoặc AI cho lộ (not_yet sau ≥ 2 lần). Đồng bộ (< 3 s).'
       parameters: [ { name: resultId, in: path, required: true, schema: { type: string, format: uuid } } ]
       requestBody:
         required: true
         content:
           application/json:
-            schema: { type: object, required: [error_index, user_rewrite], properties: { error_index: { type: integer }, user_rewrite: { type: string } } }
+            schema: { type: object, required: [error_index, user_rewrite], properties: { error_index: { type: integer }, user_rewrite: { type: string, maxLength: 600 } } }
       responses:
-        '200': { description: OK, content: { application/json: { schema: { type: object, properties: { verdict: { type: string, enum: [fixed, partly, not_yet] }, note: { type: string }, remaining_today: { type: integer } } } } } }
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/PhrasingFixResult' } } } }
+        '400': { $ref: '#/components/responses/Error' }
+        '402': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
   /impromptu/draw:
     post:
       tags: [Grading]
@@ -872,7 +912,8 @@ paths:
     get:
       tags: [Grading]
       summary: Lịch sử bài Writing/Speaking kèm band theo lần
-      parameters: [ { $ref: '#/components/parameters/ProgramQuery' }, { name: kind, in: query, schema: { type: string } }, { $ref: '#/components/parameters/Cursor' }, { $ref: '#/components/parameters/Limit' } ]
+      description: 'v1.1 – C4: mới nhất trước; mỗi mục là bản tóm tắt (`text_body` null, `result.errors` rỗng, `model_answer` null) – xem chi tiết qua GET /submissions/{id}. Lọc `task_type`, `question_id` (lịch sử band của một đề).'
+      parameters: [ { $ref: '#/components/parameters/ProgramQuery' }, { name: kind, in: query, schema: { type: string } }, { name: task_type, in: query, schema: { type: string } }, { name: question_id, in: query, schema: { type: string, format: uuid } }, { $ref: '#/components/parameters/Cursor' }, { $ref: '#/components/parameters/Limit' } ]
       responses:
         '200': { description: OK, content: { application/json: { schema: { type: object, properties: { data: { type: array, items: { $ref: '#/components/schemas/Submission' } }, next_cursor: { type: [string, 'null'] } } } } } }
 
@@ -2997,6 +3038,46 @@ components:
         recording_id: { type: string, format: uuid }
         attachment_id: { type: string, format: uuid, description: Ảnh biểu đồ Task 1 / bài viết tay }
         outline: { type: object, description: Dàn ý của tôi (tuỳ chọn) }
+        time_spent_sec: { type: integer, minimum: 0, maximum: 7200, description: 'v1.1 – C4: thời gian viết (giây) → duration_ms' }
+    SubmissionRedo:
+      type: object
+      description: v1.1 – C4
+      required: [text_body]
+      properties:
+        text_body: { type: string, maxLength: 20000 }
+        outline: { type: object }
+        time_spent_sec: { type: integer, minimum: 0, maximum: 7200 }
+    WritingTask:
+      type: object
+      description: 'v1.1 – C4: đề Writing cho người học (không có answer_key/model_answer/image_description)'
+      properties:
+        question_id: { type: string, format: uuid }
+        question_version_id: { type: string, format: uuid }
+        program: { type: string }
+        section_code: { type: string }
+        task_type: { type: string, enum: [ielts_task1_academic, ielts_task1_general, ielts_task2, toeic_w_q1_5, toeic_w_q6_7, toeic_w_q8] }
+        stem: { type: string }
+        image: { type: [object, 'null'], properties: { url: { type: string }, expires_at: { type: [string, 'null'], format: date-time } } }
+        keywords: { type: array, items: { type: string }, description: TOEIC Q1–5 }
+        request_text: { type: [string, 'null'], description: TOEIC Q6–7 }
+        bullets: { type: array, items: { type: string }, description: IELTS GT / TOEIC Q6–7 }
+        word_limit: { type: object, properties: { min: { type: integer }, max: { type: [integer, 'null'] } } }
+        time_limit_sec: { type: integer }
+        scale: { type: string, enum: [band, points] }
+        max_score: { type: number }
+        topic_code: { type: [string, 'null'] }
+        difficulty: { type: [string, 'null'] }
+        my_last: { type: [object, 'null'], properties: { submission_id: { type: string, format: uuid }, status: { type: string }, overall_score: { type: [number, 'null'] }, created_at: { type: string, format: date-time } } }
+    PhrasingFixResult:
+      type: object
+      description: v1.1 – C4
+      properties:
+        verdict: { type: string, enum: [fixed, partly, not_yet] }
+        note: { type: string }
+        remaining_issue: { type: [string, 'null'] }
+        suggestion: { type: [string, 'null'], description: Chỉ khi fixed hoặc AI cho lộ gợi ý }
+        attempts: { type: integer }
+        remaining_today: { type: [integer, 'null'], description: null = không giới hạn }
     Submission:
       type: object
       properties:
@@ -3004,7 +3085,7 @@ components:
         program: { type: string }
         kind: { type: string }
         status: { type: string, enum: [queued, processing, graded, failed, cancelled] }
-        prompt: { type: object }
+        prompt: { type: [object, 'null'], description: 'v1.1 – C4: WritingTask của phiên bản đề đã nộp (không có my_last)' }
         text_body: { type: string, nullable: true }
         recording_url: { type: string, nullable: true }
         word_count: { type: integer, nullable: true }
@@ -3012,6 +3093,7 @@ components:
         parent_submission_id: { type: string, format: uuid, nullable: true }
         result: { $ref: '#/components/schemas/GradingResult' }
         credits_charged: { type: integer, nullable: true }
+        error_code: { type: [string, 'null'], description: 'v1.1 – C4: ai_failed | ai_timeout | insufficient_credits | not_configured | internal' }
         created_at: { type: string, format: date-time }
         graded_at: { type: string, format: date-time, nullable: true }
     GradingResult:
@@ -3020,10 +3102,14 @@ components:
       properties:
         id: { type: string, format: uuid }
         rubric_code: { type: string }
-        overall_score: { type: number }
+        overall_score: { type: number, description: 'IELTS: band tổng do server tính lại từ 4 tiêu chí (.25 → .5, .75 → lên); TOEIC: điểm thô của câu' }
+        max_score: { type: number, description: v1.1 – C4 }
+        scale: { type: string, enum: [band, points], description: v1.1 – C4 }
         criterion_scores: { type: object, additionalProperties: { type: number } }
         weakest_criterion: { type: string }
-        feedback: { type: object, description: 'i18n: {summary, by_criterion:{...}, fix_first}' }
+        feedback: { type: object, description: 'i18n: {summary, by_criterion:{...}, fix_first}; v1.1 – C4: + requirements_met (TOEIC)' }
+        flags: { type: [object, 'null'], description: 'v1.1 – C4: off_topic, too_short, memorized_template, language_mismatch, plagiarism_suspected' }
+        warnings: { type: array, items: { type: string }, description: 'v1.1 – C4: cờ cần cảnh báo + low_confidence' }
         errors: { type: array, items: { $ref: '#/components/schemas/ErrorSpan' } }
         model_answer: { type: string, nullable: true }
         model_answer_meta: { type: object, nullable: true }
@@ -3031,16 +3117,21 @@ components:
         confidence: { type: string, enum: [low, normal, high] }
         is_estimate: { type: boolean, default: true }
         previous_overall: { type: number, nullable: true }
+        graded_at: { type: string, format: date-time, description: v1.1 – C4 }
     ErrorSpan:
       type: object
       properties:
         index: { type: integer }
-        span: { type: array, items: { type: integer }, minItems: 2, maxItems: 2 }
+        span: { type: [array, 'null'], items: { type: integer }, minItems: 2, maxItems: 2, description: 'v1.1 – C4: [start, end) ký tự trong text_body; null = không định vị được' }
+        quote: { type: string, description: v1.1 – C4 }
         type: { type: string, example: subject_verb_agreement }
+        severity: { type: string, enum: [minor, moderate, major], description: v1.1 – C4 }
         explanation: { type: string }
         suggestion_hidden: { type: boolean, default: true }
+        suggestion: { type: [string, 'null'], description: 'v1.1 – C4: bản sửa, null khi còn ẩn' }
         grammar_topic_id: { type: string, format: uuid, nullable: true }
         lesson_id: { type: string, format: uuid, nullable: true }
+        fix: { type: [object, 'null'], description: 'v1.1 – C4: lần tự sửa gần nhất', properties: { verdict: { type: string, enum: [fixed, partly, not_yet] }, attempts: { type: integer }, last_rewrite: { type: [string, 'null'] } } }
     PronunciationScore:
       type: object
       nullable: true
