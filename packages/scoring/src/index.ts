@@ -137,12 +137,7 @@ export const TOEIC_PART_SKILL: Record<string, ToeicSkill> = {
   part7: 'reading',
 };
 
-/** TOEIC Speaking/Writing: raw → scaled 0–200 (bước 10). raw_max: Speaking 35, Writing 28 */
-export function toeicSwScaled(kind: 'speaking' | 'writing', raw: number): number {
-  const max = kind === 'speaking' ? 35 : 28;
-  const r = Math.max(0, Math.min(max, raw));
-  return Math.round((r / max) * 200 / 10) * 10;
-}
+// TOEIC Speaking/Writing 0–200 + mức năng lực: toeic-sw.ts (C7) – `toeicSwScaled`, `toeicSwLevel`, `TOEIC_SW_RAW_MAX`
 
 /** Làm tròn band IELTS tổng thể từ trung bình 4 tiêu chí: .25 → .5; .75 → số nguyên kế tiếp; còn lại về 0.5 gần nhất */
 export function ieltsRoundOverall(mean: number): number {
@@ -237,3 +232,4 @@ export * from './adaptive-diagnostic.js';
 export * from './program-scale.js';
 export * from './writing.js';
 export * from './speaking.js';
+export * from './toeic-sw.js';
