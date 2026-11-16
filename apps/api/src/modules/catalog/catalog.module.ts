@@ -1,4 +1,6 @@
 import { Module } from '@nestjs/common';
+import { UserVideosService } from './user-videos.service.js';
+import { YoutubeMetadataService } from './youtube-metadata.service.js';
 import { AiGatewayModule } from '../ai-gateway/core/ai-gateway.module.js';
 import { BillingModule } from '../billing/index.js';
 import { IamModule } from '../iam/index.js';
@@ -29,6 +31,8 @@ import { ContentDraftTestService } from './content-draft-test.service.js';
   controllers: [CatalogController, InternalContentController, AdminContentController, AdminTestSetsController, ContentReportsController, InternalContentReportsController],
   providers: [
     CatalogQueryService,
+    YoutubeMetadataService,
+    UserVideosService,
     ContentPublishService,
     ContentWorkflowService,
     ContentAiCheckService,
@@ -46,6 +50,6 @@ import { ContentDraftTestService } from './content-draft-test.service.js';
     ContentImportService,
     ContentDraftTestService,
   ],
-  exports: [CatalogQueryService, ContentPublishService, ContentWorkflowService, ContentGenerationService, SearchService, MiniTestService, DictionaryService, ContentReportsService, QuestionStatsService, ContentDedupService, ContentImportService, ContentDraftTestService, ContentReviewQueueService],
+  exports: [UserVideosService, CatalogQueryService, ContentPublishService, ContentWorkflowService, ContentGenerationService, SearchService, MiniTestService, DictionaryService, ContentReportsService, QuestionStatsService, ContentDedupService, ContentImportService, ContentDraftTestService, ContentReviewQueueService],
 })
 export class CatalogModule {}

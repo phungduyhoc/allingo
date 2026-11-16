@@ -166,6 +166,9 @@ export const envSchema = z.object({
 
   SPEECH_PROVIDER: z.enum(['mock', 'azure']).default('mock'),
   AZURE_SPEECH_KEY: z.string().optional(),
+  /** Đợt 1: YouTube Data API v3 (metadata video dán link – độ dài, cho nhúng); trống → giả lập (dev/test) */
+  YOUTUBE_API_KEY: z.string().optional(),
+  YOUTUBE_API_URL: z.string().url().default('https://www.googleapis.com/youtube/v3'),
   AZURE_SPEECH_REGION: z.string().optional(),
   /** Số lần thử lại khi Azure trả 429/503 (F0: 20 giao dịch TTS/60 s); script seed:media tự nâng lên 10 */
   AZURE_SPEECH_MAX_RETRIES: z.coerce.number().int().min(0).max(20).default(3),

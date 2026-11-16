@@ -1,4 +1,4 @@
-import { IMPROMPTU_PART_TASK, SPEAKING_TASKS, diffDictation, impromptuDrawSchema, impromptuPartOfTask, impromptuPartsOf, type DictationItem, type ImpromptuPrompt, type ImpromptuTopicGroup, type PronunciationScore, type SpeakingTask, type SpeakingTaskType, type Video, type VideoDetail } from '@allingo/schemas/api/speech';
+import { IMPROMPTU_PART_TASK, SPEAKING_TASKS, VIDEO_MAX_SEC, diffDictation, impromptuDrawSchema, parseSubtitles, videoCreateSchema, youtubeIdOf, impromptuPartOfTask, impromptuPartsOf, type DictationItem, type ImpromptuPrompt, type ImpromptuTopicGroup, type PronunciationScore, type SpeakingTask, type SpeakingTaskType, type Video, type VideoDetail } from '@allingo/schemas/api/speech';
 import type { GradingResult } from '@allingo/schemas/api/writing';
 import type { MockState, MockUserRecord } from './state';
 
@@ -23,6 +23,8 @@ export interface SpeechMockDeps<R> {
 export interface MockSpeechState {
   best: Record<string, Record<string, number>>; // user → sentence → điểm cao nhất
   used: Record<string, true>; // recording đã chấm
+  /** Đợt 1: video YouTube người học dán (nháp) */
+  userVideos?: Record<string, { id: string; owner: string; program: string; youtube_id: string; title: string; sentences: Array<{ id: string; start_ms: number; end_ms: number; text: string; vi: string | null }> }>;
 }
 
 const sid = (n: number) => `00000000-0000-4000-8000-0000000c50${String(n).padStart(2, '0')}`;
@@ -192,6 +194,28 @@ export function speechMock<R>(deps: SpeechMockDeps<R>): { routes: R[] } {
     const { sentences: _s, ...rest } = v;
     return { ...rest, sentence_count: v.sentences.length, progress: Math.round((done / v.sentences.length) * 1000) / 1000 };
   };
+  const userVideoDetail = (u: MockUserRecord, v: NonNullable<MockSpeechState['userVideos']>[string]): VideoDetail => {
+    const best = ss().best[u.id] ?? {};
+    const done = v.sentences.filter((s) => best[s.id] !== undefined).length;
+    return {
+      id: v.id,
+      youtube_id: v.youtube_id,
+      source: 'youtube',
+      title: v.title,
+      channel: null,
+      duration_sec: Math.ceil((v.sentences.at(-1)?.end_ms ?? 0) / 1000),
+      category: 'user_link',
+      level: null,
+      language: 'en',
+      voice: null,
+      sentence_count: v.sentences.length,
+      has_translation: v.sentences.every((s) => !!s.vi),
+      progress: v.sentences.length ? Math.round((done / v.sentences.length) * 1000) / 1000 : 0,
+      status: 'draft',
+      mine: true,
+      sentences: v.sentences.map((s, i) => ({ id: s.id, order_no: i + 1, start_ms: s.start_ms, end_ms: s.end_ms, text: s.text, ipa: null, reading: null, translation: s.vi, best_score: best[s.id] ?? null })),
+    };
+  };
   let audio: string | null = null;
   const audioUri = () => (audio ??= silentWavDataUri(3));
 
@@ -247,15 +271,48 @@ export function speechMock<R>(deps: SpeechMockDeps<R>): { routes: R[] } {
       if (!t || !launched(t.program)) return error(404, 'not_found', 'speaking_task not found');
       return json(200, { ...speakingTaskDto(t), my_last: null });
     }),
+    // Đợt 1 – video YouTube + phụ đề dán (như UserVideosService)
+    route('POST', '/videos', ({ body }) => {
+      const u = requireUser();
+      if (u instanceof Response) return u;
+      const parsed = videoCreateSchema.safeParse(body);
+      if (!parsed.success) return error(400, 'validation_failed', 'Invalid body', { issues: parsed.error.issues.map((i) => ({ path: i.path.join('.'), message: i.message })) });
+      const b = parsed.data;
+      const yt = youtubeIdOf(b.youtube_url);
+      if (!yt) return error(400, 'validation_failed', 'Not a YouTube link', { reason: 'invalid_youtube_url' });
+      const cues = parseSubtitles(b.subtitles);
+      if (!cues.length) return error(400, 'validation_failed', 'No timed cue', { reason: 'subtitles_invalid' });
+      if (cues.at(-1)!.end_ms > VIDEO_MAX_SEC * 1000) return error(422, 'validation_failed', 'Video too long', { reason: 'video_too_long' });
+      const vids = (ss().userVideos ??= {});
+      const prior = Object.values(vids).find((v) => v.program === b.program && v.youtube_id === yt);
+      if (prior && prior.owner !== u.id) return error(409, 'conflict', 'Video in review', { reason: 'video_in_review' });
+      const id = prior?.id ?? deps.uuid();
+      vids[id] = { id, owner: u.id, program: b.program, youtube_id: yt, title: b.title ?? prior?.title ?? `YouTube ${yt}`, sentences: cues.map((c) => ({ id: deps.uuid(), start_ms: c.start_ms, end_ms: c.end_ms, text: c.text, vi: null })) };
+      persist();
+      return json(201, userVideoDetail(u, vids[id]));
+    }),
+    route('POST', '/videos/{videoId}/translate', ({ params }) => {
+      const u = requireUser();
+      if (u instanceof Response) return u;
+      const v = ss().userVideos?.[params.videoId!];
+      if (!v || v.owner !== u.id) return error(404, 'not_found', 'video not found');
+      if (v.sentences.every((s) => s.vi)) return json(202, { video_id: v.id, locale: 'vi', status: 'done', job_id: null });
+      for (const s of v.sentences) s.vi ??= `[VI] ${s.text}`;
+      persist();
+      return json(202, { video_id: v.id, locale: 'vi', status: 'queued', job_id: `video.translate__${v.id}:vi` });
+    }),
     route('GET', '/videos', ({ url }) => {
       const u = requireUser();
       if (u instanceof Response) return u;
       const program = url.searchParams.get('program') ?? 'toeic';
-      return json(200, { data: program === 'toeic' ? SETS.map((v) => toVideo(u, v)) : [], next_cursor: null });
+      const mine = Object.values(ss().userVideos ?? {}).filter((v) => v.owner === u.id && v.program === program).map((v) => { const { sentences: _s, ...rest } = userVideoDetail(u, v); return rest; });
+      return json(200, { data: [...mine, ...(program === 'toeic' ? SETS.map((v) => toVideo(u, v)) : [])], next_cursor: null });
     }),
     route('GET', '/videos/{videoId}', ({ params }) => {
       const u = requireUser();
       if (u instanceof Response) return u;
+      const uv = ss().userVideos?.[params.videoId!];
+      if (uv) return uv.owner === u.id ? json(200, userVideoDetail(u, uv)) : error(404, 'not_found', 'video not found');
       const v = SETS.find((x) => x.id === params.videoId);
       if (!v) return error(404, 'not_found', 'video not found');
       const best = ss().best[u.id] ?? {};
@@ -268,8 +325,10 @@ export function speechMock<R>(deps: SpeechMockDeps<R>): { routes: R[] } {
       if (!isPro(u)) return error(403, 'forbidden', 'Feature requires an upgrade', { feature: 'shadowing', gate: 'shadowing', upgrade: true });
       const b = (body ?? {}) as { video_sentence_id?: string; recording_id?: string };
       const set = SETS.find((v) => v.sentences.some((s) => s.id === b.video_sentence_id));
-      const sentence = set?.sentences.find((s) => s.id === b.video_sentence_id);
-      if (!set || !sentence) return error(404, 'not_found', 'video_sentence not found');
+      // Đợt 1: câu của video YouTube nháp của chính mình
+      const own = Object.values(ss().userVideos ?? {}).find((v) => v.owner === u.id && v.sentences.some((s) => s.id === b.video_sentence_id));
+      const sentence = set?.sentences.find((s) => s.id === b.video_sentence_id) ?? own?.sentences.find((s) => s.id === b.video_sentence_id);
+      if ((!set && !own) || !sentence) return error(404, 'not_found', 'video_sentence not found');
       const up = b.recording_id ? upload(u, b.recording_id) : null;
       if (!up) return error(404, 'not_found', 'recording not found');
       if (!up.uploaded) return error(400, 'validation_failed', 'Upload first', { reason: 'recording_not_uploaded' });
@@ -279,7 +338,7 @@ export function speechMock<R>(deps: SpeechMockDeps<R>): { routes: R[] } {
       const best = (ss().best[u.id] ??= {});
       best[sentence.id] = Math.max(best[sentence.id] ?? 0, score.overall);
       persist();
-      return json(200, { ...score, submission_id: deps.uuid(), best_score: best[sentence.id], progress: toVideo(u, set).progress });
+      return json(200, { ...score, submission_id: deps.uuid(), best_score: best[sentence.id], progress: set ? toVideo(u, set).progress : userVideoDetail(u, own!).progress });
     }),
     route('POST', '/pronunciation/score', ({ body }) => {
       const u = requireUser();

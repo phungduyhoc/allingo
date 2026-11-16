@@ -4413,7 +4413,37 @@
     "score": "Score pronunciation",
     "best": "Best score for this sentence: {best}",
     "next": "Next sentence",
-    "done": "You have practised the whole set!"
+    "done": "You have practised the whole set!",
+    "youtube": {
+      "add": "Add a YouTube video",
+      "title": "Practise with a YouTube video",
+      "desc": "Paste a video link (up to 10 minutes) and timed subtitles (WebVTT or SRT). The video only plays embedded from YouTube; the set is visible only to you until it is reviewed.",
+      "url": "YouTube link",
+      "videoTitle": "Set name (optional)",
+      "subtitles": "Timed subtitles",
+      "subtitlesHint": "One timestamp per line like 00:00:01.000 --> 00:00:03.500. Copy them from the video's captions or write your own.",
+      "create": "Create set",
+      "cancel": "Cancel",
+      "mine": "Mine",
+      "playerTitle": "YouTube player",
+      "playSegment": "Play original clip",
+      "translate": "Translate subtitles",
+      "translating": "Translating…",
+      "translateFailed": "Could not translate – please try again later.",
+      "errors": {
+        "invalid_youtube_url": "This is not a YouTube video link.",
+        "subtitles_invalid": "No timed lines found – paste WebVTT or SRT subtitles.",
+        "subtitles_out_of_range": "Subtitle timestamps go beyond the video length.",
+        "video_too_long": "The video is longer than 10 minutes.",
+        "video_not_found": "Video not found (it may be deleted or private).",
+        "not_embeddable": "This video does not allow embedding.",
+        "video_in_review": "This video is waiting for review from another learner.",
+        "video_limit": "You already have the maximum of 20 videos waiting for review.",
+        "generic": "Could not create the set – check the link and subtitles."
+      },
+      "urlPlaceholder": "https://www.youtube.com/watch?v=…",
+      "subtitlesPlaceholder": "WEBVTT\n\n00:00:01.000 --> 00:00:03.500\nGood morning, everyone."
+    }
   },
   "dictation": {
     "title": "Dictation",

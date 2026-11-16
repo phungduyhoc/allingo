@@ -397,7 +397,7 @@ paths:
     get:
       tags: [Catalog]
       summary: Thư viện video shadowing
-      description: 'v1.1 – C6: bộ câu đã phát hành; `source = tts` = bộ câu tự biên soạn không có video (audio mẫu từng câu qua GET /tts với `voice`); `progress` = tỷ lệ câu đã chấm của người học (0–1).'
+      description: 'v1.1 – C6: bộ câu đã phát hành; `source = tts` = bộ câu tự biên soạn không có video (audio mẫu từng câu qua GET /tts với `voice`); `progress` = tỷ lệ câu đã chấm của người học (0–1). v1.1 – Đợt 1: kèm video YouTube người học tự dán (`status = draft`, `mine = true` – chỉ chủ video thấy, chưa vào thư viện chung tới khi biên tập duyệt).'
       parameters:
         - { $ref: '#/components/parameters/ProgramQuery' }
         - { name: category, in: query, schema: { type: string } }
@@ -408,14 +408,25 @@ paths:
         '200': { description: OK, content: { application/json: { schema: { type: object, properties: { data: { type: array, items: { $ref: '#/components/schemas/Video' } }, next_cursor: { type: [string, 'null'] } } } } } }
     post:
       tags: [Speech]
-      summary: Dán link YouTube (≤ 10 phút) → tách câu bất đồng bộ
+      summary: Dán link YouTube (≤ 10 phút) + phụ đề có mốc thời gian → bộ câu shadowing của tôi
+      description: 'v1.1 – Đợt 1 (ADR-0016 chỉ nhúng): KHÔNG tải/tách âm thanh video – người học dán phụ đề WebVTT/SRT (có mốc) để tách câu ngay (đồng bộ). Kiểm link (watch/youtu.be/shorts/embed → 400 `invalid_youtube_url`), metadata qua YouTube Data API (`YOUTUBE_API_KEY`; dev/test giả lập): không tồn tại → 422 `video_not_found`, không cho nhúng → 422 `not_embeddable`, > 10 phút → 422 `video_too_long`. Phụ đề không có cue hợp lệ → 400 `subtitles_invalid`; mốc vượt độ dài video → 400 `subtitles_out_of_range`. Video tạo `status = draft` (`category = user_link`) – chỉ chủ video thấy/luyện tới khi biên tập duyệt. Cùng `youtube_id` + chương trình: đã phát hành → trả video đó; bản nháp của chính mình → thay phụ đề; bản nháp người khác → 409 `video_in_review`. Tối đa 20 video nháp/người (409 `video_limit`).'
       requestBody:
         required: true
         content:
           application/json:
-            schema: { type: object, required: [program, youtube_url], properties: { program: { type: string }, youtube_url: { type: string, format: uri } } }
+            schema:
+              type: object
+              required: [program, youtube_url, subtitles]
+              properties:
+                program: { type: string }
+                youtube_url: { type: string, format: uri }
+                subtitles: { type: string, minLength: 10, maxLength: 200000, description: 'v1.1 – Đợt 1: WebVTT hoặc SRT có mốc thời gian (≤ 300 câu)' }
+                title: { type: string, maxLength: 200, description: 'v1.1 – Đợt 1: mặc định tiêu đề YouTube' }
+                level: { type: string, maxLength: 16 }
       responses:
-        '202': { description: 'Đã nhận; trả `video_id`, `job_id`' }
+        '201': { description: 'v1.1 – Đợt 1: bộ câu đã tách', content: { application/json: { schema: { $ref: '#/components/schemas/VideoDetail' } } } }
+        '400': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
         '422': { $ref: '#/components/responses/Error' }
   /videos/{videoId}:
     get:
@@ -428,10 +439,13 @@ paths:
     post:
       tags: [Speech]
       summary: Dịch toàn bộ câu sang ngôn ngữ người học (dùng chung, Free 3 video/ngày)
+      description: 'v1.1 – Đợt 1: ngôn ngữ = `explain_locale` của người học. Job `video.translate` (segment_translate theo lô câu, jobId `<video_id>:<locale>`) ghi `video_sentences.translations[locale]` – bản dịch dùng chung mọi người học; video đã dịch đủ câu → `status = done`, không tiêu lượt. Gate `video_translate`: quota ngày Free 3, Pro 30 (429). Chỉ video đã phát hành hoặc video nháp của chính mình (404).'
       parameters: [ { $ref: '#/components/parameters/VideoId' } ]
       responses:
-        '202': { description: 'Đang dịch, trả `job_id`' }
+        '202': { description: 'Đang dịch (hoặc đã có bản dịch)', content: { application/json: { schema: { $ref: '#/components/schemas/VideoTranslateResult' } } } }
         '402': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
   /vocab/lists:
     get:
       tags: [Catalog]
@@ -3433,6 +3447,8 @@ components:
     Video:
       type: object
       properties:
+        status: { type: string, description: 'v1.1 – Đợt 1: published | draft (video người học dán – chỉ chủ video thấy)' }
+        mine: { type: boolean, description: 'v1.1 – Đợt 1: video do chính người học dán' }
         id: { type: string, format: uuid }
         youtube_id: { type: [string, 'null'], description: 'v1.1 – C6: null khi source = tts' }
         source: { type: string, enum: [youtube, tts], description: v1.1 – C6 }
@@ -3630,6 +3646,14 @@ components:
         round: { type: integer, description: Lần chấm lại thứ mấy (1–3) }
         items: { type: array, items: { type: object, properties: { question_id: { type: string, format: uuid }, submission_id: { type: string, format: uuid }, previous_error: { type: string } } } }
         credits_required: { type: integer, description: Credit sẽ trừ khi chấm xong (theo câu) }
+    VideoTranslateResult:
+      type: object
+      description: 'v1.1 – Đợt 1'
+      properties:
+        video_id: { type: string, format: uuid }
+        locale: { type: string }
+        status: { type: string, enum: [queued, done] }
+        job_id: { type: [string, 'null'] }
     VocabListCreate:
       type: object
       description: 'v1.1 – Đợt 1: tạo bộ từ của tôi (POST /vocab/lists)'

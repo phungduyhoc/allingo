@@ -55,6 +55,7 @@ describe('CSP nghiêm có nonce (S11)', () => {
     expect(d['connect-src']).toContain('https://o42.ingest.sentry.io');
     expect(d['report-uri']).toEqual(['https://o42.ingest.sentry.io/api/4507/security/?sentry_key=pubkey123']);
     expect(d['frame-src']).toContain('https://accounts.google.com/gsi/');
+    expect(d['frame-src']).toContain('https://www.youtube-nocookie.com');
     expect(d['style-src']).toContain('https://accounts.google.com/gsi/style');
     expect(d['form-action']).toEqual(["'self'", 'https://sandbox.vnpayment.vn']);
   });

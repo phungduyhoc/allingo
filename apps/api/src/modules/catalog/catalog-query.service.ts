@@ -340,37 +340,38 @@ export class CatalogQueryService {
 
   // ------------------------------------------------------------------ C6: bộ câu shadowing (catalog.videos đã phát hành)
   /** Bộ câu shadowing đã phát hành của chương trình (lọc category, tìm theo tiêu đề) – kèm số câu */
-  async shadowingSets(program: string, opts: { category?: string; q?: string } = {}): Promise<ShadowingSetRow[]> {
+  async shadowingSets(program: string, opts: { category?: string; q?: string; viewerId?: string | null } = {}): Promise<ShadowingSetRow[]> {
     const rows = await this.dbs.db
       .select({ v: catalogVideos, n: sql<number>`(select count(*)::int from catalog.video_sentences vs where vs.video_id = "videos"."id")` })
       .from(catalogVideos)
       .where(
         and(
           eq(catalogVideos.programCode, program),
-          eq(catalogVideos.status, 'published'),
+          // Đợt 1: + video nháp người xem tự dán (chỉ chủ video thấy)
+          opts.viewerId ? sql`(${catalogVideos.status} = 'published' or ${catalogVideos.submittedBy} = ${opts.viewerId}::uuid)` : eq(catalogVideos.status, 'published'),
           opts.category ? sql`${catalogVideos.category}::text = ${opts.category}` : sql`true`,
           opts.q ? sql`${catalogVideos.title} ilike ${`%${opts.q.replace(/[%_\\]/g, (c) => `\\${c}`)}%`}` : sql`true`,
         ),
       )
-      .orderBy(asc(catalogVideos.level), asc(catalogVideos.title), asc(catalogVideos.id));
+      .orderBy(sql`case when ${catalogVideos.status} = 'published' then 1 else 0 end`, asc(catalogVideos.level), asc(catalogVideos.title), asc(catalogVideos.id));
     return rows.map((r) => ({ ...r.v, sentence_count: Number(r.n) }));
   }
 
   /** Một bộ câu đã phát hành + các câu theo thứ tự (null nếu không có / chưa phát hành) */
-  async shadowingSet(id: string): Promise<{ set: ShadowingSetRow; sentences: ShadowingSentenceRow[] } | null> {
-    const [v] = await this.dbs.db.select().from(catalogVideos).where(and(eq(catalogVideos.id, id), eq(catalogVideos.status, 'published'))).limit(1);
+  async shadowingSet(id: string, viewerId: string | null = null): Promise<{ set: ShadowingSetRow; sentences: ShadowingSentenceRow[] } | null> {
+    const [v] = await this.dbs.db.select().from(catalogVideos).where(and(eq(catalogVideos.id, id), viewerId ? sql`(${catalogVideos.status} = 'published' or ${catalogVideos.submittedBy} = ${viewerId}::uuid)` : eq(catalogVideos.status, 'published'))).limit(1);
     if (!v) return null;
     const sentences = await this.dbs.db.select().from(catalogVideoSentences).where(eq(catalogVideoSentences.videoId, id)).orderBy(asc(catalogVideoSentences.sortOrder));
     return { set: { ...v, sentence_count: sentences.length }, sentences };
   }
 
   /** Một câu shadowing của bộ đã phát hành */
-  async shadowingSentence(id: string): Promise<{ sentence: ShadowingSentenceRow; set: typeof catalogVideos.$inferSelect } | null> {
+  async shadowingSentence(id: string, viewerId: string | null = null): Promise<{ sentence: ShadowingSentenceRow; set: typeof catalogVideos.$inferSelect } | null> {
     const [row] = await this.dbs.db
       .select({ s: catalogVideoSentences, v: catalogVideos })
       .from(catalogVideoSentences)
       .innerJoin(catalogVideos, eq(catalogVideos.id, catalogVideoSentences.videoId))
-      .where(and(eq(catalogVideoSentences.id, id), eq(catalogVideos.status, 'published')))
+      .where(and(eq(catalogVideoSentences.id, id), viewerId ? sql`(${catalogVideos.status} = 'published' or ${catalogVideos.submittedBy} = ${viewerId}::uuid)` : eq(catalogVideos.status, 'published')))
       .limit(1);
     return row ? { sentence: row.s, set: row.v } : null;
   }

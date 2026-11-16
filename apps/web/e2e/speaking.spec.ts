@@ -261,3 +261,40 @@ test('Đợt 1 (S180): lần ghi âm đầu hỏi đồng ý xử lý giọng n�
   await expect(page.getByTestId('speaking-recorder-prep')).toBeVisible();
   await expect(page.getByTestId('voice-consent-dialog')).toHaveCount(0);
 });
+
+const VTT = ['WEBVTT', '', '00:00:01.000 --> 00:00:03.500', 'Good morning, everyone.', '', '00:00:04.000 --> 00:00:07.200', 'Today we will talk about saving energy.', '', '00:00:08.000 --> 00:00:10.000', "Let's get started.", ''].join('\n');
+
+test('Đợt 1 – shadowing YouTube: dán link + phụ đề → bộ câu của tôi → phát đúng đoạn nhúng → dịch phụ đề', async ({ page }) => {
+  test.skip(REAL, 'Metadata YouTube giả lập – luồng API thật kiểm ở integration test d1-youtube');
+  test.setTimeout(90_000);
+  // Không tải trình phát YouTube thật trong E2E (chỉ kiểm URL nhúng)
+  await page.route('https://www.youtube-nocookie.com/**', (r) => r.abort());
+  await page.goto('/vi/login');
+  await loginViaUi(page, PRO.email, PRO.password);
+  await page.goto('/vi/toeic/shadowing');
+  await page.getByTestId('shadowing-add-youtube').click();
+  await page.getByTestId('youtube-url').fill('https://vimeo.com/123456');
+  await page.getByTestId('youtube-subtitles').fill(VTT);
+  await page.getByTestId('youtube-submit').click();
+  await expect(page.getByTestId('youtube-error')).toContainText('không phải video YouTube');
+
+  await page.getByTestId('youtube-url').fill('https://youtu.be/dQw4w9WgXcQ');
+  await page.getByTestId('youtube-title').fill('Office talk');
+  await page.getByTestId('youtube-submit').click();
+  await expect(page).toHaveURL(/\/vi\/toeic\/shadowing\/[0-9a-f-]{36}$/);
+  await expect(page.getByTestId('shadowing-sentence-tab')).toHaveCount(3);
+  const player = page.getByTestId('shadowing-youtube');
+  await expect(player).toHaveAttribute('src', /youtube-nocookie\.com\/embed\/dQw4w9WgXcQ\?start=1&end=4/);
+  await page.getByTestId('shadowing-sentence-tab').nth(1).click();
+  await expect(player).toHaveAttribute('src', /start=4&end=8/);
+  await expect(page.getByTestId('shadowing-listen')).toHaveCount(0);
+
+  await page.getByTestId('shadowing-translate').click();
+  await expect(page.getByText('[VI] Today we will talk about saving energy.')).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByTestId('shadowing-translate')).toHaveCount(0);
+  await expectNoHorizontalOverflow(page, 'shadowing youtube');
+
+  // Thư viện: bộ câu của tôi đứng đầu, nhãn "Của tôi"
+  await page.goto('/vi/toeic/shadowing');
+  await expect(page.getByTestId('shadowing-set').first().getByTestId('shadowing-mine')).toBeVisible();
+});

@@ -38,7 +38,7 @@ export class ShadowingService {
     private readonly outbox: OutboxService,
   ) {}
 
-  private toVideo(v: ShadowingSetRow, progress: { done: number } | null): Video {
+  private toVideo(v: ShadowingSetRow, progress: { done: number } | null, viewerId: string | null = null): Video {
     return {
       id: v.id,
       youtube_id: v.youtubeId ?? null,
@@ -51,7 +51,10 @@ export class ShadowingService {
       language: v.language,
       voice: v.voice ?? null,
       sentence_count: v.sentence_count,
-      has_translation: true,
+      // Bộ TTS tự biên soạn có bản dịch sẵn; video người dán chỉ có sau POST /videos/{id}/translate
+      has_translation: v.source === 'tts',
+      status: v.status,
+      mine: !!viewerId && v.submittedBy === viewerId,
       progress: v.sentence_count > 0 && progress ? Math.min(1, Math.round((progress.done / v.sentence_count) * 1000) / 1000) : 0,
     };
   }
@@ -62,19 +65,21 @@ export class ShadowingService {
   }
 
   async listSets(userId: string, q: VideosQuery): Promise<{ data: Video[]; next_cursor: string | null }> {
-    const sets = await this.catalog.shadowingSets(q.program, { category: q.category, q: q.q });
+    const sets = await this.catalog.shadowingSets(q.program, { category: q.category, q: q.q, viewerId: userId });
     const progress = await this.progressOf(userId);
     const offset = Math.max(0, Number(decodeCursor<{ o: number }>(q.cursor)?.o ?? 0) || 0);
     const page = sets.slice(offset, offset + q.limit);
-    return { data: page.map((s) => this.toVideo(s, progress.get(s.id) ?? null)), next_cursor: offset + q.limit < sets.length ? encodeCursor({ o: offset + q.limit }) : null };
+    return { data: page.map((s) => this.toVideo(s, progress.get(s.id) ?? null, userId)), next_cursor: offset + q.limit < sets.length ? encodeCursor({ o: offset + q.limit }) : null };
   }
 
   async getSet(userId: string, id: string, locale: string): Promise<VideoDetail> {
-    const found = await this.catalog.shadowingSet(id);
+    const found = await this.catalog.shadowingSet(id, userId);
     if (!found) throw new NotFound('video', id);
     const progress = (await this.progressOf(userId)).get(id) ?? null;
+    const translated = found.sentences.length > 0 && found.sentences.every((s) => !!((s.translations ?? {}) as Record<string, string>)[locale]);
     return {
-      ...this.toVideo(found.set, progress),
+      ...this.toVideo(found.set, progress, userId),
+      has_translation: found.set.source === 'tts' || translated,
       sentences: found.sentences.map((s: ShadowingSentenceRow) => {
         const tr = (s.translations ?? {}) as Record<string, string>;
         return { id: s.id, order_no: s.sortOrder, start_ms: s.startMs, end_ms: s.endMs, text: s.text, ipa: s.ipa ?? null, reading: s.reading ?? null, translation: tr[locale] ?? tr.en ?? tr.vi ?? null, best_score: progress?.best[s.id] ?? null };
@@ -125,7 +130,7 @@ export class ShadowingService {
   }
 
   async scoreSentence(user: AuthUser, input: ShadowingScoreInput): Promise<ShadowingScore> {
-    const found = await this.catalog.shadowingSentence(input.video_sentence_id);
+    const found = await this.catalog.shadowingSentence(input.video_sentence_id, user.id);
     if (!found) throw new NotFound('video_sentence', input.video_sentence_id);
     const program = found.set.programCode;
     const { rec, release } = await this.prepare(user, program, input.recording_id);

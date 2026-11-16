@@ -25,6 +25,8 @@ export const FEATURE_CODES = {
   STREAK_FREEZE: 'streak_freeze',
   /** C4: Upgrade your phrasing – người học tự sửa một lỗi trong bài Writing, AI chấm fixed/partly/not_yet (quota ngày) */
   PHRASING_FIX: 'phrasing_fix',
+  /** Đợt 1: dịch phụ đề video shadowing YouTube sang ngôn ngữ người học (bản dịch dùng chung – quota ngày) */
+  VIDEO_TRANSLATE: 'video_translate',
 } as const;
 export type FeatureCode = (typeof FEATURE_CODES)[keyof typeof FEATURE_CODES];
 
@@ -48,6 +50,12 @@ export const DEFAULT_QUOTAS: ReadonlyArray<{ plan_kind: 'free' | 'monthly' | 'ye
   { plan_kind: 'free', feature: 'ai_explain', period: 'day', limit: 10 },
   { plan_kind: 'free', feature: 'ai_tutor', period: 'day', limit: 20 },
   { plan_kind: 'free', feature: 'ai_tutor_thread_turns', period: 'lifetime', limit: 20 },
+  // Đợt 1: dịch phụ đề video shadowing – Free 3 video/ngày (spec), Pro 30/ngày (A328)
+  { plan_kind: 'free', feature: 'video_translate', period: 'day', limit: 3 },
+  { plan_kind: 'monthly', feature: 'video_translate', period: 'day', limit: 30 },
+  { plan_kind: 'yearly', feature: 'video_translate', period: 'day', limit: 30 },
+  { plan_kind: 'lifetime', feature: 'video_translate', period: 'day', limit: 30 },
+  { plan_kind: 'combo', feature: 'video_translate', period: 'day', limit: 30 },
   { plan_kind: 'free', feature: 'dictionary_ai', period: 'day', limit: 30 },
   { plan_kind: 'free', feature: 'srs_new_cards', period: 'day', limit: 10 },
   { plan_kind: 'monthly', feature: 'ai_explain', period: 'day', limit: 300 },
@@ -186,6 +194,8 @@ export type QueueName = (typeof QUEUES)[number];
 
 /** Tên job BullMQ (`aggregate.action`) – Sprint 5 */
 export const JOB_NAMES = {
+  /** Đợt 1: dịch phụ đề video shadowing (segment_translate theo lô câu) – jobId = `<video_id>:<locale>` */
+  VIDEO_TRANSLATE: 'video.translate',
   /** Sinh lô câu hỏi AI cho CMS (generate_questions → draft source=ai → check_question → dedup embedding) */
   CONTENT_GENERATE: 'content.generate',
   /** Tóm tắt tiến bộ sau mỗi 3 bài đã chấm (summarize_attempt → learn.notes kind=system_summary) */

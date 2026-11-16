@@ -1,5 +1,5 @@
 import { ApiError, unwrap } from '@allingo/api-client';
-import type { DictationItem, DictationResult, ImpromptuDrawInput, ImpromptuPrompt, PronunciationScore, ShadowingScore, SpeakingTask, SpeakingTaskType, Video, VideoDetail } from '@allingo/schemas/api/speech';
+import type { DictationItem, DictationResult, ImpromptuDrawInput, ImpromptuPrompt, PronunciationScore, ShadowingScore, SpeakingTask, SpeakingTaskType, Video, VideoCreateInput, VideoDetail, VideoTranslateResult } from '@allingo/schemas/api/speech';
 import type { Submission } from '@allingo/schemas/api/writing';
 import { getApi, getApiFetch } from './api';
 import { fetchTts } from './learning-api';
@@ -85,4 +85,15 @@ export async function drawImpromptu(input: ImpromptuDrawRequest): Promise<Improm
 /** POST /submissions kind = impromptu (prompt_ref_id = prompt_id) – chấm như Speaking */
 export async function submitImpromptu(input: { program: string; promptId: string; recordingId: string }, idempotencyKey: string): Promise<Submission> {
   return unwrap(await getApi().POST('/submissions', { params: { header: { 'Idempotency-Key': idempotencyKey } }, body: { program: input.program, kind: 'impromptu', prompt_ref_type: 'impromptu_prompt', prompt_ref_id: input.promptId, recording_id: input.recordingId } as never })) as unknown as Submission;
+}
+
+// ----------------------------------------------------------------------------- Đợt 1: video YouTube + phụ đề dán
+/** POST /videos – link YouTube + phụ đề WebVTT/SRT → bộ câu nháp của tôi (201 kèm câu) */
+export async function createVideo(input: VideoCreateInput): Promise<VideoDetail> {
+  return unwrap(await getApi().POST('/videos', { body: input as never })) as unknown as VideoDetail;
+}
+
+/** POST /videos/{id}/translate – dịch phụ đề sang ngôn ngữ giải thích (job; done = đã có bản dịch) */
+export async function translateVideo(videoId: string): Promise<VideoTranslateResult> {
+  return unwrap(await getApi().POST('/videos/{videoId}/translate', { params: { path: { videoId } } })) as unknown as VideoTranslateResult;
 }

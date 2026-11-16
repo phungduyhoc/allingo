@@ -192,6 +192,10 @@ export const videoSchema = z.object({
   has_translation: z.boolean(),
   /** Tiến độ của người học: số câu đã chấm / tổng (0–1) */
   progress: z.number(),
+  /** v1.1 – Đợt 1: published | draft (video người học dán – chỉ chủ video thấy) */
+  status: z.string().optional(),
+  /** v1.1 – Đợt 1: video do chính người học dán */
+  mine: z.boolean().optional(),
 });
 export type Video = z.infer<typeof videoSchema>;
 
@@ -209,6 +213,91 @@ export const videoSentenceSchema = z.object({
 export type VideoSentence = z.infer<typeof videoSentenceSchema>;
 export const videoDetailSchema = videoSchema.extend({ sentences: z.array(videoSentenceSchema) });
 export type VideoDetail = z.infer<typeof videoDetailSchema>;
+
+// ----------------------------------------------------------------------------- Đợt 1: video YouTube + phụ đề dán
+/** Video dán link: tối đa 10 phút (spec) */
+export const VIDEO_MAX_SEC = 600;
+export const SUBTITLE_MAX_CUES = 300;
+export const SUBTITLE_CUE_MAX_CHARS = 300;
+
+/** ID video YouTube (11 ký tự) từ link watch / youtu.be / shorts / embed; null nếu không phải link YouTube hợp lệ */
+export function youtubeIdOf(url: string): string | null {
+  let u: URL;
+  try {
+    u = new URL(url.trim());
+  } catch {
+    return null;
+  }
+  const host = u.hostname.replace(/^www\.|^m\./, '');
+  const ok = (id: string | null | undefined) => (id && /^[A-Za-z0-9_-]{11}$/.test(id) ? id : null);
+  if (host === 'youtu.be') return ok(u.pathname.split('/')[1]);
+  if (host !== 'youtube.com' && host !== 'youtube-nocookie.com') return null;
+  if (u.pathname === '/watch') return ok(u.searchParams.get('v'));
+  const m = /^\/(?:shorts|embed|live)\/([^/?#]+)/.exec(u.pathname);
+  return ok(m?.[1]);
+}
+
+export interface SubtitleCue {
+  start_ms: number;
+  end_ms: number;
+  text: string;
+}
+
+const CUE_TIME = /(?:(\d{1,2}):)?(\d{1,2}):(\d{2})[.,](\d{1,3})/;
+const toMs = (m: RegExpExecArray) => ((Number(m[1] ?? 0) * 60 + Number(m[2])) * 60 + Number(m[3])) * 1000 + Number(m[4]!.padEnd(3, '0'));
+
+/**
+ * Tách phụ đề WebVTT / SRT (người học/biên tập dán – có mốc thời gian) thành câu: bỏ header WEBVTT, khối NOTE/STYLE, số thứ tự
+ * SRT, thẻ định dạng `<i>`, `<c.…>`, `{\an8}`; gộp nhiều dòng của một cue; bỏ cue rỗng/sai mốc; sắp theo thời gian; tối đa 300 câu.
+ */
+export function parseSubtitles(raw: string): SubtitleCue[] {
+  const lines = raw.replace(/^﻿/, '').replace(/\r\n?/g, '\n').split('\n');
+  const cues: SubtitleCue[] = [];
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i]!;
+    if (!line.includes('-->')) continue;
+    const [a, b] = line.split('-->');
+    const s = CUE_TIME.exec(a ?? '');
+    const e = CUE_TIME.exec(b ?? '');
+    if (!s || !e) continue;
+    const text: string[] = [];
+    while (i + 1 < lines.length && lines[i + 1]!.trim() !== '' && !lines[i + 1]!.includes('-->')) text.push(lines[++i]!);
+    const clean = text
+      .join(' ')
+      .replace(/<[^>]*>/g, '')
+      .replace(/\{\\[^}]*\}/g, '')
+      .replace(/&amp;/g, '&')
+      .replace(/&lt;/g, '<')
+      .replace(/&gt;/g, '>')
+      .replace(/&nbsp;/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .slice(0, SUBTITLE_CUE_MAX_CHARS);
+    const start = toMs(s);
+    const end = toMs(e);
+    if (clean && end > start) cues.push({ start_ms: start, end_ms: end, text: clean });
+  }
+  return cues.sort((x, y) => x.start_ms - y.start_ms).slice(0, SUBTITLE_MAX_CUES);
+}
+
+export const videoCreateSchema = z.object({
+  program: programCodeSchema,
+  youtube_url: z.string().trim().url().max(500),
+  /** Phụ đề WebVTT/SRT có mốc thời gian (bản người học/biên tập dán) */
+  subtitles: z.string().min(10).max(200_000),
+  title: z.string().trim().min(1).max(200).optional(),
+  level: z.string().trim().max(16).optional(),
+});
+export type VideoCreateInput = z.infer<typeof videoCreateSchema>;
+
+export const videoTranslateResultSchema = z.object({
+  video_id: uuidSchema,
+  locale: z.string(),
+  /** queued: đang dịch (job); done: đã có bản dịch đủ câu (không tiêu lượt) */
+  status: z.enum(['queued', 'done']),
+  job_id: z.string().nullable(),
+});
+export type VideoTranslateResult = z.infer<typeof videoTranslateResultSchema>;
 
 export const videosQuerySchema = z.object({
   program: programCodeSchema.default('toeic'),

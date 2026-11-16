@@ -4413,7 +4413,37 @@
     "score": "Chấm phát âm",
     "best": "Điểm cao nhất của câu này: {best}",
     "next": "Câu tiếp theo",
-    "done": "Bạn đã luyện hết bộ câu!"
+    "done": "Bạn đã luyện hết bộ câu!",
+    "youtube": {
+      "add": "Thêm video YouTube",
+      "title": "Luyện theo video YouTube",
+      "desc": "Dán link video (tối đa 10 phút) và phụ đề có mốc thời gian (WebVTT hoặc SRT). Video chỉ phát nhúng trên YouTube; bộ câu chỉ bạn thấy cho tới khi được duyệt.",
+      "url": "Link YouTube",
+      "videoTitle": "Tên bộ câu (tuỳ chọn)",
+      "subtitles": "Phụ đề có mốc thời gian",
+      "subtitlesHint": "Mỗi câu một mốc dạng 00:00:01.000 --> 00:00:03.500. Có thể chép từ phần phụ đề của video hoặc tự soạn.",
+      "create": "Tạo bộ câu",
+      "cancel": "Huỷ",
+      "mine": "Của tôi",
+      "playerTitle": "Trình phát YouTube",
+      "playSegment": "Phát đoạn gốc",
+      "translate": "Dịch phụ đề",
+      "translating": "Đang dịch…",
+      "translateFailed": "Chưa dịch được – thử lại sau.",
+      "errors": {
+        "invalid_youtube_url": "Link không phải video YouTube.",
+        "subtitles_invalid": "Không tìm thấy câu có mốc thời gian – hãy dán phụ đề WebVTT hoặc SRT.",
+        "subtitles_out_of_range": "Mốc phụ đề vượt quá độ dài video.",
+        "video_too_long": "Video dài hơn 10 phút.",
+        "video_not_found": "Không tìm thấy video (có thể đã bị xoá hoặc để riêng tư).",
+        "not_embeddable": "Video này không cho phép nhúng.",
+        "video_in_review": "Video này đang chờ duyệt từ người học khác.",
+        "video_limit": "Bạn đã có tối đa 20 video chờ duyệt.",
+        "generic": "Chưa tạo được bộ câu – kiểm tra link và phụ đề."
+      },
+      "urlPlaceholder": "https://www.youtube.com/watch?v=…",
+      "subtitlesPlaceholder": "WEBVTT\n\n00:00:01.000 --> 00:00:03.500\nGood morning, everyone."
+    }
   },
   "dictation": {
     "title": "Chép chính tả",

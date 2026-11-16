@@ -29,7 +29,8 @@ export type GateFeatureCode =
   | 'study_plan'
   | 'srs_new_cards'
   | 'streak_freeze'
-  | 'phrasing_fix';
+  | 'phrasing_fix'
+  | 'video_translate';
 
 /** Mã tác vụ AI tính credit (ai.prompt_templates.code / ai.model_routes.task_code) */
 export type GateCreditTask =
@@ -163,6 +164,13 @@ export const FEATURE_GATES = {
     quota: null,
     endpoints: ['learning: tự dùng "đóng băng" khi lỡ 1 ngày (attempt.graded / hoạt động học) – GET /me/stats.streak.freeze_available'],
     note: 'Đóng băng chuỗi ngày học – chỉ Pro, tối đa 1 lần / 7 ngày (A139)',
+  },
+  video_translate: {
+    entitlement: null,
+    quota: 'video_translate',
+    creditTask: 'segment_translate',
+    endpoints: ['POST /videos/{videoId}/translate'],
+    note: 'Đợt 1 – dịch phụ đề video shadowing YouTube (bản dịch lưu theo câu, dùng chung) – Free 3/ngày, Pro 30/ngày; video đã có bản dịch ngôn ngữ đó không tiêu lượt',
   },
   notes: {
     entitlement: null,
