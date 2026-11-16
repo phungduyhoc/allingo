@@ -9,7 +9,7 @@ import {
   type WritingFlags,
   type WritingTaskDef,
 } from '@allingo/schemas';
-import { ieltsWritingBand, toeicWritingQuestionScore, weakestIeltsCriterion, writingConfidence, writingWarnings, type WritingConfidence } from '@allingo/scoring';
+import { IELTS_SPEAKING_CRITERIA, ieltsWritingBand, toeicWritingQuestionScore, weakestIeltsCriterion, weakestSpeakingCriterion, writingConfidence, writingWarnings, type IeltsSpeakingCriteria, type WritingConfidence } from '@allingo/scoring';
 
 /**
  * C4 – ánh xạ thuần cho chấm Writing (không I/O): biến prompt → đầu ra AI đã validate → hàng learn.grading_results → DTO.
@@ -45,7 +45,8 @@ export interface StoredFeedback {
   by_criterion: Record<string, CriterionFeedback>;
   fix_first: string | null;
   requirements_met: Array<{ requirement: string; met: boolean }>;
-  flags: WritingFlags | null;
+  /** Writing: WritingFlags; Speaking (C5): too_short, off_topic, memorized_script, language_mismatch */
+  flags: WritingFlags | Record<string, boolean> | null;
   warnings: string[];
   scale: 'band' | 'points';
   max_score: number;
@@ -53,6 +54,8 @@ export interface StoredFeedback {
   min_words: number;
   /** Band/điểm model tự đưa (trước khi server tính lại) – kiểm tra lệch trong eval */
   model_overall: number | null;
+  /** C5 – Speaking IELTS: từ nối người học đã dùng */
+  connectors_used?: string[];
 }
 
 export interface NormalizedResult {
@@ -200,7 +203,7 @@ export interface FixSummary {
 /** Hàng learn.grading_results → DTO GradingResult. `summary = true` (danh sách lịch sử): bỏ lỗi và bài mẫu */
 export function toGradingResultDto(
   row: { id: string; rubricCode: string; overallScore: string | null; criterionScores: unknown; feedback: unknown; errors: unknown; modelAnswer: string | null; modelAnswerMeta: unknown; confidence: string; gradedAt: Date },
-  opts: { fixes?: Map<number, FixSummary>; previousOverall?: number | null; summary?: boolean } = {},
+  opts: { fixes?: Map<number, FixSummary>; previousOverall?: number | null; summary?: boolean; pronunciation?: GradingResult['pronunciation']; revealSuggestions?: boolean } = {},
 ): GradingResult {
   const fb = (row.feedback ?? {}) as Partial<StoredFeedback>;
   const errors = (Array.isArray(row.errors) ? row.errors : []) as StoredError[];
@@ -211,7 +214,8 @@ export function toGradingResultDto(
     ? []
     : errors.map((e) => {
         const fix = opts.fixes?.get(e.index) ?? null;
-        const revealed = !!fix && (fix.verdict === 'fixed' || fix.revealed);
+        // C5: Speaking không có "Upgrade your phrasing" (lời nói không sửa lại được) → luôn hiện bản sửa
+        const revealed = !!opts.revealSuggestions || (!!fix && (fix.verdict === 'fixed' || fix.revealed));
         return {
           index: e.index,
           span: e.span,
@@ -226,9 +230,12 @@ export function toGradingResultDto(
           fix: fix ? { verdict: fix.verdict, attempts: fix.attempts, last_rewrite: fix.last_rewrite } : null,
         };
       });
-  const weakest = scale === 'band' && ['task', 'coherence_cohesion', 'lexical_resource', 'grammatical_range_accuracy'].every((k) => typeof crit[k] === 'number')
-    ? weakestIeltsCriterion(crit as { task: number; coherence_cohesion: number; lexical_resource: number; grammatical_range_accuracy: number })
-    : null;
+  const weakest =
+    scale === 'band' && IELTS_SPEAKING_CRITERIA.every((k) => typeof crit[k] === 'number')
+      ? weakestSpeakingCriterion(crit as unknown as IeltsSpeakingCriteria)
+      : scale === 'band' && ['task', 'coherence_cohesion', 'lexical_resource', 'grammatical_range_accuracy'].every((k) => typeof crit[k] === 'number')
+        ? weakestIeltsCriterion(crit as { task: number; coherence_cohesion: number; lexical_resource: number; grammatical_range_accuracy: number })
+        : null;
   return {
     id: row.id,
     rubric_code: row.rubricCode,
@@ -243,7 +250,8 @@ export function toGradingResultDto(
     errors: spans,
     model_answer: opts.summary ? null : row.modelAnswer,
     model_answer_meta: opts.summary ? null : meta,
-    pronunciation: null,
+    pronunciation: opts.summary ? null : (opts.pronunciation ?? null),
+    connectors_used: fb.connectors_used ?? [],
     confidence: (['low', 'normal', 'high'].includes(row.confidence) ? row.confidence : 'normal') as GradingResult['confidence'],
     is_estimate: true,
     previous_overall: opts.previousOverall ?? null,

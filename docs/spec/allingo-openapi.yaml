@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Allingo API
-  version: 1.1.0-c4
+  version: 1.1.0-c6
   summary: API nền tảng luyện thi AI Allingo (TOEIC · IELTS · JLPT · HSK)
   description: |
     Đặc tả REST API v1 cho web/PWA, mobile và Payload CMS.
@@ -387,6 +387,7 @@ paths:
     get:
       tags: [Catalog]
       summary: Thư viện video shadowing
+      description: 'v1.1 – C6: bộ câu đã phát hành; `source = tts` = bộ câu tự biên soạn không có video (audio mẫu từng câu qua GET /tts với `voice`); `progress` = tỷ lệ câu đã chấm của người học (0–1).'
       parameters:
         - { $ref: '#/components/parameters/ProgramQuery' }
         - { name: category, in: query, schema: { type: string } }
@@ -839,7 +840,7 @@ paths:
     post:
       tags: [Grading]
       summary: Nộp bài Writing/Speaking/Impromptu/câu ngữ pháp → hàng đợi chấm (trừ credit khi hoàn tất)
-      description: 'v1.1 – C4: nhận `kind = writing`, `prompt_ref_type = question`, `prompt_ref_id` = question_version_id của đề essay đã phát hành (dạng khác → 400 tới C5/C6). Kiểm ở server theo thứ tự: Exam Mode (403 `exam_mode_locked`) → quyền `grade_writing` (403 `forbidden` + `upgrade`) → đủ credit (402) → quota (429) → số từ tối thiểu nhận chấm (400 `text_too_short`, không tiêu lượt). Job `grade.writing` (jobId = submission id) → AiGateway; credit trừ cùng transaction với grading_results; thất bại → `status = failed`, không trừ credit, hoàn quota. WS `submission.graded` khi xong (cả khi failed).'
+      description: 'v1.1 – C4: nhận `kind = writing`, `prompt_ref_type = question`, `prompt_ref_id` = question_version_id của đề essay đã phát hành. C5: `kind = speaking` + `recording_id` (ghi âm của chính người học, đã PUT xong – 400 `recording_not_uploaded`, chưa dùng – 409 `recording_in_use`; quá ngắn – 400 `recording_too_short`) → job `grade.speaking` (STT + đánh giá phát âm → grade_speaking_*; không có lời nói → failed `no_speech`); kill-switch `ff.grading.speaking`, quyền `grade_speaking`. Dạng khác → 400. Kiểm ở server theo thứ tự: Exam Mode (403 `exam_mode_locked`) → quyền `grade_writing` (403 `forbidden` + `upgrade`) → đủ credit (402) → quota (429) → số từ tối thiểu nhận chấm (400 `text_too_short`, không tiêu lượt). Job `grade.writing` (jobId = submission id) → AiGateway; credit trừ cùng transaction với grading_results; thất bại → `status = failed`, không trừ credit, hoàn quota. WS `submission.graded` khi xong (cả khi failed).'
       parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
       requestBody:
         required: true
@@ -922,18 +923,25 @@ paths:
     post:
       tags: [Speech]
       summary: Chấm một câu shadowing (ghi âm đã upload) – độ chính xác, nhịp, ngữ điệu, từ đúng/sai
+      description: 'v1.1 – C6: kill-switch `ff.speech.shadowing`; gate `shadowing` (quyền Pro + quota, không credit); ghi âm của chính người học đã PUT xong (400 `recording_not_uploaded`), chưa dùng (409 `recording_in_use`); không nhận dạng được lời nói → 400 `no_speech` (hoàn quota). Đồng bộ; ghi submission `shadowing_sentence` + pronunciation_scores + tiến độ (điểm cao nhất mỗi câu).'
       requestBody:
         required: true
         content:
           application/json:
             schema: { type: object, required: [video_sentence_id, recording_id], properties: { video_sentence_id: { type: string, format: uuid }, recording_id: { type: string, format: uuid } } }
       responses:
-        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/PronunciationScore' } } } }
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/ShadowingScore' } } } }
+        '400': { $ref: '#/components/responses/Error' }
         '402': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
   /pronunciation/score:
     post:
       tags: [Speech]
       summary: Chấm phát âm từ/câu mẫu trong khoá phát âm (âm vị, thanh điệu, pitch contour)
+      description: 'v1.1 – C6: cùng kiểm tra như /shadowing/score (gate `shadowing`); submission `pronunciation`. Tones/pitch_contour (JLPT/HSK) chưa có – null.'
       requestBody:
         required: true
         content:
@@ -941,6 +949,56 @@ paths:
             schema: { type: object, required: [reference_text, language, recording_id], properties: { reference_text: { type: string }, language: { type: string, enum: [en-US, en-GB, en-AU, ja-JP, zh-CN] }, recording_id: { type: string, format: uuid }, exercise_id: { type: string, format: uuid } } }
       responses:
         '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/PronunciationScore' } } } }
+        '400': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+  /programs/{program}/speaking-tasks:
+    get:
+      tags: [Grading]
+      summary: Đề Speaking đã phát hành của chương trình (v1.1 – C5)
+      description: 'IELTS Part 1/2/3; TOEIC Q1–2 (đọc to), Q3–4 (tả tranh), Q5–7, Q8–10 (thông tin), Q11 (ý kiến) – `task_type`. Không trả image_description/answer_key. Chương trình chưa ra mắt → rỗng.'
+      parameters:
+        - { $ref: '#/components/parameters/ProgramPath' }
+        - { name: task_type, in: query, schema: { type: string, enum: [ielts_part1, ielts_part2, ielts_part3, toeic_s_q1_2, toeic_s_q3_4, toeic_s_q5_7, toeic_s_q8_10, toeic_s_q11] } }
+        - { $ref: '#/components/parameters/Cursor' }
+        - { $ref: '#/components/parameters/Limit' }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: object, properties: { data: { type: array, items: { $ref: '#/components/schemas/SpeakingTask' } }, next_cursor: { type: [string, 'null'] } } } } } }
+  /speaking-tasks/{questionId}:
+    get:
+      tags: [Grading]
+      summary: Một đề Speaking (phiên bản đã phát hành hiện tại) (v1.1 – C5)
+      parameters: [ { name: questionId, in: path, required: true, schema: { type: string, format: uuid } } ]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/SpeakingTask' } } } }
+        '404': { $ref: '#/components/responses/Error' }
+  /programs/{program}/dictation-items:
+    get:
+      tags: [Speech]
+      summary: Câu chép chính tả từ audio Listening đã phát hành (v1.1 – C6)
+      description: 'Mỗi câu = một đoạn có mốc thời gian trong transcript audio (3–30 từ), trộn ngẫu nhiên; client phát [start_ms, end_ms] của `audio_url` (URL ký 10 phút). Không trả văn bản đáp án.'
+      parameters:
+        - { $ref: '#/components/parameters/ProgramPath' }
+        - { name: section, in: query, schema: { type: string } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 30, default: 10 } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: object, properties: { data: { type: array, items: { $ref: '#/components/schemas/DictationItem' } } } } } } }
+  /dictation/check:
+    post:
+      tags: [Speech]
+      summary: Chấm bài chép chính tả – so khớp từng từ (v1.1 – C6)
+      description: 'Đáp án đọc lại ở server theo `item_id`; trùng = correct, sai ≤ 1 ký tự = close (nửa điểm), khác = wrong, thiếu = missing, gõ thừa → extra; `is_correct` khi score ≥ 0,9. Không AI/credit.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [item_id, text], properties: { item_id: { type: string }, text: { type: string, maxLength: 2000 } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/DictationResult' } } } }
+        '400': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
   /tts:
     get:
       tags: [Speech]
@@ -3041,10 +3099,10 @@ components:
         time_spent_sec: { type: integer, minimum: 0, maximum: 7200, description: 'v1.1 – C4: thời gian viết (giây) → duration_ms' }
     SubmissionRedo:
       type: object
-      description: v1.1 – C4
-      required: [text_body]
+      description: 'v1.1 – C4: Writing gửi `text_body`; C5: Speaking gửi `recording_id`'
       properties:
         text_body: { type: string, maxLength: 20000 }
+        recording_id: { type: string, format: uuid, description: v1.1 – C5 }
         outline: { type: object }
         time_spent_sec: { type: integer, minimum: 0, maximum: 7200 }
     WritingTask:
@@ -3110,6 +3168,7 @@ components:
         feedback: { type: object, description: 'i18n: {summary, by_criterion:{...}, fix_first}; v1.1 – C4: + requirements_met (TOEIC)' }
         flags: { type: [object, 'null'], description: 'v1.1 – C4: off_topic, too_short, memorized_template, language_mismatch, plagiarism_suspected' }
         warnings: { type: array, items: { type: string }, description: 'v1.1 – C4: cờ cần cảnh báo + low_confidence' }
+        connectors_used: { type: array, items: { type: string }, description: 'v1.1 – C5: Speaking IELTS – từ nối người học đã dùng' }
         errors: { type: array, items: { $ref: '#/components/schemas/ErrorSpan' } }
         model_answer: { type: string, nullable: true }
         model_answer_meta: { type: object, nullable: true }
@@ -3141,10 +3200,66 @@ components:
         prosody: { type: number }
         completeness: { type: number }
         overall: { type: number }
-        words: { type: array, items: { type: object, properties: { word: { type: string }, score: { type: number }, error_type: { type: string, nullable: true }, phonemes: { type: array, items: { type: object, properties: { p: { type: string }, score: { type: number } } } } } } }
+        words: { type: array, items: { type: object, properties: { word: { type: string }, score: { type: number }, error_type: { type: string, nullable: true }, offset_ms: { type: [integer, 'null'], description: v1.1 – C6 }, duration_ms: { type: [integer, 'null'], description: v1.1 – C6 }, phonemes: { type: array, items: { type: object, properties: { p: { type: string }, score: { type: number } } } } } } }
         tones: { type: array, nullable: true, items: { type: object, properties: { syllable: { type: string }, expected: { type: integer }, detected: { type: integer }, score: { type: number } } } }
         pitch_contour: { type: object, nullable: true, properties: { user: { type: array, items: { type: array, items: { type: number } } }, reference: { type: array, items: { type: array, items: { type: number } } } } }
         transcript: { type: string }
+        band: { type: [number, 'null'], description: 'v1.1 – C5/C6: band Pronunciation IELTS ước tính từ PA (scoring_rules.ielts_pronunciation_from_pa)' }
+        provider: { type: string, description: 'v1.1 – C6: mock | azure' }
+    ShadowingScore:
+      description: 'v1.1 – C6: PronunciationScore + submission_id, best_score (điểm cao nhất của câu), progress (0–1 của bộ câu)'
+      allOf:
+        - { $ref: '#/components/schemas/PronunciationScore' }
+        - type: object
+          properties:
+            submission_id: { type: string, format: uuid }
+            best_score: { type: number }
+            progress: { type: number }
+    SpeakingTask:
+      type: object
+      description: 'v1.1 – C5: đề Speaking cho người học (không có answer_key/image_description)'
+      properties:
+        question_id: { type: string, format: uuid }
+        question_version_id: { type: string, format: uuid }
+        program: { type: string }
+        section_code: { type: string }
+        task_type: { type: string, enum: [ielts_part1, ielts_part2, ielts_part3, toeic_s_q1_2, toeic_s_q3_4, toeic_s_q5_7, toeic_s_q8_10, toeic_s_q11] }
+        stem: { type: string }
+        questions: { type: array, items: { type: string } }
+        cue_points: { type: array, items: { type: string } }
+        reading_text: { type: [string, 'null'] }
+        info_text: { type: [string, 'null'] }
+        image: { type: [object, 'null'], properties: { url: { type: string }, expires_at: { type: [string, 'null'], format: date-time } } }
+        prep_seconds: { type: integer }
+        response_seconds: { type: integer }
+        scale: { type: string, enum: [band, points] }
+        max_score: { type: number }
+        topic_code: { type: [string, 'null'] }
+        difficulty: { type: [string, 'null'] }
+        my_last: { type: [object, 'null'] }
+    DictationItem:
+      type: object
+      description: v1.1 – C6
+      properties:
+        id: { type: string, description: '<question_version_id>:<chỉ số đoạn>' }
+        program: { type: string }
+        section_code: { type: string }
+        audio_url: { type: string }
+        expires_at: { type: [string, 'null'], format: date-time }
+        start_ms: { type: integer }
+        end_ms: { type: integer }
+        word_count: { type: integer }
+        speaker: { type: [string, 'null'] }
+    DictationResult:
+      type: object
+      description: v1.1 – C6
+      properties:
+        item_id: { type: string }
+        score: { type: number }
+        is_correct: { type: boolean }
+        reference_text: { type: string }
+        words: { type: array, items: { type: object, properties: { expected: { type: string }, typed: { type: [string, 'null'] }, status: { type: string, enum: [correct, close, wrong, missing] } } } }
+        extra: { type: array, items: { type: string } }
     ImpromptuPrompt:
       type: object
       properties:
@@ -3162,15 +3277,18 @@ components:
       type: object
       properties:
         id: { type: string, format: uuid }
-        youtube_id: { type: string }
+        youtube_id: { type: [string, 'null'], description: 'v1.1 – C6: null khi source = tts' }
+        source: { type: string, enum: [youtube, tts], description: v1.1 – C6 }
         title: { type: string }
-        channel: { type: string }
-        duration_sec: { type: integer }
+        channel: { type: [string, 'null'] }
+        duration_sec: { type: [integer, 'null'] }
         category: { type: string }
         level: { type: string, nullable: true }
+        language: { type: string, description: v1.1 – C6 }
+        voice: { type: [string, 'null'], description: 'v1.1 – C6: giọng TTS của bộ câu' }
         sentence_count: { type: integer }
         has_translation: { type: boolean }
-        progress: { type: object, nullable: true }
+        progress: { type: number, description: 'v1.1 – C6: tỷ lệ câu đã chấm (0–1) – trước đây object' }
     VideoSentence:
       type: object
       properties:

@@ -180,15 +180,28 @@ export function buildMock(taskCode: AiTaskCode, user: string): unknown {
         overall: 6,
         weakest_criterion: 'fluency_coherence',
         flags: { too_short: false, off_topic: false, memorized_script: false, language_mismatch: false },
-        feedback: { summary: 'Phần nói đạt band 6 (mock).', by_criterion: { fluency_coherence: cf(6), lexical_resource: cf(6), grammatical_range_accuracy: cf(6), pronunciation: cf(pron) }, fix_first: 'Giảm từ đệm (mock).' },
-        errors: [],
-        model_answer: { text: 'Model answer (mock)', target_band: 7, highlights: Array.from({ length: 5 }, (_, i) => ({ phrase: `phrase ${i + 1}`, function: 'linking' })) },
+        feedback: { summary: `Phần nói đạt band 6, ${v.filler_count ?? 0} từ đệm, ${v.speech_rate_wpm ?? 0} từ/phút (mock).`, by_criterion: { fluency_coherence: cf(6), lexical_resource: cf(6), grammatical_range_accuracy: cf(6), pronunciation: cf(pron) }, fix_first: 'Giảm từ đệm (mock).' },
+        // C5: lỗi trích nguyên văn từ transcript (định vị/tô sáng như Writing)
+        errors: mockWritingErrors(userInputOf(user), 20).map(({ severity: _s, ...e }) => e),
+        model_answer: { text: 'Well, I come from a small coastal town, and what I love most about it is the relaxed pace of life. For example, people greet each other in the street. (mock)', target_band: 7, highlights: Array.from({ length: 5 }, (_, i) => ({ phrase: `phrase ${i + 1}`, function: 'linking' })) },
         connectors_used: ['however', 'for example'],
-        confidence: 'low',
+        confidence: 'normal',
       };
     }
-    case 'grade_speaking_toeic':
-      return { question_type: 'q11_express_opinion', score: 3, max_score: 5, dimension_notes: { relevance_completeness: 'Mock' }, rationale: 'Mock', errors: [], improved_response: 'Improved (mock)', confidence: 'low' };
+    case 'grade_speaking_toeic': {
+      const type = (['q1_2_read_aloud', 'q3_4_describe_picture', 'q5_7_respond_questions', 'q8_10_respond_with_info', 'q11_express_opinion'].includes(v.question_type ?? '') ? v.question_type : 'q11_express_opinion') as string;
+      const max = type === 'q11_express_opinion' ? 5 : 3;
+      return {
+        question_type: type,
+        score: max === 5 ? 3 : 2,
+        max_score: max,
+        dimension_notes: { pronunciation: 'Dễ hiểu, vài từ phát âm chưa chuẩn (mock)', relevance_completeness: 'Trả lời đúng trọng tâm (mock)' },
+        rationale: `Điểm ${max === 5 ? 3 : 2}/${max} cho ${type} (mock).`,
+        errors: mockWritingErrors(userInputOf(user), 10).map((e) => ({ quote: e.quote, occurrence: e.occurrence, type: e.type, correction: e.correction })),
+        improved_response: 'A clear, complete answer that keeps your ideas and adds one specific example. (mock)',
+        confidence: 'normal',
+      };
+    }
     case 'upgrade_phrasing': {
       // fixed: câu viết lại chứa bản sửa ẩn; partly: có thay đổi nhưng chưa khớp; not_yet: giữ nguyên câu gốc
       const rewrite = foldText(userInputOf(user).trim());

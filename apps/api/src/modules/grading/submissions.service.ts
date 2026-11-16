@@ -16,15 +16,21 @@ import { JobsService } from '../../shared/queue/jobs.service.js';
 import { getLogger } from '../../shared/telemetry/logger.js';
 import { AiGatewayService } from '../ai-gateway/index.js';
 import { CreditService, FeatureFlagService, FeatureGateService } from '../billing/index.js';
+import { CatalogQueryService } from '../catalog/index.js';
 import { UploadsService } from './uploads.service.js';
+import { toPronunciationDto } from './speaking/speaking-result.js';
+import { SpeakingTasksService, type LoadedSpeakingTask } from './speaking/speaking-tasks.service.js';
 import { toGradingResultDto, type FixSummary } from './writing/writing-result.js';
 import { WritingTasksService, type LoadedWritingTask } from './writing/writing-tasks.service.js';
 
-const { learnSubmissions, learnGradingResults, learnPhrasingFixes } = schema;
+const { learnSubmissions, learnGradingResults, learnPhrasingFixes, learnRecordings, learnPronunciationScores, learnShadowingProgress } = schema;
 type SubmissionRow = typeof learnSubmissions.$inferSelect;
 type ResultRow = typeof learnGradingResults.$inferSelect;
+type LoadedTask = LoadedWritingTask | LoadedSpeakingTask;
 
 export const WRITING_FLAG = 'ff.grading.writing';
+/** C5: kill-switch chấm Speaking */
+export const SPEAKING_FLAG = 'ff.grading.speaking';
 /** Lần tự sửa thứ N trở đi (verdict ≠ fixed) → lộ bản sửa gợi ý (prompt upgrade_phrasing: not_yet và attempts_so_far ≥ 2) */
 export const PHRASING_REVEAL_AFTER = 3;
 
@@ -52,10 +58,12 @@ export class SubmissionsService implements OnModuleInit {
     private readonly outbox: OutboxService,
     private readonly uploads: UploadsService,
     private readonly personalData: PersonalDataRegistry,
+    private readonly speakingTasks: SpeakingTasksService,
+    private readonly catalog: CatalogQueryService,
   ) {}
 
   onModuleInit(): void {
-    // Xoá theo yêu cầu (iam.deletion_requests, 72 giờ – §9): bài viết + kết quả + lần tự sửa (cascade)
+    // Xoá theo yêu cầu (iam.deletion_requests, 72 giờ – §9): bài viết/nói + kết quả + lần tự sửa + điểm phát âm (cascade), tiến độ shadowing
     this.personalData.register('grading.submissions', (userId) => this.purgeUser(userId));
   }
 
@@ -67,9 +75,21 @@ export class SubmissionsService implements OnModuleInit {
       if (prior.hash !== hash) throw new Conflict('Idempotency-Key reused with a different request', { reason: 'idempotency_key_reused', submission_id: prior.submission_id });
       return this.get(user.id, prior.submission_id);
     }
-    if (input.kind !== 'writing') throw unsupported('kind', 'Only kind = writing is supported (speaking: C5)');
-    if (input.prompt_ref_type !== 'question' || !input.prompt_ref_id) throw unsupported('prompt_ref_type', 'Writing requires prompt_ref_type = question and prompt_ref_id = question_version_id');
-    if (input.attempt_id || input.recording_id || input.attachment_id) throw unsupported('attempt_id', 'attempt_id/recording_id/attachment_id are not supported for writing yet');
+    if (input.kind !== 'writing' && input.kind !== 'speaking') throw unsupported('kind', 'Only kind = writing | speaking is supported (shadowing: POST /shadowing/score)');
+    if (input.prompt_ref_type !== 'question' || !input.prompt_ref_id) throw unsupported('prompt_ref_type', 'prompt_ref_type = question and prompt_ref_id = question_version_id are required');
+    if (input.attempt_id || input.attachment_id) throw unsupported('attempt_id', 'attempt_id/attachment_id are not supported yet');
+    if (input.kind === 'speaking') {
+      if (!input.recording_id || input.text_body) throw unsupported('recording_id', 'Speaking requires recording_id (and no text_body)');
+      const st = await this.speakingTasks.byVersion(input.prompt_ref_id);
+      if (!st || st.def.program !== input.program) throw new NotFound('speaking_task', input.prompt_ref_id);
+      const cur = await this.speakingTasks.get(user.id, st.question.question_id).catch(() => null);
+      if (!cur) throw new NotFound('speaking_task', input.prompt_ref_id);
+      if (cur.question_version_id !== input.prompt_ref_id) throw new Conflict('Speaking task has a newer version', { reason: 'stale_version', question_version_id: cur.question_version_id });
+      const sub = await this.submitSpeaking(user, st, { recordingId: input.recording_id, parentId: null });
+      await this.idem.set(user.id, idempotencyKey, { submission_id: sub.id, hash });
+      return sub;
+    }
+    if (input.recording_id) throw unsupported('recording_id', 'recording_id is only for speaking');
     const task = await this.tasks.byVersion(input.prompt_ref_id);
     if (!task || task.def.program !== input.program) throw new NotFound('writing_task', input.prompt_ref_id);
     // Bài mới chỉ cho phiên bản ĐANG phát hành (phiên bản cũ chỉ qua redo – §5.9)
@@ -89,10 +109,19 @@ export class SubmissionsService implements OnModuleInit {
       return this.get(user.id, prior.submission_id);
     }
     const parent = await this.ownRow(user.id, parentId);
-    if (parent.kind !== 'writing' || !parent.promptRefId) throw unsupported('submission_id', 'Only writing submissions can be redone');
-    const task = await this.tasks.byVersion(parent.promptRefId);
-    if (!task) throw new NotFound('writing_task', parent.promptRefId);
-    const sub = await this.submitWriting(user, task, { text: input.text_body, timeSpentSec: input.time_spent_sec ?? null, parentId: parent.id });
+    if ((parent.kind !== 'writing' && parent.kind !== 'speaking') || !parent.promptRefId) throw unsupported('submission_id', 'Only writing/speaking submissions can be redone');
+    let sub: Submission;
+    if (parent.kind === 'speaking') {
+      if (!input.recording_id) throw unsupported('recording_id', 'Speaking redo requires recording_id');
+      const st = await this.speakingTasks.byVersion(parent.promptRefId);
+      if (!st) throw new NotFound('speaking_task', parent.promptRefId);
+      sub = await this.submitSpeaking(user, st, { recordingId: input.recording_id, parentId: parent.id });
+    } else {
+      if (input.text_body === undefined) throw unsupported('text_body', 'Writing redo requires text_body');
+      const task = await this.tasks.byVersion(parent.promptRefId);
+      if (!task) throw new NotFound('writing_task', parent.promptRefId);
+      sub = await this.submitWriting(user, task, { text: input.text_body, timeSpentSec: input.time_spent_sec ?? null, parentId: parent.id });
+    }
     await this.idem.set(user.id, idempotencyKey, { submission_id: sub.id, hash });
     return sub;
   }
@@ -153,6 +182,55 @@ export class SubmissionsService implements OnModuleInit {
     return this.get(user.id, row.id);
   }
 
+  /**
+   * C5 – nộp bài Speaking: kill-switch `ff.grading.speaking` → Exam Mode → quyền `grade_speaking` → ghi âm của chính người học
+   * đã tải lên (HEAD đối tượng) và chưa dùng cho bài khác → credit → quota → insert queued → job `grade.speaking`.
+   * Thời lượng thật đo bằng ffprobe trong job (thời lượng client khai chỉ để chặn sớm ghi âm quá ngắn).
+   */
+  private async submitSpeaking(user: AuthUser, task: LoadedSpeakingTask, input: { recordingId: string; parentId: string | null }): Promise<Submission> {
+    const { def } = task;
+    const program = def.program;
+    if (!(await this.flags.isEnabled(SPEAKING_FLAG, { userId: user.id, program }))) throw new FeatureDisabled(SPEAKING_FLAG);
+    await this.exam.assertNotInExam(user.id);
+    await this.gate.check(user.id, program, 'grade_speaking');
+    const rec = await this.uploads.recordingFor(user.id, input.recordingId);
+    if (!rec) throw new NotFound('recording', input.recordingId);
+    if (rec.durationMs !== null && rec.durationMs < def.accept_min_ms) throw new ValidationFailed({ reason: 'recording_too_short', min_ms: def.accept_min_ms, duration_ms: rec.durationMs, issues: [{ path: 'recording_id', message: 'Recording is too short to grade' }] });
+    if (!(await this.uploads.recordingUploaded(rec))) throw new ValidationFailed({ reason: 'recording_not_uploaded', issues: [{ path: 'recording_id', message: 'Upload the recording before submitting' }] });
+    const [used] = await this.dbs.db.select({ id: learnSubmissions.id }).from(learnSubmissions).where(eq(learnSubmissions.recordingId, rec.id)).limit(1);
+    if (used) throw new Conflict('Recording already submitted', { reason: 'recording_in_use', submission_id: used.id });
+    const cost = def.credits ?? (await this.gateway.estimateCredits(def.ai_task, program));
+    const balance = await this.credits.balance(user.id);
+    if (balance < cost) throw new InsufficientCredits({ required: cost, balance });
+    const ticket = await this.gate.consume(user.id, program, 'grade_speaking');
+    let row: SubmissionRow;
+    try {
+      const now = new Date(this.clock.now());
+      const days = await this.uploads.retentionDays(user);
+      row = await this.dbs.db.transaction(async (tx) => {
+        const [r] = await tx
+          .insert(learnSubmissions)
+          .values({ userId: user.id, programCode: program, kind: 'speaking', promptRefType: 'question', promptRefId: task.question.question_version_id, parentSubmissionId: input.parentId, recordingId: rec.id, durationMs: rec.durationMs, status: 'queued', jobId: null, createdAt: now, expiresAt: new Date(now.getTime() + days * 86_400_000) })
+          .returning();
+        await tx.update(learnSubmissions).set({ jobId: `${JOB_NAMES.GRADE_SPEAKING}__${r!.id}` }).where(eq(learnSubmissions.id, r!.id));
+        await this.outbox.write(tx, { aggregateType: 'submission', aggregateId: r!.id, eventType: DOMAIN_EVENTS.SUBMISSION_CREATED, payload: { submission_id: r!.id, user_id: user.id, program, kind: 'speaking', task_type: def.type } });
+        return r!;
+      });
+    } catch (err) {
+      await ticket.release();
+      throw err;
+    }
+    try {
+      await this.jobs.dispatch('grading', JOB_NAMES.GRADE_SPEAKING, row.id, { submission_id: row.id });
+    } catch (err) {
+      this.logger.error({ submission_id: row.id, err: (err as Error).message }, 'dispatch grade.speaking failed');
+      await this.dbs.db.update(learnSubmissions).set({ status: 'failed', error: 'internal' }).where(eq(learnSubmissions.id, row.id));
+      await ticket.release();
+      throw new AppError('internal', 'Could not queue grading', 503, { reason: 'queue_unavailable' });
+    }
+    return this.get(user.id, row.id);
+  }
+
   // ------------------------------------------------------------------ đọc
   private async ownRow(userId: string, id: string): Promise<SubmissionRow> {
     const [row] = await this.dbs.db.select().from(learnSubmissions).where(eq(learnSubmissions.id, id)).limit(1);
@@ -175,7 +253,7 @@ export class SubmissionsService implements OnModuleInit {
         .from(learnSubmissions)
         .where(and(eq(learnSubmissions.userId, userId), eq(learnSubmissions.promptRefType, 'question'), isNotNull(learnSubmissions.promptRefId)));
       const ids = versions.map((v) => v.id!).filter(Boolean);
-      const loaded = ids.length ? await this.tasksByVersion(ids) : new Map<string, LoadedWritingTask>();
+      const loaded = ids.length ? await this.tasksByVersion(ids) : new Map<string, LoadedTask>();
       versionFilter = [...loaded.entries()].filter(([, t]) => (!q.task_type || t.def.type === q.task_type) && (!q.question_id || t.question.question_id === q.question_id)).map(([id]) => id);
       if (versionFilter.length === 0) return { data: [], next_cursor: null };
     }
@@ -198,10 +276,12 @@ export class SubmissionsService implements OnModuleInit {
     return { data: await this.toDtos(page, { summary: true }), next_cursor: rows.length > q.limit && last ? encodeCursor({ t: last.createdAt.toISOString(), id: last.id }) : null };
   }
 
-  private async tasksByVersion(versionIds: string[]): Promise<Map<string, LoadedWritingTask>> {
-    const out = new Map<string, LoadedWritingTask>();
-    for (const id of new Set(versionIds)) {
-      const t = await this.tasks.byVersion(id);
+  /** Đề theo phiên bản (Writing hoặc Speaking – một lần nạp catalog, phân loại theo dạng câu) */
+  private async tasksByVersion(versionIds: string[]): Promise<Map<string, LoadedTask>> {
+    const out = new Map<string, LoadedTask>();
+    const loaded = await this.catalog.loadByVersionIds([...new Set(versionIds)]);
+    for (const [id, q] of loaded) {
+      const t = WritingTasksService.asWritingTask(q) ?? SpeakingTasksService.asSpeakingTask(q);
       if (t) out.set(id, t);
     }
     return out;
@@ -232,22 +312,38 @@ export class SubmissionsService implements OnModuleInit {
     const fixes = opts.summary ? new Map<string, Map<number, FixSummary>>() : await this.fixesFor(results.filter((r) => ids.includes(r.submissionId)).map((r) => r.id));
     const credits = await this.gateway.creditsCharged(results.map((r) => r.aiTaskId).filter((x): x is string => !!x));
     const tasks = await this.tasksByVersion(rows.map((r) => r.promptRefId).filter((x): x is string => !!x));
-    const prompts = await this.tasks.promptDtos([...tasks.values()]);
+    const all = [...tasks.values()];
+    const prompts = new Map<string, NonNullable<Submission['prompt']>>([
+      ...(await this.tasks.promptDtos(all.filter((t): t is LoadedWritingTask => 'min_words' in t.def))),
+      ...(await this.speakingTasks.promptDtos(all.filter((t): t is LoadedSpeakingTask => 'prep_sec' in t.def))),
+    ]);
+    // C5: Speaking – ghi âm (URL ký 10 phút), transcript STT, điểm phát âm
+    const recIds = rows.map((r) => r.recordingId).filter((x): x is string => !!x);
+    const recs = recIds.length ? await this.dbs.db.select({ id: learnRecordings.id, storageKey: learnRecordings.storageKey, transcript: learnRecordings.transcript }).from(learnRecordings).where(inArray(learnRecordings.id, recIds)) : [];
+    const recById = new Map(recs.map((x) => [x.id, x]));
+    const pron = opts.summary ? [] : await this.dbs.db.select().from(learnPronunciationScores).where(inArray(learnPronunciationScores.submissionId, ids));
+    const pronBySub = new Map(pron.map((p) => [p.submissionId, p]));
+    const urls = new Map<string, string | null>();
+    if (!opts.summary) for (const x of recs) urls.set(x.id, await this.uploads.recordingUrl(x.storageKey));
     return rows.map((r) => {
       const res = bySub.get(r.id);
       const parentRes = r.parentSubmissionId ? bySub.get(r.parentSubmissionId) : undefined;
+      const rec = r.recordingId ? recById.get(r.recordingId) : undefined;
+      const transcript = transcriptText(rec?.transcript);
+      const p = pronBySub.get(r.id);
+      const band = (res?.criterionScores as Record<string, number> | null)?.pronunciation ?? null;
       return {
         id: r.id,
         program: r.programCode as Submission['program'],
         kind: r.kind,
         status: r.status,
         prompt: (r.promptRefId && prompts.get(r.promptRefId)) || null,
-        text_body: opts.summary ? null : (r.textBody ?? null),
-        recording_url: null,
+        text_body: opts.summary ? null : r.kind === 'speaking' ? transcript || null : (r.textBody ?? null),
+        recording_url: r.recordingId ? (urls.get(r.recordingId) ?? null) : null,
         word_count: r.wordCount ?? null,
         duration_ms: r.durationMs ?? null,
         parent_submission_id: r.parentSubmissionId ?? null,
-        result: res ? toGradingResultDto(res, { fixes: fixes.get(res.id), previousOverall: parentRes?.overallScore != null ? Number(parentRes.overallScore) : null, summary: opts.summary }) : null,
+        result: res ? toGradingResultDto(res, { fixes: fixes.get(res.id), previousOverall: parentRes?.overallScore != null ? Number(parentRes.overallScore) : null, summary: opts.summary, pronunciation: p ? toPronunciationDto(p, transcript, band) : null, revealSuggestions: r.kind === 'speaking' }) : null,
         credits_charged: res?.aiTaskId ? (credits.get(res.aiTaskId) ?? null) : null,
         error_code: r.status === 'failed' ? (r.error ?? 'internal') : null,
         created_at: r.createdAt.toISOString(),
@@ -260,6 +356,7 @@ export class SubmissionsService implements OnModuleInit {
   /** Xoá mọi bài của người dùng (cascade kết quả/lần tự sửa/sổ lỗi). Một câu lệnh → tham chiếu parent trong cùng tập không vi phạm FK */
   async purgeUser(userId: string): Promise<number> {
     const res = (await this.dbs.db.execute(sql`delete from learn.submissions where user_id = ${userId} returning id`)) as unknown as unknown[];
+    await this.dbs.db.delete(learnShadowingProgress).where(eq(learnShadowingProgress.userId, userId));
     return res.length;
   }
 
@@ -281,6 +378,11 @@ export class SubmissionsService implements OnModuleInit {
     }
     return { deleted };
   }
+}
+
+/** learn.recordings.transcript ([{start_ms,end_ms,text,confidence}]) → văn bản */
+export function transcriptText(t: unknown): string {
+  return Array.isArray(t) ? t.map((s) => (s && typeof s === 'object' && typeof (s as { text?: unknown }).text === 'string' ? (s as { text: string }).text : '')).filter(Boolean).join(' ') : '';
 }
 
 function unsupported(path: string, message: string): ValidationFailed {

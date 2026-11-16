@@ -19,6 +19,10 @@ function deepFreeze<T>(o: T): T {
 
 const { catalogPrograms, catalogSections, catalogSkills, catalogTestSets, catalogTestSetItems, catalogTestSetSections, catalogQuestions, catalogQuestionVersions, catalogPassages, catalogPassageParts, catalogMediaAssets, catalogQuestionSubskills, catalogSubskills, catalogTopics } = schema;
 
+const { catalogVideos, catalogVideoSentences } = schema;
+export type ShadowingSetRow = typeof catalogVideos.$inferSelect & { sentence_count: number };
+export type ShadowingSentenceRow = typeof catalogVideoSentences.$inferSelect;
+
 /** B5/S24: một văn bản của passage nhiều đoạn (catalog.passage_parts) */
 export interface LoadedPassagePart {
   id: string;
@@ -332,6 +336,43 @@ export class CatalogQueryService {
       }
     }
     return out;
+  }
+
+  // ------------------------------------------------------------------ C6: bộ câu shadowing (catalog.videos đã phát hành)
+  /** Bộ câu shadowing đã phát hành của chương trình (lọc category, tìm theo tiêu đề) – kèm số câu */
+  async shadowingSets(program: string, opts: { category?: string; q?: string } = {}): Promise<ShadowingSetRow[]> {
+    const rows = await this.dbs.db
+      .select({ v: catalogVideos, n: sql<number>`(select count(*)::int from catalog.video_sentences vs where vs.video_id = "videos"."id")` })
+      .from(catalogVideos)
+      .where(
+        and(
+          eq(catalogVideos.programCode, program),
+          eq(catalogVideos.status, 'published'),
+          opts.category ? sql`${catalogVideos.category}::text = ${opts.category}` : sql`true`,
+          opts.q ? sql`${catalogVideos.title} ilike ${`%${opts.q.replace(/[%_\\]/g, (c) => `\\${c}`)}%`}` : sql`true`,
+        ),
+      )
+      .orderBy(asc(catalogVideos.level), asc(catalogVideos.title), asc(catalogVideos.id));
+    return rows.map((r) => ({ ...r.v, sentence_count: Number(r.n) }));
+  }
+
+  /** Một bộ câu đã phát hành + các câu theo thứ tự (null nếu không có / chưa phát hành) */
+  async shadowingSet(id: string): Promise<{ set: ShadowingSetRow; sentences: ShadowingSentenceRow[] } | null> {
+    const [v] = await this.dbs.db.select().from(catalogVideos).where(and(eq(catalogVideos.id, id), eq(catalogVideos.status, 'published'))).limit(1);
+    if (!v) return null;
+    const sentences = await this.dbs.db.select().from(catalogVideoSentences).where(eq(catalogVideoSentences.videoId, id)).orderBy(asc(catalogVideoSentences.sortOrder));
+    return { set: { ...v, sentence_count: sentences.length }, sentences };
+  }
+
+  /** Một câu shadowing của bộ đã phát hành */
+  async shadowingSentence(id: string): Promise<{ sentence: ShadowingSentenceRow; set: typeof catalogVideos.$inferSelect } | null> {
+    const [row] = await this.dbs.db
+      .select({ s: catalogVideoSentences, v: catalogVideos })
+      .from(catalogVideoSentences)
+      .innerJoin(catalogVideos, eq(catalogVideos.id, catalogVideoSentences.videoId))
+      .where(and(eq(catalogVideoSentences.id, id), eq(catalogVideos.status, 'published')))
+      .limit(1);
+    return row ? { sentence: row.s, set: row.v } : null;
   }
 
   /** Nạp theo question_version_id (review/explain) */

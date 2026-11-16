@@ -1,0 +1,107 @@
+import { Controller, Get, Headers, HttpCode, Post } from '@nestjs/common';
+import { ApiTags } from '@nestjs/swagger';
+import { z } from 'zod';
+import {
+  LOCALES,
+  dictationCheckInputSchema,
+  dictationItemSchema,
+  dictationItemsQuerySchema,
+  dictationResultSchema,
+  pageSchema,
+  programCodeSchema,
+  pronunciationScoreInputSchema,
+  pronunciationScoreSchema,
+  shadowingScoreInputSchema,
+  shadowingScoreSchema,
+  speakingTaskSchema,
+  speakingTasksQuerySchema,
+  videoDetailSchema,
+  videoSchema,
+  videosQuerySchema,
+  type DictationCheckInput,
+  type DictationItemsQuery,
+  type PronunciationScoreInput,
+  type ShadowingScoreInput,
+  type SpeakingTasksQuery,
+  type VideosQuery,
+} from '@allingo/schemas';
+import { CurrentUser, type AuthUser } from '../../../shared/auth/auth.guard.js';
+import { RateLimit } from '../../../shared/http/rate-limit.js';
+import { ApiZod, ZodBody, ZodParams, ZodQuery } from '../../../shared/http/zod.js';
+import { DictationService } from './dictation.service.js';
+import { ShadowingService } from './shadowing.service.js';
+import { SpeakingTasksService } from './speaking-tasks.service.js';
+
+const programParam = z.object({ program: programCodeSchema });
+const questionParam = z.object({ questionId: z.uuid() });
+const videoParam = z.object({ videoId: z.uuid() });
+
+const localeOf = (h?: string) => {
+  const l = (h ?? '').slice(0, 2).toLowerCase();
+  return (LOCALES as readonly string[]).includes(l) ? l : 'vi';
+};
+
+/** C5/C6 – đề Speaking, bộ câu shadowing + chấm phát âm, chép chính tả (docs/spec/allingo-openapi.yaml v1.1 – tag Speech/Grading) */
+@ApiTags('Speech')
+@Controller()
+export class SpeechPracticeController {
+  constructor(
+    private readonly tasks: SpeakingTasksService,
+    private readonly shadowing: ShadowingService,
+    private readonly dictation: DictationService,
+  ) {}
+
+  @Get('programs/:program/speaking-tasks')
+  @ApiZod({ query: speakingTasksQuerySchema, responses: { 200: pageSchema(speakingTaskSchema) } })
+  listTasks(@CurrentUser() user: AuthUser, @ZodParams(programParam) p: z.infer<typeof programParam>, @ZodQuery(speakingTasksQuerySchema) q: SpeakingTasksQuery) {
+    return this.tasks.list(user.id, p.program, q);
+  }
+
+  @Get('speaking-tasks/:questionId')
+  @ApiZod({ responses: { 200: speakingTaskSchema, 404: 'empty' } })
+  getTask(@CurrentUser() user: AuthUser, @ZodParams(questionParam) p: z.infer<typeof questionParam>) {
+    return this.tasks.get(user.id, p.questionId);
+  }
+
+  @Get('videos')
+  @ApiZod({ query: videosQuerySchema, responses: { 200: pageSchema(videoSchema) } })
+  videos(@CurrentUser() user: AuthUser, @ZodQuery(videosQuerySchema) q: VideosQuery) {
+    return this.shadowing.listSets(user.id, q);
+  }
+
+  @Get('videos/:videoId')
+  @ApiZod({ responses: { 200: videoDetailSchema, 404: 'empty' } })
+  video(@CurrentUser() user: AuthUser, @ZodParams(videoParam) p: z.infer<typeof videoParam>, @Headers('accept-language') lang?: string) {
+    return this.shadowing.getSet(user.id, p.videoId, localeOf(lang));
+  }
+
+  @Post('shadowing/score')
+  @RateLimit('explain')
+  @HttpCode(200)
+  @ApiZod({ body: shadowingScoreInputSchema, responses: { 200: shadowingScoreSchema, 400: 'empty', 402: 'empty', 403: 'empty', 404: 'empty', 409: 'empty', 429: 'empty' } })
+  scoreShadowing(@CurrentUser() user: AuthUser, @ZodBody(shadowingScoreInputSchema) body: ShadowingScoreInput) {
+    return this.shadowing.scoreSentence(user, body);
+  }
+
+  @Post('pronunciation/score')
+  @RateLimit('explain')
+  @HttpCode(200)
+  @ApiZod({ body: pronunciationScoreInputSchema, responses: { 200: pronunciationScoreSchema, 400: 'empty', 403: 'empty', 404: 'empty', 409: 'empty', 429: 'empty' } })
+  scorePronunciation(@CurrentUser() user: AuthUser, @ZodBody(pronunciationScoreInputSchema) body: PronunciationScoreInput) {
+    return this.shadowing.scoreReference(user, body);
+  }
+
+  @Get('programs/:program/dictation-items')
+  @ApiZod({ query: dictationItemsQuerySchema, responses: { 200: z.object({ data: z.array(dictationItemSchema) }) } })
+  dictationItems(@ZodParams(programParam) p: z.infer<typeof programParam>, @ZodQuery(dictationItemsQuerySchema) q: DictationItemsQuery) {
+    return this.dictation.items(p.program, q);
+  }
+
+  @Post('dictation/check')
+  @RateLimit('dictionary_ai')
+  @HttpCode(200)
+  @ApiZod({ body: dictationCheckInputSchema, responses: { 200: dictationResultSchema, 400: 'empty', 404: 'empty' } })
+  dictationCheck(@ZodBody(dictationCheckInputSchema) body: DictationCheckInput) {
+    return this.dictation.check(body);
+  }
+}
