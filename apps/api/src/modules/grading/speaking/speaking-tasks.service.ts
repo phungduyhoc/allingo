@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { and, desc, eq, sql } from 'drizzle-orm';
 import { schema } from '@allingo/db';
-import { IMPROMPTU_PART_TASK, impromptuPartOfTask, impromptuPartsOf, programDef, speakingTaskOf, speakingTasksOf, type ImpromptuDrawInput, type ImpromptuMeta, type ImpromptuPrompt, type ImpromptuTopicGroup, type SpeakingTask, type SpeakingTaskDef, type SpeakingTasksQuery } from '@allingo/schemas';
+import { IMPROMPTU_PART_TASK, impromptuPartOfTask, impromptuPartsOf, programDef, speakingTaskOf, speakingTasksOf, type ImpromptuDrawInput, type ImpromptuMeta, type ImpromptuPrompt, type SpeakingTask, type SpeakingTaskDef, type SpeakingTasksQuery } from '@allingo/schemas';
 import { DbService } from '../../../shared/db/db.module.js';
 import { decodeCursor, encodeCursor } from '../../../shared/http/cursor.js';
 import { NotFound } from '../../../shared/http/errors.js';
@@ -95,7 +95,7 @@ export class SpeakingTasksService {
       .filter((x): x is LoadedQuestion => !!x)
       .map((x) => SpeakingTasksService.asSpeakingTask(x))
       .filter((t): t is LoadedSpeakingTask & { impromptu: ImpromptuMeta } => !!t && !!t.impromptu && types.has(t.def.type));
-    const topicGroups = [...new Set(pool.map((t) => t.impromptu.topic_group))].sort() as ImpromptuTopicGroup[];
+    const topicGroups = [...new Set(pool.map((t) => t.impromptu.topic_group))].sort();
     const matching = pool.filter((t) => !input.topic_group || t.impromptu.topic_group === input.topic_group);
     if (!matching.length) throw new NotFound('impromptu_prompt', input.topic_group ?? input.part ?? program);
     const excluded = new Set(input.exclude);

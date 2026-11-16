@@ -251,7 +251,7 @@ const toMs = (m: RegExpExecArray) => ((Number(m[1] ?? 0) * 60 + Number(m[2])) * 
  * SRT, thẻ định dạng `<i>`, `<c.…>`, `{\an8}`; gộp nhiều dòng của một cue; bỏ cue rỗng/sai mốc; sắp theo thời gian; tối đa 300 câu.
  */
 export function parseSubtitles(raw: string): SubtitleCue[] {
-  const lines = raw.replace(/^﻿/, '').replace(/\r\n?/g, '\n').split('\n');
+  const lines = raw.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n').split('\n');
   const cues: SubtitleCue[] = [];
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i]!;
