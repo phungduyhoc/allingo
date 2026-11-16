@@ -37,7 +37,7 @@ export class SpeakingTasksService {
     return {
       question: q,
       def,
-      prompt: { stem: c.stem ?? '', questions: c.questions, cue_points: c.cue_points, reading_text: c.reading_text, info_text: c.info_text, image_description: c.image_description, prep_seconds: c.prep_seconds, response_seconds: c.response_seconds, image_asset_id: c.image_asset_id },
+      prompt: { stem: c.stem ?? '', questions: c.questions, cue_points: c.cue_points, reading_text: c.reading_text, info_text: c.info_text, image_description: c.image_description, prep_seconds: c.prep_seconds, response_seconds: c.response_seconds, image_asset_id: c.image_asset_id, question_number: c.question_number },
     };
   }
 
@@ -50,7 +50,8 @@ export class SpeakingTasksService {
   async list(userId: string, program: string, q: SpeakingTasksQuery): Promise<{ data: SpeakingTask[]; next_cursor: string | null }> {
     if (!(await this.launched(program, userId))) return { data: [], next_cursor: null };
     const defs = speakingTasksOf(program).filter((d) => !q.task_type || d.type === q.task_type);
-    const bank = await this.catalog.publishedBank(program, [...new Set(defs.map((d) => d.section_code))]);
+    // C7: câu thuộc đề đầy đủ (đề TOEIC Speaking 11 câu) giữ nguyên vẹn cho Exam Mode – không vào danh sách luyện lẻ
+    const bank = await this.catalog.publishedBank(program, [...new Set(defs.map((d) => d.section_code))], { excludeTestSetKinds: ['full'] });
     const loaded = await this.catalog.loadByVersionIds(bank.map((b) => b.question_version_id));
     const order = (t: LoadedSpeakingTask) => defs.findIndex((d) => d.type === t.def.type);
     const tasks = bank

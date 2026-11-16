@@ -14,6 +14,7 @@ import { SubmissionsController } from './submissions.controller.js';
 import { SubmissionsService } from './submissions.service.js';
 import { UploadsController } from './uploads.controller.js';
 import { UploadsService } from './uploads.service.js';
+import { AttemptGradingService } from './attempt-grading.service.js';
 import { PhrasingService } from './writing/phrasing.service.js';
 import { WritingGraderService } from './writing/writing-grader.service.js';
 import { WritingTasksService } from './writing/writing-tasks.service.js';
@@ -25,7 +26,7 @@ import { WritingTasksService } from './writing/writing-tasks.service.js';
 @Module({
   imports: [BillingModule, SpeechModule, CatalogModule, AiGatewayModule, IamModule],
   controllers: [UploadsController, SubmissionsController, SpeechPracticeController],
-  providers: [UploadsService, IdempotencyService, SubmissionsService, WritingTasksService, WritingGraderService, PhrasingService, SpeakingTasksService, SpeakingGraderService, ShadowingService, DictationService],
-  exports: [UploadsService, SubmissionsService],
+  providers: [UploadsService, IdempotencyService, SubmissionsService, AttemptGradingService, WritingTasksService, WritingGraderService, PhrasingService, SpeakingTasksService, SpeakingGraderService, ShadowingService, DictationService],
+  exports: [UploadsService, SubmissionsService, AttemptGradingService],
 })
 export class GradingModule {}

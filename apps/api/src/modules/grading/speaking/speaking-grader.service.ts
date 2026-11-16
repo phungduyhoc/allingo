@@ -98,19 +98,19 @@ export class SpeakingGraderService implements OnModuleInit {
           const pr = pronunciationRow(facts);
           if (pr) await tx.insert(learnPronunciationScores).values({ submissionId: row.id, ...pr });
           await tx.update(learnSubmissions).set({ status: 'graded', gradedAt: now, error: null }).where(eq(learnSubmissions.id, row.id));
-          await this.outbox.write(tx, { aggregateType: 'submission', aggregateId: row.id, eventType: DOMAIN_EVENTS.SUBMISSION_GRADED, payload: { submission_id: row.id, user_id: row.userId, program, kind: 'speaking', task_type: def.type, rubric_code: normalized.rubric_code, overall_score: normalized.overall, confidence: normalized.confidence, ai_task_id: r.aiTaskId } });
+          await this.outbox.write(tx, { aggregateType: 'submission', aggregateId: row.id, eventType: DOMAIN_EVENTS.SUBMISSION_GRADED, payload: { submission_id: row.id, user_id: row.userId, attempt_id: row.attemptId ?? null, program, kind: 'speaking', task_type: def.type, rubric_code: normalized.rubric_code, overall_score: normalized.overall, confidence: normalized.confidence, ai_task_id: r.aiTaskId } });
         },
       );
       const overall = (normalized as (NormalizedResult & { connectors_used: string[] }) | null)?.overall ?? null;
-      this.emit(row.userId, { submission_id: row.id, status: 'graded', overall_score: overall, error_code: null });
+      this.emit(row.userId, { submission_id: row.id, attempt_id: row.attemptId ?? null, status: 'graded', overall_score: overall, error_code: null });
       return { status: 'graded', overall_score: overall };
     } catch (err) {
       const code = err instanceof NoSpeechError ? 'no_speech' : err instanceof SpeechProviderError ? (err.reason === 'unsupported_input' ? 'unsupported_audio' : 'speech_failed') : failureCodeOf(err);
       this.logger.warn({ submission_id: row.id, code, err: (err as Error).message?.slice(0, 200) }, 'speaking grading failed');
       await this.dbs.db.update(learnSubmissions).set({ status: 'failed', error: code }).where(eq(learnSubmissions.id, row.id));
       await this.gate.refund(row.userId, program, 'grade_speaking').catch((e: Error) => this.logger.warn({ err: e.message }, 'quota refund failed'));
-      await this.outbox.write(this.dbs.db, { aggregateType: 'submission', aggregateId: row.id, eventType: DOMAIN_EVENTS.SUBMISSION_FAILED, payload: { submission_id: row.id, user_id: row.userId, program, error_code: code } });
-      this.emit(row.userId, { submission_id: row.id, status: 'failed', overall_score: null, error_code: code });
+      await this.outbox.write(this.dbs.db, { aggregateType: 'submission', aggregateId: row.id, eventType: DOMAIN_EVENTS.SUBMISSION_FAILED, payload: { submission_id: row.id, user_id: row.userId, attempt_id: row.attemptId ?? null, program, error_code: code } });
+      this.emit(row.userId, { submission_id: row.id, attempt_id: row.attemptId ?? null, status: 'failed', overall_score: null, error_code: code });
       return { status: 'failed', error_code: code };
     }
   }

@@ -24,6 +24,8 @@ export interface EssayPrompt {
   request_text?: string;
   bullets?: string[];
   word_limit?: { min: number; max?: number };
+  /** C7 – số câu trong đề TOEIC Writing đầy đủ (thiếu → số đại diện theo dạng câu) */
+  question_number?: number;
 }
 
 /** Lỗi lưu ở learn.grading_results.errors (đủ để dựng ErrorSpan + chấm phrasing-fix) */
@@ -98,7 +100,7 @@ export function gradingVariables(def: WritingTaskDef, prompt: EssayPrompt, text:
       essay_text: text,
     };
   }
-  const n = def.prompt_type === 'q1_5_picture' ? 1 : def.prompt_type === 'q6_7_email' ? 6 : 8;
+  const n = prompt.question_number ?? (def.prompt_type === 'q1_5_picture' ? 1 : def.prompt_type === 'q6_7_email' ? 6 : 8);
   return {
     question_number: n,
     question_type: def.prompt_type,

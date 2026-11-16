@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Allingo API
-  version: 1.1.0-c6
+  version: 1.1.0-c7
   summary: API nền tảng luyện thi AI Allingo (TOEIC · IELTS · JLPT · HSK)
   description: |
     Đặc tả REST API v1 cho web/PWA, mobile và Payload CMS.
@@ -489,6 +489,11 @@ paths:
     post:
       tags: [Attempts]
       summary: Mở phiên làm bài (đề full / Part / diagnostic / drill)
+      description: |
+        v1.1 – C7: đề TOEIC chỉ Speaking hoặc chỉ Writing (`TestSetSummary.skills`) chỉ làm ở `mode = exam` (khác → 400
+        `validation_failed`, `details.reason = exam_only`); cần kill-switch `ff.grading.speaking`/`ff.grading.writing` bật (503
+        `feature_disabled`), quyền `grade_speaking`/`grade_writing` (403) và đủ credit cho mọi câu (402 – Speaking 7/câu, Writing 5/câu).
+        `Attempt.sw_format` mang kế hoạch đồng hồ theo bước.
       parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
       requestBody:
         required: true
@@ -498,6 +503,8 @@ paths:
       responses:
         '201': { description: 'Phiên + nội dung câu hỏi (không có đáp án)', content: { application/json: { schema: { $ref: '#/components/schemas/Attempt' } } } }
         '402': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '503': { $ref: '#/components/responses/Error' }
   /attempts/{attemptId}:
     get:
       tags: [Attempts]
@@ -519,6 +526,10 @@ paths:
         v1.1 – C3: Exam Mode đề IELTS đầy đủ có đồng hồ theo kỹ năng (`Attempt.sections[].ends_at/locked`): đáp án của kỹ năng đã khoá
         (hết giờ hoặc đã chuyển sang kỹ năng sau) bị bỏ qua; nếu MỌI đáp án trong lô thuộc kỹ năng đã khoá → 409 `conflict` với
         `details.reason = section_locked` (+ `section_code`). Lần lưu đầu tiên của kỹ năng sau = thời điểm bắt đầu kỹ năng đó.
+        v1.1 – C7: đề TOEIC Speaking/Writing (`Attempt.sw_format`) – tương tự theo BƯỚC: đáp án của bước đã khoá (đã sang bước sau hoặc
+        quá hạn + `grace_sec`) bị bỏ qua, cả lô → 409 `section_locked` (+ `step`); lần lưu đầu của bước chưa bắt đầu = bắt đầu bước đó
+        (chỉ khi bước trước đã bắt đầu). Speaking: `answer.recording_id` phải là ghi âm (POST /uploads/presign kind recording) của chính
+        người học đã tải lên (400 `validation_failed`, `details.reason = recording_not_uploaded` | 404 `not_found`).
       responses:
         '204': { description: Đã lưu }
         '409': { $ref: '#/components/responses/Error' }
@@ -530,12 +541,16 @@ paths:
       requestBody:
         content:
           application/json:
-            schema: { type: object, required: [type], properties: { type: { type: string, enum: [tab_leave, tab_hidden, section_timeout, audio_played, focus_lost, resume, part_switch, audio_started, audio_ended, audio_stalled], description: 'v1.1: thêm tab_hidden, focus_lost, resume, part_switch, audio_started/ended/stalled' }, at: { type: string, format: date-time }, meta: { type: object, description: 'JSON ≤ 2000 ký tự. Sự kiện audio_* (v1.1 – Sprint 4): `question_id`, `asset_id` (UUID), `position_ms`; audio_started với question_id thuộc attempt tăng Attempt.audio_plays[question_id]. v1.1 – C3 (IELTS): audio_started đầu tiên của audio part Listening (theo `asset_id`, hoặc audio part của `question_id`) mở cửa sổ nghe một lần (giờ server); part_switch với `section_code` của kỹ năng sau = bắt đầu kỹ năng đó (kỹ năng trước khoá – Exam Mode đề full)', properties: { question_id: { type: string, format: uuid }, asset_id: { type: string, format: uuid }, position_ms: { type: integer, minimum: 0 }, section_code: { type: string, description: 'v1.1 – C3: part_switch' } } } } }
+            schema: { type: object, required: [type], properties: { type: { type: string, enum: [tab_leave, tab_hidden, section_timeout, audio_played, focus_lost, resume, part_switch, audio_started, audio_ended, audio_stalled, step_start], description: 'v1.1: thêm tab_hidden, focus_lost, resume, part_switch, audio_started/ended/stalled; v1.1 – C7: step_start (đề TOEIC Speaking/Writing – meta.step)' }, at: { type: string, format: date-time }, meta: { type: object, description: 'JSON ≤ 2000 ký tự. Sự kiện audio_* (v1.1 – Sprint 4): `question_id`, `asset_id` (UUID), `position_ms`; audio_started với question_id thuộc attempt tăng Attempt.audio_plays[question_id]. v1.1 – C3 (IELTS): audio_started đầu tiên của audio part Listening (theo `asset_id`, hoặc audio part của `question_id`) mở cửa sổ nghe một lần (giờ server); part_switch với `section_code` của kỹ năng sau = bắt đầu kỹ năng đó (kỹ năng trước khoá – Exam Mode đề full)', properties: { question_id: { type: string, format: uuid }, asset_id: { type: string, format: uuid }, position_ms: { type: integer, minimum: 0 }, section_code: { type: string, description: 'v1.1 – C3: part_switch' }, step: { type: string, description: 'v1.1 – C7: step_start – key của bước kế tiếp (Attempt.sw_format.steps); server ghi giờ bắt đầu nếu bước trước đã bắt đầu, bước trước khoá' } } } } }
       responses: { '202': { description: Đã ghi } }
   /attempts/{attemptId}/submit:
     post:
       tags: [Attempts]
       summary: Nộp bài → chấm tự động L&R, quy đổi điểm, phân tích Part
+      description: |
+        v1.1 – C7: đề TOEIC Speaking/Writing – mỗi câu đã trả lời thành một bài chấm (`learn.submissions.attempt_id`, job
+        grade.speaking/grade.writing, credit trừ theo câu khi chấm xong); attempt chuyển `submitted`, kết quả trả `toeic_sw.status =
+        grading` (điểm null). Chấm xong mọi câu → attempt `graded`, sự kiện `attempt.graded` (Socket.IO), điểm quy đổi 0–200 + mức.
       parameters: [ { $ref: '#/components/parameters/AttemptId' } ]
       responses:
         '200': { description: Kết quả, content: { application/json: { schema: { $ref: '#/components/schemas/AttemptResult' } } } }
@@ -543,6 +558,7 @@ paths:
     get:
       tags: [Attempts]
       summary: Kết quả đã chấm của attempt (idempotent, dùng khi tải lại trang kết quả)
+      description: 'Attempt chưa chấm → 409. v1.1 – C7: đề TOEIC Speaking/Writing đang chấm (`submitted`) → 200 với `toeic_sw.status = grading` và trạng thái từng câu (theo dõi tiến độ)'
       parameters: [ { $ref: '#/components/parameters/AttemptId' } ]
       responses:
         '200': { description: Kết quả, content: { application/json: { schema: { $ref: '#/components/schemas/AttemptResult' } } } }
@@ -2777,6 +2793,7 @@ components:
         last_score: { type: number, nullable: true }
         best_score: { type: number, nullable: true }
         attempts_count: { type: integer }
+        skills: { type: array, items: { type: string }, description: 'v1.1 – C7: kỹ năng có trong đề (registry phần thi) – đề TOEIC chỉ Speaking/chỉ Writing chỉ làm ở Exam Mode' }
     TestSetPage:
       type: object
       properties:
@@ -2832,6 +2849,68 @@ components:
         feedback: { type: object, additionalProperties: { type: object, properties: { is_correct: { type: [boolean, 'null'] }, correct_answer: {}, explanation: { type: [object, 'null'] }, transcript: { oneOf: [ { $ref: '#/components/schemas/TranscriptHighlight' }, { type: 'null' } ], description: 'v1.1 – Sprint 4: transcript audio của câu; nhóm Part 3/4 chỉ khi mọi câu trong nhóm đã trả lời' }, details: { type: [object, 'null'], additionalProperties: { type: boolean }, description: 'v1.1 – C2: đúng/sai từng mục của câu nhiều mục (chỗ trống, mệnh đề TFNG, cặp nối)' } } }, description: 'Chỉ mode practice/drill – đáp án của câu đã trả lời (v1.1). Không có ở exam/timed_drill/diagnostic' }
         audio_plays: { type: object, additionalProperties: { type: integer }, description: 'Số lần bắt đầu phát audio theo question_id (sự kiện audio_started) – giữ quy tắc "nghe một lần" khi tải lại (v1.1 – Sprint 4)' }
         exam_format: { oneOf: [ { $ref: '#/components/schemas/ExamFormat' }, { type: 'null' } ], description: 'v1.1 – C3: định dạng thi IELTS trên máy tính; thiếu/null = luồng TOEIC' }
+        sw_format: { oneOf: [ { $ref: '#/components/schemas/ToeicSwFormat' }, { type: 'null' } ], description: 'v1.1 – C7: đề TOEIC Speaking/Writing đầy đủ – đồng hồ theo bước (chuẩn bị/nói/viết), chỉ đi tiếp; thiếu/null = luồng thường' }
+    ToeicSwStep:
+      type: object
+      required: [key, section_code, question_ids, numbers, read_sec, prep_sec, response_sec]
+      properties:
+        key: { type: string, description: 's<n> (Speaking câu n) | w<n>[_<m>…] (Writing – Q1–5 gộp một bước)' }
+        section_code: { type: string }
+        question_ids: { type: array, items: { type: string, format: uuid } }
+        numbers: { type: array, items: { type: integer }, description: Số câu trong đề TOEIC }
+        read_sec: { type: integer, description: 'Đọc thông tin trước khi chuẩn bị (Speaking Q8 – thông tin cho Q8–10)' }
+        prep_sec: { type: integer }
+        response_sec: { type: integer, description: 'Speaking: thời gian nói; Writing: thời gian viết của bước' }
+    ToeicSwFormat:
+      type: object
+      description: 'v1.1 – C7: kế hoạch + trạng thái bước theo giờ server. Bước khoá khi đã có bước sau bắt đầu hoặc quá ends_at + grace_sec'
+      required: [kind, skill, grace_sec, steps, current_step]
+      properties:
+        kind: { type: string, enum: [toeic_sw] }
+        skill: { type: string, enum: [speaking, writing] }
+        grace_sec: { type: integer, description: 'Dung sai sau hạn bước (tải ghi âm / lưu bài lần cuối)' }
+        steps:
+          type: array
+          items:
+            allOf:
+              - { $ref: '#/components/schemas/ToeicSwStep' }
+              - type: object
+                required: [started_at, ends_at, locked]
+                properties:
+                  started_at: { type: [string, 'null'], format: date-time }
+                  ends_at: { type: [string, 'null'], format: date-time }
+                  locked: { type: boolean }
+        current_step: { type: integer, description: Bước đã bắt đầu muộn nhất }
+    ToeicSwItem:
+      type: object
+      required: [question_id, question_version_id, number, section_code, task_type, max_score, score, status, error_code, submission_id]
+      properties:
+        question_id: { type: string, format: uuid }
+        question_version_id: { type: string, format: uuid }
+        number: { type: integer }
+        section_code: { type: string }
+        task_type: { type: string }
+        max_score: { type: integer }
+        score: { type: [number, 'null'] }
+        status: { type: string, enum: [pending, graded, failed, unanswered], description: 'failed: không chấm được (error_code) – tính 0 điểm; unanswered: bỏ trống – 0 điểm' }
+        error_code: { type: [string, 'null'] }
+        submission_id: { type: [string, 'null'], format: uuid, description: 'Bài chấm chi tiết – GET /submissions/{id}' }
+    ToeicSwResult:
+      type: object
+      description: 'v1.1 – C7: TOEIC Speaking/Writing – điểm quy đổi 0–200 (round(thô / tối đa × 200 / 10) × 10) + mức năng lực (Speaking 1–8, Writing 1–9) – ƯỚC TÍNH Allingo'
+      required: [status, skill, raw_score, raw_max, scaled, level, level_max, estimated, graded_count, total, items]
+      properties:
+        status: { type: string, enum: [grading, graded] }
+        skill: { type: string, enum: [speaking, writing] }
+        raw_score: { type: [number, 'null'] }
+        raw_max: { type: integer }
+        scaled: { type: [number, 'null'] }
+        level: { type: [integer, 'null'] }
+        level_max: { type: integer }
+        estimated: { type: boolean, enum: [true] }
+        graded_count: { type: integer }
+        total: { type: integer }
+        items: { type: array, items: { $ref: '#/components/schemas/ToeicSwItem' } }
     ExamFormat:
       type: object
       description: 'v1.1 – C3: IELTS trên máy tính. module = hình thức Reading (catalog.test_sets.level; đề không có Reading → null). Listening phát liên tục theo part: đọc trước `preread_sec` giây mỗi part, trả lời trong lúc nghe, hết part 4 còn `review_sec` giây xem lại. Exam Mode: audio mỗi part phát một lần – `played` = đã hết cửa sổ phát (server không cấp lại URL)'
@@ -2876,6 +2955,7 @@ components:
         scaled: { oneOf: [ { $ref: '#/components/schemas/ToeicScaled' }, { type: 'null' } ], description: 'TOEIC L&R (v1.1 – Sprint 4): điểm Listening/Reading/Tổng + khoảng ước tính ±25; null với chương trình khác' }
         by_topic: { type: object, additionalProperties: { type: object, properties: { correct: { type: integer }, total: { type: integer } } }, description: v1.1 }
         by_skill: { type: object, additionalProperties: { $ref: '#/components/schemas/SkillBreakdown' }, description: 'Theo kỹ năng (listening/reading): subskill/topic riêng, điểm quy đổi, thời gian TB so cộng đồng (v1.1 – Sprint 4)' }
+        toeic_sw: { $ref: '#/components/schemas/ToeicSwResult' }
     ScoreRange:
       type: object
       required: [low, high]

@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { Inject, Injectable, type OnModuleInit } from '@nestjs/common';
-import { and, asc, desc, eq, inArray, isNotNull, lt, or, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNotNull, isNull, lt, or, sql } from 'drizzle-orm';
 import { schema } from '@allingo/db';
 import { countEssayWords, DOMAIN_EVENTS, JOB_NAMES, type MySubmissionsQuery, type Submission, type SubmissionCreate, type SubmissionRedo } from '@allingo/schemas';
 import { CLOCK, type Clock } from '../../shared/clock/clock.module.js';
@@ -263,6 +263,8 @@ export class SubmissionsService implements OnModuleInit {
       .where(
         and(
           eq(learnSubmissions.userId, userId),
+          // C7: bài chấm từng câu của đề S&W đầy đủ xem trong kết quả đề (GET /attempts/{id}/result), không vào lịch sử luyện lẻ
+          isNull(learnSubmissions.attemptId),
           q.program ? eq(learnSubmissions.programCode, q.program) : sql`true`,
           q.kind ? eq(learnSubmissions.kind, q.kind) : sql`true`,
           versionFilter ? inArray(learnSubmissions.promptRefId, versionFilter) : sql`true`,

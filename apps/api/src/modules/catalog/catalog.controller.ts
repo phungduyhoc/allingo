@@ -4,7 +4,7 @@ import { ApiTags } from '@nestjs/swagger';
 import { z } from 'zod';
 import { and, desc, eq, inArray, sql } from 'drizzle-orm';
 import { schema } from '@allingo/db';
-import { DEFAULT_PROGRAM, gateForTestSetKind, pageSchema, programCodeSchema, programDef, programSchema, sectionSchema, testSetListQuerySchema, testSetSchema, testSetSummarySchema, type TestSetSummary } from '@allingo/schemas';
+import { DEFAULT_PROGRAM, gateForTestSetKind, pageSchema, programCodeSchema, programDef, programSchema, sectionSchema, skillOfSection, testSetListQuerySchema, testSetSchema, testSetSummarySchema, type TestSetSummary } from '@allingo/schemas';
 import { CurrentUser, Public, type AuthUser } from '../../shared/auth/auth.guard.js';
 import { DbService } from '../../shared/db/db.module.js';
 import { NotFound } from '../../shared/http/errors.js';
@@ -84,8 +84,9 @@ export class CatalogController {
           .select({
             testSetId: schema.learnAttempts.testSetId,
             attempts: sql<number>`count(*)`.mapWith(Number),
-            best: sql<string | null>`max(${schema.learnAttempts.scaledScore})`,
-            last: sql<string | null>`(array_agg(${schema.learnAttempts.scaledScore} order by ${schema.learnAttempts.submittedAt} desc))[1]`,
+            // C7: đề TOEIC Speaking/Writing không ghi scaled_score (thang L&R) – điểm 0–200 ở score_breakdown.toeic_sw.scaled
+            best: sql<string | null>`max(coalesce(${schema.learnAttempts.scaledScore}, (${schema.learnAttempts.scoreBreakdown} -> 'toeic_sw' ->> 'scaled')::numeric))`,
+            last: sql<string | null>`(array_agg(coalesce(${schema.learnAttempts.scaledScore}, (${schema.learnAttempts.scoreBreakdown} -> 'toeic_sw' ->> 'scaled')::numeric) order by ${schema.learnAttempts.submittedAt} desc))[1]`,
           })
           .from(schema.learnAttempts)
           .where(and(eq(schema.learnAttempts.userId, user.id), inArray(schema.learnAttempts.testSetId, ids), eq(schema.learnAttempts.status, 'graded')))
@@ -94,6 +95,7 @@ export class CatalogController {
     const statMap = new Map(stats.map((s) => [s.testSetId, s]));
     // C3: IELTS đếm theo mục ("40 câu hỏi"), TOEIC giữ số câu catalog
     const questionCounts = await Promise.all(rows.map((r) => this.catalog.questionCountOf(r.ts.id, program, r.count)));
+    const sectionCodes = await this.catalog.sectionCodesOfTestSets(ids);
     return rows.map((r, i) => {
       const s = statMap.get(r.ts.id);
       // Cùng quy tắc với POST /attempts (FEATURE_GATES – S7): đề miễn phí không khoá; part_drill dùng gate part_drill
@@ -111,6 +113,7 @@ export class CatalogController {
         last_score: s?.last !== null && s?.last !== undefined ? Number(s.last) : null,
         best_score: s?.best !== null && s?.best !== undefined ? Number(s.best) : null,
         attempts_count: s?.attempts ?? 0,
+        skills: [...new Set((sectionCodes.get(r.ts.id) ?? []).map((code) => skillOfSection(program, code)).filter((x): x is string => !!x))],
       };
     });
   }

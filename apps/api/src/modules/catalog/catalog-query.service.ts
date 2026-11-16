@@ -535,8 +535,13 @@ export class CatalogQueryService {
    * Ngân hàng câu đã phát hành (bản hiện hành) của chương trình theo section – đầu vào generateMiniTest.
    * group_key = passage_id; order = số câu gốc trong metadata (nếu có).
    */
-  async publishedBank(program: string, sectionCodes: string[]): Promise<BankRow[]> {
+  async publishedBank(program: string, sectionCodes: string[], opts: { excludeTestSetKinds?: Array<'full' | 'mini' | 'part_drill' | 'diagnostic' | 'topic_pack'> } = {}): Promise<BankRow[]> {
     if (sectionCodes.length === 0) return [];
+    // C7: bỏ câu thuộc đề đã phát hành của các loại đề chỉ định (vd đề S&W đầy đủ – không lộ vào danh sách luyện lẻ)
+    const kinds = opts.excludeTestSetKinds ?? [];
+    const notInSets = kinds.length
+      ? sql`not exists (select 1 from catalog.test_set_items tsi join catalog.test_sets ts on ts.id = tsi.test_set_id where tsi.question_id = ${catalogQuestions.id} and ts.status = 'published' and ts.kind::text in (${sql.join(kinds.map((k) => sql`${k}`), sql`, `)}))`
+      : sql`true`;
     const rows = await this.dbs.db
       .select({
         question_id: catalogQuestions.id,
@@ -548,8 +553,21 @@ export class CatalogQueryService {
       .from(catalogQuestions)
       .innerJoin(catalogQuestionVersions, eq(catalogQuestionVersions.id, catalogQuestions.currentVersionId))
       .innerJoin(catalogSections, eq(catalogSections.id, catalogQuestions.sectionId))
-      .where(and(eq(catalogQuestions.programCode, program), eq(catalogQuestions.status, 'published'), inArray(catalogSections.code, sectionCodes)));
+      .where(and(eq(catalogQuestions.programCode, program), eq(catalogQuestions.status, 'published'), inArray(catalogSections.code, sectionCodes), notInSets));
     return rows.map((r) => ({ ...r, group_key: r.group_key ?? null, order: r.order === null || r.order === undefined ? null : Number(r.order) }));
+  }
+
+  /** C7: mã phần thi có câu trong từng đề (TestSetSummary.skills – đề chỉ Speaking/Writing) */
+  async sectionCodesOfTestSets(testSetIds: string[]): Promise<Map<string, string[]>> {
+    const out = new Map<string, string[]>();
+    if (testSetIds.length === 0) return out;
+    const rows = await this.dbs.db
+      .selectDistinct({ testSetId: catalogTestSetItems.testSetId, code: catalogSections.code })
+      .from(catalogTestSetItems)
+      .innerJoin(catalogSections, eq(catalogSections.id, catalogTestSetItems.sectionId))
+      .where(inArray(catalogTestSetItems.testSetId, testSetIds));
+    for (const r of rows) out.set(r.testSetId, [...(out.get(r.testSetId) ?? []), r.code]);
+    return out;
   }
 
   /** Asset id của các phiên bản câu (content + passage) – nhẹ, dùng cho GET /attempts/{id}/media */

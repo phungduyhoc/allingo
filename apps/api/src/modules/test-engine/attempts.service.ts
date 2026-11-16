@@ -37,6 +37,7 @@ import {
   type ScoreBreakdown,
   type SkillBreakdown,
   type ToeicScaled,
+  type ToeicSwDraft,
   type TranscriptHighlight,
 } from '@allingo/schemas';
 import { DbService, type DbOrTx } from '../../shared/db/db.module.js';
@@ -52,6 +53,7 @@ import { AiGatewayService, ExplanationCacheService, explainChoiceKey } from '../
 import { EnrollmentsService, UsersService } from '../iam/index.js';
 import { EXAM_LOCK_KEY } from '../../shared/exam/exam-mode.js';
 import { NotesService } from './notes.service.js';
+import { ToeicSwService } from './toeic-sw.service.js';
 import { evidenceSegments, listenWindowClosed, listeningTimings, lockedSkills, planTotalSec, skillPlan, skillWindows, type FormatSection } from './ielts-format.js';
 
 type IeltsDraftFormat = NonNullable<AttemptDraftState['ielts_format']>;
@@ -92,6 +94,7 @@ export class AttemptsService {
     private readonly users: UsersService,
     private readonly gateway: AiGatewayService,
     private readonly notes: NotesService,
+    private readonly sw: ToeicSwService,
   ) {}
 
   // ------------------------------------------------------------------ tạo attempt
@@ -105,6 +108,7 @@ export class AttemptsService {
     let timeLimitSec: number | null = null;
     let testSet: TestSetInfo = null;
     let ieltsFormat: IeltsDraftFormat | null = null;
+    let toeicSw: ToeicSwDraft | null = null;
     if (input.test_set_id) {
       const ts = await this.catalog.requireTestSetPublished(input.test_set_id);
       if (ts.ts.programCode !== input.program) throw new ValidationFailed({ issues: [{ path: 'program', message: 'test set belongs to another program' }] });
@@ -120,6 +124,12 @@ export class AttemptsService {
       if (ieltsFormat?.clocks) timeLimitSec = planTotalSec(ieltsFormat.plan);
       // Kiểm tra quyền trước khi tải/đếm (403 sớm, không tiêu quota)
       await this.gate.check(userId, input.program, gateKey, { contentIsFree });
+      // C7: đề TOEIC Speaking/Writing đầy đủ – chỉ Exam Mode, kill-switch chấm, quyền grade_*, đủ credit; đồng hồ theo bước
+      const sw = await this.sw.prepare(userId, input.program, input.mode, questions);
+      if (sw) {
+        toeicSw = sw.draft;
+        timeLimitSec = Math.max(ts.ts.durationSec ?? 0, sw.totalSec);
+      }
     } else if (input.section_id) {
       const section = await this.catalog.sectionById(input.section_id);
       if (!section || section.programCode !== input.program) throw new NotFound('section', input.section_id);
@@ -149,6 +159,7 @@ export class AttemptsService {
         skill_started_at: {},
         listen_started_at: {},
         ielts_format: ieltsFormat,
+        toeic_sw: toeicSw,
       };
       const attemptId = await this.dbs.db.transaction(async (tx) => {
         await this.enrollments.ensure(userId, input.program, tx);
@@ -250,6 +261,7 @@ export class AttemptsService {
       ui_state: draft.ui_state,
       audio_plays: draft.audio_plays,
       ...(fmt ? { exam_format: this.examFormatOf(fmt, draft, row.mode === 'exam', closed) } : {}),
+      ...(draft.toeic_sw ? { sw_format: this.sw.publicFormat(draft.toeic_sw, row, nowMs) } : {}),
       ...(FEEDBACK_MODES.has(row.mode) ? { feedback: await this.practiceFeedback(questions, answers) } : {}),
     };
   }
@@ -408,6 +420,13 @@ export class AttemptsService {
           if (sk && sk !== first && !skillStarted[sk]) skillStarted = { ...skillStarted, [sk]: new Date(nowMs).toISOString() };
         }
       }
+      // C7: đề TOEIC Speaking/Writing – khoá theo bước (chỉ đi tiếp), ghi âm phải của chính người học
+      let swStarted = draft.toeic_sw?.started_at;
+      if (draft.toeic_sw && row.mode === 'exam') {
+        const r = await this.sw.acceptAnswers(userId, draft.toeic_sw, row, accepted);
+        accepted = r.accepted;
+        swStarted = r.started_at;
+      }
       // Lô có thể chứa cùng một câu nhiều lần → giữ bản cuối
       const latest = new Map(accepted.map((a) => [a.question_id, a]));
       // S11: partition pruning (created_at ≥ started_at) cho mọi truy vấn attempt_answers của attempt
@@ -451,6 +470,7 @@ export class AttemptsService {
         answered_count: cnt?.n ?? 0,
         last_saved_at: new Date().toISOString(),
         skill_started_at: skillStarted,
+        ...(draft.toeic_sw ? { toeic_sw: { ...draft.toeic_sw, started_at: swStarted ?? draft.toeic_sw.started_at } } : {}),
       };
       await tx.update(learnAttempts).set({ draftState: next }).where(eq(learnAttempts.id, attemptId));
     });
@@ -487,9 +507,13 @@ export class AttemptsService {
         const sk = fmt.plan.find((p) => p.sections.includes(switchTo))?.skill;
         if (sk && sk !== fmt.plan[0]?.skill && !skillStarted[sk]) skillStarted = { ...skillStarted, [sk]: at };
       }
+      // C7: step_start (meta.step) = bắt đầu bước kế tiếp của đề TOEIC Speaking/Writing (giờ server) → bước trước khoá
+      let toeicSw = draft.toeic_sw ?? null;
+      const stepKey = ev.type === 'step_start' && typeof ev.meta?.step === 'string' ? ev.meta.step : null;
+      if (toeicSw && row.status === 'in_progress' && stepKey) toeicSw = { ...toeicSw, started_at: this.sw.startStep(toeicSw, row.startedAt, stepKey, at) };
       await tx
         .update(learnAttempts)
-        .set({ draftState: { ...draft, events, audio_plays: audioPlays, listen_started_at: listenStarted, skill_started_at: skillStarted }, tabLeaveCount: ev.type === 'tab_leave' || ev.type === 'focus_lost' ? sql`${learnAttempts.tabLeaveCount} + 1` : undefined })
+        .set({ draftState: { ...draft, events, audio_plays: audioPlays, listen_started_at: listenStarted, skill_started_at: skillStarted, toeic_sw: toeicSw }, tabLeaveCount: ev.type === 'tab_leave' || ev.type === 'focus_lost' ? sql`${learnAttempts.tabLeaveCount} + 1` : undefined })
         .where(eq(learnAttempts.id, attemptId));
     });
   }
@@ -536,6 +560,8 @@ export class AttemptsService {
 
   // ------------------------------------------------------------------ nộp & chấm
   async submit(userId: string, attemptId: string, opts: { auto?: boolean } = {}): Promise<AttemptResult> {
+    // C7: đề TOEIC Speaking/Writing – chấm bất đồng bộ từng câu (module grading)
+    if (this.draftOf(await this.ownedAttempt(userId, attemptId)).toeic_sw) return this.submitSw(userId, attemptId, opts);
     const result = await this.dbs.db.transaction(async (tx) => {
       const row = await this.ownedAttempt(userId, attemptId, tx, true);
       if (row.status === 'graded' || row.status === 'submitted') return this.resultFromRow(row, tx);
@@ -688,6 +714,32 @@ export class AttemptsService {
     return result as AttemptResult;
   }
 
+  /**
+   * C7: nộp đề TOEIC Speaking/Writing – tạo bài chấm từng câu trong transaction nộp, attempt `submitted`, gỡ khoá Exam Mode, xếp job;
+   * hợp nhất ngay nếu không còn câu chờ chấm (job inline đã xong / mọi câu bỏ trống). Kết quả: `toeic_sw.status = grading | graded`.
+   */
+  private async submitSw(userId: string, attemptId: string, opts: { auto?: boolean }): Promise<AttemptResult> {
+    const out = await this.dbs.db.transaction(async (tx) => {
+      const row = await this.ownedAttempt(userId, attemptId, tx, true);
+      if (row.status === 'graded' || row.status === 'submitted') return null;
+      if (row.status !== 'in_progress') throw new Conflict('Attempt cannot be submitted', { status: row.status });
+      return this.sw.submit(tx, row, this.draftOf(row), await this.sw.answersOf(tx, row), { auto: !!opts.auto });
+    });
+    if (out) {
+      await this.redis.safe(async (r) => {
+        const lock = await r.get(EXAM_LOCK_KEY(userId));
+        if (lock === attemptId) await r.del(EXAM_LOCK_KEY(userId));
+        return null;
+      });
+      await out.dispatch();
+      await this.sw.finalize(attemptId);
+    }
+    const row = await this.ownedAttempt(userId, attemptId);
+    const res = await this.sw.resultOf(row);
+    if (!res) throw new Conflict('Attempt is not graded yet', { status: row.status });
+    return res;
+  }
+
   private toResult(attemptId: string, b: ScoreBreakdown, rawScore: number, scaledScore: number | null, previous: AttemptResult['compared_to_previous'], xp: number): AttemptResult {
     return {
       attempt_id: attemptId,
@@ -744,6 +796,11 @@ export class AttemptsService {
 
   async result(userId: string, attemptId: string): Promise<AttemptResult> {
     const row = await this.ownedAttempt(userId, attemptId);
+    // C7: đề TOEIC Speaking/Writing – đang chấm (`submitted`) vẫn trả 200 với tiến độ từng câu
+    if (row.status === 'submitted' || row.status === 'graded') {
+      const sw = await this.sw.resultOf(row);
+      if (sw) return sw;
+    }
     if (row.status !== 'graded') throw new Conflict('Attempt is not graded yet', { status: row.status });
     return this.resultFromRow(row, this.dbs.db);
   }

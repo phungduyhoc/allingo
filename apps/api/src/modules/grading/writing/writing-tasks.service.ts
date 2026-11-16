@@ -39,7 +39,7 @@ export class WritingTasksService {
     return {
       question: q,
       def,
-      prompt: { stem: c.stem ?? '', image_description: c.image_description, keywords: c.keywords, request_text: c.request_text, bullets: c.bullets, word_limit: c.word_limit, image_asset_id: c.image_asset_id, time_limit_sec: c.time_limit_sec },
+      prompt: { stem: c.stem ?? '', image_description: c.image_description, keywords: c.keywords, request_text: c.request_text, bullets: c.bullets, word_limit: c.word_limit, image_asset_id: c.image_asset_id, time_limit_sec: c.time_limit_sec, question_number: c.question_number },
     };
   }
 
@@ -54,7 +54,8 @@ export class WritingTasksService {
     if (!(await this.launched(program, userId))) return { data: [], next_cursor: null };
     const defs = writingTasksOf(program).filter((d) => !q.task_type || d.type === q.task_type);
     const sections = [...new Set(defs.map((d) => d.section_code))];
-    const bank = await this.catalog.publishedBank(program, sections);
+    // C7: câu thuộc đề đầy đủ (đề TOEIC Writing 8 câu) giữ nguyên vẹn cho Exam Mode – không vào danh sách luyện lẻ
+    const bank = await this.catalog.publishedBank(program, sections, { excludeTestSetKinds: ['full'] });
     const loaded = await this.catalog.loadByVersionIds(bank.map((b) => b.question_version_id));
     const order = (t: LoadedWritingTask) => defs.findIndex((d) => d.type === t.def.type);
     const tasks = bank

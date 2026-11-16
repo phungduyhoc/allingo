@@ -17,6 +17,8 @@ export interface SpeakingPrompt {
   image_description?: string;
   prep_seconds?: number;
   response_seconds?: number;
+  /** C7 – số câu trong đề TOEIC Speaking đầy đủ (thiếu → số đại diện của dạng câu) */
+  question_number?: number;
 }
 
 /** Kết quả phân tích giọng nói tối thiểu cần cho chấm (SpeechAnalysis của module speech) */
@@ -65,7 +67,7 @@ export function speakingVariables(def: SpeakingTaskDef, prompt: SpeakingPrompt, 
   if (prompt.questions?.length) material.questions = prompt.questions;
   if (prompt.info_text) material.provided_information = prompt.info_text;
   return {
-    question_number: def.question_number,
+    question_number: prompt.question_number ?? def.question_number,
     question_type: def.prompt_type,
     time_limit_sec: prompt.response_seconds ?? def.response_sec,
     duration_sec: durationSec,

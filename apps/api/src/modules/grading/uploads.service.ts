@@ -49,10 +49,15 @@ export class UploadsService {
 
   /** Pro ở bất kỳ chương trình nào → 365 ngày (entitlement không gắn chương trình áp cho mọi chương trình) */
   async retentionDays(user: AuthUser): Promise<number> {
-    if (user.isGuest) return RECORDING_RETENTION_DAYS.free;
+    return this.retentionDaysFor(user.id, !!user.isGuest);
+  }
+
+  /** Như retentionDays theo user id (C7 – bài chấm của đề S&W tạo lúc nộp attempt, không có AuthUser) */
+  async retentionDaysFor(userId: string, isGuest = false): Promise<number> {
+    if (isGuest) return RECORDING_RETENTION_DAYS.free;
     try {
       for (const program of PROGRAM_CODES) {
-        const ctx = await this.entitlements.getContext(user.id, program);
+        const ctx = await this.entitlements.getContext(userId, program);
         if (ctx.isPro) return RECORDING_RETENTION_DAYS.pro;
       }
     } catch (err) {
