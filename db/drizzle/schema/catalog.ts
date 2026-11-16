@@ -602,7 +602,7 @@ export const catalogVideos = catalog.table(
   {
     id: uuid().defaultRandom().primaryKey().notNull(),
     programCode: text('program_code').notNull(),
-    youtubeId: text('youtube_id').notNull(),
+    youtubeId: text('youtube_id'),
     title: text().notNull(),
     channel: text(),
     durationSec: integer('duration_sec'),
@@ -613,8 +613,11 @@ export const catalogVideos = catalog.table(
     submittedBy: uuid('submitted_by'),
     segmentJob: jsonb('segment_job'),
     createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).defaultNow().notNull(),
+    source: text().default('youtube').notNull(),
+    voice: text(),
   },
   (table) => [
+    check('videos_source_check', sql`(source = ANY (ARRAY['youtube'::text, 'tts'::text])) AND ((source = 'tts'::text) OR (youtube_id IS NOT NULL))`),
     index('ix_videos_program_category').using(
       'btree',
       table.programCode.asc().nullsLast().op('enum_ops'),

@@ -464,7 +464,7 @@ CREATE INDEX ix_exercises_grammar ON catalog.exercises(grammar_topic_id);
 CREATE TABLE catalog.videos (
   id            uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   program_code  text NOT NULL REFERENCES catalog.programs(code),
-  youtube_id    text NOT NULL,
+  youtube_id    text,                                   -- v1.1 – C6: bắt buộc khi source = 'youtube'
   title         text NOT NULL,
   channel       text,
   duration_sec  integer,
@@ -475,7 +475,10 @@ CREATE TABLE catalog.videos (
   submitted_by  uuid REFERENCES iam.users(id),          -- link người dùng dán
   segment_job   jsonb,                                  -- trạng thái tách câu
   created_at    timestamptz NOT NULL DEFAULT now(),
-  UNIQUE (program_code, youtube_id)
+  source        text NOT NULL DEFAULT 'youtube',        -- v1.1 – C6: youtube | tts (bộ câu tự biên soạn, audio mẫu TTS từng câu)
+  voice         text,                                   -- v1.1 – C6: giọng TTS của bộ câu (Azure Neural)
+  UNIQUE (program_code, youtube_id),
+  CONSTRAINT videos_source_check CHECK (source = ANY (ARRAY['youtube'::text, 'tts'::text]) AND (source = 'tts' OR youtube_id IS NOT NULL))
 );
 CREATE INDEX ix_videos_program_category ON catalog.videos(program_code, category, status);
 
