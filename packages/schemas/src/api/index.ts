@@ -14,3 +14,4 @@ export * from './s12.js';
 export * from './s12-admin.js';
 export * from './content-tools.js';
 export * from './writing.js';
+export * from './speech.js';

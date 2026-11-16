@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { isoDateTimeSchema, programCodeSchema, uuidSchema, type ProgramCode } from '../common.js';
+import { pronunciationScoreSchema, speakingTaskSchema } from './speech.js';
 
 /**
  * C4 – Writing: cấu hình nhiệm vụ, tiện ích văn bản (đếm từ, định vị lỗi) và DTO của Submission/GradingResult/phrasing-fix.
@@ -216,10 +217,11 @@ export const submissionCreateSchema = z
   .strict();
 export type SubmissionCreate = z.infer<typeof submissionCreateSchema>;
 
-/** POST /submissions/{id}/redo – bài viết mới cho cùng đề (cùng phiên bản đề của bài gốc) */
+/** POST /submissions/{id}/redo – bài mới cho cùng đề (cùng phiên bản đề của bài gốc): Writing gửi `text_body`, Speaking gửi `recording_id` (C5) */
 export const submissionRedoSchema = z
   .object({
-    text_body: z.string().max(WRITING_TEXT_MAX),
+    text_body: z.string().max(WRITING_TEXT_MAX).optional(),
+    recording_id: uuidSchema.optional(),
     outline: z.record(z.string(), z.unknown()).optional(),
     time_spent_sec: z.number().int().min(0).max(7200).optional(),
   })
@@ -291,13 +293,18 @@ export const gradingResultSchema = z.object({
     fix_first: z.string().nullable(),
     requirements_met: z.array(z.object({ requirement: z.string(), met: z.boolean() })),
   }),
-  flags: writingFlagsSchema.nullable(),
-  /** Mã cảnh báo hiển thị (too_short, off_topic, language_mismatch, memorized_template, plagiarism_suspected, low_confidence) */
+  /** Writing: writingFlagsSchema; Speaking (C5): too_short, off_topic, memorized_script, language_mismatch */
+  flags: z.record(z.string(), z.boolean()).nullable(),
+  /** Mã cảnh báo hiển thị (too_short, off_topic, language_mismatch, memorized_template|script, plagiarism_suspected, low_confidence, no_speech) */
   warnings: z.array(z.string()),
+  /** Lỗi trong bài (Writing: span theo text_body; Speaking: span theo transcript) */
   errors: z.array(errorSpanSchema),
   model_answer: z.string().nullable(),
   model_answer_meta: z.object({ target_band: z.number().nullable(), highlights: z.array(z.object({ phrase: z.string(), function: z.string() })) }).nullable(),
-  pronunciation: z.null(),
+  /** C5: Speaking – đánh giá phát âm (PA) + transcript; Writing: null */
+  pronunciation: pronunciationScoreSchema.nullable(),
+  /** C5: Speaking – từ nối người học đã dùng (IELTS) */
+  connectors_used: z.array(z.string()),
   confidence: z.enum(['low', 'normal', 'high']),
   is_estimate: z.literal(true),
   previous_overall: z.number().nullable(),
@@ -310,8 +317,8 @@ export const submissionSchema = z.object({
   program: programCodeSchema,
   kind: z.enum(SUBMISSION_KINDS),
   status: z.enum(SUBMISSION_STATUSES),
-  /** Đề đã làm (phiên bản đã nộp) */
-  prompt: writingTaskSchema.omit({ my_last: true }).nullable(),
+  /** Đề đã làm (phiên bản đã nộp) – WritingTask hoặc SpeakingTask (C5), phân biệt theo `task_type` */
+  prompt: z.union([writingTaskSchema.omit({ my_last: true }), speakingTaskSchema.omit({ my_last: true })]).nullable(),
   text_body: z.string().nullable(),
   recording_url: z.string().nullable(),
   word_count: z.number().int().nullable(),

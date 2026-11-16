@@ -241,6 +241,14 @@ export const speakingContentSchema = z.object({
   /** Cue card (IELTS Part 2) */
   cue_points: z.array(z.string().max(300)).max(6).default([]),
   image_asset_id: uuidSchema.optional(),
+  /** C5 – IELTS Part 1/3, TOEIC Q5–7/Q8–10: các câu hỏi trả lời liên tiếp trong một ghi âm */
+  questions: z.array(z.string().min(1).max(400)).max(8).optional(),
+  /** C5 – TOEIC Q1–2: đoạn đọc to (văn bản mẫu của đánh giá phát âm) */
+  reading_text: z.string().max(2000).optional(),
+  /** C5 – TOEIC Q8–10: lịch/thông tin người học dựa vào để trả lời */
+  info_text: z.string().max(3000).optional(),
+  /** C5 – TOEIC Q3–4: mô tả tranh cho AI chấm (không hiển thị) */
+  image_description: z.string().max(3000).optional(),
   answer_key: z.object({ model_answer: z.string().max(6000).optional(), notes: z.string().max(2000).optional() }).default({}),
 });
 

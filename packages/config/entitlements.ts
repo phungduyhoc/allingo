@@ -136,14 +136,14 @@ export const FEATURE_GATES = {
     entitlement: 'grade_speaking',
     quota: 'grade_speaking',
     creditTask: 'grade_speaking_ielts',
-    endpoints: ['POST /submissions (speaking) – S9'],
-    note: 'Chấm Speaking AI – chỉ Pro (endpoint làm ở sprint chấm bài)',
+    endpoints: ['POST /submissions (kind = speaking)', 'POST /submissions/{submissionId}/redo (speaking)'],
+    note: 'Chấm Speaking AI (C5) – chỉ Pro; STT + đánh giá phát âm (SpeechProvider) rồi grade_speaking_ielts (route) hoặc grade_speaking_toeic (80/11 câu = 7 mỗi câu – SPEAKING_TASKS.credits), trừ khi chấm xong',
   },
   shadowing: {
     entitlement: 'shadowing',
     quota: 'shadowing',
-    endpoints: ['POST /shadowing/score – S9'],
-    note: 'Shadowing & chấm phát âm – chỉ Pro',
+    endpoints: ['POST /shadowing/score', 'POST /pronunciation/score'],
+    note: 'Shadowing & chấm phát âm theo từ/âm vị (C6) – chỉ Pro; không dùng AI sinh văn bản nên không tính credit (chi phí Azure Speech)',
   },
   study_plan: {
     entitlement: 'study_plan',

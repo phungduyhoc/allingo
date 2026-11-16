@@ -1,0 +1,279 @@
+import { z } from 'zod';
+import { isoDateTimeSchema, programCodeSchema, uuidSchema, type ProgramCode } from '../common.js';
+
+/**
+ * C5/C6 – Speaking (IELTS Part 1–3, TOEIC Q1–11), Shadowing, chấm phát âm và chép chính tả: cấu hình nhiệm vụ, DTO
+ * (PronunciationScore, SpeakingTask, Video/VideoSentence, Dictation*) và so khớp chép chính tả từng từ – dùng chung API và web.
+ * Bám docs/spec/allingo-openapi.yaml (v1.1 – C5/C6) và prompt grade_speaking_ielts/grade_speaking_toeic.
+ */
+
+// ----------------------------------------------------------------------------- Nhiệm vụ Speaking
+export const SPEAKING_TASK_TYPES = ['ielts_part1', 'ielts_part2', 'ielts_part3', 'toeic_s_q1_2', 'toeic_s_q3_4', 'toeic_s_q5_7', 'toeic_s_q8_10', 'toeic_s_q11'] as const;
+export type SpeakingTaskType = (typeof SPEAKING_TASK_TYPES)[number];
+export const speakingTaskTypeSchema = z.enum(SPEAKING_TASK_TYPES);
+
+export interface SpeakingTaskDef {
+  type: SpeakingTaskType;
+  program: ProgramCode;
+  section_code: string;
+  ai_task: 'grade_speaking_ielts' | 'grade_speaking_toeic';
+  /** Biến `part` (IELTS: 1|2|3) hoặc `question_type` (TOEIC) của prompt */
+  prompt_type: '1' | '2' | '3' | 'q1_2_read_aloud' | 'q3_4_describe_picture' | 'q5_7_respond_questions' | 'q8_10_respond_with_info' | 'q11_express_opinion';
+  /** Số câu đại diện gửi prompt TOEIC (question_number) */
+  question_number: number | null;
+  rubric_code: string;
+  /** Thời gian chuẩn bị / trả lời (giây) khi nội dung không đặt prep_seconds/response_seconds */
+  prep_sec: number;
+  response_sec: number;
+  scale: 'band' | 'points';
+  max_score: number;
+  /** Ghi âm ngắn hơn → 400 recording_too_short (không tiêu credit/quota) */
+  accept_min_ms: number;
+  /** Dưới mức này coi là quá ngắn (cờ too_short, hạ confidence) */
+  short_ms: number;
+  /** true: có văn bản mẫu (đọc to) – đánh giá phát âm theo `reading_text` */
+  scripted: boolean;
+  /** Credit một lần chấm; null = theo route. TOEIC: 80 credit/bài 11 câu (prompt registry) → 7/câu */
+  credits: number | null;
+}
+
+const ielts = (type: SpeakingTaskType, part: '1' | '2' | '3', prep: number, resp: number, shortMs: number): SpeakingTaskDef => ({ type, program: 'ielts', section_code: `speaking_part${part}`, ai_task: 'grade_speaking_ielts', prompt_type: part, question_number: null, rubric_code: `ielts_speaking_p${part}`, prep_sec: prep, response_sec: resp, scale: 'band', max_score: 9, accept_min_ms: 5_000, short_ms: shortMs, scripted: false, credits: null });
+const toeic = (type: SpeakingTaskType, section: string, promptType: SpeakingTaskDef['prompt_type'], qn: number, prep: number, resp: number, max: number, scripted = false): SpeakingTaskDef => ({ type, program: 'toeic', section_code: section, ai_task: 'grade_speaking_toeic', prompt_type: promptType, question_number: qn, rubric_code: `toeic_speaking_${section.replace('speaking_', '')}`, prep_sec: prep, response_sec: resp, scale: 'points', max_score: max, accept_min_ms: 3_000, short_ms: Math.round(resp * 300), scripted, credits: 7 });
+
+export const SPEAKING_TASKS: Readonly<Record<SpeakingTaskType, SpeakingTaskDef>> = {
+  ielts_part1: ielts('ielts_part1', '1', 0, 120, 30_000),
+  ielts_part2: ielts('ielts_part2', '2', 60, 120, 60_000),
+  ielts_part3: ielts('ielts_part3', '3', 0, 180, 45_000),
+  toeic_s_q1_2: toeic('toeic_s_q1_2', 'speaking_q1_2', 'q1_2_read_aloud', 1, 45, 45, 3, true),
+  toeic_s_q3_4: toeic('toeic_s_q3_4', 'speaking_q3_4', 'q3_4_describe_picture', 3, 45, 30, 3),
+  toeic_s_q5_7: toeic('toeic_s_q5_7', 'speaking_q5_7', 'q5_7_respond_questions', 5, 3, 30, 3),
+  toeic_s_q8_10: toeic('toeic_s_q8_10', 'speaking_q8_10', 'q8_10_respond_with_info', 8, 45, 30, 3),
+  toeic_s_q11: toeic('toeic_s_q11', 'speaking_q11', 'q11_express_opinion', 11, 45, 60, 5),
+};
+
+export function speakingTaskOf(taskType: string | null | undefined): SpeakingTaskDef | null {
+  return taskType && taskType in SPEAKING_TASKS ? SPEAKING_TASKS[taskType as SpeakingTaskType] : null;
+}
+
+export function speakingTasksOf(program: string): SpeakingTaskDef[] {
+  return SPEAKING_TASK_TYPES.map((t) => SPEAKING_TASKS[t]).filter((d) => d.program === program);
+}
+
+/** Locale STT/đánh giá phát âm mặc định theo chương trình (tiếng Anh) */
+export const SPEECH_LOCALE = 'en-US';
+
+// ----------------------------------------------------------------------------- Phát âm
+export const pronunciationWordSchema = z.object({
+  word: z.string(),
+  score: z.number(),
+  error_type: z.string().nullable(),
+  /** Mốc trong ghi âm (ms) – tô từ khi nghe lại */
+  offset_ms: z.number().int().nullable(),
+  duration_ms: z.number().int().nullable(),
+  phonemes: z.array(z.object({ p: z.string(), score: z.number() })),
+});
+export type PronunciationWordScore = z.infer<typeof pronunciationWordSchema>;
+
+/** PronunciationScore (OpenAPI) + v1.1: `band` (IELTS ước tính từ PA), `provider` */
+export const pronunciationScoreSchema = z.object({
+  accuracy: z.number(),
+  fluency: z.number(),
+  prosody: z.number().nullable(),
+  completeness: z.number(),
+  overall: z.number(),
+  words: z.array(pronunciationWordSchema),
+  tones: z.null(),
+  pitch_contour: z.null(),
+  transcript: z.string(),
+  band: z.number().nullable(),
+  provider: z.string(),
+});
+export type PronunciationScore = z.infer<typeof pronunciationScoreSchema>;
+
+// ----------------------------------------------------------------------------- Đề Speaking
+export const speakingTaskSchema = z.object({
+  question_id: uuidSchema,
+  question_version_id: uuidSchema,
+  program: programCodeSchema,
+  section_code: z.string(),
+  task_type: speakingTaskTypeSchema,
+  stem: z.string(),
+  /** IELTS Part 1/3, TOEIC Q5–7/Q8–10: các câu hỏi (trả lời liên tiếp trong một ghi âm) */
+  questions: z.array(z.string()),
+  /** IELTS Part 2: gợi ý trên cue card */
+  cue_points: z.array(z.string()),
+  /** TOEIC Q1–2: đoạn đọc to */
+  reading_text: z.string().nullable(),
+  /** TOEIC Q8–10: lịch/thông tin để trả lời */
+  info_text: z.string().nullable(),
+  image: z.object({ url: z.string(), expires_at: isoDateTimeSchema.nullable() }).nullable(),
+  prep_seconds: z.number().int(),
+  response_seconds: z.number().int(),
+  scale: z.enum(['band', 'points']),
+  max_score: z.number(),
+  topic_code: z.string().nullable(),
+  difficulty: z.string().nullable(),
+  my_last: z.object({ submission_id: uuidSchema, status: z.string(), overall_score: z.number().nullable(), created_at: isoDateTimeSchema }).nullable(),
+});
+export type SpeakingTask = z.infer<typeof speakingTaskSchema>;
+
+export const speakingTasksQuerySchema = z.object({
+  task_type: speakingTaskTypeSchema.optional(),
+  cursor: z.string().max(512).optional(),
+  limit: z.coerce.number().int().min(1).max(50).default(20),
+});
+export type SpeakingTasksQuery = z.infer<typeof speakingTasksQuerySchema>;
+
+// ----------------------------------------------------------------------------- Shadowing
+export const VIDEO_SOURCES = ['youtube', 'tts'] as const;
+
+/** Video (OpenAPI) + v1.1: `source` (tts = bộ câu đọc bằng TTS, không có video), `voice`, `language` */
+export const videoSchema = z.object({
+  id: uuidSchema,
+  youtube_id: z.string().nullable(),
+  source: z.enum(VIDEO_SOURCES),
+  title: z.string(),
+  channel: z.string().nullable(),
+  duration_sec: z.number().int().nullable(),
+  category: z.string(),
+  level: z.string().nullable(),
+  language: z.string(),
+  voice: z.string().nullable(),
+  sentence_count: z.number().int(),
+  has_translation: z.boolean(),
+  /** Tiến độ của người học: số câu đã chấm / tổng (0–1) */
+  progress: z.number(),
+});
+export type Video = z.infer<typeof videoSchema>;
+
+export const videoSentenceSchema = z.object({
+  id: uuidSchema,
+  order_no: z.number().int(),
+  start_ms: z.number().int(),
+  end_ms: z.number().int(),
+  text: z.string(),
+  ipa: z.string().nullable(),
+  reading: z.string().nullable(),
+  translation: z.string().nullable(),
+  best_score: z.number().nullable(),
+});
+export type VideoSentence = z.infer<typeof videoSentenceSchema>;
+export const videoDetailSchema = videoSchema.extend({ sentences: z.array(videoSentenceSchema) });
+export type VideoDetail = z.infer<typeof videoDetailSchema>;
+
+export const videosQuerySchema = z.object({
+  program: programCodeSchema.default('toeic'),
+  category: z.string().max(40).optional(),
+  q: z.string().trim().max(100).optional(),
+  cursor: z.string().max(512).optional(),
+  limit: z.coerce.number().int().min(1).max(50).default(20),
+});
+export type VideosQuery = z.infer<typeof videosQuerySchema>;
+
+export const shadowingScoreInputSchema = z.object({ video_sentence_id: uuidSchema, recording_id: uuidSchema }).strict();
+export type ShadowingScoreInput = z.infer<typeof shadowingScoreInputSchema>;
+
+export const PRONUNCIATION_LANGUAGES = ['en-US', 'en-GB', 'en-AU', 'ja-JP', 'zh-CN'] as const;
+export const pronunciationScoreInputSchema = z
+  .object({ reference_text: z.string().trim().min(1).max(500), language: z.enum(PRONUNCIATION_LANGUAGES), recording_id: uuidSchema, exercise_id: uuidSchema.optional() })
+  .strict();
+export type PronunciationScoreInput = z.infer<typeof pronunciationScoreInputSchema>;
+
+/** Kết quả chấm một câu shadowing (PronunciationScore + v1.1 `best_score`, `progress`) */
+export const shadowingScoreSchema = pronunciationScoreSchema.extend({ submission_id: uuidSchema, best_score: z.number(), progress: z.number() });
+export type ShadowingScore = z.infer<typeof shadowingScoreSchema>;
+
+// ----------------------------------------------------------------------------- Chép chính tả
+/** Một câu chép chính tả = một đoạn có mốc thời gian trong audio Listening đã phát hành (`asset:index`) */
+export const dictationItemSchema = z.object({
+  id: z.string().regex(/^[0-9a-f-]{36}:\d{1,4}$/),
+  program: programCodeSchema,
+  section_code: z.string(),
+  audio_url: z.string(),
+  expires_at: isoDateTimeSchema.nullable(),
+  start_ms: z.number().int(),
+  end_ms: z.number().int(),
+  word_count: z.number().int(),
+  speaker: z.string().nullable(),
+});
+export type DictationItem = z.infer<typeof dictationItemSchema>;
+
+export const dictationItemsQuerySchema = z.object({ section: z.string().max(40).optional(), limit: z.coerce.number().int().min(1).max(30).default(10) });
+export type DictationItemsQuery = z.infer<typeof dictationItemsQuerySchema>;
+
+export const dictationCheckInputSchema = z.object({ item_id: dictationItemSchema.shape.id, text: z.string().max(2000) }).strict();
+export type DictationCheckInput = z.infer<typeof dictationCheckInputSchema>;
+
+export const DICTATION_WORD_STATUSES = ['correct', 'close', 'wrong', 'missing'] as const;
+export const dictationResultSchema = z.object({
+  item_id: z.string(),
+  score: z.number(),
+  is_correct: z.boolean(),
+  reference_text: z.string(),
+  words: z.array(z.object({ expected: z.string(), typed: z.string().nullable(), status: z.enum(DICTATION_WORD_STATUSES) })),
+  /** Từ người học gõ thừa (không khớp từ nào của đáp án) */
+  extra: z.array(z.string()),
+});
+export type DictationResult = z.infer<typeof dictationResultSchema>;
+
+/** Chuẩn hoá để so chép chính tả: chữ thường, nháy cong → thẳng, bỏ dấu câu (giữ nháy/gạch nối trong từ) */
+export function dictationTokens(text: string): string[] {
+  return (
+    text
+      .normalize('NFKC')
+      .toLowerCase()
+      .replace(/[‘’ʼ]/g, "'")
+      .match(/[\p{L}\p{N}]+(?:['\-.][\p{L}\p{N}]+)*/gu) ?? []
+  );
+}
+
+function lev(a: string, b: string): number {
+  if (a === b) return 0;
+  const prev = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    let diag = prev[0]!;
+    prev[0] = i;
+    for (let j = 1; j <= b.length; j++) {
+      const tmp = prev[j]!;
+      prev[j] = Math.min(prev[j]! + 1, prev[j - 1]! + 1, diag + (a[i - 1] === b[j - 1] ? 0 : 1));
+      diag = tmp;
+    }
+  }
+  return prev[b.length]!;
+}
+
+/**
+ * So khớp chép chính tả từng từ bằng căn chỉnh chuỗi (quy hoạch động): trùng = correct, sai ≤ `maxEdit` ký tự = close (tính
+ * nửa điểm), thay bằng từ khác = wrong, thiếu = missing, gõ thừa → `extra`. `score` = (đúng + 0,5 × gần đúng) / số từ đáp án.
+ */
+export function diffDictation(reference: string, typed: string, opts: { maxEdit?: number; passRatio?: number } = {}): Omit<DictationResult, 'item_id' | 'reference_text'> {
+  const maxEdit = opts.maxEdit ?? 1;
+  const ref = dictationTokens(reference);
+  const got = dictationTokens(typed);
+  const n = ref.length;
+  const m = got.length;
+  const subCost = (a: string, b: string) => (a === b ? 0 : lev(a, b) <= maxEdit && Math.min(a.length, b.length) > 2 ? 0.5 : 1.2);
+  const dp: number[][] = Array.from({ length: n + 1 }, (_, i) => Array.from({ length: m + 1 }, (_, j) => (i === 0 ? j : j === 0 ? i : 0)));
+  for (let i = 1; i <= n; i++) for (let j = 1; j <= m; j++) dp[i]![j] = Math.min(dp[i - 1]![j]! + 1, dp[i]![j - 1]! + 1, dp[i - 1]![j - 1]! + subCost(ref[i - 1]!, got[j - 1]!));
+  const words: DictationResult['words'] = [];
+  const extra: string[] = [];
+  let i = n;
+  let j = m;
+  while (i > 0 || j > 0) {
+    if (i > 0 && j > 0 && dp[i]![j] === dp[i - 1]![j - 1]! + subCost(ref[i - 1]!, got[j - 1]!)) {
+      const c = subCost(ref[i - 1]!, got[j - 1]!);
+      words.unshift({ expected: ref[i - 1]!, typed: got[j - 1]!, status: c === 0 ? 'correct' : c === 0.5 ? 'close' : 'wrong' });
+      i--;
+      j--;
+    } else if (i > 0 && (j === 0 || dp[i]![j] === dp[i - 1]![j]! + 1)) {
+      words.unshift({ expected: ref[i - 1]!, typed: null, status: 'missing' });
+      i--;
+    } else {
+      extra.unshift(got[j - 1]!);
+      j--;
+    }
+  }
+  const points = words.reduce((s, w) => s + (w.status === 'correct' ? 1 : w.status === 'close' ? 0.5 : 0), 0);
+  const score = n === 0 ? 0 : Math.round((points / n) * 1000) / 1000;
+  return { score, is_correct: score >= (opts.passRatio ?? 0.9), words, extra };
+}

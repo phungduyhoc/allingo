@@ -236,3 +236,4 @@ export * from './diagnosis.js';
 export * from './adaptive-diagnostic.js';
 export * from './program-scale.js';
 export * from './writing.js';
+export * from './speaking.js';

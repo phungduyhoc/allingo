@@ -129,6 +129,8 @@ export const DOMAIN_EVENTS = {
   SUBMISSION_CREATED: 'submission.created',
   SUBMISSION_GRADED: 'submission.graded',
   SUBMISSION_FAILED: 'submission.failed',
+  /** C6: một câu shadowing / bài phát âm đã chấm (pronunciation_scores) – learning/analytics có thể nghe */
+  PRONUNCIATION_SCORED: 'pronunciation.scored',
   AI_TASK_COMPLETED: 'ai_task.completed',
   ORDER_PAID: 'order.paid',
   /** S7: hoàn tiền thủ công (admin) – thu hồi entitlement/credit */
@@ -233,6 +235,8 @@ export const JOB_NAMES = {
   CONTENT_DEDUP: 'content.dedup',
   /** C4 – chấm một bài Writing qua AiGateway (grade_writing_ielts | grade_writing_toeic) – jobId = submission_id (hàng đợi grading) */
   GRADE_WRITING: 'grade.writing',
+  /** C5 – chấm một bài Speaking: STT + đánh giá phát âm (SpeechProvider) → grade_speaking_ielts | grade_speaking_toeic – jobId = submission_id */
+  GRADE_SPEAKING: 'grade.speaking',
 } as const;
 export type JobName = (typeof JOB_NAMES)[keyof typeof JOB_NAMES];
 
