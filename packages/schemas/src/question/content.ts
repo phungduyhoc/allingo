@@ -227,6 +227,8 @@ export const essayContentSchema = z.object({
   request_text: z.string().max(4000).optional(),
   /** C4 – IELTS Task 1 General (gạch đầu dòng của thư) / TOEIC Q6–7 (việc cần làm trong thư trả lời) */
   bullets: z.array(z.string().min(1).max(240)).max(5).optional(),
+  /** C7 – số câu trong đề TOEIC Speaking/Writing đầy đủ (biến prompt `question_number`; thiếu → theo SPEAKING_TASKS/WRITING_TASKS) */
+  question_number: z.number().int().min(1).max(11).optional(),
   answer_key: z.object({ model_answer: z.string().max(6000).optional(), notes: z.string().max(2000).optional() }).default({}),
 });
 
@@ -249,6 +251,8 @@ export const speakingContentSchema = z.object({
   info_text: z.string().max(3000).optional(),
   /** C5 – TOEIC Q3–4: mô tả tranh cho AI chấm (không hiển thị) */
   image_description: z.string().max(3000).optional(),
+  /** C7 – số câu trong đề TOEIC Speaking/Writing đầy đủ (biến prompt `question_number`; thiếu → theo SPEAKING_TASKS/WRITING_TASKS) */
+  question_number: z.number().int().min(1).max(11).optional(),
   answer_key: z.object({ model_answer: z.string().max(6000).optional(), notes: z.string().max(2000).optional() }).default({}),
 });
 

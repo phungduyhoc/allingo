@@ -155,6 +155,11 @@
       "type": "string",
       "maxLength": 3000
     },
+    "question_number": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 11
+    },
     "answer_key": {
       "default": {},
       "type": "object",

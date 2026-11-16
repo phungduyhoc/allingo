@@ -1,0 +1,191 @@
+import { z } from 'zod';
+import { uuidSchema } from '../common.js';
+
+/**
+ * C7 – đề TOEIC Speaking / Writing ĐẦY ĐỦ (Speaking 11 câu, Writing 8 câu) làm ở Exam Mode như phòng thi: mỗi câu (Writing Q1–5:
+ * cả nhóm) là một BƯỚC có đồng hồ riêng – Speaking: đọc thông tin (Q8–10) → chuẩn bị → nói; Writing: thời gian viết – chỉ đi tiếp,
+ * không quay lại. Server giữ mốc bắt đầu từng bước (sự kiện `step_start`) và từ chối lưu đáp án của bước đã khoá (409
+ * `section_locked`). Sau khi nộp, mỗi câu được chấm như bài luyện đơn lẻ (job grade.speaking / grade.writing, credit theo câu) rồi
+ * hợp nhất thành điểm quy đổi 0–200 + mức năng lực (@allingo/scoring `toeicSwScaled`, `toeicSwLevel` – ƯỚC TÍNH).
+ * Dùng chung server (apps/api test-engine) và web (giao diện + mock).
+ */
+
+export const TOEIC_SW_SKILLS = ['speaking', 'writing'] as const;
+export const toeicSwSkillSchema = z.enum(TOEIC_SW_SKILLS);
+export type ToeicSwSkillCode = z.infer<typeof toeicSwSkillSchema>;
+
+/**
+ * Đồng hồ mặc định theo phần thi (gần định dạng công bố – A296). `response_sec[i]` cho câu thứ i của phần (câu cuối nhóm Q5–7,
+ * Q8–10 nói 30 s); Speaking lấy thời gian chuẩn bị/nói từ nội dung câu khi có (`prep_seconds` > 0, `response_seconds`).
+ * Writing Q1–5 là MỘT bước 8 phút cho cả 5 câu.
+ */
+export const TOEIC_SW_TIMING: Readonly<Record<string, { skill: ToeicSwSkillCode; read_sec: number; prep_sec: number; response_sec: readonly number[]; group: boolean }>> = {
+  speaking_q1_2: { skill: 'speaking', read_sec: 0, prep_sec: 45, response_sec: [45], group: false },
+  speaking_q3_4: { skill: 'speaking', read_sec: 0, prep_sec: 45, response_sec: [30], group: false },
+  speaking_q5_7: { skill: 'speaking', read_sec: 0, prep_sec: 3, response_sec: [15, 15, 30], group: false },
+  speaking_q8_10: { skill: 'speaking', read_sec: 45, prep_sec: 3, response_sec: [15, 15, 30], group: false },
+  speaking_q11: { skill: 'speaking', read_sec: 0, prep_sec: 45, response_sec: [60], group: false },
+  writing_q1_5: { skill: 'writing', read_sec: 0, prep_sec: 0, response_sec: [480], group: true },
+  writing_q6_7: { skill: 'writing', read_sec: 0, prep_sec: 0, response_sec: [600], group: false },
+  writing_q8: { skill: 'writing', read_sec: 0, prep_sec: 0, response_sec: [1800], group: false },
+};
+
+/** Dung sai sau khi hết giờ một bước: tải ghi âm lên (Speaking) / lưu bài lần cuối (Writing) – server vẫn nhận đáp án của bước */
+export const TOEIC_SW_GRACE_SEC: Readonly<Record<ToeicSwSkillCode, number>> = { speaking: 45, writing: 20 };
+
+/** Sự kiện attempt mở một bước (meta.step = key) – bước trước đó khoá */
+export const TOEIC_SW_STEP_EVENT = 'step_start' as const;
+
+export const toeicSwStepSchema = z.object({
+  /** `s<n>` (Speaking câu n) | `w<n>[_<m>…]` (Writing – Q1–5 gộp `w1_2_3_4_5`) */
+  key: z.string().min(1).max(40),
+  section_code: z.string(),
+  question_ids: z.array(uuidSchema).min(1),
+  /** Số câu trong đề TOEIC (1–11 / 1–8) theo thứ tự question_ids */
+  numbers: z.array(z.number().int().min(1)).min(1),
+  /** Thời gian đọc thông tin trước khi chuẩn bị (Speaking Q8: lịch/thông tin cho Q8–10) */
+  read_sec: z.number().int().min(0),
+  prep_sec: z.number().int().min(0),
+  /** Speaking: thời gian nói; Writing: thời gian viết của bước */
+  response_sec: z.number().int().min(1),
+});
+export type ToeicSwStep = z.infer<typeof toeicSwStepSchema>;
+
+/** learn.attempts.draft_state.toeic_sw – chốt lúc tạo attempt */
+export const toeicSwDraftSchema = z.object({
+  skill: toeicSwSkillSchema,
+  grace_sec: z.number().int().min(0),
+  steps: z.array(toeicSwStepSchema).min(1),
+  /** Mốc bắt đầu từng bước theo giờ server (sự kiện step_start hoặc lần lưu đáp án đầu của bước); bước đầu mặc định = started_at của attempt */
+  started_at: z.record(z.string(), z.string()).default({}),
+});
+export type ToeicSwDraft = z.infer<typeof toeicSwDraftSchema>;
+
+/** Attempt.sw_format – kế hoạch + trạng thái từng bước cho client (giờ server) */
+export const toeicSwFormatSchema = z.object({
+  kind: z.literal('toeic_sw'),
+  skill: toeicSwSkillSchema,
+  grace_sec: z.number().int(),
+  steps: z.array(toeicSwStepSchema.extend({ started_at: z.string().nullable(), ends_at: z.string().nullable(), locked: z.boolean() })),
+  /** Bước đang làm (bước đã bắt đầu muộn nhất) */
+  current_step: z.number().int().min(0),
+});
+export type ToeicSwFormat = z.infer<typeof toeicSwFormatSchema>;
+
+export const TOEIC_SW_ITEM_STATUSES = ['pending', 'graded', 'failed', 'unanswered'] as const;
+export const toeicSwItemSchema = z.object({
+  question_id: uuidSchema,
+  question_version_id: uuidSchema,
+  number: z.number().int(),
+  section_code: z.string(),
+  task_type: z.string(),
+  max_score: z.number().int(),
+  /** Điểm câu (thang câu); null khi đang chấm */
+  score: z.number().nullable(),
+  /** pending: đang chấm; graded; failed: không chấm được (error_code – tính 0 điểm); unanswered: bỏ trống (0 điểm) */
+  status: z.enum(TOEIC_SW_ITEM_STATUSES),
+  error_code: z.string().nullable(),
+  /** Bài chấm chi tiết – GET /submissions/{id} (null khi bỏ trống/không hợp lệ) */
+  submission_id: uuidSchema.nullable(),
+});
+export type ToeicSwItem = z.infer<typeof toeicSwItemSchema>;
+
+/** AttemptResult.toeic_sw – điểm quy đổi 0–200 + mức năng lực (ƯỚC TÍNH Allingo) */
+export const toeicSwResultSchema = z.object({
+  /** grading: còn câu đang chấm (attempt `submitted`); graded: đã hợp nhất (attempt `graded`) */
+  status: z.enum(['grading', 'graded']),
+  skill: toeicSwSkillSchema,
+  raw_score: z.number().nullable(),
+  raw_max: z.number().int(),
+  scaled: z.number().nullable(),
+  level: z.number().int().nullable(),
+  level_max: z.number().int(),
+  estimated: z.literal(true),
+  graded_count: z.number().int(),
+  total: z.number().int(),
+  items: z.array(toeicSwItemSchema),
+});
+export type ToeicSwResult = z.infer<typeof toeicSwResultSchema>;
+
+// ----------------------------------------------------------------------------- kế hoạch & cửa sổ (thuần)
+
+export interface ToeicSwPlanItem {
+  question_id: string;
+  section_code: string;
+  content: { type: string; prep_seconds?: number; response_seconds?: number; time_limit_sec?: number; question_number?: number };
+}
+
+/** Phần thi S&W của TOEIC → kỹ năng (null với phần thi khác) */
+export function toeicSwSkillOfSection(sectionCode: string): ToeicSwSkillCode | null {
+  return TOEIC_SW_TIMING[sectionCode]?.skill ?? null;
+}
+
+/**
+ * Kế hoạch đồng hồ của đề TOEIC S&W theo thứ tự câu trong đề. null khi đề không thuần MỘT kỹ năng Speaking hoặc Writing (đề L&R,
+ * đề trộn) – khi đó test engine chạy luồng thường. Số câu: `content.question_number`, thiếu → đếm liên tục trong đề.
+ */
+export function toeicSwPlan(items: readonly ToeicSwPlanItem[]): { skill: ToeicSwSkillCode; steps: ToeicSwStep[] } | null {
+  if (items.length === 0) return null;
+  const skills = new Set(items.map((i) => toeicSwSkillOfSection(i.section_code)));
+  if (skills.size !== 1 || skills.has(null)) return null;
+  const skill = [...skills][0]!;
+  const steps: ToeicSwStep[] = [];
+  const seenInSection = new Map<string, number>();
+  items.forEach((it, i) => {
+    const t = TOEIC_SW_TIMING[it.section_code]!;
+    const idx = seenInSection.get(it.section_code) ?? 0;
+    seenInSection.set(it.section_code, idx + 1);
+    const number = it.content.question_number ?? i + 1;
+    const last = steps[steps.length - 1];
+    if (t.group && last && last.section_code === it.section_code) {
+      last.question_ids.push(it.question_id);
+      last.numbers.push(number);
+      last.key = `w${last.numbers.join('_')}`;
+      return;
+    }
+    const defaultResponse = t.response_sec[Math.min(idx, t.response_sec.length - 1)]!;
+    if (skill === 'speaking') {
+      steps.push({
+        key: `s${number}`,
+        section_code: it.section_code,
+        question_ids: [it.question_id],
+        numbers: [number],
+        read_sec: idx === 0 ? t.read_sec : 0,
+        prep_sec: it.content.prep_seconds && it.content.prep_seconds > 0 ? it.content.prep_seconds : t.prep_sec,
+        response_sec: it.content.response_seconds ?? defaultResponse,
+      });
+    } else {
+      steps.push({ key: `w${number}`, section_code: it.section_code, question_ids: [it.question_id], numbers: [number], read_sec: 0, prep_sec: 0, response_sec: t.group ? defaultResponse : (it.content.time_limit_sec ?? defaultResponse) });
+    }
+  });
+  return { skill, steps };
+}
+
+export const toeicSwStepTotalSec = (s: Pick<ToeicSwStep, 'read_sec' | 'prep_sec' | 'response_sec'>): number => s.read_sec + s.prep_sec + s.response_sec;
+
+/** Tổng thời gian các bước (giây) – hạn chung của attempt không nhỏ hơn giá trị này */
+export const toeicSwPlanTotalSec = (steps: readonly ToeicSwStep[]): number => steps.reduce((t, s) => t + toeicSwStepTotalSec(s), 0);
+
+/** Chỉ số bước chứa câu (-1 nếu không có) */
+export function toeicSwStepIndexOf(steps: readonly ToeicSwStep[], questionId: string): number {
+  return steps.findIndex((s) => s.question_ids.includes(questionId));
+}
+
+/**
+ * Trạng thái từng bước theo giờ `nowMs`: bước khoá khi đã có bước sau bắt đầu (chỉ đi tiếp) hoặc đã quá hạn + dung sai. Bước đầu
+ * bắt đầu cùng attempt nếu chưa có mốc. Dùng chung server (chặn lưu đáp án) và client (đồng hồ, tự chuyển bước).
+ */
+export function toeicSwWindows(draft: Pick<ToeicSwDraft, 'steps' | 'started_at' | 'grace_sec'>, attemptStartedAt: string | Date, nowMs: number): { steps: ToeicSwFormat['steps']; current_step: number } {
+  const startOf = (i: number): string | null => draft.started_at[draft.steps[i]!.key] ?? (i === 0 ? new Date(attemptStartedAt).toISOString() : null);
+  let current = 0;
+  draft.steps.forEach((_, i) => {
+    if (startOf(i)) current = i;
+  });
+  const steps = draft.steps.map((s, i) => {
+    const started = startOf(i);
+    const ends = started ? new Date(new Date(started).getTime() + toeicSwStepTotalSec(s) * 1000).toISOString() : null;
+    const locked = i < current || (!!ends && nowMs > new Date(ends).getTime() + draft.grace_sec * 1000);
+    return { ...s, question_ids: [...s.question_ids], numbers: [...s.numbers], started_at: started, ends_at: ends, locked };
+  });
+  return { steps, current_step: current };
+}

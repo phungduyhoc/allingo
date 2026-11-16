@@ -6,6 +6,7 @@ export * from './auto-checks.js';
 export * from './draft-blueprint.js';
 export * from './import-sheet.js';
 export * from './test-set-checks.js';
+export * from './toeic-sw-full.js';
 export {
   IELTS_FULL_TESTS,
   IELTS_LISTENING_01,

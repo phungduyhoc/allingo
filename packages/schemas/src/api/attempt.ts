@@ -4,6 +4,7 @@ import { localizedTextSchema, programCodeSchema, uuidSchema } from '../common.js
 import { answerInputSchema } from '../question/answer.js';
 import { questionTypeCodeSchema } from '../question/content.js';
 import { noteSchema } from './learning-tools.js';
+import { toeicSwDraftSchema, toeicSwFormatSchema, toeicSwResultSchema } from './toeic-sw.js';
 
 export const ATTEMPT_MODES = ['exam', 'practice', 'diagnostic', 'drill', 'timed_drill'] as const;
 export const attemptModeSchema = z.enum(ATTEMPT_MODES);
@@ -53,7 +54,7 @@ export const attemptAnswersPutSchema = z.object({
 });
 export type AttemptAnswersPut = z.infer<typeof attemptAnswersPutSchema>;
 
-export const ATTEMPT_EVENT_TYPES = ['tab_leave', 'tab_hidden', 'section_timeout', 'audio_played', 'focus_lost', 'resume', 'part_switch', 'audio_started', 'audio_ended', 'audio_stalled'] as const;
+export const ATTEMPT_EVENT_TYPES = ['tab_leave', 'tab_hidden', 'section_timeout', 'audio_played', 'focus_lost', 'resume', 'part_switch', 'audio_started', 'audio_ended', 'audio_stalled', 'step_start'] as const;
 /** Sự kiện audio (Sprint 4): `audio_started` (và `audio_played` cũ) tăng `draft_state.audio_plays[question_id]` */
 export const AUDIO_EVENT_TYPES: ReadonlySet<string> = new Set(['audio_played', 'audio_started', 'audio_ended', 'audio_stalled']);
 export const AUDIO_PLAY_EVENT_TYPES: ReadonlySet<string> = new Set(['audio_played', 'audio_started']);
@@ -122,6 +123,8 @@ export const attemptDraftStateSchema = z.object({
     })
     .nullable()
     .optional(),
+  /** v1.1 – C7: đề TOEIC Speaking/Writing đầy đủ ở Exam Mode – đồng hồ theo bước (api/toeic-sw.ts) */
+  toeic_sw: toeicSwDraftSchema.nullable().optional(),
 });
 export type AttemptDraftState = z.infer<typeof attemptDraftStateSchema>;
 
@@ -270,6 +273,8 @@ export const attemptSchema = z.object({
   audio_plays: z.record(z.string(), z.number().int()).optional(),
   /** v1.1 – C3: định dạng thi trên máy tính (IELTS) – null/thiếu = luồng TOEIC như trước */
   exam_format: examFormatSchema.nullable().optional(),
+  /** v1.1 – C7: đề TOEIC Speaking/Writing đầy đủ – đồng hồ theo bước (chuẩn bị/nói/viết), chỉ đi tiếp; null/thiếu = luồng thường */
+  sw_format: toeicSwFormatSchema.nullable().optional(),
 });
 export type Attempt = z.infer<typeof attemptSchema>;
 
@@ -325,6 +330,8 @@ export const scoreBreakdownSchema = z.object({
   scaled: toeicScaledSchema.nullable().optional(),
   /** XP đã cộng khi nộp – để GET /attempts/{id}/result trả đúng (attempt cũ không có → 0) */
   xp_earned: z.number().int().optional(),
+  /** v1.1 – C7: đề TOEIC Speaking/Writing – điểm từng câu, quy đổi 0–200, mức năng lực */
+  toeic_sw: toeicSwResultSchema.optional(),
 });
 export type ScoreBreakdown = z.infer<typeof scoreBreakdownSchema>;
 
@@ -344,6 +351,11 @@ export const attemptResultSchema = z.object({
   by_topic: scoreBreakdownSchema.shape.by_topic.optional(),
   /** Theo kỹ năng: số câu, điểm quy đổi, subskill/topic, thời gian trung bình so cộng đồng (v1.1) */
   by_skill: z.record(z.string(), skillBreakdownSchema).optional(),
+  /**
+   * v1.1 – C7: đề TOEIC Speaking/Writing đầy đủ – chấm bất đồng bộ từng câu: attempt `submitted` → `status = grading` (điểm null,
+   * GET /attempts/{id}/result trả 200 để theo dõi), xong mọi câu → attempt `graded` + sự kiện `attempt.graded`.
+   */
+  toeic_sw: toeicSwResultSchema.optional(),
 });
 export type AttemptResult = z.infer<typeof attemptResultSchema>;
 

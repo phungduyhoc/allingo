@@ -235,6 +235,8 @@ export const testSetSummarySchema = z.object({
   last_score: z.number().nullable(),
   best_score: z.number().nullable(),
   attempts_count: z.number().int(),
+  /** v1.1 – C7: kỹ năng có trong đề (registry phần thi) – đề chỉ Speaking hoặc chỉ Writing của TOEIC chỉ làm ở Exam Mode */
+  skills: z.array(z.string()).optional(),
 });
 export type TestSetSummary = z.infer<typeof testSetSummarySchema>;
 export const testSetSchema = testSetSummarySchema.extend({

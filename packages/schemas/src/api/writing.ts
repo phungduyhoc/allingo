@@ -348,6 +348,6 @@ export const phrasingFixOutputSchema = z.object({
 });
 export type PhrasingFixOutput = z.infer<typeof phrasingFixOutputSchema>;
 
-/** Payload Socket.IO `submission.graded` (cả khi failed – client dừng chờ) */
-export const submissionGradedEventSchema = z.object({ submission_id: uuidSchema, status: z.enum(SUBMISSION_STATUSES), overall_score: z.number().nullable(), error_code: z.string().nullable() });
+/** Payload Socket.IO `submission.graded` (cả khi failed – client dừng chờ); `attempt_id` (v1.1 – C7): bài chấm thuộc đề TOEIC Speaking/Writing đầy đủ */
+export const submissionGradedEventSchema = z.object({ submission_id: uuidSchema, status: z.enum(SUBMISSION_STATUSES), overall_score: z.number().nullable(), error_code: z.string().nullable(), attempt_id: uuidSchema.nullable().optional() });
 export type SubmissionGradedEvent = z.infer<typeof submissionGradedEventSchema>;

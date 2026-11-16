@@ -15,3 +15,4 @@ export * from './s12-admin.js';
 export * from './content-tools.js';
 export * from './writing.js';
 export * from './speech.js';
+export * from './toeic-sw.js';
