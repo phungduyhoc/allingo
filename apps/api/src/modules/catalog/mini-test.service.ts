@@ -11,8 +11,10 @@ import {
   fnv1a32,
   generateMiniTest,
   localizedTextSchema,
+  markCount,
   miniBlueprintSchema,
   programCodeSchema,
+  programDef,
   validateTestSetStructure,
   type MiniBlueprint,
   type MiniShortfall,
@@ -102,10 +104,20 @@ export class MiniTestService {
     const bank = await this.catalog.publishedBank(input.program, blueprint.sections.map((s) => s.section_code));
     const gen = generateMiniTest(bank, blueprint, seed);
     if (gen.items.length === 0) throw new ValidationFailed({ issues: [{ path: 'blueprint', message: 'no published questions for the blueprint sections' }], shortfall: gen.shortfall });
+    // S171 (C3): chương trình đếm theo mục (IELTS – câu TFNG 5 mệnh đề = 5 câu hỏi) – kiểm cấu trúc theo số mục như khi phát hành đề
+    const marking = programDef(input.program)?.marking ?? 'per_question';
+    const versionOf = new Map(bank.map((b) => [b.question_id, b.question_version_id]));
+    const loaded = marking === 'per_item' ? await this.catalog.loadByVersionIds(gen.items.map((it) => versionOf.get(it.question_id)).filter((v): v is string => !!v)) : new Map<string, never>();
+    const marksOf = (questionId: string): number | undefined => {
+      const v = versionOf.get(questionId);
+      const q = v ? loaded.get(v) : undefined;
+      return q ? markCount(q.content) : undefined;
+    };
     const structure: StructureReport = validateTestSetStructure(
       'mini',
       sections.map((s) => ({ code: s.code, skill: s.skill, question_count: s.questionCount ?? null, sort_order: s.sortOrder })),
-      gen.items.map((it) => ({ question_ref: it.question_id, section_code: it.section_code, sort_order: it.sort_order, group_key: it.group_key })),
+      gen.items.map((it) => ({ question_ref: it.question_id, section_code: it.section_code, sort_order: it.sort_order, group_key: it.group_key, marks: marking === 'per_item' ? marksOf(it.question_id) : undefined })),
+      { marking },
     );
     if (!structure.ok) throw new ValidationFailed({ issues: structure.issues.map((i) => ({ path: `items${i.section ? `.${i.section}` : ''}`, message: i.message, code: i.code })), structure });
 

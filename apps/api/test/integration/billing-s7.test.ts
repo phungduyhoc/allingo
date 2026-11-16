@@ -242,7 +242,8 @@ describe('S7 billing (integration)', () => {
         expect(n).toHaveLength(1);
       });
       const inbox = await api.call('GET', '/me/notifications');
-      expect(inbox.body.data[0]).toMatchObject({ template_code: 'billing.order_paid', channel: 'inapp', status: 'sent' });
+      // Không giả định thứ tự: thông báo in-app khác (chào mừng, thưởng…) có thể cùng thời điểm lên lịch
+      expect((inbox.body.data as Array<{ template_code: string }>).find((n) => n.template_code === 'billing.order_paid')).toMatchObject({ template_code: 'billing.order_paid', channel: 'inapp', status: 'sent' });
       const subs = await api.call('GET', '/me/subscriptions');
       expect(subs.body).toHaveLength(1);
       expect(subs.body[0]).toMatchObject({ status: 'active', program: 'toeic', is_current: true, upcoming: false, days_left: 30, cancel_at_period_end: false, source_order_id: o.id });

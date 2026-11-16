@@ -16,7 +16,7 @@
     "gen": "openapi-typescript ../../docs/spec/allingo-openapi.yaml -o src/generated/openapi.d.ts --alphabetize --root-types",
     "prebuild": "pnpm gen",
     "build": "tsup",
-    "typecheck": "pnpm gen && tsc -p tsconfig.json --noEmit",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
     "lint": "eslint .",
     "test": "vitest run"
   },

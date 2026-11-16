@@ -64,7 +64,8 @@ export class ReferralService {
   }
 
   private shareBase(): string {
-    return (this.env.REFERRAL_SHARE_BASE_URL ?? `${this.env.API_PUBLIC_URL.replace(/\/+$/, '')}/v1/r`).replace(/\/+$/, '');
+    // S173: `.env.example` để trống biến này – chuỗi rỗng cũng dùng mặc định (trước đây `??` giữ '' → link chia sẻ sai)
+    return (this.env.REFERRAL_SHARE_BASE_URL || `${this.env.API_PUBLIC_URL.replace(/\/+$/, '')}/v1/r`).replace(/\/+$/, '');
   }
 
   link(code: string): string {
