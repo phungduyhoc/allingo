@@ -5,8 +5,21 @@ import type { ErrorSpan } from '@allingo/schemas/api/writing';
  * tô cụm trong bài mẫu, đồng hồ luyện tập.
  */
 
+/** Đợt 1 – dạng bài có ô "Dàn ý của tôi" (bài luận/thư/biểu đồ; câu tả tranh TOEIC Q1–5 và e-mail ngắn không cần) */
+export const OUTLINE_TASK_TYPES: readonly string[] = ['ielts_task1_academic', 'ielts_task1_general', 'ielts_task2', 'toeic_w_q8'];
+export const OUTLINE_MAX_POINTS = 6;
+
+export interface OutlineDraft {
+  thesis: string;
+  main_points: string[];
+  conclusion: string;
+}
+export const emptyOutline = (): OutlineDraft => ({ thesis: '', main_points: ['', ''], conclusion: '' });
+
 export interface WritingDraft {
   text: string;
+  /** Đợt 1 – dàn ý của tôi (tuỳ chọn; nháp cũ không có) */
+  outline?: OutlineDraft;
   /** Mốc bắt đầu tính giờ (ms) – null khi chưa bắt đầu */
   started_at: number | null;
   /** Idempotency-Key ổn định cho lần nộp của nháp này (đổi khi nội dung đổi sau lần nộp lỗi 409) */
@@ -17,13 +30,22 @@ export interface WritingDraft {
 const PREFIX = 'allingo:writing-draft:';
 export const draftKey = (questionVersionId: string, redoOf?: string | null) => `${PREFIX}${questionVersionId}${redoOf ? `:redo:${redoOf}` : ''}`;
 
+/** Đợt 1 – dàn ý trong nháp localStorage (dữ liệu cũ/hỏng → bỏ qua) */
+function outlineOf(o: unknown): OutlineDraft | undefined {
+  if (!o || typeof o !== 'object') return undefined;
+  const x = o as Partial<OutlineDraft>;
+  const str = (v: unknown) => (typeof v === 'string' ? v.slice(0, 300) : '');
+  const points = Array.isArray(x.main_points) ? x.main_points.slice(0, OUTLINE_MAX_POINTS).map(str) : [];
+  return { thesis: str(x.thesis), main_points: points.length ? points : ['', ''], conclusion: str(x.conclusion) };
+}
+
 export function loadDraft(key: string, storage: Pick<Storage, 'getItem'> | null = safeStorage()): WritingDraft | null {
   try {
     const raw = storage?.getItem(key);
     if (!raw) return null;
     const d = JSON.parse(raw) as Partial<WritingDraft>;
     if (typeof d.text !== 'string' || typeof d.idem_key !== 'string') return null;
-    return { text: d.text, started_at: typeof d.started_at === 'number' ? d.started_at : null, idem_key: d.idem_key, updated_at: typeof d.updated_at === 'number' ? d.updated_at : 0 };
+    return { text: d.text, ...(outlineOf(d.outline) ? { outline: outlineOf(d.outline) } : {}), started_at: typeof d.started_at === 'number' ? d.started_at : null, idem_key: d.idem_key, updated_at: typeof d.updated_at === 'number' ? d.updated_at : 0 };
   } catch {
     return null;
   }

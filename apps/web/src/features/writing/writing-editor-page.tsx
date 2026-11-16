@@ -5,8 +5,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, Play, Send, Timer } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useSearchParams } from 'next/navigation';
-import { countEssayWords, WRITING_TASKS, type Submission, type WritingTask } from '@allingo/schemas/api/writing';
-import { Badge, Button, Card, CardContent, cn, Label, Spinner, Textarea } from '@allingo/ui';
+import { compactOutline, countEssayWords, WRITING_TASKS, type Submission, type WritingTask } from '@allingo/schemas/api/writing';
+import { Badge, Button, Card, CardContent, cn, Input, Label, Spinner, Textarea } from '@allingo/ui';
 import { Link, useRouter } from '@/i18n/navigation';
 import { ErrorState } from '@/components/states';
 import { handleExamLockedError } from '@/lib/exam-lock';
@@ -14,7 +14,7 @@ import { notifyQuotaExceeded } from '@/lib/quota';
 import { createSubmission, getSubmission, getWritingTask, redoSubmission, writingKeys } from '@/lib/writing-api';
 import { formatClock, clockTone } from '@/features/attempt/clock';
 import { useProgram } from '@/features/program/program-context';
-import { clearDraft, draftKey, loadDraft, practiceRemaining, saveDraft, type WritingDraft } from './writing-model';
+import { clearDraft, draftKey, emptyOutline, loadDraft, OUTLINE_MAX_POINTS, OUTLINE_TASK_TYPES, practiceRemaining, saveDraft, type OutlineDraft, type WritingDraft } from './writing-model';
 import { useTaskTypeLabel, WritingErrorNotice } from './writing-ui';
 
 /**
@@ -58,7 +58,9 @@ function Editor({ prompt, program, redoOf, parent }: { prompt: Omit<WritingTask,
   const qc = useQueryClient();
   const def = WRITING_TASKS[prompt.task_type];
   const key = draftKey(prompt.question_version_id, redoOf);
-  const [draft, setDraft] = React.useState<WritingDraft>(() => loadDraft(key) ?? { text: parent?.text_body ?? '', started_at: null, idem_key: crypto.randomUUID(), updated_at: Date.now() });
+  const [draft, setDraft] = React.useState<WritingDraft>(() => loadDraft(key) ?? { text: parent?.text_body ?? '', outline: parent?.outline ? { thesis: parent.outline.thesis ?? '', main_points: parent.outline.main_points.length ? parent.outline.main_points : ['', ''], conclusion: parent.outline.conclusion ?? '' } : undefined, started_at: null, idem_key: crypto.randomUUID(), updated_at: Date.now() });
+  const withOutline = OUTLINE_TASK_TYPES.includes(prompt.task_type);
+  const setOutline = (o: OutlineDraft) => setDraft((d) => ({ ...d, outline: o, updated_at: Date.now() }));
   const [now, setNow] = React.useState(() => Date.now());
   const words = countEssayWords(draft.text);
   const min = prompt.word_limit.min;
@@ -83,9 +85,11 @@ function Editor({ prompt, program, redoOf, parent }: { prompt: Omit<WritingTask,
   const submit = useMutation({
     mutationFn: () => {
       const timeSpent = draft.started_at ? Math.min(7200, Math.round((Date.now() - draft.started_at) / 1000)) : undefined;
+      // Đợt 1: dàn ý rỗng (mọi ô trống) không gửi
+      const outline = withOutline ? compactOutline(draft.outline) : undefined;
       return redoOf
-        ? redoSubmission(redoOf, { text_body: draft.text, time_spent_sec: timeSpent }, draft.idem_key)
-        : createSubmission({ program: prompt.program, kind: 'writing', prompt_ref_type: 'question', prompt_ref_id: prompt.question_version_id, text_body: draft.text, time_spent_sec: timeSpent }, draft.idem_key);
+        ? redoSubmission(redoOf, { text_body: draft.text, time_spent_sec: timeSpent, ...(outline ? { outline } : {}) }, draft.idem_key)
+        : createSubmission({ program: prompt.program, kind: 'writing', prompt_ref_type: 'question', prompt_ref_id: prompt.question_version_id, text_body: draft.text, time_spent_sec: timeSpent, ...(outline ? { outline } : {}) }, draft.idem_key);
     },
     onSuccess: (s) => {
       clearDraft(key);
@@ -166,6 +170,7 @@ function Editor({ prompt, program, redoOf, parent }: { prompt: Omit<WritingTask,
         </Card>
 
         <div className="space-y-3">
+          {withOutline ? <OutlineBox value={draft.outline ?? emptyOutline()} onChange={setOutline} initiallyOpen={!!draft.outline} /> : null}
           <div className="space-y-1.5">
             <div className="flex items-end justify-between gap-2">
               <Label htmlFor="writing-text">{t('editor.yourAnswer')}</Label>
@@ -198,5 +203,49 @@ function Editor({ prompt, program, redoOf, parent }: { prompt: Omit<WritingTask,
         </div>
       </div>
     </div>
+  );
+}
+
+/**
+ * Đợt 1 – "Dàn ý của tôi" (S176): luận điểm, 2–6 ý chính, kết luận. Tuỳ chọn – AI dùng để nhận xét bài có bám dàn ý (không chấm
+ * dàn ý); lưu cùng nháp localStorage.
+ */
+function OutlineBox({ value, onChange, initiallyOpen }: { value: OutlineDraft; onChange: (o: OutlineDraft) => void; initiallyOpen: boolean }) {
+  const t = useTranslations('writing');
+  const setPoint = (i: number, v: string) => onChange({ ...value, main_points: value.main_points.map((p, j) => (j === i ? v : p)) });
+  return (
+    <details className="rounded-lg border border-border bg-card p-4" open={initiallyOpen} data-testid="writing-outline">
+      <summary className="cursor-pointer text-sm font-semibold" data-testid="writing-outline-toggle">
+        {t('editor.outline.title')}
+      </summary>
+      <div className="mt-3 space-y-3">
+        <p className="text-xs text-muted-foreground">{t('editor.outline.hint')}</p>
+        <div className="space-y-1">
+          <Label htmlFor="outline-thesis" className="text-xs">
+            {t('editor.outline.thesis')}
+          </Label>
+          <Input id="outline-thesis" value={value.thesis} maxLength={300} onChange={(e) => onChange({ ...value, thesis: e.target.value })} data-testid="outline-thesis" />
+        </div>
+        {value.main_points.map((p, i) => (
+          <div key={i} className="space-y-1">
+            <Label htmlFor={`outline-point-${i}`} className="text-xs">
+              {t('editor.outline.point', { n: i + 1 })}
+            </Label>
+            <Input id={`outline-point-${i}`} value={p} maxLength={300} onChange={(e) => setPoint(i, e.target.value)} data-testid={`outline-point-${i}`} />
+          </div>
+        ))}
+        {value.main_points.length < OUTLINE_MAX_POINTS ? (
+          <Button type="button" variant="ghost" size="sm" onClick={() => onChange({ ...value, main_points: [...value.main_points, ''] })} data-testid="outline-add-point">
+            {t('editor.outline.addPoint')}
+          </Button>
+        ) : null}
+        <div className="space-y-1">
+          <Label htmlFor="outline-conclusion" className="text-xs">
+            {t('editor.outline.conclusion')}
+          </Label>
+          <Input id="outline-conclusion" value={value.conclusion} maxLength={300} onChange={(e) => onChange({ ...value, conclusion: e.target.value })} data-testid="outline-conclusion" />
+        </div>
+      </div>
+    </details>
   );
 }

@@ -3221,15 +3221,23 @@ components:
         text_body: { type: string }
         recording_id: { type: string, format: uuid }
         attachment_id: { type: string, format: uuid, description: Ảnh biểu đồ Task 1 / bài viết tay }
-        outline: { type: object, description: Dàn ý của tôi (tuỳ chọn) }
+        outline: { $ref: '#/components/schemas/WritingOutline' }
         time_spent_sec: { type: integer, minimum: 0, maximum: 7200, description: 'v1.1 – C4: thời gian viết (giây) → duration_ms' }
+    WritingOutline:
+      type: object
+      description: 'v1.1 – Đợt 1 (S176): "Dàn ý của tôi" – chỉ Writing (Speaking → 400); ít nhất một ô có nội dung. Lưu learn.submissions.outline; prompt chấm nhận trong <user_input> riêng để AI nhận xét bài có bám dàn ý (không chấm dàn ý).'
+      additionalProperties: false
+      properties:
+        thesis: { type: string, maxLength: 300, description: Luận điểm / câu trả lời chính }
+        main_points: { type: array, maxItems: 6, items: { type: string, minLength: 1, maxLength: 300 } }
+        conclusion: { type: string, maxLength: 300 }
     SubmissionRedo:
       type: object
       description: 'v1.1 – C4: Writing gửi `text_body`; C5: Speaking gửi `recording_id`'
       properties:
         text_body: { type: string, maxLength: 20000 }
         recording_id: { type: string, format: uuid, description: v1.1 – C5 }
-        outline: { type: object }
+        outline: { $ref: '#/components/schemas/WritingOutline' }
         time_spent_sec: { type: integer, minimum: 0, maximum: 7200 }
     WritingTask:
       type: object
@@ -3271,6 +3279,7 @@ components:
         status: { type: string, enum: [queued, processing, graded, failed, cancelled] }
         prompt: { type: [object, 'null'], description: 'v1.1 – C4: WritingTask của phiên bản đề đã nộp (không có my_last)' }
         text_body: { type: string, nullable: true }
+        outline: { allOf: [ { $ref: '#/components/schemas/WritingOutline' } ], nullable: true, description: 'v1.1 – Đợt 1: dàn ý của tôi (Writing)' }
         recording_url: { type: string, nullable: true }
         word_count: { type: integer, nullable: true }
         duration_ms: { type: integer, nullable: true }

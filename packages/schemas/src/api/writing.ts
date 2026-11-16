@@ -197,9 +197,32 @@ export const SUBMISSION_STATUSES = ['queued', 'processing', 'graded', 'failed', 
 export type SubmissionStatus = (typeof SUBMISSION_STATUSES)[number];
 
 /**
+ * Đợt 1 – "Dàn ý của tôi" (S176): luận điểm, các ý chính, kết luận người học viết trước khi viết bài. Lưu ở
+ * learn.submissions.outline; prompt chấm nhận trong <user_input> riêng để AI nhận xét bài có bám dàn ý không (không chấm dàn ý).
+ */
+export const writingOutlineDataSchema = z
+  .object({
+    thesis: z.string().trim().max(300).optional(),
+    main_points: z.array(z.string().trim().min(1).max(300)).max(6).default([]),
+    conclusion: z.string().trim().max(300).optional(),
+  })
+  .strict();
+export const writingOutlineSchema = writingOutlineDataSchema.refine((o) => !!o.thesis || o.main_points.length > 0 || !!o.conclusion, { message: 'outline is empty' });
+export type WritingOutline = z.infer<typeof writingOutlineDataSchema>;
+
+/** Dàn ý rỗng (mọi ô trống) → undefined: web gửi được biểu mẫu chưa điền mà không bị 400 */
+export function compactOutline(o: { thesis?: string | null; main_points?: string[] | null; conclusion?: string | null } | null | undefined): WritingOutline | undefined {
+  if (!o) return undefined;
+  const thesis = o.thesis?.trim() || undefined;
+  const conclusion = o.conclusion?.trim() || undefined;
+  const main_points = (o.main_points ?? []).map((p) => p.trim()).filter(Boolean);
+  return thesis || conclusion || main_points.length ? { ...(thesis ? { thesis } : {}), main_points, ...(conclusion ? { conclusion } : {}) } : undefined;
+}
+
+/**
  * POST /submissions (SubmissionCreate). C4 chỉ nhận `kind = writing` + `prompt_ref_type = question` (prompt_ref_id =
- * question_version_id – nội dung có phiên bản, CLAUDE.md §5.9); dạng khác → 400 cho tới C5/C6. `outline` được nhận nhưng
- * CHƯA lưu (không có cột – SPEC-ISSUES S176); `time_spent_sec` (v1.1) → learn.submissions.duration_ms.
+ * question_version_id – nội dung có phiên bản, CLAUDE.md §5.9); dạng khác → 400 cho tới C5/C6. Đợt 1: `outline` (Writing) lưu
+ * vào learn.submissions.outline; `time_spent_sec` (v1.1) → learn.submissions.duration_ms.
  */
 export const submissionCreateSchema = z
   .object({
@@ -211,7 +234,7 @@ export const submissionCreateSchema = z
     text_body: z.string().max(WRITING_TEXT_MAX).optional(),
     recording_id: uuidSchema.optional(),
     attachment_id: uuidSchema.optional(),
-    outline: z.record(z.string(), z.unknown()).optional(),
+    outline: writingOutlineSchema.optional(),
     time_spent_sec: z.number().int().min(0).max(7200).optional(),
   })
   .strict();
@@ -222,7 +245,7 @@ export const submissionRedoSchema = z
   .object({
     text_body: z.string().max(WRITING_TEXT_MAX).optional(),
     recording_id: uuidSchema.optional(),
-    outline: z.record(z.string(), z.unknown()).optional(),
+    outline: writingOutlineSchema.optional(),
     time_spent_sec: z.number().int().min(0).max(7200).optional(),
   })
   .strip();
@@ -320,6 +343,8 @@ export const submissionSchema = z.object({
   /** Đề đã làm (phiên bản đã nộp) – WritingTask hoặc SpeakingTask (C5), phân biệt theo `task_type` */
   prompt: z.union([writingTaskSchema.omit({ my_last: true }), speakingTaskSchema.omit({ my_last: true })]).nullable(),
   text_body: z.string().nullable(),
+  /** Đợt 1 – dàn ý của tôi (Writing) */
+  outline: writingOutlineDataSchema.nullable(),
   recording_url: z.string().nullable(),
   word_count: z.number().int().nullable(),
   duration_ms: z.number().int().nullable(),

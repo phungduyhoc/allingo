@@ -1,4 +1,4 @@
-import { countEssayWords, locateQuote, WRITING_TASKS, type ErrorSpan, type GradingResult, type Submission, type WritingTask, type WritingTaskType } from '@allingo/schemas/api/writing';
+import { countEssayWords, locateQuote, WRITING_TASKS, writingOutlineSchema, type ErrorSpan, type GradingResult, type Submission, type WritingTask, type WritingTaskType } from '@allingo/schemas/api/writing';
 import { SPEAKING_TASKS } from '@allingo/schemas/api/speech';
 import { addLedger, balanceOf, emitTo } from './billing-core';
 import { MOCK_IMPROMPTU, MOCK_SPEAKING_TASKS, mockSpeakingResult, speakingSeedOf, speakingTaskDto } from './speech';
@@ -19,6 +19,8 @@ interface MockSubmission {
   program: Submission['program'];
   question_id: string;
   text: string;
+  /** Đợt 1 – dàn ý của tôi */
+  outline?: Submission['outline'];
   word_count: number;
   duration_ms: number | null;
   parent_id: string | null;
@@ -198,6 +200,7 @@ export function writingMock<R>(deps: WritingDeps<R>): { routes: R[] } {
         status: s.fail ? 'failed' : s.result ? 'graded' : Date.now() - Date.parse(s.created_at) > 200 ? 'processing' : 'queued',
         prompt: speakingTaskDto(st),
         text_body: summary || !s.result ? null : s.text,
+        outline: null,
         recording_url: null,
         word_count: s.result ? s.text.split(/\s+/).length : null,
         duration_ms: s.duration_ms,
@@ -231,6 +234,7 @@ export function writingMock<R>(deps: WritingDeps<R>): { routes: R[] } {
       status: s.fail ? 'failed' : s.result ? 'graded' : Date.now() - Date.parse(s.created_at) > 200 ? 'processing' : 'queued',
       prompt: taskDto(task),
       text_body: summary ? null : s.text,
+      outline: summary ? null : (s.outline ?? null),
       recording_url: null,
       word_count: s.word_count,
       duration_ms: s.duration_ms,
@@ -243,7 +247,7 @@ export function writingMock<R>(deps: WritingDeps<R>): { routes: R[] } {
     };
   };
 
-  const submit = (u: MockUserRecord, task: TaskSeed, body: { text_body?: string; time_spent_sec?: number }, parentId: string | null, headers: Headers): Response => {
+  const submit = (u: MockUserRecord, task: TaskSeed, body: { text_body?: string; time_spent_sec?: number; outline?: unknown }, parentId: string | null, headers: Headers): Response => {
     const def = WRITING_TASKS[task.task_type];
     const exam = openExamId(u.id);
     if (exam) return error(403, 'exam_mode_locked', 'Exam in progress', { attempt_id: exam });
@@ -261,7 +265,9 @@ export function writingMock<R>(deps: WritingDeps<R>): { routes: R[] } {
       if (prior && prior.body !== fingerprint) return error(409, 'conflict', 'Idempotency-Key reused', { reason: 'idempotency_key_reused', submission_id: prior.id });
       if (prior) return json(202, toDto(ws().submissions[prior.id]!));
     }
-    const s: MockSubmission = { id: uuid(), user_id: u.id, program: task.program, question_id: task.question_id, text, word_count: words, duration_ms: body.time_spent_sec ? body.time_spent_sec * 1000 : null, parent_id: parentId, created_at: nowIso(), grade_at: Date.now() + 600, graded_at: null, result: null, corrections: [], fixes: {}, fail: false };
+    const outline = body.outline === undefined ? null : writingOutlineSchema.safeParse(body.outline);
+    if (outline && !outline.success) return error(400, 'validation_failed', 'Invalid outline', { issues: outline.error.issues.map((i) => ({ path: `outline.${i.path.join('.')}`, message: i.message })) });
+    const s: MockSubmission = { id: uuid(), user_id: u.id, program: task.program, question_id: task.question_id, text, outline: outline ? outline.data : null, word_count: words, duration_ms: body.time_spent_sec ? body.time_spent_sec * 1000 : null, parent_id: parentId, created_at: nowIso(), grade_at: Date.now() + 600, graded_at: null, result: null, corrections: [], fixes: {}, fail: false };
     ws().submissions[s.id] = s;
     if (key) ws().idem[`${u.id}|${key}`] = { id: s.id, body: fingerprint };
     persist();
@@ -319,7 +325,7 @@ export function writingMock<R>(deps: WritingDeps<R>): { routes: R[] } {
     route('POST', '/submissions', ({ body, headers }) => {
       const u = requireUser();
       if (u instanceof Response) return u;
-      const b = (body ?? {}) as { kind?: string; prompt_ref_type?: string; prompt_ref_id?: string; text_body?: string; time_spent_sec?: number; recording_id?: string };
+      const b = (body ?? {}) as { kind?: string; prompt_ref_type?: string; prompt_ref_id?: string; text_body?: string; time_spent_sec?: number; recording_id?: string; outline?: unknown };
       if (b.kind === 'impromptu') {
         if (!flagOn('ff.grading.speaking')) return error(503, 'feature_disabled', 'Feature disabled', { flag: 'ff.grading.speaking' });
         if (b.prompt_ref_type !== 'impromptu_prompt') return error(400, 'validation_failed', 'prompt_ref_type = impromptu_prompt is required', { reason: 'unsupported' });

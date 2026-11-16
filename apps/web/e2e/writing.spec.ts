@@ -36,6 +36,10 @@ test('IELTS Task 2: viết → nộp → band theo tiêu chí → tự sửa l�
 
   await expect(page.getByTestId('writing-editor')).toHaveAttribute('data-task-type', 'ielts_task2');
   await expect(page.getByTestId('writing-submit')).toBeDisabled();
+  // Đợt 1 – dàn ý của tôi (tuỳ chọn): mở ô, điền luận điểm + ý 1
+  await page.getByTestId('writing-outline-toggle').click();
+  await page.getByTestId('outline-thesis').fill('Community work should be encouraged, not required');
+  await page.getByTestId('outline-point-0').fill('builds character and skills');
   await page.getByTestId('writing-textarea').fill(ESSAY);
   const words = Number(await page.getByTestId('writing-word-count').getAttribute('data-words'));
   expect(words).toBeGreaterThanOrEqual(200);
@@ -44,6 +48,7 @@ test('IELTS Task 2: viết → nộp → band theo tiêu chí → tự sửa l�
   await page.waitForTimeout(600);
   await page.reload();
   await expect(page.getByTestId('writing-textarea')).toHaveValue(ESSAY);
+  await expect(page.getByTestId('outline-thesis')).toHaveValue('Community work should be encouraged, not required');
 
   await page.getByTestId('writing-submit').click();
   await expect(page).toHaveURL(/\/vi\/submissions\/[0-9a-f-]{36}$/);
@@ -51,6 +56,8 @@ test('IELTS Task 2: viết → nộp → band theo tiêu chí → tự sửa l�
   await expect(page.getByTestId('submission-overall')).toHaveText(/^\d\.\d$/);
   await expect(page.getByTestId('submission-criteria').locator('[data-testid^="criterion-"]')).toHaveCount(4);
   await expect(page.getByTestId('model-answer')).toBeVisible();
+  await expect(page.getByTestId('submission-outline')).toContainText('Community work should be encouraged, not required');
+  await expect(page.getByTestId('submission-outline')).toContainText('builds character and skills');
 
   // Upgrade your phrasing: giữ nguyên lỗi → chưa sửa, gợi ý còn ẩn; sửa đúng → fixed + lộ gợi ý
   const err = page.getByTestId('essay-error').filter({ hasText: 'people is' }).first();
@@ -70,6 +77,8 @@ test('IELTS Task 2: viết → nộp → band theo tiêu chí → tự sửa l�
   await page.getByTestId('submission-redo').click();
   await expect(page.getByTestId('writing-editor')).toBeVisible();
   await expect(page.getByTestId('writing-textarea')).toHaveValue(ESSAY);
+  // Làm lại: dàn ý bài gốc điền sẵn
+  await expect(page.getByTestId('outline-thesis')).toHaveValue('Community work should be encouraged, not required');
   await page.getByTestId('writing-textarea').fill(`${ESSAY} In conclusion, a flexible and voluntary scheme with real incentives is fairer for everyone.`);
   await page.getByTestId('writing-submit').click();
   await expect(page.getByTestId('submission-page')).toHaveAttribute('data-status', 'graded', { timeout: 60_000 });

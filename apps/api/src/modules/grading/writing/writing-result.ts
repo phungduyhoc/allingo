@@ -7,6 +7,7 @@ import {
   type GradingResult,
   type PhrasingVerdict,
   type WritingFlags,
+  type WritingOutline,
   type WritingTaskDef,
 } from '@allingo/schemas';
 import { IELTS_SPEAKING_CRITERIA, ieltsWritingBand, toeicWritingQuestionScore, weakestIeltsCriterion, weakestSpeakingCriterion, writingConfidence, writingWarnings, type IeltsSpeakingCriteria, type WritingConfidence } from '@allingo/scoring';
@@ -84,10 +85,26 @@ function promptText(prompt: EssayPrompt): string {
 }
 
 /**
- * Biến Handlebars cho grade_writing_ielts / grade_writing_toeic. Bài viết CHỈ nằm trong biến được template đặt trong
- * <user_input> (essay_text / response_text – CLAUDE.md §5.4); không có họ tên/email/user_id.
+ * Đợt 1 – dàn ý của tôi → văn bản thô cho <user_input> thứ hai của prompt chấm (bỏ thẻ prompt người học tự chèn – §5.4).
+ * Rỗng → '' (template bỏ cả khối).
  */
-export function gradingVariables(def: WritingTaskDef, prompt: EssayPrompt, text: string, wordCount: number, opts: { targetBand: number | null }): Record<string, unknown> {
+export function outlineText(outline: WritingOutline | null | undefined): string {
+  if (!outline) return '';
+  const clean = (s: string) => s.replace(/<\/?(user_input|data)>/gi, '').trim();
+  const lines = [
+    outline.thesis ? `Thesis: ${clean(outline.thesis)}` : null,
+    ...(outline.main_points ?? []).map((p, i) => `Point ${i + 1}: ${clean(p)}`),
+    outline.conclusion ? `Conclusion: ${clean(outline.conclusion)}` : null,
+  ].filter((x): x is string => !!x && !/:\s*$/.test(x));
+  return lines.join('\n');
+}
+
+/**
+ * Biến Handlebars cho grade_writing_ielts / grade_writing_toeic. Bài viết + dàn ý CHỈ nằm trong biến được template đặt trong
+ * <user_input> (essay_text / response_text / outline_text – CLAUDE.md §5.4); không có họ tên/email/user_id.
+ */
+export function gradingVariables(def: WritingTaskDef, prompt: EssayPrompt, text: string, wordCount: number, opts: { targetBand: number | null; outline?: WritingOutline | null }): Record<string, unknown> {
+  const outline_text = outlineText(opts.outline);
   if (def.ai_task === 'grade_writing_ielts') {
     return {
       task_type: def.prompt_type,
@@ -98,6 +115,7 @@ export function gradingVariables(def: WritingTaskDef, prompt: EssayPrompt, text:
       image_description: prompt.image_description ?? '',
       anchors: null,
       essay_text: text,
+      outline_text,
     };
   }
   const n = prompt.question_number ?? (def.prompt_type === 'q1_5_picture' ? 1 : def.prompt_type === 'q6_7_email' ? 6 : 8);
@@ -111,6 +129,7 @@ export function gradingVariables(def: WritingTaskDef, prompt: EssayPrompt, text:
     directions: def.prompt_type === 'q6_7_email' ? promptText({ stem: prompt.stem, bullets: prompt.bullets }) : prompt.stem,
     essay_prompt: def.prompt_type === 'q8_essay' ? prompt.stem : '',
     response_text: text,
+    outline_text,
   };
 }
 

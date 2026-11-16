@@ -377,6 +377,7 @@ export const learnSubmissions = learn.table(
     createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).defaultNow().notNull(),
     gradedAt: timestamp('graded_at', { withTimezone: true, mode: 'date' }),
     expiresAt: timestamp('expires_at', { withTimezone: true, mode: 'date' }),
+    outline: jsonb(),
   },
   (table) => [
     index('ix_submissions_expiry')

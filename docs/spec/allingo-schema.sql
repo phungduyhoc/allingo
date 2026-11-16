@@ -735,7 +735,8 @@ CREATE TABLE learn.submissions (
   error                text,
   created_at           timestamptz NOT NULL DEFAULT now(),
   graded_at            timestamptz,
-  expires_at           timestamptz                      -- v1.1 – C4: vòng đời bài viết/ghi âm theo gói (90/365 ngày, §9)
+  expires_at           timestamptz,                     -- v1.1 – C4: vòng đời bài viết/ghi âm theo gói (90/365 ngày, §9)
+  outline              jsonb                            -- v1.1 – Đợt 1 (S176): dàn ý của tôi {thesis, main_points[], conclusion} (Writing)
 );
 CREATE INDEX ix_submissions_user_created ON learn.submissions(user_id, created_at DESC);
 CREATE INDEX ix_submissions_status ON learn.submissions(status) WHERE status IN ('queued','processing');

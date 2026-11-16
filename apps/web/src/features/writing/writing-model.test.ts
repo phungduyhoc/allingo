@@ -46,4 +46,15 @@ describe('writing-model', () => {
     expect(formatWritingScore(3, 'points', 5)).toBe('3/5');
     expect(formatWritingScore(null, 'band', 9)).toBe('—');
   });
+
+  it('Đợt 1 – nháp giữ dàn ý của tôi; dàn ý hỏng/cũ bị bỏ qua', () => {
+    const mem = new Map<string, string>();
+    const storage = { getItem: (k: string) => mem.get(k) ?? null, setItem: (k: string, v: string) => void mem.set(k, v) };
+    saveDraft('k', { text: 'abc', outline: { thesis: 'T', main_points: ['a', 'b', 'c'], conclusion: 'C' }, started_at: null, idem_key: 'i', updated_at: 1 }, storage);
+    expect(loadDraft('k', storage)?.outline).toEqual({ thesis: 'T', main_points: ['a', 'b', 'c'], conclusion: 'C' });
+    mem.set('old', JSON.stringify({ text: 'x', idem_key: 'i' }));
+    expect(loadDraft('old', storage)?.outline).toBeUndefined();
+    mem.set('bad', JSON.stringify({ text: 'x', idem_key: 'i', outline: { thesis: 5, main_points: 'no' } }));
+    expect(loadDraft('bad', storage)?.outline).toEqual({ thesis: '', main_points: ['', ''], conclusion: '' });
+  });
 });

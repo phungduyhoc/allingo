@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { Inject, Injectable, type OnModuleInit } from '@nestjs/common';
 import { and, asc, desc, eq, inArray, isNotNull, isNull, lt, or, sql } from 'drizzle-orm';
 import { schema } from '@allingo/db';
-import { countEssayWords, DOMAIN_EVENTS, JOB_NAMES, type MySubmissionsQuery, type Submission, type SubmissionCreate, type SubmissionRedo } from '@allingo/schemas';
+import { countEssayWords, DOMAIN_EVENTS, JOB_NAMES, type MySubmissionsQuery, type Submission, type SubmissionCreate, type SubmissionRedo, type WritingOutline } from '@allingo/schemas';
 import { CLOCK, type Clock } from '../../shared/clock/clock.module.js';
 import { DbService, type DbOrTx } from '../../shared/db/db.module.js';
 import type { AuthUser } from '../../shared/auth/auth.guard.js';
@@ -82,6 +82,7 @@ export class SubmissionsService implements OnModuleInit {
     if (input.attempt_id || input.attachment_id) throw unsupported('attempt_id', 'attempt_id/attachment_id are not supported yet');
     if (input.kind === 'speaking' || input.kind === 'impromptu') {
       if (!input.recording_id || input.text_body) throw unsupported('recording_id', 'Speaking requires recording_id (and no text_body)');
+      if (input.outline) throw unsupported('outline', 'outline is only for writing');
       const st = await this.speakingTasks.byVersion(input.prompt_ref_id);
       const entity = input.kind === 'impromptu' ? 'impromptu_prompt' : 'speaking_task';
       if (!st || st.def.program !== input.program || !!st.impromptu !== (input.kind === 'impromptu')) throw new NotFound(entity, input.prompt_ref_id);
@@ -100,7 +101,7 @@ export class SubmissionsService implements OnModuleInit {
     const current = await this.tasks.get(user.id, task.question.question_id).catch(() => null);
     if (!current) throw new NotFound('writing_task', input.prompt_ref_id);
     if (current.question_version_id !== input.prompt_ref_id) throw new Conflict('Writing task has a newer version', { reason: 'stale_version', question_version_id: current.question_version_id });
-    const sub = await this.submitWriting(user, task, { text: input.text_body ?? '', timeSpentSec: input.time_spent_sec ?? null, parentId: null });
+    const sub = await this.submitWriting(user, task, { text: input.text_body ?? '', timeSpentSec: input.time_spent_sec ?? null, parentId: null, outline: input.outline ?? null });
     await this.idem.set(user.id, idempotencyKey, { submission_id: sub.id, hash });
     return sub;
   }
@@ -117,6 +118,7 @@ export class SubmissionsService implements OnModuleInit {
     let sub: Submission;
     if (parent.kind === 'speaking' || parent.kind === 'impromptu') {
       if (!input.recording_id) throw unsupported('recording_id', 'Speaking redo requires recording_id');
+      if (input.outline) throw unsupported('outline', 'outline is only for writing');
       const st = await this.speakingTasks.byVersion(parent.promptRefId);
       if (!st) throw new NotFound('speaking_task', parent.promptRefId);
       sub = await this.submitSpeaking(user, st, { recordingId: input.recording_id, parentId: parent.id, kind: parent.kind });
@@ -124,13 +126,13 @@ export class SubmissionsService implements OnModuleInit {
       if (input.text_body === undefined) throw unsupported('text_body', 'Writing redo requires text_body');
       const task = await this.tasks.byVersion(parent.promptRefId);
       if (!task) throw new NotFound('writing_task', parent.promptRefId);
-      sub = await this.submitWriting(user, task, { text: input.text_body, timeSpentSec: input.time_spent_sec ?? null, parentId: parent.id });
+      sub = await this.submitWriting(user, task, { text: input.text_body, timeSpentSec: input.time_spent_sec ?? null, parentId: parent.id, outline: input.outline ?? null });
     }
     await this.idem.set(user.id, idempotencyKey, { submission_id: sub.id, hash });
     return sub;
   }
 
-  private async submitWriting(user: AuthUser, task: LoadedWritingTask, input: { text: string; timeSpentSec: number | null; parentId: string | null }): Promise<Submission> {
+  private async submitWriting(user: AuthUser, task: LoadedWritingTask, input: { text: string; timeSpentSec: number | null; parentId: string | null; outline: WritingOutline | null }): Promise<Submission> {
     const { def } = task;
     const program = def.program;
     if (!(await this.flags.isEnabled(WRITING_FLAG, { userId: user.id, program }))) throw new FeatureDisabled(WRITING_FLAG);
@@ -160,6 +162,7 @@ export class SubmissionsService implements OnModuleInit {
             promptRefId: task.question.question_version_id,
             parentSubmissionId: input.parentId,
             textBody: text,
+            outline: input.outline,
             wordCount: words,
             durationMs: input.timeSpentSec !== null ? input.timeSpentSec * 1000 : null,
             status: 'queued',
@@ -345,6 +348,7 @@ export class SubmissionsService implements OnModuleInit {
         status: r.status,
         prompt: (r.promptRefId && prompts.get(r.promptRefId)) || null,
         text_body: opts.summary ? null : r.kind === 'speaking' || r.kind === 'impromptu' ? transcript || null : (r.textBody ?? null),
+        outline: opts.summary ? null : ((r.outline as WritingOutline | null) ?? null),
         recording_url: r.recordingId ? (urls.get(r.recordingId) ?? null) : null,
         word_count: r.wordCount ?? null,
         duration_ms: r.durationMs ?? null,

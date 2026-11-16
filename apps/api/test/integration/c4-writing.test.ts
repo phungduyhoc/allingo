@@ -291,4 +291,32 @@ describe('C4 – Writing: nộp, chấm AI (mock), Upgrade your phrasing (integr
     expect(await svc.purgeUser(userId)).toBe(1);
     expect((await c.call('GET', `/submissions/${redo.body.id}`)).status).toBe(404);
   });
+
+  it('Đợt 1 – dàn ý của tôi (S176): lưu + trả về, làm lại kèm dàn ý mới; dàn ý rỗng → 400; Speaking không nhận dàn ý', async () => {
+    const { c, userId } = await learner({ pro: true, credits: 500 });
+    const t2 = await task(c, 'ielts', 'ielts_task2');
+    const body = { program: 'ielts', kind: 'writing', prompt_ref_type: 'question', prompt_ref_id: t2.question_version_id, text_body: ESSAY_T2 };
+    expect((await c.call('POST', '/submissions', { ...body, outline: { main_points: [] } })).status).toBe(400);
+    const outline = { thesis: 'Encourage but do not require community work', main_points: ['benefits for students', 'resentment if forced'], conclusion: 'voluntary scheme with incentives' };
+    const r = await c.call('POST', '/submissions', { ...body, outline });
+    expect(r.status).toBe(202);
+    expect(r.body.outline).toEqual(outline);
+    const done = await waitGraded(c, r.body.id as string);
+    expect(done.body).toMatchObject({ status: 'graded', outline });
+    const [row] = await dbs.db.select().from(schema.learnSubmissions).where(eq(schema.learnSubmissions.id, r.body.id as string));
+    expect(row!.outline).toEqual(outline);
+    // Danh sách (tóm tắt) không trả dàn ý
+    const hist = await c.call('GET', '/me/submissions?kind=writing');
+    expect(hist.body.data.find((x: { id: string }) => x.id === r.body.id).outline).toBeNull();
+
+    const redo = await c.call('POST', `/submissions/${r.body.id}/redo`, { text_body: ESSAY_T2, outline: { thesis: 'Make it optional' } });
+    expect(redo.status).toBe(202);
+    expect(redo.body.outline).toEqual({ thesis: 'Make it optional', main_points: [] });
+    const plain = await c.call('POST', `/submissions/${r.body.id}/redo`, { text_body: ESSAY_T2 });
+    expect(plain.body.outline).toBeNull();
+
+    const sp = await c.call('POST', '/submissions', { program: 'ielts', kind: 'speaking', prompt_ref_type: 'question', prompt_ref_id: t2.question_version_id, recording_id: '00000000-0000-4000-8000-000000000001', outline });
+    expect(sp.status).toBe(400);
+    expect(await dbs.db.select().from(schema.learnSubmissions).where(eq(schema.learnSubmissions.userId, userId))).toHaveLength(3);
+  });
 });

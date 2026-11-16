@@ -1,7 +1,7 @@
 import { Inject, Injectable, type OnModuleInit } from '@nestjs/common';
 import { and, eq, inArray } from 'drizzle-orm';
 import { schema } from '@allingo/db';
-import { DOMAIN_EVENTS, JOB_NAMES, type GradeWritingIeltsOutput, type GradeWritingToeicOutput, type ProgramCode, type SubmissionGradedEvent } from '@allingo/schemas';
+import { DOMAIN_EVENTS, JOB_NAMES, type GradeWritingIeltsOutput, type GradeWritingToeicOutput, type ProgramCode, type SubmissionGradedEvent, type WritingOutline } from '@allingo/schemas';
 import { CLOCK, type Clock } from '../../../shared/clock/clock.module.js';
 import { DbService } from '../../../shared/db/db.module.js';
 import { OutboxService } from '../../../shared/events/outbox.service.js';
@@ -75,7 +75,7 @@ export class WritingGraderService implements OnModuleInit {
       const locale = user?.explainLocale ?? 'vi';
       const enrollment = program === 'ielts' ? await this.enrollments.get(row.userId, program).catch(() => null) : null;
       const targetBand = enrollment?.targetScore != null ? Number(enrollment.targetScore) : null;
-      const variables = gradingVariables(def, prompt, text, wordCount, { targetBand });
+      const variables = gradingVariables(def, prompt, text, wordCount, { targetBand, outline: (row.outline as WritingOutline | null) ?? null });
       let normalized: NormalizedResult | null = null;
       await this.gateway.runTask<GradeWritingIeltsOutput | GradeWritingToeicOutput>(
         { taskCode: def.ai_task, userId: row.userId, variables, locale, program, inputRef: { submission_id: row.id, question_version_id: row.promptRefId, task_type: def.type }, creditsCost: def.credits ?? undefined },

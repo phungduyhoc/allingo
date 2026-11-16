@@ -78,8 +78,42 @@ export function SubmissionPage({ id }: { id: string }) {
       ) : (
         <Graded s={s} result={s.result} editorHref={editorHref} />
       )}
+      {s.outline ? <OutlineCard outline={s.outline} /> : null}
     </div>
     </ProgramProvider>
+  );
+}
+
+/** Đợt 1 – dàn ý của tôi (đã nộp kèm bài) */
+function OutlineCard({ outline }: { outline: NonNullable<Submission['outline']> }) {
+  const t = useTranslations('writing');
+  return (
+    <Card data-testid="submission-outline">
+      <CardHeader>
+        <CardTitle className="text-base">{t('result.outlineTitle')}</CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-2 text-sm">
+        {outline.thesis ? (
+          <p>
+            <span className="font-medium">{t('editor.outline.thesis')}: </span>
+            {outline.thesis}
+          </p>
+        ) : null}
+        {outline.main_points.length ? (
+          <ol className="list-decimal space-y-1 pl-5">
+            {outline.main_points.map((p, i) => (
+              <li key={i}>{p}</li>
+            ))}
+          </ol>
+        ) : null}
+        {outline.conclusion ? (
+          <p>
+            <span className="font-medium">{t('editor.outline.conclusion')}: </span>
+            {outline.conclusion}
+          </p>
+        ) : null}
+      </CardContent>
+    </Card>
   );
 }
 

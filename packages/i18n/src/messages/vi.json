@@ -4184,7 +4184,15 @@
       "placeholder": "Viết bài bằng tiếng Anh tại đây…",
       "draftSaved": "Bản nháp được lưu tự động trên thiết bị này.",
       "estimateNote": "Kết quả là ước tính để luyện tập, không phải điểm chính thức.",
-      "submit": "Nộp để AI chấm"
+      "submit": "Nộp để AI chấm",
+      "outline": {
+        "title": "Dàn ý của tôi (tuỳ chọn)",
+        "hint": "Viết nhanh ý định trước khi viết bài – AI sẽ nhận xét bài có bám dàn ý không (dàn ý không được chấm điểm).",
+        "thesis": "Luận điểm / câu trả lời chính",
+        "point": "Ý chính {n}",
+        "addPoint": "+ Thêm ý",
+        "conclusion": "Kết luận"
+      }
     },
     "result": {
       "title": "Kết quả Writing",
@@ -4219,7 +4227,8 @@
       "errorsTitle": "Lỗi trong bài",
       "modelAnswer": "Bài mẫu từ ý của bạn",
       "modelAnswerBand": "Bài mẫu từ ý của bạn (band {band})",
-      "modelAnswerHint": "Viết lại từ chính ý và quan điểm của bạn; các cụm tô màu là cách diễn đạt nên học."
+      "modelAnswerHint": "Viết lại từ chính ý và quan điểm của bạn; các cụm tô màu là cách diễn đạt nên học.",
+      "outlineTitle": "Dàn ý của tôi"
     },
     "warnings": {
       "too_short": "Bài chưa đủ số từ tối thiểu – band Task Response/Achievement bị giới hạn.",

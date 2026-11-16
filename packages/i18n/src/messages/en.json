@@ -4184,7 +4184,15 @@
       "placeholder": "Write your answer in English here…",
       "draftSaved": "Your draft is saved automatically on this device.",
       "estimateNote": "Results are practice estimates, not official scores.",
-      "submit": "Submit for AI grading"
+      "submit": "Submit for AI grading",
+      "outline": {
+        "title": "My outline (optional)",
+        "hint": "Jot down your plan before writing – the AI will comment on whether your essay follows it (the outline itself is not scored).",
+        "thesis": "Thesis / main answer",
+        "point": "Main point {n}",
+        "addPoint": "+ Add a point",
+        "conclusion": "Conclusion"
+      }
     },
     "result": {
       "title": "Writing result",
@@ -4219,7 +4227,8 @@
       "errorsTitle": "Errors in your answer",
       "modelAnswer": "Model answer from your ideas",
       "modelAnswerBand": "Model answer from your ideas (band {band})",
-      "modelAnswerHint": "Rewritten from your own ideas and position; highlighted phrases are worth learning."
+      "modelAnswerHint": "Rewritten from your own ideas and position; highlighted phrases are worth learning.",
+      "outlineTitle": "My outline"
     },
     "warnings": {
       "too_short": "Below the minimum word count – the Task Response/Achievement band is capped.",
