@@ -14,8 +14,8 @@ from features_data import DONE, GROUPS, ROWS, TODO  # noqa: E402
 
 out_dir = Path(sys.argv[1])
 DATE = "16/11/2026"
-BRANCH = "chore/repo-d0-cleanup"
-BRANCH_NOTE = "sau C7"
+BRANCH = "feat/shared-d1-realtime-bus"
+BRANCH_NOTE = "sau Đợt 1"
 group_name = dict(GROUPS)
 label = {k: f"{k}. {v}" for k, v in GROUPS}
 
@@ -40,7 +40,7 @@ md = [
     "",
     "- **Đã làm xong**: có mã + kiểm thử trong repo. Cột ghi chú nêu điều kiện còn thiếu để chạy thật (credential, dữ liệu, kiểm chứng) nếu có.",
     "- **Chưa làm**: chưa có mã (hoặc mới có khung). Cột ghi chú nêu nội dung cần có để làm.",
-    "- Nguồn: sprint S1–S12 và backlog B/C (`docs/HANDOFF.md`), ADR (`docs/adr/`), việc vận hành T1–T12 (HANDOFF §5b), vấn đề spec S… (`docs/SPEC-ISSUES.md`), 15 operation trong `docs/spec/allingo-openapi.yaml` chưa triển khai (`pnpm api:diff`: 221/236).",
+    "- Nguồn: sprint S1–S12 và backlog B/C và Đợt 0–1 (`docs/HANDOFF.md`), ADR (`docs/adr/`), việc vận hành T1–T12 (HANDOFF §5b), vấn đề spec S… (`docs/SPEC-ISSUES.md`), 9 operation trong `docs/spec/allingo-openapi.yaml` chưa triển khai (`pnpm api:diff`: 229/238).",
     "",
     "## Tổng hợp",
     "",
@@ -139,7 +139,7 @@ for r_ in range(first, row + 1):
         c.border = border
         c.alignment = Alignment(horizontal="left" if col == 1 else "right", vertical="center")
     ts.cell(row=r_, column=5).number_format = "0%"
-ts.cell(row=row + 2, column=1, value="Nguồn: docs/HANDOFF.md (sprint S1–S12, backlog B/C, việc T1–T12), docs/adr, docs/SPEC-ISSUES.md, docs/spec/allingo-openapi.yaml (15 operation chưa triển khai – pnpm api:diff 221/236).").font = Font(name=FONT, size=9, italic=True, color="777777")
+ts.cell(row=row + 2, column=1, value="Nguồn: docs/HANDOFF.md (sprint S1–S12, backlog B/C, Đợt 0–1, việc T1–T12), docs/adr, docs/SPEC-ISSUES.md, docs/spec/allingo-openapi.yaml (9 operation chưa triển khai – pnpm api:diff 229/238).").font = Font(name=FONT, size=9, italic=True, color="777777")
 for col, w in zip("ABCDE", (44, 14, 12, 10, 12)):
     ts.column_dimensions[col].width = w
 ts.freeze_panes = "A6"
