@@ -1,4 +1,6 @@
 import { spawn, spawnSync } from 'node:child_process';
+import { readdir } from 'node:fs/promises';
+import { join } from 'node:path';
 
 /**
  * Tiện ích ffmpeg/ffprobe cho pipeline media (ADR-0025). Chạy tiến trình con với đối số mảng (không qua shell),
@@ -205,6 +207,18 @@ export async function generateTestMedia(cfg: FfmpegConfig, spec: { kind: 'sine';
 /** Chuyển audio bất kỳ (đã nhận dạng) → WAV PCM 16 kHz mono (đầu vào Pronunciation Assessment REST) */
 export async function toAssessmentWav(cfg: FfmpegConfig, inPath: string, demuxer: string, outPath: string): Promise<void> {
   await run(cfg.ffmpegPath, [...BASE, '-protocol_whitelist', 'file', '-f', demuxer, '-i', inPath, '-vn', '-ac', '1', '-ar', '16000', '-c:a', 'pcm_s16le', '-f', 'wav', '-y', outPath], { timeoutMs: cfg.timeoutMs });
+}
+
+/**
+ * C5: cắt WAV (đã chuẩn hoá) thành các đoạn ≤ `segmentSec` giây – REST short-audio của Azure nhận ≤ 30 s mỗi lần đánh giá phát âm.
+ * Trả đường dẫn các đoạn theo thứ tự (`chunk_000.wav`, …) trong `outDir`.
+ */
+export async function splitWav(cfg: FfmpegConfig, inPath: string, outDir: string, segmentSec: number): Promise<string[]> {
+  await run(cfg.ffmpegPath, [...BASE, '-protocol_whitelist', 'file', '-f', 'wav', '-i', inPath, '-f', 'segment', '-segment_time', String(segmentSec), '-c', 'copy', '-reset_timestamps', '1', '-y', join(outDir, 'chunk_%03d.wav')], { timeoutMs: cfg.timeoutMs });
+  return (await readdir(outDir))
+    .filter((f) => /^chunk_\d{3}\.wav$/.test(f))
+    .sort()
+    .map((f) => join(outDir, f));
 }
 
 export const WAVEFORM_SAMPLE_RATE = 8000;

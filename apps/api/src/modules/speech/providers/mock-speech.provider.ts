@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { silenceMp3, type FfmpegConfig } from '../media/ffmpeg.js';
-import { countWords, normalizeScript, type AudioInput, type PronunciationAssessment, type SpeechProvider, type SynthesisResult } from '../speech-provider.js';
+import { countWords, normalizeScript, type AudioInput, type PronunciationAssessment, type SpeechProvider, type SynthesisResult, type TranscriptionResult, type TranscriptSegment } from '../speech-provider.js';
 
 /** Thời lượng giả lập mỗi từ (ms) */
 export const MOCK_MS_PER_WORD = 350;
@@ -59,9 +59,38 @@ export class MockSpeechProvider implements SpeechProvider {
       .filter(Boolean)
       .map((w, i) => {
         const acc = det(hash, `w${i}`, Math.max(0, accuracy - 25), Math.min(100, accuracy + 10));
-        return { word: w.replace(/[^\p{L}\p{N}'-]/gu, ''), accuracy: acc, errorType: acc < 60 ? 'Mispronunciation' : 'None', offsetMs: i * MOCK_MS_PER_WORD, durationMs: MOCK_MS_PER_WORD };
+        const word = w.replace(/[^\p{L}\p{N}'-]/gu, '');
+        // C6: "âm vị" giả = nhóm nguyên âm/phụ âm của chữ viết (chỉ để kiểm luồng hiển thị theo âm vị)
+        const phonemes = (word.toLowerCase().match(/[aeiouy]+|[^aeiouy'-]+/g) ?? []).map((p, j) => ({ phoneme: p, accuracy: det(hash, `w${i}p${j}`, Math.max(0, acc - 20), Math.min(100, acc + 10)) }));
+        return { word, accuracy: acc, errorType: acc < 60 ? 'Mispronunciation' : 'None', offsetMs: i * MOCK_MS_PER_WORD, durationMs: MOCK_MS_PER_WORD, phonemes };
       });
     const pronScore = Math.round((0.4 * accuracy + 0.2 * fluency + 0.2 * prosody + 0.2 * completeness) * 10) / 10;
     return { provider: 'mock', accuracy, fluency, prosody, completeness, pronScore, recognizedText: ref, words, durationMs: wavDurationMs(audio.data) };
   }
+
+  /**
+   * C5 – STT giả: chọn XÁC ĐỊNH một bài nói mẫu (tự biên soạn, có lỗi ngữ pháp + từ đệm để luồng chấm/tô lỗi chạy được) theo
+   * hash(audio); mốc thời gian 350 ms/từ. Không nhận dạng giọng nói thật.
+   */
+  async transcribe(audio: AudioInput, _locale: string): Promise<TranscriptionResult> {
+    const hash = createHash('sha256').update(audio.data).digest();
+    const text = MOCK_TRANSCRIPTS[hash.readUInt32BE(0) % MOCK_TRANSCRIPTS.length]!;
+    const segments: TranscriptSegment[] = [];
+    let cursor = 0;
+    for (const sentence of text.match(/[^.!?]+[.!?]?/g) ?? [text]) {
+      const s = sentence.trim();
+      if (!s) continue;
+      const dur = Math.max(1, countWords(s)) * MOCK_MS_PER_WORD;
+      segments.push({ start_ms: cursor, end_ms: cursor + dur, text: s, confidence: 0.9 });
+      cursor += dur + 300;
+    }
+    return { provider: 'mock', text, confidence: det(hash, 'stt', 0.75, 0.97), segments, durationMs: wavDurationMs(audio.data) ?? cursor };
+  }
 }
+
+/** Bài nói mẫu của STT giả (tự biên soạn) – mỗi bài có ≥ 1 lỗi ngữ pháp ("people is", "have" ngôi 3, "travel") và từ đệm */
+export const MOCK_TRANSCRIPTS: readonly string[] = [
+  'Well, I think my hometown is a quiet place. People is very friendly and, um, there are many green parks where families go at the weekend. I really enjoy walking there in the evening.',
+  'In my opinion, working from home have many benefits. For example, you save time on commuting and, uh, you can focus more on your tasks. However, some people feel lonely without their colleagues.',
+  'I would like to talk about a book that I read last year. It was a story about a young woman who travel to many countries to find her family. I liked it because, um, the ending was very surprising.',
+];

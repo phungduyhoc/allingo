@@ -12,9 +12,14 @@ export {
   type AudioInput,
   type PronunciationAssessment,
   type PronunciationWord,
+  type PronunciationPhoneme,
+  type TranscriptionResult,
+  type TranscriptSegment,
 } from './speech-provider.js';
-export { MockSpeechProvider, MOCK_MS_PER_WORD, wavDurationMs } from './providers/mock-speech.provider.js';
-export { AzureSpeechProvider, buildSsml, parseAssessmentResponse, pronunciationAssessmentHeader, retryDelayMs, type FetchLike } from './providers/azure-speech.provider.js';
+export { MockSpeechProvider, MOCK_MS_PER_WORD, MOCK_TRANSCRIPTS, wavDurationMs } from './providers/mock-speech.provider.js';
+export { AzureSpeechProvider, buildSsml, parseAssessmentResponse, parseTranscriptionResponse, pronunciationAssessmentHeader, retryDelayMs, type FetchLike } from './providers/azure-speech.provider.js';
+// C5/C6
+export { SpeechAnalysisService, ANALYSIS_CHUNK_SEC, referenceCoverage, type SpeechAnalysis } from './analysis.service.js';
 export { pronunciationBandFromPa, type PronunciationBand } from './pronunciation.js';
 export { TtsService, ttsTextHash, type TtsResult } from './tts.service.js';
 export { MediaAssetsService, type CreateUploadInput, type CreateUploadResult, type MediaAssetView } from './media/media-assets.service.js';

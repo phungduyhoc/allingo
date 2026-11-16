@@ -1,0 +1,146 @@
+import fs from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import { Inject, Injectable } from '@nestjs/common';
+import { ENV, type Env } from '../../config/env.js';
+import { getLogger } from '../../shared/telemetry/logger.js';
+import { MediaToolError, probeMedia, sniffMedia, splitWav, toAssessmentWav } from './media/ffmpeg.js';
+import { ffmpegConfigFromEnv } from './media/media-processor.service.js';
+import { wavDurationMs } from './providers/mock-speech.provider.js';
+import { SPEECH_PROVIDER, SpeechProviderError, type PronunciationWord, type SpeechProvider, type SpeechProviderName, type TranscriptSegment } from './speech-provider.js';
+
+/** Độ dài tối đa mỗi đoạn gửi REST short-audio (Azure ≤ 30 s khi đánh giá phát âm – chừa biên) */
+export const ANALYSIS_CHUNK_SEC = 28;
+
+export interface SpeechAnalysis {
+  provider: SpeechProviderName;
+  /** Thời lượng ghi âm đo bằng ffprobe (null khi không đo được – chỉ mock không ffmpeg) */
+  durationMs: number | null;
+  transcript: { text: string; confidence: number | null; segments: TranscriptSegment[] };
+  /** null khi không nhận dạng được lời nói (im lặng, sai ngôn ngữ) */
+  assessment: { accuracy: number; fluency: number; prosody: number | null; completeness: number; pronScore: number; words: PronunciationWord[] } | null;
+  /** true: có văn bản mẫu (đọc to, shadowing); false: nói tự do – đánh giá phát âm so với chính lời nhận dạng (unscripted) */
+  scripted: boolean;
+}
+
+const r1 = (v: number) => Math.round(v * 10) / 10;
+const tokens = (s: string) => s.toLowerCase().normalize('NFKC').match(/[\p{L}\p{N}']+/gu) ?? [];
+
+/** Tỷ lệ (0–100) từ của văn bản mẫu xuất hiện trong lời nhận dạng (đa tập) – completeness khi bài đọc to dài > 1 đoạn */
+export function referenceCoverage(reference: string, recognized: string): number {
+  const ref = tokens(reference);
+  if (ref.length === 0) return 0;
+  const pool = new Map<string, number>();
+  for (const t of tokens(recognized)) pool.set(t, (pool.get(t) ?? 0) + 1);
+  let hit = 0;
+  for (const t of ref) {
+    const c = pool.get(t) ?? 0;
+    if (c > 0) {
+      hit++;
+      pool.set(t, c - 1);
+    }
+  }
+  return r1((hit / ref.length) * 100);
+}
+
+/**
+ * C5/C6 – phân tích một ghi âm qua SpeechProvider (CLAUDE.md §5.2 – không gọi Azure trực tiếp từ module nghiệp vụ):
+ * nhận dạng chữ ký tệp → WAV PCM 16 kHz mono (ffmpeg, `-protocol_whitelist file`) → đo thời lượng → cắt đoạn ≤ 28 s →
+ * mỗi đoạn: có văn bản mẫu và chỉ một đoạn → đánh giá phát âm theo mẫu; còn lại STT rồi đánh giá theo lời nhận dạng (unscripted)
+ * → gộp điểm theo thời lượng đoạn, cộng dồn mốc thời gian từ/đoạn. Không log nội dung lời nói (§9).
+ */
+@Injectable()
+export class SpeechAnalysisService {
+  private readonly logger = getLogger({ component: 'speech.analysis' });
+
+  constructor(
+    @Inject(SPEECH_PROVIDER) private readonly provider: SpeechProvider,
+    @Inject(ENV) private readonly env: Env,
+  ) {}
+
+  get providerName(): SpeechProviderName {
+    return this.provider.name;
+  }
+
+  async analyze(input: { data: Buffer; mime: string; locale: string; referenceText: string | null }): Promise<SpeechAnalysis> {
+    const cfg = ffmpegConfigFromEnv(this.env);
+    const sniff = sniffMedia(input.data.subarray(0, 64));
+    if (!sniff || !['wav', 'ogg', 'webm', 'mp3', 'mp4'].includes(sniff.container)) throw new SpeechProviderError('unsupported_input', 'Recording is not a supported audio file');
+    const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'allingo-speech-'));
+    try {
+      const src = path.join(dir, `in.${sniff.container}`);
+      await fs.writeFile(src, input.data);
+      let chunks: Array<{ data: Buffer; mime: string; offsetMs: number; lengthMs: number | null }>;
+      let durationMs: number | null;
+      try {
+        const wav = path.join(dir, 'norm.wav');
+        await toAssessmentWav(cfg, src, sniff.demuxer, wav);
+        durationMs = (await probeMedia(cfg, wav, 'wav')).durationMs ?? null;
+        const parts = durationMs !== null && durationMs > ANALYSIS_CHUNK_SEC * 1000 ? await splitWav(cfg, wav, await fs.mkdtemp(path.join(dir, 'c-')), ANALYSIS_CHUNK_SEC) : [wav];
+        chunks = await Promise.all(
+          parts.map(async (p, i) => {
+            const data = await fs.readFile(p);
+            return { data, mime: 'audio/wav', offsetMs: i * ANALYSIS_CHUNK_SEC * 1000, lengthMs: wavDurationMs(data) };
+          }),
+        );
+      } catch (err) {
+        // Dev/test không có ffmpeg: provider mock không cần WAV chuẩn → dùng nguyên tệp; Azure bắt buộc chuyển đổi
+        if (!(err instanceof MediaToolError) || this.provider.name !== 'mock') throw err;
+        this.logger.warn({ err: err.message.slice(0, 200) }, 'ffmpeg unavailable – mock speech analysis on raw audio');
+        durationMs = wavDurationMs(input.data);
+        chunks = [{ data: input.data, mime: input.mime, offsetMs: 0, lengthMs: durationMs }];
+      }
+
+      const scriptedSingle = !!input.referenceText && chunks.length === 1;
+      const segments: TranscriptSegment[] = [];
+      const words: PronunciationWord[] = [];
+      const texts: string[] = [];
+      const confidences: number[] = [];
+      const scored: Array<{ weight: number; accuracy: number; fluency: number; prosody: number | null; completeness: number; pronScore: number }> = [];
+      for (const c of chunks) {
+        let reference = input.referenceText ?? '';
+        if (!scriptedSingle) {
+          const tr = await this.provider.transcribe({ data: c.data, mime: c.mime }, input.locale);
+          if (tr.confidence !== null) confidences.push(tr.confidence);
+          for (const s of tr.segments) segments.push({ ...s, start_ms: s.start_ms + c.offsetMs, end_ms: s.end_ms + c.offsetMs });
+          if (!tr.text.trim()) continue;
+          texts.push(tr.text.trim());
+          reference = tr.text;
+        }
+        let pa;
+        try {
+          pa = await this.provider.assessPronunciation({ data: c.data, mime: c.mime }, reference, input.locale);
+        } catch (err) {
+          if (err instanceof SpeechProviderError && err.reason === 'no_match') continue;
+          throw err;
+        }
+        if (scriptedSingle) {
+          texts.push(pa.recognizedText);
+          segments.push({ start_ms: 0, end_ms: pa.durationMs ?? c.lengthMs ?? 0, text: pa.recognizedText, confidence: null });
+        }
+        for (const w of pa.words) words.push({ ...w, offsetMs: w.offsetMs === null ? null : w.offsetMs + c.offsetMs });
+        scored.push({ weight: Math.max(1, c.lengthMs ?? pa.durationMs ?? 1), accuracy: pa.accuracy, fluency: pa.fluency, prosody: pa.prosody, completeness: pa.completeness, pronScore: pa.pronScore });
+      }
+
+      const text = texts.join(' ').trim();
+      let assessment: SpeechAnalysis['assessment'] = null;
+      if (scored.length) {
+        const total = scored.reduce((s, x) => s + x.weight, 0);
+        const avg = (k: 'accuracy' | 'fluency' | 'completeness' | 'pronScore') => r1(scored.reduce((s, x) => s + x[k] * x.weight, 0) / total);
+        const prosody = scored.every((x) => x.prosody !== null) ? r1(scored.reduce((s, x) => s + x.prosody! * x.weight, 0) / total) : null;
+        // Đọc to dài nhiều đoạn: đoạn được chấm theo lời nhận dạng → completeness tính lại theo độ phủ văn bản mẫu
+        const completeness = input.referenceText && !scriptedSingle ? referenceCoverage(input.referenceText, text) : avg('completeness');
+        assessment = { accuracy: avg('accuracy'), fluency: avg('fluency'), prosody, completeness, pronScore: avg('pronScore'), words };
+      }
+      return {
+        provider: this.provider.name,
+        durationMs,
+        transcript: { text, confidence: confidences.length ? Math.round((confidences.reduce((a, b) => a + b, 0) / confidences.length) * 1000) / 1000 : null, segments },
+        assessment,
+        scripted: !!input.referenceText,
+      };
+    } finally {
+      await fs.rm(dir, { recursive: true, force: true });
+    }
+  }
+}

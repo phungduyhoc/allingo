@@ -1,6 +1,6 @@
 import { getLogger } from '../../../shared/telemetry/logger.js';
 import { baseMime } from '../../../shared/storage/storage.module.js';
-import { normalizeScript, SpeechProviderError, type AudioInput, type PronunciationAssessment, type PronunciationWord, type SpeechProvider, type SynthesisResult } from '../speech-provider.js';
+import { normalizeScript, SpeechProviderError, type AudioInput, type PronunciationAssessment, type PronunciationWord, type SpeechProvider, type SynthesisResult, type TranscriptionResult } from '../speech-provider.js';
 
 export type FetchLike = (url: string, init: { method: string; headers: Record<string, string>; body: string | Buffer | Uint8Array; signal?: AbortSignal }) => Promise<{ ok: boolean; status: number; headers?: { get(name: string): string | null }; arrayBuffer(): Promise<ArrayBuffer>; text(): Promise<string> }>;
 
@@ -34,7 +34,8 @@ export function buildSsml(text: string, voice: string, locale: string): string {
 
 /** Header `Pronunciation-Assessment` (base64 JSON) cho REST short-audio */
 export function pronunciationAssessmentHeader(referenceText: string): string {
-  const cfg = { ReferenceText: normalizeScript(referenceText), GradingSystem: 'HundredMark', Granularity: 'Word', Dimension: 'Comprehensive', EnableMiscue: true, EnableProsodyAssessment: 'True' };
+  // C6: Granularity=Phoneme → điểm từng âm vị trong mỗi từ (shadowing/phát âm theo âm vị)
+  const cfg = { ReferenceText: normalizeScript(referenceText), GradingSystem: 'HundredMark', Granularity: 'Phoneme', Dimension: 'Comprehensive', EnableMiscue: true, EnableProsodyAssessment: 'True' };
   return Buffer.from(JSON.stringify(cfg), 'utf8').toString('base64');
 }
 
@@ -42,14 +43,28 @@ type AzureScores = { AccuracyScore?: number; FluencyScore?: number; Completeness
 interface AzureNBest extends AzureScores {
   Lexical?: string;
   Display?: string;
+  Confidence?: number;
   PronunciationAssessment?: AzureScores;
-  Words?: Array<AzureScores & { Word?: string; Offset?: number; Duration?: number; PronunciationAssessment?: AzureScores }>;
+  Words?: Array<AzureScores & { Word?: string; Offset?: number; Duration?: number; PronunciationAssessment?: AzureScores; Phonemes?: Array<AzureScores & { Phoneme?: string; PronunciationAssessment?: AzureScores }> }>;
 }
 interface AzureRecognition {
   RecognitionStatus?: string;
+  Offset?: number;
   Duration?: number;
   DisplayText?: string;
   NBest?: AzureNBest[];
+}
+
+/** C5 – STT REST short-audio: DisplayText + độ tin cậy NBest[0]; một đoạn theo Offset/Duration */
+export function parseTranscriptionResponse(json: AzureRecognition): TranscriptionResult {
+  if (json.RecognitionStatus === 'NoMatch' || json.RecognitionStatus === 'InitialSilenceTimeout') return { provider: 'azure', text: '', confidence: null, segments: [], durationMs: n(json.Duration) === null ? null : Math.round(json.Duration! / TICKS_PER_MS) };
+  if (json.RecognitionStatus !== 'Success') throw new SpeechProviderError('no_match', `Recognition status: ${json.RecognitionStatus ?? 'unknown'}`);
+  const best = json.NBest?.[0];
+  const text = best?.Display ?? json.DisplayText ?? '';
+  const start = n(json.Offset) === null ? 0 : Math.round(json.Offset! / TICKS_PER_MS);
+  const dur = n(json.Duration) === null ? null : Math.round(json.Duration! / TICKS_PER_MS);
+  const confidence = n(best?.Confidence);
+  return { provider: 'azure', text, confidence, segments: text ? [{ start_ms: start, end_ms: start + (dur ?? 0), text, confidence }] : [], durationMs: dur };
 }
 
 const TICKS_PER_MS = 10_000;
@@ -68,7 +83,8 @@ export function parseAssessmentResponse(json: AzureRecognition): PronunciationAs
   const prosody = n(s.ProsodyScore);
   const words: PronunciationWord[] = (best.Words ?? []).map((w) => {
     const ws: AzureScores = { ...w, ...(w.PronunciationAssessment ?? {}) };
-    return { word: w.Word ?? '', accuracy: n(ws.AccuracyScore) ?? 0, errorType: ws.ErrorType ?? 'None', offsetMs: n(w.Offset) === null ? null : Math.round(w.Offset! / TICKS_PER_MS), durationMs: n(w.Duration) === null ? null : Math.round(w.Duration! / TICKS_PER_MS) };
+    const phonemes = (w.Phonemes ?? []).map((p) => ({ phoneme: p.Phoneme ?? '', accuracy: n({ ...p, ...(p.PronunciationAssessment ?? {}) }.AccuracyScore) ?? 0 })).filter((p) => p.phoneme);
+    return { word: w.Word ?? '', accuracy: n(ws.AccuracyScore) ?? 0, errorType: ws.ErrorType ?? 'None', offsetMs: n(w.Offset) === null ? null : Math.round(w.Offset! / TICKS_PER_MS), durationMs: n(w.Duration) === null ? null : Math.round(w.Duration! / TICKS_PER_MS), phonemes };
   });
   return {
     provider: 'azure',
@@ -133,19 +149,32 @@ export class AzureSpeechProvider implements SpeechProvider {
     return { audio, durationMs: Math.round((audio.length * 8) / TTS_BITRATE_KBPS), mime: 'audio/mpeg' };
   }
 
-  async assessPronunciation(audio: AudioInput, referenceText: string, locale: string): Promise<PronunciationAssessment> {
+  private sttUrlAndType(audio: AudioInput, locale: string): { url: string; contentType: string } {
     const mime = baseMime(audio.mime);
     const contentType = mime === 'audio/wav' || mime === 'audio/x-wav' || mime === 'audio/wave' ? 'audio/wav; codecs=audio/pcm; samplerate=16000' : mime === 'audio/ogg' ? 'audio/ogg; codecs=opus' : null;
-    if (!contentType) throw new SpeechProviderError('unsupported_input', `Unsupported audio for assessment: ${mime}`);
+    if (!contentType) throw new SpeechProviderError('unsupported_input', `Unsupported audio for speech recognition: ${mime}`);
     const q = new URLSearchParams({ language: locale, format: 'detailed' });
-    const url = `https://${this.opts.region}.stt.speech.microsoft.com/speech/recognition/conversation/cognitiveservices/v1?${q.toString()}`;
-    const res = await this.call(url, { 'Content-Type': contentType, Accept: 'application/json', 'Pronunciation-Assessment': pronunciationAssessmentHeader(referenceText) }, audio.data);
-    let json: AzureRecognition;
+    return { url: `https://${this.opts.region}.stt.speech.microsoft.com/speech/recognition/conversation/cognitiveservices/v1?${q.toString()}`, contentType };
+  }
+
+  private async json(res: Awaited<ReturnType<FetchLike>>): Promise<AzureRecognition> {
     try {
-      json = JSON.parse(await res.text()) as AzureRecognition;
+      return JSON.parse(await res.text()) as AzureRecognition;
     } catch {
       throw new SpeechProviderError('invalid_response', 'Invalid JSON from Azure Speech');
     }
-    return parseAssessmentResponse(json);
+  }
+
+  async assessPronunciation(audio: AudioInput, referenceText: string, locale: string): Promise<PronunciationAssessment> {
+    const { url, contentType } = this.sttUrlAndType(audio, locale);
+    const res = await this.call(url, { 'Content-Type': contentType, Accept: 'application/json', 'Pronunciation-Assessment': pronunciationAssessmentHeader(referenceText) }, audio.data);
+    return parseAssessmentResponse(await this.json(res));
+  }
+
+  /** C5 – STT REST short-audio (cùng endpoint, không header Pronunciation-Assessment) */
+  async transcribe(audio: AudioInput, locale: string): Promise<TranscriptionResult> {
+    const { url, contentType } = this.sttUrlAndType(audio, locale);
+    const res = await this.call(url, { 'Content-Type': contentType, Accept: 'application/json' }, audio.data);
+    return parseTranscriptionResponse(await this.json(res));
   }
 }
