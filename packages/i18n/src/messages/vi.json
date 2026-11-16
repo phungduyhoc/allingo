@@ -2438,7 +2438,22 @@
       "mastered": "Đã thuộc"
     },
     "speakWord": "Phát âm {word}",
-    "loadMore": "Tải thêm"
+    "loadMore": "Tải thêm",
+    "createList": "Tạo bộ từ của tôi",
+    "createTitle": "Tạo bộ từ của tôi",
+    "createDesc": "Đặt tên bộ và dán danh sách từ – mỗi dòng hoặc mỗi dấu phẩy một từ/cụm từ. Từ trùng được bỏ qua.",
+    "listNameLabel": "Tên bộ từ",
+    "pasteLabel": "Dán danh sách từ",
+    "wordsPlaceholder": "invoice\ndeadline\nreimburse, quarterly report",
+    "wordsCount": "{count, plural, other {# từ}}",
+    "limitReached": "Bạn đã tạo đủ {limit} bộ từ cho gói hiện tại.",
+    "tooManyWords": "Mỗi bộ tối đa {limit} từ – hãy chia thành nhiều bộ.",
+    "created": "Đã tạo bộ từ ({count, plural, other {# từ}})",
+    "createFailed": "Chưa tạo được bộ từ – thử lại sau.",
+    "cancel": "Huỷ",
+    "creating": "Đang tạo…",
+    "create": "Tạo bộ từ",
+    "kindCustom": "Của tôi"
   },
   "flashcards": {
     "title": "Ôn thẻ từ vựng",

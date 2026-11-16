@@ -835,7 +835,7 @@ export class CatalogQueryService {
       where l.program_code = ${program} and l.status = 'published'
       order by l.sort_order, l.id`);
     const vocabLists = await this.dbs.db.execute<{ id: string; title: LocalizedText }>(sql`
-      select v.id, v.title from catalog.vocab_lists v where v.program_code = ${program} order by v.sort_order, v.id`);
+      select v.id, v.title from catalog.vocab_lists v where v.program_code = ${program} and v.owner_user_id is null order by v.sort_order, v.id`);
     return {
       sections: [...sectionRows].map((r) => ({ id: r.id, code: r.code, skill: r.skill, skill_id: r.skill_id, name: r.name, sort_order: r.sort_order, published_questions: Number(r.published) })),
       testSets: [...testSets].map((r) => ({ id: r.id, code: r.code, kind: r.kind as 'full' | 'mini' | 'part_drill', title: r.title, duration_sec: r.duration_sec, is_free: r.is_free, question_count: Number(r.question_count), sections: r.sections ?? [] })),
@@ -880,8 +880,13 @@ export class CatalogQueryService {
     return { lesson, steps };
   }
 
+  /** Bộ từ HỆ THỐNG (không gồm bộ tự tạo của người học – Đợt 1) */
   async vocabLists(program: string) {
-    return this.dbs.db.select().from(schema.catalogVocabLists).where(eq(schema.catalogVocabLists.programCode, program)).orderBy(schema.catalogVocabLists.sortOrder, schema.catalogVocabLists.id);
+    return this.dbs.db
+      .select()
+      .from(schema.catalogVocabLists)
+      .where(and(eq(schema.catalogVocabLists.programCode, program), sql`${schema.catalogVocabLists.ownerUserId} is null`))
+      .orderBy(schema.catalogVocabLists.sortOrder, schema.catalogVocabLists.id);
   }
 
   /** S10: bộ từ hệ thống + của người dùng (owner_user_id) theo chương trình */

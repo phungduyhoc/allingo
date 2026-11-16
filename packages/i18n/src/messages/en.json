@@ -2438,7 +2438,22 @@
       "mastered": "Mastered"
     },
     "speakWord": "Pronounce {word}",
-    "loadMore": "Load more"
+    "loadMore": "Load more",
+    "createList": "Create my word list",
+    "createTitle": "Create my word list",
+    "createDesc": "Name the list and paste your words – one word or phrase per line or comma. Duplicates are skipped.",
+    "listNameLabel": "List name",
+    "pasteLabel": "Paste your words",
+    "wordsPlaceholder": "invoice\ndeadline\nreimburse, quarterly report",
+    "wordsCount": "{count, plural, one {# word} other {# words}}",
+    "limitReached": "You have created the maximum of {limit} lists for your plan.",
+    "tooManyWords": "A list can have at most {limit} words – split it into several lists.",
+    "created": "List created ({count, plural, one {# word} other {# words}})",
+    "createFailed": "Could not create the list – please try again.",
+    "cancel": "Cancel",
+    "creating": "Creating…",
+    "create": "Create list",
+    "kindCustom": "Mine"
   },
   "flashcards": {
     "title": "Flashcard review",

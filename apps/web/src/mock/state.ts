@@ -283,6 +283,8 @@ export interface MockState {
   mastery: Record<string, { subskill: string; skill: string; sections?: string[]; mastery: number; confidence: number; n_obs: number }[]>;
   /** S10: thẻ SRS FSRS giả lập (learn.srs_cards) – thẻ vocab S6 (`srsCards`) được nhập vào đây khi đọc */
   srs: Record<string, MockSrsRecord>;
+  /** Đợt 1: bộ từ tự tạo (POST /vocab/lists) – `words` là id mục từ điển giả lập */
+  customVocabLists?: Array<{ id: string; owner_id: string; title: { vi: string; en: string }; kind: 'custom'; topic: null; is_free: true; sort_order: number; words: string[] }>;
   /** S10: khoá idempotent `${card_id}|${reviewed_at}` của POST /me/srs/review */
   srsReviews: Record<string, true>;
   /** S10: sổ lỗi (learn.error_log_entries) – gộp theo (user, question) */

@@ -93,6 +93,43 @@ export const vocabListSchema = z.object({
 });
 export type VocabList = z.infer<typeof vocabListSchema>;
 
+/**
+ * Đợt 1 – bộ từ của tôi (POST /vocab/lists, `kind = custom`): hạn mức theo gói của chương trình (A307). Bộ tự tạo luôn `is_free`
+ * (người học Free thêm được bộ của chính mình vào ôn tập); thẻ mới vẫn theo hạn mức `srs_new_cards` khi học.
+ */
+export const CUSTOM_VOCAB_LIMITS = { free: { lists: 3, words: 100 }, pro: { lists: 50, words: 500 } } as const;
+export const CUSTOM_VOCAB_MAX_WORDS = CUSTOM_VOCAB_LIMITS.pro.words;
+
+export const vocabListCreateSchema = z.object({
+  program: programCodeSchema,
+  title: z.string().trim().min(1).max(80),
+  /** Từ/cụm từ (headword) theo thứ tự muốn học; trùng (không phân biệt hoa thường) bị bỏ ở server */
+  headwords: z.array(z.string().trim().min(1).max(100)).max(CUSTOM_VOCAB_MAX_WORDS).default([]),
+});
+export type VocabListCreate = z.infer<typeof vocabListCreateSchema>;
+
+/**
+ * Tách danh sách người học dán vào (mỗi dòng, dấu phẩy, chấm phẩy hoặc tab một mục), bỏ khoảng trắng thừa, số thứ tự / gạch đầu dòng
+ * ở đầu dòng và mục trùng (không phân biệt hoa thường) – dùng chung web (đếm trước khi gửi) và server.
+ */
+export function parseHeadwords(text: string): string[] {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const raw of text.split(/[\n\r,;\t]+/)) {
+    const w = raw
+      .replace(/^\s*(?:[-*•]|\d+[.)])\s*/, '')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .slice(0, 100);
+    if (!w) continue;
+    const key = w.toLocaleLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(w);
+  }
+  return out;
+}
+
 export const vocabItemSchema = z.object({
   id: uuidSchema,
   kind: z.string(),

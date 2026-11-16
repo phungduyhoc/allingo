@@ -4,10 +4,13 @@ import { schema } from '@allingo/db';
 import { FSRS_MODEL_VERSION, MIN_REVIEWS_FOR_OPTIMIZATION, fromStored, isMastered, optimizeWeights, previewIntervals, reviewCard, sanitizeWeights, type SrsOptions, type SrsRating, type StoredSrsCard } from '@allingo/fsrs';
 import { addDays, localDate, zonedDayStart } from '@allingo/planner';
 import {
+  CUSTOM_VOCAB_LIMITS,
   DEFAULT_PROGRAM,
   XP_TABLE,
   correctAnswerOf,
+  parseHeadwords,
   pickLocalized,
+  type VocabListCreate,
   type LocalizedText,
   type ProgramCode,
   type SrsCard,
@@ -470,6 +473,24 @@ export class SrsService {
       const na = this.nextAction(counts, locale);
       return { id: l.id, program: l.programCode, kind: l.kind, title: l.title, is_free: l.isFree, sort_order: l.sortOrder, topic: l.topicId ? (topics.get(l.topicId) ?? null) : null, counts, enrolled: counts.enrolled > 0, next_action_code: na.code, next_action: na.text };
     });
+  }
+
+  /**
+   * POST /vocab/lists (Đợt 1) – bộ từ của tôi: hạn mức theo gói của chương trình (CUSTOM_VOCAB_LIMITS), headword trùng bỏ qua,
+   * mục từ điển hoặc mục nháp (không gọi AI). Trả bộ vừa tạo kèm tiến độ như GET /vocab/lists.
+   */
+  async createList(userId: string, input: VocabListCreate): Promise<VocabList> {
+    const ctx = await this.gate.context(userId, input.program);
+    const plan = ctx.planKind === 'free' ? 'free' : 'pro';
+    const limits = CUSTOM_VOCAB_LIMITS[plan];
+    const words = parseHeadwords(input.headwords.join('\n'));
+    if (words.length > limits.words) throw new ValidationFailed({ reason: 'too_many_words', max_words: limits.words, word_count: words.length, issues: [{ path: 'headwords', message: `At most ${limits.words} words per list` }] });
+    const existing = await this.dictionary.customListCount(input.program, userId);
+    if (existing >= limits.lists) throw new Forbidden('Custom vocab list limit reached', { reason: 'custom_list_limit', limit: limits.lists, upgrade: plan === 'free', program: input.program });
+    const created = await this.dictionary.createCustomList(input.program, userId, { title: input.title, headwords: words, locale: await this.locale(userId) });
+    const list = (await this.lists(userId, input.program)).find((l) => l.id === created.id);
+    if (!list) throw new NotFound('vocab_list', created.id);
+    return list;
   }
 
   private async ownedList(userId: string, listId: string) {

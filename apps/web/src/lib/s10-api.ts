@@ -1,5 +1,5 @@
 import { ApiError, unwrap } from '@allingo/api-client';
-import { errorLogEntrySchema, errorLogPageSchema, forecastSchema, funnelEventResultSchema, srsDueListSchema, vocabEnrollResultSchema, vocabItemSchema, vocabListSchema, type ErrorKind, type ErrorLogEntry, type ErrorLogPage, type ErrorPatch, type Forecast, type FunnelEventInput, type SrsDueList, type VocabEnrollResult, type VocabItem, type VocabList } from '@allingo/schemas/api/learning-s10';
+import { errorLogEntrySchema, errorLogPageSchema, forecastSchema, funnelEventResultSchema, srsDueListSchema, vocabEnrollResultSchema, vocabItemSchema, vocabListSchema, type ErrorKind, type ErrorLogEntry, type ErrorLogPage, type ErrorPatch, type Forecast, type FunnelEventInput, type SrsDueList, type VocabEnrollResult, type VocabItem, type VocabList, type VocabListCreate } from '@allingo/schemas/api/learning-s10';
 import { srsCardSchema, type SrsCard } from '@allingo/schemas/api/learning-tools';
 import type { z } from 'zod';
 import { getApi } from './api';
@@ -57,6 +57,11 @@ export async function getVocabLists(program: string): Promise<VocabList[]> {
 export async function getVocabItems(listId: string, cursor?: string | null, limit = 50): Promise<Page<VocabItem>> {
   const query = compact({ limit, cursor });
   return pageOf(vocabItemSchema, unwrap(await getApi().GET('/vocab/lists/{listId}/items', { params: { path: { listId }, query } as never })));
+}
+
+/** POST /vocab/lists (Đợt 1) – bộ từ của tôi; 403 `custom_list_limit` / 400 `too_many_words` theo gói */
+export async function createVocabList(input: VocabListCreate): Promise<VocabList> {
+  return parseOr(vocabListSchema, unwrap(await getApi().POST('/vocab/lists', { body: input as never })));
 }
 
 /** POST /vocab/lists/{id}/enroll – thêm cả bộ (idempotent: `existing` = thẻ đã có) */

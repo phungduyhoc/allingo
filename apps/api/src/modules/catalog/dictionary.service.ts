@@ -1,9 +1,10 @@
 import { createHash } from 'node:crypto';
-import { HttpStatus, Injectable } from '@nestjs/common';
+import { HttpStatus, Injectable, type OnModuleInit } from '@nestjs/common';
 import { and, eq, inArray, sql } from 'drizzle-orm';
 import { schema } from '@allingo/db';
 import { lookupWordCount, normalizeLookupTerm, pickLocalized, type DictionaryEntry, type LocalizedText, type SegmentTranslateOutput } from '@allingo/schemas';
 import { DbService } from '../../shared/db/db.module.js';
+import { PersonalDataRegistry } from '../../shared/events/personal-data.registry.js';
 import { AppError, ValidationFailed } from '../../shared/http/errors.js';
 import { getLogger } from '../../shared/telemetry/logger.js';
 // Đường dẫn core (không qua index) – tránh vòng import ai-gateway/index → ai-features → catalog (như content-generation)
@@ -12,7 +13,7 @@ import { FeatureGateService } from '../billing/index.js';
 import { UsersService } from '../iam/index.js';
 import { TtsService } from '../speech/index.js';
 
-const { catalogVocabItems, aiTranslationCache } = schema;
+const { catalogVocabItems, catalogVocabLists, catalogVocabListItems, aiTranslationCache } = schema;
 type VocabRow = typeof catalogVocabItems.$inferSelect;
 
 const LOCALE_NAMES: Record<string, string> = { vi: 'Vietnamese', en: 'English', ja: 'Japanese', ko: 'Korean', th: 'Thai' };
@@ -50,7 +51,7 @@ class TranslationUnavailable extends AppError {
  * (lần 2 cache hit, không gọi model, không tính quota `dictionary_ai`). Audio: URL TTS đã cache, chưa có thì sinh nền.
  */
 @Injectable()
-export class DictionaryService {
+export class DictionaryService implements OnModuleInit {
   private readonly logger = getLogger({ component: 'catalog.dictionary' });
   private attribution: Promise<string | null> | null = null;
 
@@ -60,7 +61,50 @@ export class DictionaryService {
     private readonly gate: FeatureGateService,
     private readonly users: UsersService,
     private readonly tts: TtsService,
+    private readonly personalData: PersonalDataRegistry,
   ) {}
+
+  onModuleInit(): void {
+    // Xoá theo yêu cầu (§9): bộ từ tự tạo là dữ liệu của người học (FK owner_user_id không cascade); mục từ cascade theo bộ
+    this.personalData.register('catalog.vocab_lists', (userId) => this.purgeCustomLists(userId));
+  }
+
+  // ------------------------------------------------------------------ Đợt 1: bộ từ của tôi
+  /** Số bộ `custom` người học đã tạo trong chương trình (hạn mức CUSTOM_VOCAB_LIMITS) */
+  async customListCount(program: string, ownerUserId: string): Promise<number> {
+    const [r] = await this.dbs.db
+      .select({ n: sql<number>`count(*)::int` })
+      .from(catalogVocabLists)
+      .where(and(eq(catalogVocabLists.programCode, program), eq(catalogVocabLists.ownerUserId, ownerUserId), eq(catalogVocabLists.kind, 'custom')));
+    return r?.n ?? 0;
+  }
+
+  /**
+   * Tạo bộ từ của người học (`kind = custom`, `is_free = true`): mỗi headword → mục từ điển (hoặc mục nháp – `resolveVocabItem`,
+   * không gọi AI); bộ + mục ghi trong một transaction; mục trùng (cùng vocab item) giữ lần xuất hiện đầu. Bộ xếp sau bộ hệ thống.
+   */
+  async createCustomList(program: string, ownerUserId: string, input: { title: string; headwords: readonly string[]; locale?: string }): Promise<{ id: string; words: number }> {
+    const ids: string[] = [];
+    for (const headword of input.headwords) {
+      const row = await this.resolveVocabItem(program, { headword, locale: input.locale });
+      if (row && !ids.includes(row.id)) ids.push(row.id);
+    }
+    const id = await this.dbs.db.transaction(async (tx) => {
+      const [list] = await tx
+        .insert(catalogVocabLists)
+        .values({ programCode: program, kind: 'custom', title: { vi: input.title, en: input.title }, ownerUserId, isFree: true, sortOrder: 1000 })
+        .returning({ id: catalogVocabLists.id });
+      if (ids.length) await tx.insert(catalogVocabListItems).values(ids.map((vocabItemId, i) => ({ listId: list!.id, vocabItemId, sortOrder: i + 1 })));
+      return list!.id;
+    });
+    this.logger.info({ list_id: id, words: ids.length }, 'custom vocab list created');
+    return { id, words: ids.length };
+  }
+
+  async purgeCustomLists(userId: string): Promise<number> {
+    const rows = await this.dbs.db.delete(catalogVocabLists).where(eq(catalogVocabLists.ownerUserId, userId)).returning({ id: catalogVocabLists.id });
+    return rows.length;
+  }
 
   /** Ghi nguồn dữ liệu từ điển (DICTIONARY_LICENSE) – nạp lười từ @allingo/db/dictionary, memo */
   private attributionText(): Promise<string | null> {

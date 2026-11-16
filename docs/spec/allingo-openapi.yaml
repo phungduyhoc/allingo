@@ -436,11 +436,21 @@ paths:
     post:
       tags: [Catalog]
       summary: Tạo bộ từ của tôi (có thể dán danh sách từ)
+      description: |
+        v1.1 – Đợt 1: bộ `kind = custom` của người học (chỉ chủ bộ thấy; không vào gợi ý lộ trình), luôn `is_free` (Free thêm được
+        vào ôn tập). Mỗi headword → mục từ điển đã phát hành; không có → mục nháp (nghĩa lấy từ bản dịch đã cache nếu có, không gọi AI).
+        Trùng (không phân biệt hoa thường) bị bỏ. Hạn mức theo gói của chương trình: Free 3 bộ × 100 từ, Pro 50 bộ × 500 từ –
+        vượt số bộ → 403 `forbidden` (`details.reason = custom_list_limit`, `limit`, `upgrade`); vượt số từ → 400 `validation_failed`
+        (`details.reason = too_many_words`, `max_words`).
       requestBody:
+        required: true
         content:
           application/json:
-            schema: { type: object, required: [program, title], properties: { program: { type: string }, title: { type: string }, headwords: { type: array, items: { type: string } } } }
-      responses: { '201': { description: Đã tạo } }
+            schema: { $ref: '#/components/schemas/VocabListCreate' }
+      responses:
+        '201': { description: 'Bộ từ vừa tạo kèm tiến độ (VocabList)', content: { application/json: { schema: { $ref: '#/components/schemas/VocabList' } } } }
+        '400': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
   /vocab/lists/{listId}/enroll:
     post:
       tags: [Learning]
@@ -3430,6 +3440,14 @@ components:
         enrolled: { type: boolean, description: v1.1 – S10 }
         next_action_code: { type: string, enum: [enroll, review, learn_new, done], description: 'v1.1 – S10: web dịch' }
         next_action: { type: string, example: 'Ôn 20' }
+    VocabListCreate:
+      type: object
+      description: 'v1.1 – Đợt 1: tạo bộ từ của tôi (POST /vocab/lists)'
+      required: [program, title]
+      properties:
+        program: { type: string, enum: [toeic, ielts, jlpt, hsk] }
+        title: { type: string, minLength: 1, maxLength: 80 }
+        headwords: { type: array, maxItems: 500, items: { type: string, minLength: 1, maxLength: 100 }, description: 'Theo thứ tự muốn học; web tách từ danh sách dán (mỗi dòng/dấu phẩy một mục)' }
     VocabEnrollResult:
       type: object
       description: v1.1 – S10
