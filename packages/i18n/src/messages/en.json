@@ -600,6 +600,25 @@
       "overall": "Overall band: {band}",
       "overallPartial": "The overall band is only calculated when all four skills (Listening, Reading, Writing, Speaking) are taken.",
       "note": "Bands are Allingo estimates from the number of correct answers, not official IELTS results."
+    },
+    "points": {
+      "title": "{level} estimated score",
+      "passed": "Pass (estimate)",
+      "failed": "Not yet passing (estimate)",
+      "passMark": "Pass mark: {pass} – and every section must reach its minimum.",
+      "partial": "This test does not cover every scored section, so there is no total or pass/fail.",
+      "rawOf": "{correct}/{total} correct",
+      "minPass": "Minimum {min}",
+      "belowMin": "Below the {min} minimum – the real exam would be a fail even with a high total",
+      "sections": {
+        "language_knowledge": "Language knowledge (vocabulary · grammar)",
+        "language_reading": "Language knowledge + Reading",
+        "reading": "Reading",
+        "listening": "Listening",
+        "writing": "Writing"
+      },
+      "noteJlpt": "Linear conversion from correct answers – the real JLPT uses scaled (equated) scores, so official results may differ.",
+      "noteHsk": "Each section is scaled to 100 from correct answers – an estimate, not an official result."
     }
   },
   "review": {

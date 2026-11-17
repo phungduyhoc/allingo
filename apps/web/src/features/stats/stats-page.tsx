@@ -8,7 +8,16 @@ import { PageHeader } from '@/components/page-header';
 import { CardSkeleton, ErrorState } from '@/components/states';
 import { useStats } from '@/lib/queries';
 
-import { AccuracyCard, CommunityCard, ForecastCard, KpiGrid, MinutesCard, ScoreCard, SwScoresCard, WeekSummaryCard } from './stats-cards';
+import {
+  AccuracyCard,
+  CommunityCard,
+  ForecastCard,
+  KpiGrid,
+  MinutesCard,
+  ScoreCard,
+  SwScoresCard,
+  WeekSummaryCard,
+} from './stats-cards';
 import { useProgram, useProgramHref } from '@/features/program/program-context';
 
 /**
@@ -28,7 +37,13 @@ export function StatsPage() {
     <div className="space-y-8" data-testid="stats-page">
       <PageHeader
         title={t('title')}
-        description={stats.data?.generated_at ? t('generatedAt', { at: fmt.dateTime(new Date(stats.data.generated_at), { dateStyle: 'medium', timeStyle: 'short' }) }) : t('desc')}
+        description={
+          stats.data?.generated_at
+            ? t('generatedAt', {
+                at: fmt.dateTime(new Date(stats.data.generated_at), { dateStyle: 'medium', timeStyle: 'short' }),
+              })
+            : t('desc')
+        }
         actions={
           <Link href={href('dashboard')} className={buttonVariants({ variant: 'ghost' })}>
             <ArrowLeft aria-hidden />
@@ -50,7 +65,7 @@ export function StatsPage() {
           <KpiGrid stats={stats.data} />
           <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
             <div className="space-y-6">
-              <ScoreCard stats={stats.data} />
+              <ScoreCard stats={stats.data} program={program} />
               <SwScoresCard stats={stats.data} />
               <AccuracyCard stats={stats.data} subskills />
               <MinutesCard stats={stats.data} />

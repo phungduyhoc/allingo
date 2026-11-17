@@ -1,5 +1,6 @@
 'use client';
 
+import { scoreScaleOf } from '@allingo/schemas/api/learning-s10';
 import dynamic from 'next/dynamic';
 import { useQuery } from '@tanstack/react-query';
 import { ArrowRight, BookA, Flame, Gauge, NotebookPen, Sparkles, Target, Timer, TrendingUp, Users } from 'lucide-react';
@@ -12,23 +13,55 @@ import { CardSkeleton, ErrorState } from '@/components/states';
 import { getErrors, getForecast } from '@/lib/s10-api';
 
 import { useSrsCounts } from '@/features/flashcards/queries';
-import { accuracyRows, forecastView, latestSkillScore, percentileValue, scoreSeries, weekSeries, weekSummary } from './stats-model';
+import {
+  accuracyRows,
+  forecastView,
+  latestSkillScore,
+  percentileValue,
+  scoreSeries,
+  weekSeries,
+  weekSummary,
+} from './stats-model';
 import { useProgram, useProgramHref } from '@/features/program/program-context';
 import { DEFAULT_PROGRAM } from '@allingo/schemas/program/registry';
 
 // Biểu đồ tải lười: recharts không vào JS trang đầu (chunk riêng, chỉ phía client)
 const chartLoading = () => <Skeleton className="h-56 w-full" />;
 const ScoreChart = dynamic(() => import('./charts').then((m) => m.ScoreChart), { ssr: false, loading: chartLoading });
-const AccuracyChart = dynamic(() => import('./charts').then((m) => m.AccuracyChart), { ssr: false, loading: chartLoading });
-const MinutesChart = dynamic(() => import('./charts').then((m) => m.MinutesChart), { ssr: false, loading: () => <Skeleton className="h-44 w-full" /> });
+const AccuracyChart = dynamic(() => import('./charts').then((m) => m.AccuracyChart), {
+  ssr: false,
+  loading: chartLoading,
+});
+const MinutesChart = dynamic(() => import('./charts').then((m) => m.MinutesChart), {
+  ssr: false,
+  loading: () => <Skeleton className="h-44 w-full" />,
+});
 
 export const forecastKey = (program: string) => ['me', 'forecast', program] as const;
 
 export function useForecast(program: string = DEFAULT_PROGRAM) {
-  return useQuery<Forecast, Error>({ queryKey: forecastKey(program), queryFn: () => getForecast(program), staleTime: 5 * 60_000 });
+  return useQuery<Forecast, Error>({
+    queryKey: forecastKey(program),
+    queryFn: () => getForecast(program),
+    staleTime: 5 * 60_000,
+  });
 }
 
-function Kpi({ title, icon: Icon, children, hint, testId, accent }: { title: string; icon: typeof Target; children: React.ReactNode; hint?: React.ReactNode; testId?: string; accent?: boolean }) {
+function Kpi({
+  title,
+  icon: Icon,
+  children,
+  hint,
+  testId,
+  accent,
+}: {
+  title: string;
+  icon: typeof Target;
+  children: React.ReactNode;
+  hint?: React.ReactNode;
+  testId?: string;
+  accent?: boolean;
+}) {
   return (
     <Card data-testid={testId}>
       <CardHeader className="flex-row items-center justify-between">
@@ -52,7 +85,11 @@ export function KpiGrid({ stats }: { stats: Stats }) {
   const latestSkill = stats.current_estimate === null ? latestSkillScore(stats) : null;
   return (
     <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 xl:grid-cols-6">
-      <Kpi title={t('estimateTitle')} icon={Target} hint={stats.target !== null ? t('estimateTarget', { target: stats.target }) : t('estimateNoTarget')}>
+      <Kpi
+        title={t('estimateTitle')}
+        icon={Target}
+        hint={stats.target !== null ? t('estimateTarget', { target: stats.target }) : t('estimateNoTarget')}
+      >
         {stats.current_estimate !== null ? (
           <span className="flex items-baseline gap-2">
             <span className="text-navy dark:text-foreground" data-testid="estimate">
@@ -63,8 +100,12 @@ export function KpiGrid({ stats }: { stats: Stats }) {
         ) : latestSkill ? (
           // S12 (SPEC-ISSUES S142): sau đề mini một kỹ năng – hiện điểm kỹ năng đó + nói rõ cần đề L&R để có điểm tổng
           <span className="block space-y-1" data-testid="estimate-skill">
-            <span className="block text-base leading-snug font-bold text-navy dark:text-foreground">{t('estimateSkillOnly', { part: latestSkill.part, score: latestSkill.score })}</span>
-            <span className="block text-xs leading-snug font-normal text-muted-foreground">{t('estimateNeedsBoth')}</span>
+            <span className="block text-base leading-snug font-bold text-navy dark:text-foreground">
+              {t('estimateSkillOnly', { part: latestSkill.part, score: latestSkill.score })}
+            </span>
+            <span className="block text-xs leading-snug font-normal text-muted-foreground">
+              {t('estimateNeedsBoth')}
+            </span>
           </span>
         ) : (
           <span className="block text-sm leading-snug font-medium text-muted-foreground" data-testid="estimate-none">
@@ -72,7 +113,13 @@ export function KpiGrid({ stats }: { stats: Stats }) {
           </span>
         )}
       </Kpi>
-      <Kpi title={t('streakTitle')} icon={Flame} accent={stats.streak.current > 0} hint={t('streakLongest', { count: stats.streak.longest })} testId="kpi-streak">
+      <Kpi
+        title={t('streakTitle')}
+        icon={Flame}
+        accent={stats.streak.current > 0}
+        hint={t('streakLongest', { count: stats.streak.longest })}
+        testId="kpi-streak"
+      >
         {t('streakDays', { count: stats.streak.current })}
       </Kpi>
       <Kpi title={t('xpTitle')} icon={Sparkles} hint={t('xpThisWeek', { count: stats.xp.this_week })} testId="kpi-xp">
@@ -82,10 +129,20 @@ export function KpiGrid({ stats }: { stats: Stats }) {
         {/* Cùng nguồn với biểu đồ phút/tuần (bài làm + ôn thẻ); API cũ thiếu minutes_by_week → minutes_this_week */}
         {weekSummary(stats).minutes}
       </Kpi>
-      <Kpi title={ts('kpiVocab')} icon={BookA} hint={ts('kpiVocabHint', { learning: stats.vocab?.learning ?? 0, due: stats.vocab?.due_today ?? 0 })} testId="kpi-vocab">
+      <Kpi
+        title={ts('kpiVocab')}
+        icon={BookA}
+        hint={ts('kpiVocabHint', { learning: stats.vocab?.learning ?? 0, due: stats.vocab?.due_today ?? 0 })}
+        testId="kpi-vocab"
+      >
         {stats.vocab?.mastered ?? 0}
       </Kpi>
-      <Kpi title={ts('kpiErrors')} icon={NotebookPen} hint={ts('kpiErrorsHint', { count: stats.errors?.resolved ?? 0 })} testId="kpi-errors">
+      <Kpi
+        title={ts('kpiErrors')}
+        icon={NotebookPen}
+        hint={ts('kpiErrorsHint', { count: stats.errors?.resolved ?? 0 })}
+        testId="kpi-errors"
+      >
         {stats.errors?.open ?? 0}
       </Kpi>
     </div>
@@ -93,12 +150,20 @@ export function KpiGrid({ stats }: { stats: Stats }) {
 }
 
 /** Điểm theo thời gian (biểu đồ + bảng ẩn cho trình đọc màn hình) */
-export function ScoreCard({ stats, className }: { stats: Stats; className?: string }) {
+export function ScoreCard({
+  stats,
+  className,
+  program = 'toeic',
+}: {
+  stats: Stats;
+  className?: string;
+  program?: string;
+}) {
   const t = useTranslations('stats');
   const fmt = useFormatter();
   const series = scoreSeries(stats);
-  // Thang TOEIC L&R 10–990 (đề mini một kỹ năng 5–495 vẫn nằm trong trục)
-  const max = 990;
+  // Thang tổng của chương trình (TOEIC 10–990 – đề mini một kỹ năng 5–495 vẫn nằm trong trục; IELTS 9; Đợt 4: JLPT 180, HSK 300)
+  const max = scoreScaleOf(program, 'total').max;
   return (
     <section aria-labelledby="score-title" className={cn('space-y-3', className)}>
       <h2 id="score-title" className="text-lg font-semibold">
@@ -157,7 +222,12 @@ export function SwScoresCard({ stats, className }: { stats: Stats; className?: s
                       <span className="text-base font-normal text-muted-foreground"> / 200</span>
                     </p>
                     <p className="text-xs text-muted-foreground">
-                      {t('swMeta', { level: v.level ?? 0, best: v.best, count: v.count, date: fmt.dateTime(new Date(v.at), { dateStyle: 'medium' }) })}
+                      {t('swMeta', {
+                        level: v.level ?? 0,
+                        best: v.best,
+                        count: v.count,
+                        date: fmt.dateTime(new Date(v.at), { dateStyle: 'medium' }),
+                      })}
                     </p>
                   </>
                 ) : (
@@ -173,7 +243,15 @@ export function SwScoresCard({ stats, className }: { stats: Stats; className?: s
 }
 
 /** Độ chính xác theo Part: 30 ngày gần nhất vs 30 ngày trước */
-export function AccuracyCard({ stats, className, subskills = false }: { stats: Stats; className?: string; subskills?: boolean }) {
+export function AccuracyCard({
+  stats,
+  className,
+  subskills = false,
+}: {
+  stats: Stats;
+  className?: string;
+  subskills?: boolean;
+}) {
   const t = useTranslations('stats');
   const tsec = useTranslations('sections');
   const tsub = useTranslations('result.subskills');
@@ -191,7 +269,11 @@ export function AccuracyCard({ stats, className, subskills = false }: { stats: S
           {rows.length ? (
             <>
               <AccuracyChart rows={rows} label={partLabel} />
-              <AccuracyTable rows={rows} label={(k) => (tsec.has(k as never) ? tsec(k as never) : k)} testId="accuracy-table" />
+              <AccuracyTable
+                rows={rows}
+                label={(k) => (tsec.has(k as never) ? tsec(k as never) : k)}
+                testId="accuracy-table"
+              />
             </>
           ) : (
             <p className="py-6 text-center text-sm text-muted-foreground">{t('accuracyEmpty')}</p>
@@ -199,7 +281,11 @@ export function AccuracyCard({ stats, className, subskills = false }: { stats: S
           {subRows.length ? (
             <div className="space-y-2 border-t border-border pt-4">
               <h3 className="text-sm font-semibold">{t('subskillTitle')}</h3>
-              <AccuracyTable rows={subRows.slice(0, 12)} label={(k) => (tsub.has(k as never) ? tsub(k as never) : k)} testId="subskill-table" />
+              <AccuracyTable
+                rows={subRows.slice(0, 12)}
+                label={(k) => (tsub.has(k as never) ? tsub(k as never) : k)}
+                testId="subskill-table"
+              />
             </div>
           ) : null}
         </CardContent>
@@ -208,7 +294,15 @@ export function AccuracyCard({ stats, className, subskills = false }: { stats: S
   );
 }
 
-function AccuracyTable({ rows, label, testId }: { rows: ReturnType<typeof accuracyRows>; label: (k: string) => string; testId: string }) {
+function AccuracyTable({
+  rows,
+  label,
+  testId,
+}: {
+  rows: ReturnType<typeof accuracyRows>;
+  label: (k: string) => string;
+  testId: string;
+}) {
   const t = useTranslations('stats');
   const p = (v: number | null) => (v === null ? '—' : `${v}%`);
   return (
@@ -227,7 +321,14 @@ function AccuracyTable({ rows, label, testId }: { rows: ReturnType<typeof accura
             <td className="py-1.5">{label(r.key)}</td>
             <td className="tabular py-1.5 text-right font-semibold">{p(r.current)}</td>
             <td className="tabular py-1.5 text-right text-muted-foreground">{p(r.previous)}</td>
-            <td className={cn('tabular py-1.5 text-right', r.delta === null ? 'text-muted-foreground' : r.delta >= 0 ? 'text-success' : 'text-destructive')}>{r.delta === null ? '—' : `${r.delta > 0 ? '+' : ''}${r.delta}`}</td>
+            <td
+              className={cn(
+                'tabular py-1.5 text-right',
+                r.delta === null ? 'text-muted-foreground' : r.delta >= 0 ? 'text-success' : 'text-destructive',
+              )}
+            >
+              {r.delta === null ? '—' : `${r.delta > 0 ? '+' : ''}${r.delta}`}
+            </td>
           </tr>
         ))}
       </tbody>
@@ -245,7 +346,11 @@ export function MinutesCard({ stats, className }: { stats: Stats; className?: st
       </h2>
       <Card>
         <CardContent>
-          {data.some((w) => w.minutes > 0) ? <MinutesChart data={data} /> : <p className="py-6 text-center text-sm text-muted-foreground">{t('minutesEmpty')}</p>}
+          {data.some((w) => w.minutes > 0) ? (
+            <MinutesChart data={data} />
+          ) : (
+            <p className="py-6 text-center text-sm text-muted-foreground">{t('minutesEmpty')}</p>
+          )}
         </CardContent>
       </Card>
     </section>
@@ -269,10 +374,14 @@ export function CommunityCard({ stats }: { stats: Stats }) {
             <p className="tabular text-3xl font-extrabold tracking-tight" data-testid="percentile">
               {t('percentile', { value: v })}
             </p>
-            <p className="text-xs text-muted-foreground">{t('communityOk', { size: c?.cohort_size ?? 0, bucket: c?.target_bucket ?? '—' })}</p>
+            <p className="text-xs text-muted-foreground">
+              {t('communityOk', { size: c?.cohort_size ?? 0, bucket: c?.target_bucket ?? '—' })}
+            </p>
           </>
         ) : (
-          <p className="text-sm text-muted-foreground">{t(`communityReason.${c?.reason ?? 'no_estimate'}`, { size: c?.cohort_size ?? 0 })}</p>
+          <p className="text-sm text-muted-foreground">
+            {t(`communityReason.${c?.reason ?? 'no_estimate'}`, { size: c?.cohort_size ?? 0 })}
+          </p>
         )}
       </CardContent>
     </Card>
@@ -309,7 +418,9 @@ export function ForecastCard() {
                 <>
                   {label}
                   <p className="text-sm text-muted-foreground" data-testid="forecast-recommendation">
-                    {tf.has(`recommendation.${v.code}` as never) ? tf(`recommendation.${v.code}` as never) : f.data.recommendation}
+                    {tf.has(`recommendation.${v.code}` as never)
+                      ? tf(`recommendation.${v.code}` as never)
+                      : f.data.recommendation}
                   </p>
                 </>
               );
@@ -319,15 +430,25 @@ export function ForecastCard() {
                   <span className="tabular text-3xl font-extrabold tracking-tight" data-testid="forecast-score">
                     {v.predicted}
                   </span>
-                  {v.low !== null && v.high !== null ? <span className="tabular text-sm text-muted-foreground">{tf('range', { low: v.low, high: v.high })}</span> : null}
+                  {v.low !== null && v.high !== null ? (
+                    <span className="tabular text-sm text-muted-foreground">
+                      {tf('range', { low: v.low, high: v.high })}
+                    </span>
+                  ) : null}
                   {label}
                 </div>
-                <p className="text-xs text-muted-foreground">{tf('horizon', { date: fmt.dateTime(new Date(v.horizon), { dateStyle: 'medium' }) })}</p>
+                <p className="text-xs text-muted-foreground">
+                  {tf('horizon', { date: fmt.dateTime(new Date(v.horizon), { dateStyle: 'medium' }) })}
+                </p>
                 {v.onTrack !== null ? (
-                  <p className={cn('text-sm font-medium', v.onTrack ? 'text-success' : 'text-destructive')}>{v.onTrack ? tf('onTrack') : tf('offTrack', { target: v.target ?? 0 })}</p>
+                  <p className={cn('text-sm font-medium', v.onTrack ? 'text-success' : 'text-destructive')}>
+                    {v.onTrack ? tf('onTrack') : tf('offTrack', { target: v.target ?? 0 })}
+                  </p>
                 ) : null}
                 <p className="text-sm text-muted-foreground" data-testid="forecast-recommendation">
-                  {tf.has(`recommendation.${v.code}` as never) ? tf(`recommendation.${v.code}` as never) : f.data.recommendation}
+                  {tf.has(`recommendation.${v.code}` as never)
+                    ? tf(`recommendation.${v.code}` as never)
+                    : f.data.recommendation}
                 </p>
               </>
             );
@@ -345,14 +466,21 @@ export function ErrorsToReviewCard() {
   const t = useTranslations('stats');
   const te = useTranslations('errorLog');
   const tsec = useTranslations('sections');
-  const q = useQuery({ queryKey: ['me', 'errors', program, 'dashboard'], queryFn: () => getErrors({ program: program, status: 'open', sort: 'oldest', days: 0, limit: 3 }) });
+  const q = useQuery({
+    queryKey: ['me', 'errors', program, 'dashboard'],
+    queryFn: () => getErrors({ program: program, status: 'open', sort: 'oldest', days: 0, limit: 3 }),
+  });
   return (
     <section aria-labelledby="errors-due-title" className="space-y-3">
       <div className="flex items-end justify-between gap-3">
         <h2 id="errors-due-title" className="text-lg font-semibold">
           {t('errorsTitle')}
         </h2>
-        <Link href={href('errors')} className={buttonVariants({ variant: 'ghost', size: 'sm' })} data-testid="dashboard-errors-link">
+        <Link
+          href={href('errors')}
+          className={buttonVariants({ variant: 'ghost', size: 'sm' })}
+          data-testid="dashboard-errors-link"
+        >
           {t('errorsCta')}
           <ArrowRight aria-hidden />
         </Link>
@@ -365,16 +493,25 @@ export function ErrorsToReviewCard() {
         <Card data-testid="dashboard-errors">
           <CardContent className="space-y-3">
             <p className="text-sm">
-              <span className="tabular text-2xl font-extrabold">{q.data.totals.open}</span> <span className="text-muted-foreground">{t('errorsOpen')}</span>
+              <span className="tabular text-2xl font-extrabold">{q.data.totals.open}</span>{' '}
+              <span className="text-muted-foreground">{t('errorsOpen')}</span>
             </p>
             {q.data.data.length ? (
               <ul className="divide-y divide-border text-sm">
                 {q.data.data.map((e) => {
-                  const stem = typeof (e.question?.content as { stem?: unknown } | undefined)?.stem === 'string' ? ((e.question!.content as { stem: string }).stem || null) : null;
+                  const stem =
+                    typeof (e.question?.content as { stem?: unknown } | undefined)?.stem === 'string'
+                      ? (e.question!.content as { stem: string }).stem || null
+                      : null;
                   return (
                     <li key={e.id} className="flex items-center gap-2 py-2">
                       <Badge variant="outline">{te(`kind.${e.kind}`)}</Badge>
-                      <span className="min-w-0 truncate">{stem ?? (e.section_code && tsec.has(e.section_code as never) ? tsec(e.section_code as never) : e.section_code)}</span>
+                      <span className="min-w-0 truncate">
+                        {stem ??
+                          (e.section_code && tsec.has(e.section_code as never)
+                            ? tsec(e.section_code as never)
+                            : e.section_code)}
+                      </span>
                     </li>
                   );
                 })}
@@ -421,9 +558,14 @@ export function VocabDueCard() {
               </span>{' '}
               <span className="text-muted-foreground">{t('vocabDue')}</span>
               <span className="mx-2 text-muted-foreground">·</span>
-              <span className="tabular font-semibold">{fresh}</span> <span className="text-muted-foreground">{t('vocabNew')}</span>
+              <span className="tabular font-semibold">{fresh}</span>{' '}
+              <span className="text-muted-foreground">{t('vocabNew')}</span>
             </p>
-            <Link href={(c?.due_now ?? 0) + fresh > 0 ? href('vocab/review') : href('vocab')} className={buttonVariants({ variant: (c?.due_now ?? 0) + fresh > 0 ? 'gold' : 'outline', size: 'sm' })} data-testid="dashboard-vocab-start">
+            <Link
+              href={(c?.due_now ?? 0) + fresh > 0 ? href('vocab/review') : href('vocab')}
+              className={buttonVariants({ variant: (c?.due_now ?? 0) + fresh > 0 ? 'gold' : 'outline', size: 'sm' })}
+              data-testid="dashboard-vocab-start"
+            >
               {(c?.due_now ?? 0) + fresh > 0 ? t('vocabStart') : t('vocabAdd')}
             </Link>
           </CardContent>
@@ -446,9 +588,15 @@ export function WeekSummaryCard({ stats }: { stats: Stats }) {
       <CardContent>
         <p className="text-sm leading-relaxed">
           {t('weekBody', { minutes: s.minutes, attempts: s.attempts, reviews: s.reviews, xp: s.xp })}{' '}
-          {s.minutesDelta !== null && s.minutesDelta !== 0 ? <span className={s.minutesDelta > 0 ? 'text-success' : 'text-destructive'}>{t('weekDelta', { delta: s.minutesDelta })}</span> : null}
+          {s.minutesDelta !== null && s.minutesDelta !== 0 ? (
+            <span className={s.minutesDelta > 0 ? 'text-success' : 'text-destructive'}>
+              {t('weekDelta', { delta: s.minutesDelta })}
+            </span>
+          ) : null}
         </p>
-        {s.errorsOpen ? <p className="mt-1 text-xs text-muted-foreground">{t('weekErrors', { count: s.errorsOpen })}</p> : null}
+        {s.errorsOpen ? (
+          <p className="mt-1 text-xs text-muted-foreground">{t('weekErrors', { count: s.errorsOpen })}</p>
+        ) : null}
       </CardContent>
     </Card>
   );

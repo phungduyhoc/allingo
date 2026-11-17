@@ -600,6 +600,25 @@
       "overall": "Band tổng (overall): {band}",
       "overallPartial": "Band tổng chỉ được tính khi làm đủ 4 kỹ năng (Listening, Reading, Writing, Speaking).",
       "note": "Band là ước tính của Allingo theo số câu đúng, không phải kết quả IELTS chính thức."
+    },
+    "points": {
+      "title": "Điểm ước tính {level}",
+      "passed": "Đạt (ước tính)",
+      "failed": "Chưa đạt (ước tính)",
+      "passMark": "Điểm đỗ: {pass} – đồng thời mọi phần phải đạt điểm sàn.",
+      "partial": "Đề chưa đủ các phần tính điểm nên chưa có tổng và kết quả đỗ/trượt.",
+      "rawOf": "{correct}/{total} câu",
+      "minPass": "Điểm sàn {min}",
+      "belowMin": "Dưới điểm sàn {min} – kỳ thi thật sẽ không đỗ dù tổng đủ điểm",
+      "sections": {
+        "language_knowledge": "Kiến thức ngôn ngữ (từ vựng · ngữ pháp)",
+        "language_reading": "Kiến thức ngôn ngữ + Đọc hiểu",
+        "reading": "Đọc hiểu",
+        "listening": "Nghe hiểu",
+        "writing": "Viết"
+      },
+      "noteJlpt": "Điểm quy đổi tuyến tính theo số câu đúng – JLPT thật dùng phương pháp cân bằng độ khó nên điểm thật có thể lệch.",
+      "noteHsk": "Mỗi phần quy về thang 100 theo số câu đúng – điểm ước tính, không phải kết quả chính thức."
     }
   },
   "review": {

@@ -1203,8 +1203,10 @@ export function AttemptRunner({
             >
               <ChevronLeft aria-hidden />
             </Button>
-            <Button variant="outline" size="sm" onClick={() => setGridOpen(true)} aria-label={t('gridOpen')}>
+            {/* WCAG 2.5.3: tên truy cập phải chứa chữ hiển thị (tiến độ) – nhãn đặt bằng chữ ẩn thay cho aria-label */}
+            <Button variant="outline" size="sm" onClick={() => setGridOpen(true)}>
               <LayoutGrid aria-hidden />
+              <span className="sr-only">{t('gridOpen')}: </span>
               <span className="tabular">
                 {t('progress', {
                   answered: gridItems.length - gridItems.filter((g) => !g.answered).length,

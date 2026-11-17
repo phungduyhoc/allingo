@@ -15,6 +15,8 @@ import { parseDiagnosis, scaleView } from './diagnosis';
 import { parseScaled, ScaledScores } from './scaled-scores';
 import { marksTotal, parseBandScale } from './ielts-band';
 import { IeltsBandCard } from './ielts-band-card';
+import { PointsScoreCard } from './points-card';
+import { parsePointsScale } from './points-scale';
 import { recordViewed } from '@/features/offline/viewed-store';
 import { planLaunchOf } from '@/features/plan/launch-memory';
 import { useClientValue } from '@/lib/use-mounted';
@@ -29,7 +31,6 @@ const SectionChart = dynamic(() => import('./section-chart'), {
   loading: () => <Skeleton className="h-56 w-full" />,
 });
 
-
 export function ResultPage({ attemptId }: { attemptId: string }) {
   const t = useTranslations('result');
   const ts = useTranslations('sections');
@@ -38,7 +39,10 @@ export function ResultPage({ attemptId }: { attemptId: string }) {
   const activeProgram = useProgram();
   const tq = useTranslations('questionTypes');
   // C7: đề TOEIC Speaking/Writing đang chấm từng câu → làm mới tới khi graded (Đợt 2: cả W/S của đề IELTS 4 kỹ năng)
-  const result = useAttemptResult(attemptId, { refetchInterval: (q) => (q.state.data?.toeic_sw?.status === 'grading' || q.state.data?.ielts_ws?.status === 'grading' ? 2500 : false) });
+  const result = useAttemptResult(attemptId, {
+    refetchInterval: (q) =>
+      q.state.data?.toeic_sw?.status === 'grading' || q.state.data?.ielts_ws?.status === 'grading' ? 2500 : false,
+  });
   // "Đề đã xem" cho trang offline (giữ tên đề đã biết từ lúc làm bài)
   React.useEffect(() => {
     recordViewed({ id: attemptId, kind: 'result', title: null, href: `/attempts/${attemptId}/result` });
@@ -82,6 +86,8 @@ export function ResultPage({ attemptId }: { attemptId: string }) {
   const markSum = marksTotal(r.by_section);
   const total = markSum.total;
   const bandView = parseBandScale(r.scale);
+  // Đợt 4: JLPT/HSK theo cấp đề – thẻ điểm riêng thay cho thẻ điểm quy đổi chung
+  const pointsView = parsePointsScale(r.scale);
   const diagnosis = parseDiagnosis(r.diagnosis);
   const unanswered = diagnosis
     ? diagnosis.unanswered
@@ -131,39 +137,43 @@ export function ResultPage({ attemptId }: { attemptId: string }) {
       />
 
       {bandView ? <IeltsBandCard view={bandView} /> : null}
+      {pointsView ? <PointsScoreCard view={pointsView} /> : null}
 
-      <div className={cn('grid gap-4', bandView ? 'sm:grid-cols-2' : 'sm:grid-cols-3')}>
-        {bandView ? null : (
-        <Card className="bg-navy text-navy-foreground sm:col-span-1">
-          <CardHeader>
-            <CardTitle className="text-sm font-medium text-white/70">{t('scaledScore')}</CardTitle>
-          </CardHeader>
-          <CardContent>
-            {r.scaled_score !== null ? (
-              <div className="flex items-baseline gap-2">
-                <span className="tabular text-5xl font-extrabold tracking-tight text-accent" data-testid="scaled-score">
-                  {r.scaled_score}
-                </span>
-                <Badge variant="gold">{tc('estimated')}</Badge>
-              </div>
-            ) : (
-              <p className="text-sm text-white/80">{t('scaledUnavailable')}</p>
-            )}
-            {r.scaled_score !== null && scale ? (
-              <p className="mt-2 text-sm font-medium text-white/90" data-testid="scale-range">
-                {scale.kind === 'total'
-                  ? t('scaleRangeTotal', { min: scale.min, max: scale.max })
-                  : t('scaleRangeSkill', { skill: ts(scale.skill ?? 'reading'), min: scale.min, max: scale.max })}
-              </p>
-            ) : null}
-            {scaled?.range ? (
-              <p className="tabular mt-1 text-sm text-white/90" data-testid="score-range">
-                {t('rangeEstimate', { low: scaled.range.low, high: scaled.range.high })}
-              </p>
-            ) : null}
-            <p className="mt-3 text-xs leading-relaxed text-white/70">{t('estimatedNote')}</p>
-          </CardContent>
-        </Card>
+      <div className={cn('grid gap-4', bandView || pointsView ? 'sm:grid-cols-2' : 'sm:grid-cols-3')}>
+        {bandView || pointsView ? null : (
+          <Card className="bg-navy text-navy-foreground sm:col-span-1">
+            <CardHeader>
+              <CardTitle className="text-sm font-medium text-white/70">{t('scaledScore')}</CardTitle>
+            </CardHeader>
+            <CardContent>
+              {r.scaled_score !== null ? (
+                <div className="flex items-baseline gap-2">
+                  <span
+                    className="tabular text-5xl font-extrabold tracking-tight text-accent"
+                    data-testid="scaled-score"
+                  >
+                    {r.scaled_score}
+                  </span>
+                  <Badge variant="gold">{tc('estimated')}</Badge>
+                </div>
+              ) : (
+                <p className="text-sm text-white/80">{t('scaledUnavailable')}</p>
+              )}
+              {r.scaled_score !== null && scale ? (
+                <p className="mt-2 text-sm font-medium text-white/90" data-testid="scale-range">
+                  {scale.kind === 'total'
+                    ? t('scaleRangeTotal', { min: scale.min, max: scale.max })
+                    : t('scaleRangeSkill', { skill: ts(scale.skill ?? 'reading'), min: scale.min, max: scale.max })}
+                </p>
+              ) : null}
+              {scaled?.range ? (
+                <p className="tabular mt-1 text-sm text-white/90" data-testid="score-range">
+                  {t('rangeEstimate', { low: scaled.range.low, high: scaled.range.high })}
+                </p>
+              ) : null}
+              <p className="mt-3 text-xs leading-relaxed text-white/70">{t('estimatedNote')}</p>
+            </CardContent>
+          </Card>
         )}
         <Card>
           <CardHeader>
@@ -243,7 +253,10 @@ export function ResultPage({ attemptId }: { attemptId: string }) {
                       <span>{ts(g.skill)}</span>
                       {g.stats ? (
                         <span className="tabular">
-                          {t('rawOf', { correct: g.stats.marks ?? g.stats.correct, total: g.stats.max_marks ?? g.stats.total })}
+                          {t('rawOf', {
+                            correct: g.stats.marks ?? g.stats.correct,
+                            total: g.stats.max_marks ?? g.stats.total,
+                          })}
                         </span>
                       ) : null}
                     </p>
@@ -255,9 +268,7 @@ export function ResultPage({ attemptId }: { attemptId: string }) {
                         className="flex items-center justify-between py-2"
                         data-testid={`breakdown-${s.code}`}
                       >
-                        <span>
-                          {sectionLabel(s.code)}
-                        </span>
+                        <span>{sectionLabel(s.code)}</span>
                         <span className="tabular font-semibold">
                           {t('rawOf', { correct: s.correct, total: s.correct + s.wrong })}
                         </span>
