@@ -1,0 +1,182 @@
+import { Controller, Delete, Get, HttpCode, Patch, Post, Req } from '@nestjs/common';
+import { ApiTags } from '@nestjs/swagger';
+import type { FastifyRequest } from 'fastify';
+import { z } from 'zod';
+import {
+  adminOrgSchema,
+  adminOrgSeatsSchema,
+  adminOrgsQuerySchema,
+  classInputSchema,
+  classMembersInviteSchema,
+  classPatchSchema,
+  classSchema,
+  inviteResultSchema,
+  myOrgSchema,
+  orgCreditAllocateResultSchema,
+  orgCreditAllocateSchema,
+  organizationInputSchema,
+  organizationPatchSchema,
+  organizationSchema,
+  orgInvitePublicSchema,
+  orgInviteSchema,
+  orgInvitesQuerySchema,
+  orgMemberSchema,
+  orgMembersQuerySchema,
+  orgStaffInviteSchema,
+  pageQuerySchema,
+  type AdminOrgSeats,
+  type ClassInput,
+  type ClassPatch,
+  type OrganizationInput,
+  type OrganizationPatch,
+} from '@allingo/schemas';
+import { CurrentUser, Roles, type AuthUser } from '../../shared/auth/auth.guard.js';
+import { ApiZod, ZodBody, ZodParams, ZodQuery } from '../../shared/http/zod.js';
+import { AdminOrgsService } from './admin-orgs.service.js';
+import { InvitesService } from './invites.service.js';
+import { OrgsService } from './orgs.service.js';
+
+const meta = (req: FastifyRequest) => ({ ip: req.ip ?? null, userAgent: req.headers['user-agent'] ?? null });
+const page = <T extends z.ZodType>(item: T) => z.object({ data: z.array(item), next_cursor: z.string().nullable() });
+const orgParam = z.object({ orgId: z.uuid() });
+const classParam = z.object({ classId: z.uuid() });
+const memberParam = z.object({ orgId: z.uuid(), userId: z.uuid() });
+const inviteParam = z.object({ orgId: z.uuid(), inviteId: z.uuid() });
+const tokenParam = z.object({ token: z.string().min(20).max(200) });
+
+/** Đợt 3 – B2B: tổ chức, thành viên + lời mời, lớp, quỹ credit (ADR-0045). Quyền theo vai trò trong tổ chức – kiểm ở service */
+@ApiTags('B2B')
+@Controller()
+export class B2bController {
+  constructor(
+    private readonly orgs: OrgsService,
+    private readonly invites: InvitesService,
+  ) {}
+
+  @Post('orgs')
+  @ApiZod({ body: organizationInputSchema, responses: { 201: organizationSchema, 400: 'empty', 401: 'empty', 403: 'empty', 409: 'empty' } })
+  create(@CurrentUser() user: AuthUser, @ZodBody(organizationInputSchema) body: OrganizationInput, @Req() req: FastifyRequest) {
+    return this.orgs.create(user, body, meta(req));
+  }
+
+  @Get('me/orgs')
+  @ApiZod({ responses: { 200: z.object({ data: z.array(myOrgSchema) }), 401: 'empty' } })
+  mine(@CurrentUser() user: AuthUser) {
+    return this.orgs.mine(user);
+  }
+
+  @Get('orgs/:orgId')
+  @ApiZod({ responses: { 200: organizationSchema, 403: 'empty', 404: 'empty' } })
+  get(@CurrentUser() user: AuthUser, @ZodParams(orgParam) p: z.infer<typeof orgParam>) {
+    return this.orgs.get(user, p.orgId);
+  }
+
+  @Patch('orgs/:orgId')
+  @ApiZod({ body: organizationPatchSchema, responses: { 200: organizationSchema, 400: 'empty', 403: 'empty', 404: 'empty' } })
+  patch(@CurrentUser() user: AuthUser, @ZodParams(orgParam) p: z.infer<typeof orgParam>, @ZodBody(organizationPatchSchema) body: OrganizationPatch, @Req() req: FastifyRequest) {
+    return this.orgs.patch(user, p.orgId, body, meta(req));
+  }
+
+  @Get('orgs/:orgId/members')
+  @ApiZod({ query: orgMembersQuerySchema, responses: { 200: page(orgMemberSchema), 403: 'empty', 404: 'empty' } })
+  members(@CurrentUser() user: AuthUser, @ZodParams(orgParam) p: z.infer<typeof orgParam>, @ZodQuery(orgMembersQuerySchema) q: z.infer<typeof orgMembersQuerySchema>) {
+    return this.orgs.members(user, p.orgId, q);
+  }
+
+  @Post('orgs/:orgId/members')
+  @ApiZod({ body: orgStaffInviteSchema, responses: { 201: inviteResultSchema, 400: 'empty', 403: 'empty', 404: 'empty' } })
+  inviteStaff(@CurrentUser() user: AuthUser, @ZodParams(orgParam) p: z.infer<typeof orgParam>, @ZodBody(orgStaffInviteSchema) body: z.infer<typeof orgStaffInviteSchema>, @Req() req: FastifyRequest) {
+    return this.invites.inviteStaff(user, p.orgId, body, meta(req));
+  }
+
+  @Delete('orgs/:orgId/members/:userId')
+  @HttpCode(204)
+  @ApiZod({ responses: { 204: 'empty', 403: 'empty', 404: 'empty', 409: 'empty' } })
+  async removeMember(@CurrentUser() user: AuthUser, @ZodParams(memberParam) p: z.infer<typeof memberParam>, @Req() req: FastifyRequest) {
+    await this.orgs.removeMember(user, p.orgId, p.userId, meta(req));
+  }
+
+  @Get('orgs/:orgId/invites')
+  @ApiZod({ query: orgInvitesQuerySchema, responses: { 200: page(orgInviteSchema), 403: 'empty' } })
+  listInvites(@CurrentUser() user: AuthUser, @ZodParams(orgParam) p: z.infer<typeof orgParam>, @ZodQuery(orgInvitesQuerySchema) q: z.infer<typeof orgInvitesQuerySchema>) {
+    return this.invites.list(user, p.orgId, q);
+  }
+
+  @Delete('orgs/:orgId/invites/:inviteId')
+  @HttpCode(204)
+  @ApiZod({ responses: { 204: 'empty', 403: 'empty', 404: 'empty' } })
+  async revokeInvite(@CurrentUser() user: AuthUser, @ZodParams(inviteParam) p: z.infer<typeof inviteParam>, @Req() req: FastifyRequest) {
+    await this.invites.revoke(user, p.orgId, p.inviteId, meta(req));
+  }
+
+  @Get('org-invites/:token')
+  @ApiZod({ responses: { 200: orgInvitePublicSchema, 401: 'empty', 404: 'empty' } })
+  viewInvite(@CurrentUser() user: AuthUser, @ZodParams(tokenParam) p: z.infer<typeof tokenParam>) {
+    return this.invites.view(user, p.token);
+  }
+
+  @Post('org-invites/:token/accept')
+  @HttpCode(200)
+  @ApiZod({ responses: { 200: myOrgSchema, 401: 'empty', 403: 'empty', 404: 'empty', 409: 'empty' } })
+  accept(@CurrentUser() user: AuthUser, @ZodParams(tokenParam) p: z.infer<typeof tokenParam>, @Req() req: FastifyRequest) {
+    return this.invites.accept(user, p.token, meta(req));
+  }
+
+  @Get('orgs/:orgId/classes')
+  @ApiZod({ query: pageQuerySchema, responses: { 200: page(classSchema), 403: 'empty', 404: 'empty' } })
+  classes(@CurrentUser() user: AuthUser, @ZodParams(orgParam) p: z.infer<typeof orgParam>, @ZodQuery(pageQuerySchema) q: z.infer<typeof pageQuerySchema>) {
+    return this.orgs.classes(user, p.orgId, q);
+  }
+
+  @Post('orgs/:orgId/classes')
+  @ApiZod({ body: classInputSchema, responses: { 201: classSchema, 400: 'empty', 403: 'empty', 404: 'empty' } })
+  createClass(@CurrentUser() user: AuthUser, @ZodParams(orgParam) p: z.infer<typeof orgParam>, @ZodBody(classInputSchema) body: ClassInput, @Req() req: FastifyRequest) {
+    return this.orgs.createClass(user, p.orgId, body, meta(req));
+  }
+
+  @Patch('classes/:classId')
+  @ApiZod({ body: classPatchSchema, responses: { 200: classSchema, 400: 'empty', 403: 'empty', 404: 'empty' } })
+  patchClass(@CurrentUser() user: AuthUser, @ZodParams(classParam) p: z.infer<typeof classParam>, @ZodBody(classPatchSchema) body: ClassPatch, @Req() req: FastifyRequest) {
+    return this.orgs.patchClass(user, p.classId, body, meta(req));
+  }
+
+  @Get('classes/:classId/members')
+  @ApiZod({ query: pageQuerySchema, responses: { 200: page(orgMemberSchema), 403: 'empty', 404: 'empty' } })
+  classMembers(@CurrentUser() user: AuthUser, @ZodParams(classParam) p: z.infer<typeof classParam>, @ZodQuery(pageQuerySchema) q: z.infer<typeof pageQuerySchema>) {
+    return this.orgs.classMembers(user, p.classId, q);
+  }
+
+  @Post('classes/:classId/members')
+  @ApiZod({ body: classMembersInviteSchema, responses: { 201: inviteResultSchema, 400: 'empty', 403: 'empty', 404: 'empty', 409: 'empty' } })
+  inviteLearners(@CurrentUser() user: AuthUser, @ZodParams(classParam) p: z.infer<typeof classParam>, @ZodBody(classMembersInviteSchema) body: z.infer<typeof classMembersInviteSchema>, @Req() req: FastifyRequest) {
+    return this.invites.inviteLearners(user, p.classId, body, meta(req));
+  }
+
+  @Post('orgs/:orgId/credits/allocate')
+  @HttpCode(200)
+  @ApiZod({ body: orgCreditAllocateSchema, responses: { 200: orgCreditAllocateResultSchema, 400: 'empty', 402: 'empty', 403: 'empty', 404: 'empty' } })
+  allocate(@CurrentUser() user: AuthUser, @ZodParams(orgParam) p: z.infer<typeof orgParam>, @ZodBody(orgCreditAllocateSchema) body: z.infer<typeof orgCreditAllocateSchema>, @Req() req: FastifyRequest) {
+    return this.orgs.allocateCredits(user, p.orgId, body, meta(req));
+  }
+}
+
+/** Đợt 3 – admin hệ thống: tổ chức B2B, cấp ghế + credit theo hợp đồng (MFA theo AuthGuard) */
+@ApiTags('Admin')
+@Controller('admin')
+@Roles('admin', 'superadmin')
+export class B2bAdminController {
+  constructor(private readonly admin: AdminOrgsService) {}
+
+  @Get('orgs')
+  @ApiZod({ query: adminOrgsQuerySchema, responses: { 200: page(adminOrgSchema), 403: 'empty' } })
+  list(@CurrentUser() user: AuthUser, @ZodQuery(adminOrgsQuerySchema) q: z.infer<typeof adminOrgsQuerySchema>) {
+    return this.admin.list(user, q);
+  }
+
+  @Post('orgs/:orgId/seats')
+  @HttpCode(200)
+  @ApiZod({ body: adminOrgSeatsSchema, responses: { 200: adminOrgSchema, 400: 'empty', 403: 'empty', 404: 'empty' } })
+  grantSeats(@CurrentUser() user: AuthUser, @ZodParams(orgParam) p: z.infer<typeof orgParam>, @ZodBody(adminOrgSeatsSchema) body: AdminOrgSeats, @Req() req: FastifyRequest) {
+    return this.admin.grantSeats(user, p.orgId, body, meta(req));
+  }
+}

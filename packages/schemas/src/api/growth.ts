@@ -29,6 +29,9 @@ export const NOTIFICATION_TEMPLATE_CODES = [
   'support.reply',
   'content.report_resolved',
   'beta.invite',
+  /** Đợt 3 – B2B */
+  'b2b.org_invite',
+  'b2b.assignment_new',
 ] as const;
 export type NotificationTemplateCode = (typeof NOTIFICATION_TEMPLATE_CODES)[number];
 

@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Allingo API
-  version: 1.1.0-d2
+  version: 1.1.0-d3
   summary: API nền tảng luyện thi AI Allingo (TOEIC · IELTS · JLPT · HSK)
   description: |
     Đặc tả REST API v1 cho web/PWA, mobile và Payload CMS.
@@ -1743,44 +1743,238 @@ paths:
       responses: { '204': { description: OK } }
 
   # ---------------------------------------------------------------- B2B
+  # v1.1 – Đợt 3 (ADR-0045): mọi handler B2B chạy trong transaction có SET LOCAL app.user_id/app.org_id/app.role (RLS – CLAUDE.md
+  # §5.10). Vai trò trong tổ chức (iam.org_memberships): org_admin quản trị tổ chức; teacher quản lý lớp mình phụ trách
+  # (classes.teacher_user_id); learner làm bài được giao. Admin hệ thống (admin/superadmin) xem/sửa mọi tổ chức.
   /orgs:
     post:
       tags: [B2B]
       summary: Tạo tổ chức (trường/trung tâm/doanh nghiệp)
+      description: 'v1.1 – Đợt 3: tài khoản đã đăng ký (không phải khách) tạo tổ chức và trở thành org_admin. Ghế học viên ban đầu 0 – admin hệ thống cấp ghế theo hợp đồng (POST /admin/orgs/{orgId}/seats); bán gói B2B ở giai đoạn sau. Tối đa 5 tổ chức/người tạo (409 `org_limit`).'
       requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/OrganizationInput' } } } }
-      responses: { '201': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Organization' } } } } }
+      responses:
+        '201': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Organization' } } } }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+  /me/orgs:
+    get:
+      tags: [B2B]
+      summary: Tổ chức tôi tham gia và vai trò
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: object, required: [data], properties: { data: { type: array, items: { $ref: '#/components/schemas/MyOrg' } } } } } } }
+        '401': { $ref: '#/components/responses/Error' }
+  /orgs/{orgId}:
+    get:
+      tags: [B2B]
+      summary: Thông tin tổ chức (ghế, credit, vai trò của tôi)
+      parameters: [ { $ref: '#/components/parameters/OrgId' } ]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Organization' } } } }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+    patch:
+      tags: [B2B]
+      summary: Sửa thông tin tổ chức (org_admin)
+      parameters: [ { $ref: '#/components/parameters/OrgId' } ]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/OrganizationPatch' } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Organization' } } } }
+        '400': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+  /orgs/{orgId}/members:
+    get:
+      tags: [B2B]
+      summary: Thành viên tổ chức (org_admin)
+      parameters: [ { $ref: '#/components/parameters/OrgId' }, { name: role, in: query, schema: { type: string, enum: [org_admin, teacher, learner] } }, { $ref: '#/components/parameters/Cursor' }, { $ref: '#/components/parameters/Limit' } ]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: object, required: [data, next_cursor], properties: { data: { type: array, items: { $ref: '#/components/schemas/OrgMember' } }, next_cursor: { type: [string, 'null'] } } } } } }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+    post:
+      tags: [B2B]
+      summary: Mời giáo viên / quản trị viên tổ chức (org_admin) – không tốn ghế
+      parameters: [ { $ref: '#/components/parameters/OrgId' } ]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/OrgStaffInvite' } } } }
+      responses:
+        '201': { description: Đã mời, content: { application/json: { schema: { $ref: '#/components/schemas/InviteResult' } } } }
+        '400': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+  /orgs/{orgId}/members/{userId}:
+    delete:
+      tags: [B2B]
+      summary: Gỡ thành viên khỏi tổ chức (org_admin) – trả ghế, thu hồi quyền của ghế
+      description: 'Không gỡ được org_admin cuối cùng (409 `last_org_admin`). Lớp do giáo viên bị gỡ phụ trách → không còn giáo viên.'
+      parameters: [ { $ref: '#/components/parameters/OrgId' }, { name: userId, in: path, required: true, schema: { type: string, format: uuid } } ]
+      responses:
+        '204': { description: Đã gỡ }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+  /orgs/{orgId}/invites:
+    get:
+      tags: [B2B]
+      summary: Lời mời đang chờ (org_admin; giáo viên – lời mời vào lớp mình)
+      parameters: [ { $ref: '#/components/parameters/OrgId' }, { name: class_id, in: query, schema: { type: string, format: uuid } }, { $ref: '#/components/parameters/Cursor' }, { $ref: '#/components/parameters/Limit' } ]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: object, required: [data, next_cursor], properties: { data: { type: array, items: { $ref: '#/components/schemas/OrgInvite' } }, next_cursor: { type: [string, 'null'] } } } } } }
+        '403': { $ref: '#/components/responses/Error' }
+  /orgs/{orgId}/invites/{inviteId}:
+    delete:
+      tags: [B2B]
+      summary: Huỷ lời mời đang chờ
+      parameters: [ { $ref: '#/components/parameters/OrgId' }, { name: inviteId, in: path, required: true, schema: { type: string, format: uuid } } ]
+      responses:
+        '204': { description: Đã huỷ }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+  /org-invites/{token}:
+    get:
+      tags: [B2B]
+      summary: Xem lời mời theo token (người được mời, đã đăng nhập)
+      parameters: [ { name: token, in: path, required: true, schema: { type: string, minLength: 20, maxLength: 200 } } ]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/OrgInvitePublic' } } } }
+        '401': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+  /org-invites/{token}/accept:
+    post:
+      tags: [B2B]
+      summary: Chấp nhận lời mời – trở thành thành viên (học viên nhận ghế + quyền theo ghế)
+      description: 'Email tài khoản phải trùng email được mời (403 `invite_email_mismatch`); lời mời hết hạn/đã dùng/đã huỷ → 409 (`invite_expired` | `invite_used`); hết ghế → 409 `seats_exhausted`. Đã là thành viên → cập nhật vai trò/lớp theo lời mời.'
+      parameters: [ { name: token, in: path, required: true, schema: { type: string, minLength: 20, maxLength: 200 } } ]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/MyOrg' } } } }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
   /orgs/{orgId}/classes:
     get:
       tags: [B2B]
-      summary: Lớp trong tổ chức
-      parameters: [ { $ref: '#/components/parameters/OrgId' } ]
-      responses: { '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Class' } } } } } }
+      summary: Lớp trong tổ chức (org_admin – mọi lớp; giáo viên – lớp mình phụ trách)
+      parameters: [ { $ref: '#/components/parameters/OrgId' }, { $ref: '#/components/parameters/Cursor' }, { $ref: '#/components/parameters/Limit' } ]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: object, required: [data, next_cursor], properties: { data: { type: array, items: { $ref: '#/components/schemas/Class' } }, next_cursor: { type: [string, 'null'] } } } } } }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
     post:
       tags: [B2B]
-      summary: Tạo lớp
+      summary: Tạo lớp (org_admin)
       parameters: [ { $ref: '#/components/parameters/OrgId' } ]
-      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [name], properties: { name: { type: string }, program: { type: string }, teacher_user_id: { type: string, format: uuid } } } } } }
-      responses: { '201': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Class' } } } } }
-  /classes/{classId}/members:
-    post:
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/ClassInput' } } } }
+      responses:
+        '201': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Class' } } } }
+        '400': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+  /classes/{classId}:
+    patch:
       tags: [B2B]
-      summary: Thêm học viên (email/mời), cấp seat
+      summary: Sửa lớp (org_admin) – tên, chương trình, giáo viên phụ trách
       parameters: [ { $ref: '#/components/parameters/ClassId' } ]
-      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [emails], properties: { emails: { type: array, items: { type: string, format: email } } } } } } }
-      responses: { '201': { description: Đã mời } }
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/ClassPatch' } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Class' } } } }
+        '400': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+  /classes/{classId}/members:
+    get:
+      tags: [B2B]
+      summary: Học viên của lớp (org_admin, giáo viên của lớp)
+      parameters: [ { $ref: '#/components/parameters/ClassId' }, { $ref: '#/components/parameters/Cursor' }, { $ref: '#/components/parameters/Limit' } ]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: object, required: [data, next_cursor], properties: { data: { type: array, items: { $ref: '#/components/schemas/OrgMember' } }, next_cursor: { type: [string, 'null'] } } } } } }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+    post:
+      tags: [B2B]
+      summary: Mời học viên vào lớp theo email – dùng ghế khi chấp nhận
+      description: 'v1.1 – Đợt 3: ≤ 100 email/lần. Mỗi email một lời mời (hạn 14 ngày, gửi email + thông báo trong app nếu đã có tài khoản); học viên tự chấp nhận (không tự thêm người khác vào lớp). Ghế: học viên hiện có + lời mời học viên đang chờ + lời mời mới ≤ số ghế đang hiệu lực → nếu vượt 409 `seats_exhausted` (`details.seats`, `details.used`). Email đã là học viên của tổ chức / đã có lời mời chờ → bỏ qua (`skipped`).'
+      parameters: [ { $ref: '#/components/parameters/ClassId' } ]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [emails], properties: { emails: { type: array, minItems: 1, maxItems: 100, items: { type: string, format: email } } } } } } }
+      responses:
+        '201': { description: Đã mời, content: { application/json: { schema: { $ref: '#/components/schemas/InviteResult' } } } }
+        '400': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
   /classes/{classId}/assignments:
+    get:
+      tags: [B2B]
+      summary: Bài đã giao của lớp (kèm số học viên đã hoàn thành)
+      parameters: [ { $ref: '#/components/parameters/ClassId' }, { $ref: '#/components/parameters/Cursor' }, { $ref: '#/components/parameters/Limit' } ]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: object, required: [data, next_cursor], properties: { data: { type: array, items: { $ref: '#/components/schemas/Assignment' } }, next_cursor: { type: [string, 'null'] } } } } } }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
     post:
       tags: [B2B]
       summary: Giao bài (đề/bài học/Writing/Speaking) kèm hạn
+      description: 'v1.1 – Đợt 3: `ref_type` theo `task_type` – test_set (full_test, part_drill), lesson (lesson), question (writing, speaking – đề luyện lẻ GET /programs/{p}/writing-tasks | speaking-tasks); nội dung phải đã phát hành và cùng chương trình với lớp (400 `invalid_ref`). Học viên thấy ở GET /me/assignments; hoàn thành tự ghi nhận từ sự kiện attempt.graded / submission.graded / lesson.completed sau thời điểm giao.'
       parameters: [ { $ref: '#/components/parameters/ClassId' } ]
       requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/AssignmentInput' } } } }
-      responses: { '201': { description: OK } }
+      responses:
+        '201': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Assignment' } } } }
+        '400': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
   /classes/{classId}/report:
     get:
       tags: [B2B]
       summary: "Báo cáo lớp: tiến độ, điểm ước tính, hoàn thành bài giao"
-      parameters: [ { $ref: '#/components/parameters/ClassId' }, { name: from, in: query, schema: { type: string, format: date } }, { name: to, in: query, schema: { type: string, format: date } } ]
-      responses: { '200': { description: OK } }
+      description: 'v1.1 – Đợt 3: mặc định 30 ngày gần nhất (`from`/`to` theo giờ VN); `format=csv` trả text/csv (UTF-8 có BOM) cùng các cột. Điểm = điểm quy đổi gần nhất của đề exam/diagnostic trong chương trình của lớp (ước tính).'
+      parameters: [ { $ref: '#/components/parameters/ClassId' }, { name: from, in: query, schema: { type: string, format: date } }, { name: to, in: query, schema: { type: string, format: date } }, { name: format, in: query, schema: { type: string, enum: [json, csv], default: json } } ]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/ClassReport' } }, text/csv: { schema: { type: string } } } }
+        '400': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+  /me/assignments:
+    get:
+      tags: [B2B]
+      summary: Bài được giao cho tôi (mọi lớp)
+      parameters: [ { name: status, in: query, schema: { type: string, enum: [pending, done, all], default: all } }, { $ref: '#/components/parameters/Cursor' }, { $ref: '#/components/parameters/Limit' } ]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: object, required: [data, next_cursor], properties: { data: { type: array, items: { $ref: '#/components/schemas/MyAssignment' } }, next_cursor: { type: [string, 'null'] } } } } } }
+        '401': { $ref: '#/components/responses/Error' }
+  /orgs/{orgId}/credits/allocate:
+    post:
+      tags: [B2B]
+      summary: Cấp credit từ quỹ tổ chức cho thành viên (org_admin)
+      description: 'v1.1 – Đợt 3: ghi hai dòng sổ cái cùng transaction (quỹ tổ chức −amount, thành viên +amount, lý do `b2b_pool`); quỹ không đủ → 402 `insufficient_credits`.'
+      parameters: [ { $ref: '#/components/parameters/OrgId' } ]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/OrgCreditAllocate' } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: object, required: [org_balance, user_id, amount], properties: { org_balance: { type: integer }, user_id: { type: string, format: uuid }, amount: { type: integer } } } } } }
+        '400': { $ref: '#/components/responses/Error' }
+        '402': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+  /admin/orgs:
+    get:
+      tags: [Admin]
+      summary: Tổ chức B2B (admin) – ghế, thành viên, quỹ credit
+      parameters: [ { name: q, in: query, schema: { type: string, maxLength: 100 } }, { $ref: '#/components/parameters/Cursor' }, { $ref: '#/components/parameters/Limit' } ]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: object, required: [data, next_cursor], properties: { data: { type: array, items: { $ref: '#/components/schemas/AdminOrg' } }, next_cursor: { type: [string, 'null'] } } } } } }
+        '403': { $ref: '#/components/responses/Error' }
+  /admin/orgs/{orgId}/seats:
+    post:
+      tags: [Admin]
+      summary: Cấp ghế + credit cho tổ chức theo hợp đồng (admin)
+      description: 'v1.1 – Đợt 3: tạo subscription của tổ chức (gói `b2b_seat`, `seats`, hạn `valid_to`) – ghế hiệu lực = tổng ghế các subscription đang chạy; `credits` > 0 cộng vào quỹ tổ chức (lý do `b2b_pool`). Ghi audit; quyền của học viên hiện có gia hạn theo hạn mới.'
+      parameters: [ { $ref: '#/components/parameters/OrgId' } ]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/AdminOrgSeats' } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/AdminOrg' } } } }
+        '400': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
 
   # ---------------------------------------------------------------- Admin
   /admin/questions:
@@ -4682,36 +4876,203 @@ components:
       type: object
       required: [name, type]
       properties:
-        name: { type: string }
+        name: { type: string, minLength: 2, maxLength: 200 }
         type: { type: string, enum: [school, center, company, other] }
-        tax_code: { type: string }
-        domain: { type: string }
-    Organization:
-      allOf:
-        - { $ref: '#/components/schemas/OrganizationInput' }
-        - type: object
-          properties:
-            id: { type: string, format: uuid }
-            seats: { type: integer }
-            seats_used: { type: integer }
-            created_at: { type: string, format: date-time }
-    Class:
+        tax_code: { type: [string, 'null'], maxLength: 20 }
+        domain: { type: [string, 'null'], maxLength: 200 }
+    OrganizationPatch:
       type: object
+      properties:
+        name: { type: string, minLength: 2, maxLength: 200 }
+        type: { type: string, enum: [school, center, company, other] }
+        tax_code: { type: [string, 'null'], maxLength: 20 }
+        domain: { type: [string, 'null'], maxLength: 200 }
+    Organization:
+      type: object
+      required: [id, name, type, tax_code, domain, status, seats, seats_used, seats_pending, seats_valid_to, credits, my_role, created_at]
       properties:
         id: { type: string, format: uuid }
         name: { type: string }
-        program: { type: string, nullable: true }
-        teacher: { type: object, nullable: true }
+        type: { type: string, enum: [school, center, company, other] }
+        tax_code: { type: [string, 'null'] }
+        domain: { type: [string, 'null'] }
+        status: { type: string }
+        seats: { type: integer, description: 'Ghế học viên đang hiệu lực (tổng các subscription b2b_seat đang chạy)' }
+        seats_used: { type: integer, description: Học viên hiện có }
+        seats_pending: { type: integer, description: Lời mời học viên đang chờ }
+        seats_valid_to: { type: [string, 'null'], format: date-time }
+        credits: { type: integer, description: Số dư quỹ credit của tổ chức }
+        my_role: { type: string, enum: [org_admin, teacher, learner, platform_admin] }
+        created_at: { type: string, format: date-time }
+    MyOrg:
+      type: object
+      required: [org, role, class]
+      properties:
+        org: { type: object, required: [id, name, type], properties: { id: { type: string, format: uuid }, name: { type: string }, type: { type: string } } }
+        role: { type: string, enum: [org_admin, teacher, learner] }
+        class: { oneOf: [ { type: object, required: [id, name], properties: { id: { type: string, format: uuid }, name: { type: string } } }, { type: 'null' } ] }
+    OrgMember:
+      type: object
+      required: [user_id, display_name, email, role, class_id, class_name, joined_at]
+      properties:
+        user_id: { type: string, format: uuid }
+        display_name: { type: [string, 'null'] }
+        email: { type: [string, 'null'] }
+        role: { type: string, enum: [org_admin, teacher, learner] }
+        class_id: { type: [string, 'null'], format: uuid }
+        class_name: { type: [string, 'null'] }
+        joined_at: { type: string, format: date-time }
+    OrgStaffInvite:
+      type: object
+      required: [emails, role]
+      properties:
+        emails: { type: array, minItems: 1, maxItems: 50, items: { type: string, format: email } }
+        role: { type: string, enum: [teacher, org_admin] }
+    OrgInvite:
+      type: object
+      required: [id, email, role, class_id, class_name, status, expires_at, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        email: { type: string }
+        role: { type: string, enum: [org_admin, teacher, learner] }
+        class_id: { type: [string, 'null'], format: uuid }
+        class_name: { type: [string, 'null'] }
+        status: { type: string, enum: [pending, accepted, revoked] }
+        expires_at: { type: string, format: date-time }
+        created_at: { type: string, format: date-time }
+    InviteResult:
+      type: object
+      required: [invited, skipped]
+      properties:
+        invited: { type: array, items: { type: object, required: [email, invite_id], properties: { email: { type: string }, invite_id: { type: string, format: uuid } } } }
+        skipped: { type: array, items: { type: object, required: [email, reason], properties: { email: { type: string }, reason: { type: string, enum: [already_member, already_invited] } } } }
+    OrgInvitePublic:
+      type: object
+      required: [org, role, class, email_hint, status, expires_at, email_matches]
+      properties:
+        org: { type: object, required: [id, name], properties: { id: { type: string, format: uuid }, name: { type: string } } }
+        role: { type: string, enum: [org_admin, teacher, learner] }
+        class: { oneOf: [ { type: object, required: [id, name], properties: { id: { type: string, format: uuid }, name: { type: string } } }, { type: 'null' } ] }
+        email_hint: { type: string, description: 'Email được mời đã che (vd n***@school.example)' }
+        email_matches: { type: boolean, description: Email tài khoản đang đăng nhập trùng email được mời }
+        status: { type: string, enum: [pending, accepted, revoked, expired] }
+        expires_at: { type: string, format: date-time }
+    ClassInput:
+      type: object
+      required: [name]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 120 }
+        program: { type: [string, 'null'], enum: [toeic, ielts, jlpt, hsk, null] }
+        teacher_user_id: { type: [string, 'null'], format: uuid, description: Thành viên vai trò teacher (hoặc org_admin) của tổ chức }
+    ClassPatch:
+      type: object
+      properties:
+        name: { type: string, minLength: 1, maxLength: 120 }
+        program: { type: [string, 'null'], enum: [toeic, ielts, jlpt, hsk, null] }
+        teacher_user_id: { type: [string, 'null'], format: uuid }
+    Class:
+      type: object
+      required: [id, org_id, name, program, teacher, member_count, pending_invites, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        org_id: { type: string, format: uuid }
+        name: { type: string }
+        program: { type: [string, 'null'] }
+        teacher: { oneOf: [ { type: object, required: [id, display_name], properties: { id: { type: string, format: uuid }, display_name: { type: [string, 'null'] } } }, { type: 'null' } ] }
         member_count: { type: integer }
+        pending_invites: { type: integer }
+        created_at: { type: string, format: date-time }
     AssignmentInput:
       type: object
-      required: [title, task_type]
+      required: [title, task_type, ref_type, ref_id]
       properties:
+        title: { type: string, minLength: 1, maxLength: 200 }
+        task_type: { type: string, enum: [full_test, part_drill, lesson, writing, speaking] }
+        ref_type: { type: string, enum: [test_set, lesson, question] }
+        ref_id: { type: string, format: uuid }
+        due_at: { type: [string, 'null'], format: date-time }
+    Assignment:
+      type: object
+      required: [id, class_id, title, task_type, ref_type, ref_id, due_at, created_at, completed_count, learner_count]
+      properties:
+        id: { type: string, format: uuid }
+        class_id: { type: string, format: uuid }
         title: { type: string }
         task_type: { type: string }
-        ref_type: { type: string }
-        ref_id: { type: string, format: uuid }
-        due_at: { type: string, format: date-time }
+        ref_type: { type: [string, 'null'] }
+        ref_id: { type: [string, 'null'], format: uuid }
+        due_at: { type: [string, 'null'], format: date-time }
+        created_at: { type: string, format: date-time }
+        completed_count: { type: integer }
+        learner_count: { type: integer }
+    MyAssignment:
+      type: object
+      required: [id, title, task_type, ref_type, ref_id, program, due_at, class, org, status, completed_at, result]
+      properties:
+        id: { type: string, format: uuid }
+        title: { type: string }
+        task_type: { type: string }
+        ref_type: { type: [string, 'null'] }
+        ref_id: { type: [string, 'null'], format: uuid }
+        program: { type: [string, 'null'] }
+        due_at: { type: [string, 'null'], format: date-time }
+        class: { type: object, required: [id, name], properties: { id: { type: string, format: uuid }, name: { type: string } } }
+        org: { type: object, required: [id, name], properties: { id: { type: string, format: uuid }, name: { type: string } } }
+        status: { type: string, enum: [pending, done, overdue] }
+        completed_at: { type: [string, 'null'], format: date-time }
+        result: { type: [object, 'null'], description: 'attempt_id/submission_id + điểm khi hoàn thành' }
+    ClassReport:
+      type: object
+      required: [class, from, to, summary, learners]
+      properties:
+        class: { type: object, required: [id, name, program], properties: { id: { type: string, format: uuid }, name: { type: string }, program: { type: [string, 'null'] } } }
+        from: { type: string, format: date }
+        to: { type: string, format: date }
+        summary: { type: object, required: [learners, assignments, avg_completion, avg_scaled, active_learners], properties: { learners: { type: integer }, assignments: { type: integer }, avg_completion: { type: [number, 'null'] }, avg_scaled: { type: [number, 'null'] }, active_learners: { type: integer } } }
+        learners:
+          type: array
+          items:
+            type: object
+            required: [user_id, display_name, assignments_done, assignments_total, completion_rate, latest_scaled, attempts, study_minutes, last_active_at]
+            properties:
+              user_id: { type: string, format: uuid }
+              display_name: { type: [string, 'null'] }
+              assignments_done: { type: integer }
+              assignments_total: { type: integer }
+              completion_rate: { type: [number, 'null'] }
+              latest_scaled: { type: [number, 'null'] }
+              attempts: { type: integer }
+              study_minutes: { type: integer }
+              last_active_at: { type: [string, 'null'], format: date-time }
+    OrgCreditAllocate:
+      type: object
+      required: [user_id, amount]
+      properties:
+        user_id: { type: string, format: uuid }
+        amount: { type: integer, minimum: 1, maximum: 100000 }
+        note: { type: string, maxLength: 300 }
+    AdminOrg:
+      type: object
+      required: [id, name, type, status, members, learners, seats, seats_valid_to, credits, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        type: { type: string }
+        status: { type: string }
+        members: { type: integer }
+        learners: { type: integer }
+        seats: { type: integer }
+        seats_valid_to: { type: [string, 'null'], format: date-time }
+        credits: { type: integer }
+        created_at: { type: string, format: date-time }
+    AdminOrgSeats:
+      type: object
+      required: [seats, valid_to, note]
+      properties:
+        seats: { type: integer, minimum: 1, maximum: 100000 }
+        valid_to: { type: string, format: date-time }
+        credits: { type: integer, minimum: 0, maximum: 10000000 }
+        note: { type: string, minLength: 3, maxLength: 300, description: Số hợp đồng / lý do (audit) }
     AdminQuestionInput:
       type: object
       required: [program, section_code, question_type, content]

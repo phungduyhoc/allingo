@@ -1,3 +1,4 @@
+import { OrgBillingService } from './org-billing.service.js';
 import { BetaGrantService } from './beta-grant.service.js';
 import { Module } from '@nestjs/common';
 import { BillingAdminController } from './billing-admin.controller.js';
@@ -34,6 +35,7 @@ import { WebhooksController } from './webhooks.controller.js';
 @Module({
   controllers: [BillingController, OrdersController, WebhooksController, BillingAdminController, FlagsController],
   providers: [
+    OrgBillingService,
     BetaGrantService,
     EntitlementService,
     QuotaService,
@@ -56,6 +58,6 @@ import { WebhooksController } from './webhooks.controller.js';
     InvoicesService,
     FreeCreditsService,
   ],
-  exports: [PlanAdminService, BetaGrantService, EntitlementService, QuotaService, CreditService, FeatureGateService, FeatureFlagService, KillSwitchGuard, BillingJobsService, PaymentProviderRegistry, PaymentsService, SubscriptionsService, OrdersService, ReconciliationService, PromotionsService, InvoicesService, InvoiceProviderRegistry, FreeCreditsService],
+  exports: [OrgBillingService, PlanAdminService, BetaGrantService, EntitlementService, QuotaService, CreditService, FeatureGateService, FeatureFlagService, KillSwitchGuard, BillingJobsService, PaymentProviderRegistry, PaymentsService, SubscriptionsService, OrdersService, ReconciliationService, PromotionsService, InvoicesService, InvoiceProviderRegistry, FreeCreditsService],
 })
 export class BillingModule {}

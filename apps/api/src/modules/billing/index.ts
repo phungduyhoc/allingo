@@ -34,3 +34,5 @@ export { BetaGrantService, type BetaGrantResult } from './beta-grant.service.js'
 export { reconciliationEmail, type DailyReconDetail } from './reconciliation.service.js';
 // Đợt 1
 export { PlanAdminService, type PlanChange, type QuotaChange } from './plan-admin.service.js';
+// Đợt 3 – B2B
+export { OrgBillingService, B2B_SEAT_PLAN_CODE, type SeatSummary } from './org-billing.service.js';

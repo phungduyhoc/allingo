@@ -1,5 +1,6 @@
 import type { DeliveryChannel, NotificationTemplateCode } from '@allingo/schemas';
 import { S12_TEMPLATES } from './s12-templates.js';
+import { B2B_TEMPLATES } from './b2b-templates.js';
 
 /**
  * Mẫu thông báo đa kênh (Sprint 8) – Handlebars, vi/en, lưu trong repo (TS để build/tsc không cần chép tệp .hbs).
@@ -34,7 +35,7 @@ export interface TemplateDef {
 }
 
 /** Mẫu Sprint 8–11; mẫu S12 (beta/hỗ trợ/báo lỗi câu) ở s12-templates.ts – gộp vào cùng bảng (B6/S149) */
-const BASE: Record<Exclude<NotificationTemplateCode, keyof typeof S12_TEMPLATES>, TemplateDef> = {
+const BASE: Record<Exclude<NotificationTemplateCode, keyof typeof S12_TEMPLATES | keyof typeof B2B_TEMPLATES>, TemplateDef> = {
   'billing.order_paid': {
     code: 'billing.order_paid',
     category: 'billing',
@@ -373,7 +374,7 @@ const BASE: Record<Exclude<NotificationTemplateCode, keyof typeof S12_TEMPLATES>
   },
 };
 
-const T: Record<NotificationTemplateCode, TemplateDef> = { ...BASE, ...S12_TEMPLATES };
+const T: Record<NotificationTemplateCode, TemplateDef> = { ...BASE, ...S12_TEMPLATES, ...B2B_TEMPLATES };
 
 export const NOTIFICATION_TEMPLATES: Readonly<Record<NotificationTemplateCode, TemplateDef>> = T;
 
