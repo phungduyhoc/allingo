@@ -100,11 +100,11 @@ export class SpeakingGraderService implements OnModuleInit {
           const pr = pronunciationRow(facts);
           if (pr) await tx.insert(learnPronunciationScores).values({ submissionId: row.id, ...pr });
           await tx.update(learnSubmissions).set({ status: 'graded', gradedAt: now, error: null }).where(eq(learnSubmissions.id, row.id));
-          await this.outbox.write(tx, { aggregateType: 'submission', aggregateId: row.id, eventType: DOMAIN_EVENTS.SUBMISSION_GRADED, payload: { submission_id: row.id, user_id: row.userId, attempt_id: row.attemptId ?? null, program, kind: row.kind, task_type: def.type, rubric_code: normalized.rubric_code, overall_score: normalized.overall, confidence: normalized.confidence, ai_task_id: r.aiTaskId } });
+          await this.outbox.write(tx, { aggregateType: 'submission', aggregateId: row.id, eventType: DOMAIN_EVENTS.SUBMISSION_GRADED, payload: { submission_id: row.id, user_id: row.userId, attempt_id: row.attemptId ?? null, question_version_id: row.promptRefId ?? null, program, kind: row.kind, task_type: def.type, rubric_code: normalized.rubric_code, overall_score: normalized.overall, confidence: normalized.confidence, ai_task_id: r.aiTaskId } });
         },
       );
       const overall = (normalized as (NormalizedResult & { connectors_used: string[] }) | null)?.overall ?? null;
-      this.emit(row.userId, { submission_id: row.id, attempt_id: row.attemptId ?? null, status: 'graded', overall_score: overall, error_code: null });
+      this.emit(row.userId, { submission_id: row.id, attempt_id: row.attemptId ?? null, question_version_id: row.promptRefId ?? null, status: 'graded', overall_score: overall, error_code: null });
       return { status: 'graded', overall_score: overall };
     } catch (err) {
       const code = err instanceof NoSpeechError ? 'no_speech' : err instanceof SpeechProviderError ? (err.reason === 'unsupported_input' ? 'unsupported_audio' : 'speech_failed') : failureCodeOf(err);

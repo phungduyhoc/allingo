@@ -101,12 +101,12 @@ export class WritingGraderService implements OnModuleInit {
             aggregateType: 'submission',
             aggregateId: row.id,
             eventType: DOMAIN_EVENTS.SUBMISSION_GRADED,
-            payload: { submission_id: row.id, user_id: row.userId, attempt_id: row.attemptId ?? null, program, kind: 'writing', task_type: def.type, rubric_code: normalized.rubric_code, overall_score: normalized.overall, confidence: normalized.confidence, ai_task_id: r.aiTaskId },
+            payload: { submission_id: row.id, user_id: row.userId, attempt_id: row.attemptId ?? null, question_version_id: row.promptRefId ?? null, program, kind: 'writing', task_type: def.type, rubric_code: normalized.rubric_code, overall_score: normalized.overall, confidence: normalized.confidence, ai_task_id: r.aiTaskId },
           });
         },
       );
       const overall = (normalized as NormalizedResult | null)?.overall ?? null;
-      this.emit(row.userId, { submission_id: row.id, attempt_id: row.attemptId ?? null, status: 'graded', overall_score: overall, error_code: null });
+      this.emit(row.userId, { submission_id: row.id, attempt_id: row.attemptId ?? null, question_version_id: row.promptRefId ?? null, status: 'graded', overall_score: overall, error_code: null });
       return { status: 'graded', overall_score: overall };
     } catch (err) {
       const code = failureCodeOf(err);

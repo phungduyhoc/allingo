@@ -1,10 +1,18 @@
-import { Controller, Delete, Get, HttpCode, Patch, Post, Req } from '@nestjs/common';
+import { Controller, Delete, Get, HttpCode, Patch, Post, Req, Res } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
-import type { FastifyRequest } from 'fastify';
+import type { FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import {
   adminOrgSchema,
   adminOrgSeatsSchema,
+  assignmentInputSchema,
+  assignmentSchema,
+  classReportCsv,
+  classReportQuerySchema,
+  classReportSchema,
+  myAssignmentSchema,
+  myAssignmentsQuerySchema,
+  type AssignmentInput,
   adminOrgsQuerySchema,
   classInputSchema,
   classMembersInviteSchema,
@@ -33,6 +41,7 @@ import {
 import { CurrentUser, Roles, type AuthUser } from '../../shared/auth/auth.guard.js';
 import { ApiZod, ZodBody, ZodParams, ZodQuery } from '../../shared/http/zod.js';
 import { AdminOrgsService } from './admin-orgs.service.js';
+import { AssignmentsService } from './assignments.service.js';
 import { InvitesService } from './invites.service.js';
 import { OrgsService } from './orgs.service.js';
 
@@ -51,7 +60,38 @@ export class B2bController {
   constructor(
     private readonly orgs: OrgsService,
     private readonly invites: InvitesService,
+    private readonly assignments: AssignmentsService,
   ) {}
+
+  @Get('classes/:classId/assignments')
+  @ApiZod({ query: pageQuerySchema, responses: { 200: page(assignmentSchema), 403: 'empty', 404: 'empty' } })
+  listAssignments(@CurrentUser() user: AuthUser, @ZodParams(classParam) p: z.infer<typeof classParam>, @ZodQuery(pageQuerySchema) q: z.infer<typeof pageQuerySchema>) {
+    return this.assignments.listForClass(user, p.classId, q);
+  }
+
+  @Post('classes/:classId/assignments')
+  @ApiZod({ body: assignmentInputSchema, responses: { 201: assignmentSchema, 400: 'empty', 403: 'empty', 404: 'empty' } })
+  createAssignment(@CurrentUser() user: AuthUser, @ZodParams(classParam) p: z.infer<typeof classParam>, @ZodBody(assignmentInputSchema) body: AssignmentInput, @Req() req: FastifyRequest) {
+    return this.assignments.create(user, p.classId, body, meta(req));
+  }
+
+  /** Báo cáo lớp; `format=csv` → tải tệp (UTF-8 có BOM) */
+  @Get('classes/:classId/report')
+  @ApiZod({ query: classReportQuerySchema, responses: { 200: classReportSchema, 400: 'empty', 403: 'empty', 404: 'empty' } })
+  async report(@CurrentUser() user: AuthUser, @ZodParams(classParam) p: z.infer<typeof classParam>, @ZodQuery(classReportQuerySchema) q: z.infer<typeof classReportQuerySchema>, @Res({ passthrough: true }) reply: FastifyReply) {
+    const r = await this.assignments.report(user, p.classId, q);
+    if (q.format === 'csv') {
+      void reply.header('content-type', 'text/csv; charset=utf-8').header('content-disposition', `attachment; filename="class-report-${r.from}-${r.to}.csv"`).header('cache-control', 'no-store');
+      return classReportCsv(r);
+    }
+    return r;
+  }
+
+  @Get('me/assignments')
+  @ApiZod({ query: myAssignmentsQuerySchema, responses: { 200: page(myAssignmentSchema), 401: 'empty' } })
+  myAssignments(@CurrentUser() user: AuthUser, @ZodQuery(myAssignmentsQuerySchema) q: z.infer<typeof myAssignmentsQuerySchema>) {
+    return this.assignments.mine(user, q);
+  }
 
   @Post('orgs')
   @ApiZod({ body: organizationInputSchema, responses: { 201: organizationSchema, 400: 'empty', 401: 'empty', 403: 'empty', 409: 'empty' } })

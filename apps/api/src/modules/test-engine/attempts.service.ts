@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { and, desc, eq, gte, inArray, sql } from 'drizzle-orm';
+import { and, desc, eq, gte, inArray, isNotNull, lt, sql } from 'drizzle-orm';
 import { schema } from '@allingo/db';
 import { diagnoseAttempt, isIeltsModule, scoreByProgram, type DiagnosisQuestion, type IeltsModule } from '@allingo/scoring';
 import {
@@ -903,6 +903,32 @@ export class AttemptsService {
     // Đợt 2: Task/Part Writing/Speaking của đề IELTS 4 kỹ năng
     if (row && row.userId === userId && row.b?.ielts_ws) return this.ieltsFull.regrade(userId, attemptId);
     return this.sw.regrade(userId, attemptId);
+  }
+
+  /**
+   * Đợt 3 (B2B – báo cáo lớp, public API cho module b2b): tiến độ của nhiều người học – số lượt đã chấm, phút học, lần hoạt động cuối
+   * trong [from, to), điểm quy đổi gần nhất của đề exam/diagnostic tính tới `to` (chương trình null = mọi chương trình).
+   */
+  async progressSummary(userIds: string[], program: string | null, from: Date, to: Date): Promise<Map<string, { attempts: number; study_minutes: number; last_active_at: string | null; latest_scaled: number | null }>> {
+    const out = new Map<string, { attempts: number; study_minutes: number; last_active_at: string | null; latest_scaled: number | null }>();
+    if (!userIds.length) return out;
+    const prog = program ? eq(learnAttempts.programCode, program) : sql`true`;
+    const activity = await this.dbs.db
+      .select({ userId: learnAttempts.userId, n: sql<number>`count(*)::int`, sec: sql<number>`coalesce(sum(${learnAttempts.timeSpentSec}), 0)::int`, last: sql<Date | null>`max(${learnAttempts.submittedAt})` })
+      .from(learnAttempts)
+      .where(and(inArray(learnAttempts.userId, userIds), eq(learnAttempts.status, 'graded'), prog, gte(learnAttempts.submittedAt, from), lt(learnAttempts.submittedAt, to)))
+      .groupBy(learnAttempts.userId);
+    const latest = await this.dbs.db
+      .selectDistinctOn([learnAttempts.userId], { userId: learnAttempts.userId, scaled: learnAttempts.scaledScore })
+      .from(learnAttempts)
+      .where(and(inArray(learnAttempts.userId, userIds), eq(learnAttempts.status, 'graded'), prog, inArray(learnAttempts.mode, ['exam', 'diagnostic']), isNotNull(learnAttempts.scaledScore), lt(learnAttempts.submittedAt, to)))
+      .orderBy(learnAttempts.userId, desc(learnAttempts.submittedAt));
+    const scaled = new Map(latest.map((r) => [r.userId, r.scaled === null ? null : Number(r.scaled)]));
+    for (const id of userIds) {
+      const a = activity.find((x) => x.userId === id);
+      out.set(id, { attempts: a?.n ?? 0, study_minutes: Math.round((a?.sec ?? 0) / 60), last_active_at: a?.last ? new Date(a.last).toISOString() : null, latest_scaled: scaled.get(id) ?? null });
+    }
+    return out;
   }
 
   async result(userId: string, attemptId: string): Promise<AttemptResult> {
