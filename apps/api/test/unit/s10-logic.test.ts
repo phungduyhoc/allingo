@@ -157,16 +157,19 @@ describe('S10 – sink phễu PostHog', () => {
 
 describe('S10 – URL trong mẫu thông báo khớp route web', () => {
   // S12 (gộp vào danh sách chung – B6/S149): /support/tickets/{id}, /beta?code=, /support | /attempts/{id}/review?focus= (S148)
-  const WEB_ROUTES = [/^\/pricing$/, /^\/account\/orders\/[\w-]+$/, /^\/account\/referral$/, /^\/(toeic|ielts|jlpt|hsk)\/(practice|dashboard|today|plan|stats|vocab|errors)(\?.*)?$/, /^\/badges$/, /^\/admin\/billing\/dead-letters$/, /^\/support(\/tickets\/[\w-]+)?$/, /^\/beta\?code=[\w-]+$/, /^\/attempts\/[\w-]+\/review\?focus=[\w-]+$/];
-  it('mọi mẫu (17 mã, gồm 3 mã S12) render URL thuộc danh sách route web; theo chương trình, thiếu program → toeic', () => {
+  const WEB_ROUTES = [/^\/pricing$/, /^\/account\/orders\/[\w-]+$/, /^\/account\/referral$/, /^\/(toeic|ielts|jlpt|hsk)\/(practice|dashboard|today|plan|stats|vocab|errors)(\?.*)?$/, /^\/badges$/, /^\/admin\/billing\/dead-letters$/, /^\/support(\/tickets\/[\w-]+)?$/, /^\/beta\?code=[\w-]+$/, /^\/attempts\/[\w-]+\/review\?focus=[\w-]+$/, /^\/org-invites\/[\w-]+$/, /^\/assignments$/];
+  it('mọi mẫu (19 mã, gồm 3 mã S12 + 2 mã B2B Đợt 3) render URL thuộc danh sách route web; theo chương trình, thiếu program → toeic', () => {
     const links = { appUrl: 'https://allingo.vn', manageUrl: 'https://allingo.vn/m', unsubscribeUrl: null };
-    expect(Object.keys(NOTIFICATION_TEMPLATES)).toHaveLength(17);
+    expect(Object.keys(NOTIFICATION_TEMPLATES)).toHaveLength(19);
     for (const def of Object.values(NOTIFICATION_TEMPLATES)) {
-      const r = renderNotification(def, 'vi', { order_id: 'o-1', proposal_id: 'p-1', program: 'toeic', streak: 3, minutes: 10, ticket_id: 't-1', code: 'ALG-ABCD-2345' }, links);
+      const r = renderNotification(def, 'vi', { order_id: 'o-1', proposal_id: 'p-1', program: 'toeic', streak: 3, minutes: 10, ticket_id: 't-1', code: 'ALG-ABCD-2345', token: 'tok-1' }, links);
       expect(WEB_ROUTES.some((re) => re.test(r.url))).toBe(true);
       expect(['/practice', '/today', '/stats', '/plan']).not.toContain(r.url.split('?')[0]);
     }
     expect(renderNotification(NOTIFICATION_TEMPLATES['learning.weekly_summary'], 'en', {}, links).url).toBe('/toeic/stats');
+    // Đợt 3: lời mời tổ chức → trang chấp nhận theo token; bài mới → "Bài được giao"
+    expect(renderNotification(NOTIFICATION_TEMPLATES['b2b.org_invite'], 'vi', { token: 'abc_DEF-123', org_name: 'Trung tâm ABC', role: 'learner' }, links).url).toBe('/org-invites/abc_DEF-123');
+    expect(renderNotification(NOTIFICATION_TEMPLATES['b2b.assignment_new'], 'en', { title: 'Part 5', class_name: 'A1' }, links).url).toBe('/assignments');
     expect(renderNotification(NOTIFICATION_TEMPLATES['learning.study_reminder'], 'vi', { program: 'ielts' }, links).url).toBe('/ielts/today');
     expect(renderNotification(NOTIFICATION_TEMPLATES['learning.plan_adjust_ready'], 'vi', { proposal_id: 'abc' }, links).url).toBe('/toeic/plan?proposal=abc');
     // B6/S148: báo lỗi câu đã xử lý → xem lại đúng câu (attempt đã nộp có câu này) hoặc /support; không tự trỏ /notifications

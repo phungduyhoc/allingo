@@ -256,11 +256,11 @@ export function maskEmail(email: string): string {
 
 /** CSV báo cáo lớp (UTF-8 có BOM để Excel đọc đúng tiếng Việt) – cột cố định, giá trị có dấu phẩy/ngoặc kép được bọc */
 export function classReportCsv(r: ClassReport): string {
-  const esc = (v: unknown) => {
-    const s = v === null || v === undefined ? '' : String(v);
+  const esc = (v: string | number | null) => {
+    const s = v === null ? '' : String(v);
     return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
   };
   const head = ['user_id', 'display_name', 'assignments_done', 'assignments_total', 'completion_rate', 'latest_scaled', 'attempts', 'study_minutes', 'last_active_at'];
   const rows = r.learners.map((l) => [l.user_id, l.display_name, l.assignments_done, l.assignments_total, l.completion_rate, l.latest_scaled, l.attempts, l.study_minutes, l.last_active_at].map(esc).join(','));
-  return `﻿${[head.join(','), ...rows].join('\r\n')}\r\n`;
+  return `\uFEFF${[head.join(','), ...rows].join('\r\n')}\r\n`;
 }
