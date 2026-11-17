@@ -1,6 +1,6 @@
 # Danh mục chức năng Allingo – trạng thái
 
-Cập nhật 17/11/2026, theo mã trên nhánh `feat/web-d3-b2b` (sau Đợt 3). Bản Excel lọc được theo nhóm / trạng thái: [`FEATURE-STATUS.xlsx`](./FEATURE-STATUS.xlsx) (cùng dữ liệu).
+Cập nhật 17/11/2026, theo mã trên nhánh `feat/web-d4-jlpt-hsk` (sau Đợt 4). Bản Excel lọc được theo nhóm / trạng thái: [`FEATURE-STATUS.xlsx`](./FEATURE-STATUS.xlsx) (cùng dữ liệu).
 
 - **Đã làm xong**: có mã + kiểm thử trong repo. Cột ghi chú nêu điều kiện còn thiếu để chạy thật (credential, dữ liệu, kiểm chứng) nếu có.
 - **Chưa làm**: chưa có mã (hoặc mới có khung). Cột ghi chú nêu nội dung cần có để làm.
@@ -20,9 +20,9 @@ Cập nhật 17/11/2026, theo mã trên nhánh `feat/web-d3-b2b` (sau Đợt 3).
 | H. Tăng trưởng, thông báo & beta | 4 | 0 | 4 |
 | I. Quản trị, vận hành & hạ tầng | 9 | 3 | 12 |
 | J. B2B – trường / trung tâm | 4 | 1 | 5 |
-| K. Mở rộng chương trình & nền tảng | 1 | 4 | 5 |
+| K. Mở rộng chương trình & nền tảng | 3 | 2 | 5 |
 | L. Phát hành (GATE-2) | 0 | 4 | 4 |
-| **Tổng** | **80** | **16** | **96** |
+| **Tổng** | **82** | **14** | **96** |
 
 ## A. Tài khoản, đăng nhập & bảo mật
 
@@ -98,7 +98,7 @@ Cập nhật 17/11/2026, theo mã trên nhánh `feat/web-d3-b2b` (sau Đợt 3).
 | 48 | Shadowing theo video YouTube + dịch phụ đề | Mọi chương trình | ✅ Đã làm xong | Đợt 1 (1.8), ADR-0016 | Chỉ nhúng (youtube-nocookie) + phụ đề người dùng dán (WebVTT/SRT có mốc), ≤ 10 phút; dịch phụ đề là job (quota video_translate Free 3/ngày, Pro 30/ngày). Chạy thật cần: YOUTUBE_API_KEY (dev giả lập). Còn lại: màn biên tập duyệt video người dán vào thư viện chung (S198). |
 | 49 | Speaking ngẫu hứng (quay đề theo Part / chủ đề) | IELTS, TOEIC | ✅ Đã làm xong | Đợt 1 (1.4) | 30 đề tự biên soạn (IELTS Part 1–3, TOEIC Q11), 8 nhóm chủ đề, khung gợi ý + cụm từ; chấm qua grade_speaking (kind impromptu). Nội dung thật cần biên soạn thêm (T4). |
 | 50 | Dàn ý (outline) khi nộp Writing | IELTS, TOEIC | ✅ Đã làm xong | S176, Đợt 1 (1.5) | Cột learn.submissions.outline (migration 0015), dàn ý vào prompt chấm trong khối <user_input> riêng (chỉ nhận xét, không chấm dàn ý). |
-| 51 | Speaking / Writing JLPT, HSK (thanh điệu, pitch accent, viết tay chữ Hán) | JLPT, HSK | ⬜ Chưa làm | S184 | Cần có: locale Speech theo chương trình, chấm thanh điệu (zh) / pitch accent (ja), dạng câu viết tay (schema handwriting đã có), prompt chấm riêng. |
+| 51 | Speaking / Writing JLPT, HSK (thanh điệu, pitch accent, viết tay chữ Hán) | JLPT, HSK | ⬜ Chưa làm | S184, S209 | Đã có (Đợt 4): chấm HSK Writing AI (HSK 4 đặt câu, HSK 5 đoạn văn – grade_writing_hsk), viết chữ Hán bằng bộ gõ (tự chấm). Cần có: Speaking JLPT/HSK (locale Speech theo chương trình, chấm thanh điệu zh / pitch accent ja), bảng viết tay nhận dạng nét. |
 
 ## F. Học tập cá nhân hoá
 
@@ -165,8 +165,8 @@ Cập nhật 17/11/2026, theo mã trên nhánh `feat/web-d3-b2b` (sau Đợt 3).
 
 | # | Chức năng | Phạm vi | Trạng thái | Nguồn | Ghi chú – việc cần làm / điều kiện chạy thật |
 | ---: | --- | --- | --- | --- | --- |
-| 88 | JLPT (N5–N1): đề, dạng câu, thang điểm | JLPT | ⬜ Chưa làm | Registry GĐ3 (scale implemented = false) | Cần có: dạng câu từ vựng/ngữ pháp/đọc/nghe tiếng Nhật, furigana, thang quy đổi (0–180, mỗi phần 0–60), đề mẫu tự biên soạn, TTS giọng Nhật, bật cờ ra mắt. |
-| 89 | HSK (1–9): đề, dạng câu, thang điểm | HSK | ⬜ Chưa làm | Registry GĐ3 (scale implemented = false) | Cần có: chữ Hán + pinyin, dạng câu nghe/đọc/viết (viết tay), thang điểm theo cấp, đề mẫu tự biên soạn, TTS giọng Trung, bật cờ ra mắt. |
+| 88 | JLPT (N5–N1): đề, dạng câu, thang điểm | JLPT | ✅ Đã làm xong | Đợt 4, ADR-0046 | Chạy thật cần: người duyệt bản ngữ tiếng Nhật cho đề N3 trước khi bật cờ production (A360); đề các cấp N5/N4/N2/N1 chưa có (S210); TTS ja-JP cần khoá Azure; điểm quy đổi tuyến tính là ước tính (S206). |
+| 89 | HSK (1–9): đề, dạng câu, thang điểm | HSK | ✅ Đã làm xong | Đợt 4, ADR-0046 | Chạy thật cần: người duyệt bản ngữ tiếng Trung (A360); đề HSK 1–2, 4–6 chưa có (S210); HSK 7–9 / HSK 3.0 chưa quy đổi (S207); viết chữ bằng bộ gõ, chưa có bảng viết tay (S209). |
 | 90 | Giao diện tiếng Nhật / Hàn / Thái | Web | ⬜ Chưa làm | CLAUDE.md §3 (next-intl vi/en/ja/ko/th) | Cần có: dịch messages vi/en (hiện chỉ có vi.json, en.json) sang ja/ko/th, kiểm i18n scopes, nội dung đa ngôn ngữ JSONB, người duyệt bản dịch. |
 | 91 | PWA: cài đặt, offline (đề đã xem), Web Push | Web | ✅ Đã làm xong | S6 | Push thật cần thiết bị + VAPID. |
 | 92 | Ứng dụng mobile (iOS / Android) | Mobile | ⬜ Chưa làm | CLAUDE.md §4 (apps/mobile – GĐ4), ADR-0018 (Expo – Accepted) | Đã có: ADR-0018 chọn Expo dùng chung packages/*, không IAP năm đầu; API nhận bearer + `X-Client: mobile` (refresh trong body). Cần có: scaffold `apps/mobile`, màn chính (dashboard, làm đề, xem lại, ôn từ, ghi âm), push Expo (APNs/FCM), offline, CI build app, tài khoản Apple Developer + Google Play. |
