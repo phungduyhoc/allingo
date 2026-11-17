@@ -9,6 +9,7 @@ import { env } from '@/env';
 import { FLAG_DEFAULTS, PUBLIC_FLAG_KEYS } from '@/lib/flags';
 import { MOCK_PROGRAMS, MOCK_SUBSKILL_OF_TAG, MOCK_TEST_SETS, type MockQuestion, type MockTestSet } from './fixtures';
 import { MOCK_IELTS_TEST_SETS } from './ielts-fixtures';
+import { cjkProgramOf, MOCK_CJK_QUESTIONS, MOCK_CJK_TEST_SETS, mockCjkSetsOf } from './cjk-fixtures';
 import { evidenceSegmentsOf, mockExamFormat, mockNumbering, mockSectionClock, playedAssets } from './ielts-format';
 import { marksOf } from '@allingo/schemas/question/marks';
 import { isProgramCode, programDef, skillOfSection } from '@allingo/schemas/program/registry';
@@ -189,7 +190,7 @@ export function createMockFetch(): typeof fetch {
   const referral = referralHooks(state, uuid, nowIso);
 
   // C2: đề mẫu IELTS (chương trình khác TOEIC) – không vào ngân hàng luyện tập TOEIC
-  const findTestSet = (id: string): MockTestSet | undefined => MOCK_TEST_SETS.find((t) => t.id === id) ?? MOCK_SW_TEST_SETS.find((t) => t.id === id) ?? MOCK_IELTS_TEST_SETS.find((t) => t.id === id) ?? (id === IELTS_FULL4_SET.id ? IELTS_FULL4_SET : undefined) ?? (id === MOCK_DIAGNOSTIC_SET.id ? MOCK_DIAGNOSTIC_SET : undefined);
+  const findTestSet = (id: string): MockTestSet | undefined => MOCK_TEST_SETS.find((t) => t.id === id) ?? MOCK_SW_TEST_SETS.find((t) => t.id === id) ?? MOCK_IELTS_TEST_SETS.find((t) => t.id === id) ?? (id === IELTS_FULL4_SET.id ? IELTS_FULL4_SET : undefined) ?? (id === MOCK_DIAGNOSTIC_SET.id ? MOCK_DIAGNOSTIC_SET : undefined) ?? MOCK_CJK_TEST_SETS.find((t) => t.id === id);
   /** Đợt 2: hết giờ phần Listening/Reading của đề 4 kỹ năng (mốc kết thúc muộn nhất của section L/R) → mốc bắt đầu muộn nhất của Writing */
   const wsFirstStart = (a: MockAttemptRecord): string | null => {
     if (a.sw?.kind !== 'ielts_ws') return null;
@@ -205,7 +206,7 @@ export function createMockFetch(): typeof fetch {
   };
   /** Câu luyện tập (đề mock) – S9: ngân hàng chẩn đoán tách riêng, chỉ dùng để tra câu theo id/phiên bản */
   const bankQuestions = (): MockQuestion[] => MOCK_TEST_SETS.flatMap((t) => t.questions);
-  const allQuestions = (): MockQuestion[] => [...bankQuestions(), ...MOCK_IELTS_TEST_SETS.flatMap((t) => t.questions), ...MOCK_DIAGNOSTIC_QUESTIONS];
+  const allQuestions = (): MockQuestion[] => [...bankQuestions(), ...MOCK_IELTS_TEST_SETS.flatMap((t) => t.questions), ...MOCK_DIAGNOSTIC_QUESTIONS, ...MOCK_CJK_QUESTIONS];
   const questionsOf = (a: MockAttemptRecord): MockQuestion[] => {
     if (!a.question_ids) return findTestSet(a.test_set_id)?.questions ?? [];
     // Lượt luyện: câu từ nhiều đề → đánh số lại 1..n như snapshot question_order của API
@@ -906,7 +907,7 @@ export function createMockFetch(): typeof fetch {
       const u = currentUser();
       const kind = url.searchParams.get('kind');
       // C1/C2: IELTS có đề mẫu các dạng câu; JLPT/HSK chưa có nội dung
-      const sets = params.program === 'toeic' ? [...MOCK_TEST_SETS, ...MOCK_SW_TEST_SETS] : params.program === 'ielts' ? [...MOCK_IELTS_TEST_SETS, IELTS_FULL4_SET] : [];
+      const sets = params.program === 'toeic' ? [...MOCK_TEST_SETS, ...MOCK_SW_TEST_SETS] : params.program === 'ielts' ? [...MOCK_IELTS_TEST_SETS, IELTS_FULL4_SET] : mockCjkSetsOf(params.program!);
       const data = sets.filter((t) => !kind || t.kind === kind).map((t) => summarize(t, u?.id ?? null));
       return json(200, { data, next_cursor: null });
     }),
@@ -1391,7 +1392,7 @@ export function createMockFetch(): typeof fetch {
         const t = findTestSet(id);
         if (!t) return null;
         const ielts = id === IELTS_FULL4_SET.id || MOCK_IELTS_TEST_SETS.some((x) => x.id === id);
-        return { program: ielts ? 'ielts' : 'toeic', kind: t.kind };
+        return { program: cjkProgramOf(id) ?? (ielts ? 'ielts' : 'toeic'), kind: t.kind };
       },
       lesson: (id) => (id === MOCK_LESSON.id ? { program: MOCK_LESSON.program } : null),
       task: (kind, qid) => {
@@ -1469,7 +1470,7 @@ export function createMockFetch(): typeof fetch {
         200,
         MOCK_PROGRAMS.map((p, i) => {
           const def = programDef(p.code);
-          const sets = p.code === 'toeic' ? MOCK_TEST_SETS.length : p.code === 'ielts' ? MOCK_IELTS_TEST_SETS.length + 1 : 0;
+          const sets = p.code === 'toeic' ? MOCK_TEST_SETS.length : p.code === 'ielts' ? MOCK_IELTS_TEST_SETS.length + 1 : mockCjkSetsOf(p.code).length;
           const launched = !def?.launch_flag || mockFlagOn(def.launch_flag);
           return { ...p, status: launched && sets > 0 ? 'available' : 'coming_soon', phase: def?.phase ?? 3, sort_order: i + 1, skills: [...(def?.skills ?? [])], published_test_sets: sets, question_types: [...(def?.question_types ?? [])] };
         }),

@@ -46,6 +46,7 @@ import { seedSpeakingDemo } from './speaking-demo.seed.js';
 import { seedImpromptuDemo } from './impromptu.seed.js';
 import { seedToeicSwFull } from './toeic-sw-full.seed.js';
 import { seedB2bDemo } from './b2b-demo.seed.js';
+import { seedCjkTests } from './cjk-tests.seed.js';
 
 // nosemgrep: ajinabraham.njsscan.generic.hardcoded_secrets.node_password – mật khẩu tài khoản demo cục bộ (công khai trong README), seed demo chặn chạy ở production
 export const DEMO_PASSWORD = 'Allingo@2026';
@@ -420,6 +421,8 @@ export async function seedDemo(db: Db, opts: { webPublicUrl?: string } = {}): Pr
   await seedToeicSwFull(db, adminId);
   // Đợt 1: đề Speaking ngẫu hứng (POST /impromptu/draw)
   await seedImpromptuDemo(db, adminId);
+  // ---------------------------------------------------------------- Đợt 4: đề JLPT N3 + HSK 3 (đầy đủ + mini), bật cờ JLPT/HSK (demo)
+  await seedCjkTests(db, adminId);
 
   // ---------------------------------------------------------------- Từ vựng
   const vocabIds: string[] = [];

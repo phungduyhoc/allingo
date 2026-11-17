@@ -21,7 +21,8 @@ import type { QuestionContent } from '@allingo/schemas';
  */
 
 export type Speaker = 'N' | 'M1' | 'M2' | 'W1' | 'W2';
-export type Accent = 'us' | 'uk' | 'au' | 'ca';
+/** Đợt 4: + ja / zh – lời thoại JLPT/HSK (giọng TTS tiếng Nhật/Trung) */
+export type Accent = 'us' | 'uk' | 'au' | 'ca' | 'ja' | 'zh';
 
 export interface ScriptSegment {
   speaker: Speaker;

@@ -7,6 +7,21 @@ export * from './draft-blueprint.js';
 export * from './import-sheet.js';
 export * from './test-set-checks.js';
 export * from './toeic-sw-full.js';
+// Đợt 4 – đề JLPT N3 / HSK 3 tự biên soạn (seed demo + web mock)
+export {
+  CJK_FULL_TESTS,
+  CJK_TESTS,
+  HSK3_FULL_01,
+  HSK3_MINI_01,
+  JLPT_N3_FULL_01,
+  JLPT_N3_MINI_01,
+  countBySection as cjkCountBySection,
+  type CjkGroup,
+  type CjkQuestion,
+  type CjkScriptSegment,
+  type CjkSpeaker,
+  type CjkTest,
+} from './cjk/index.js';
 export {
   IELTS_FULL4_TESTS,
   IELTS_FULL_01,

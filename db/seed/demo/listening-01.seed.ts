@@ -42,7 +42,7 @@ const GAP_BETWEEN_TURNS_MS = 350;
  * `media_assets.metadata.seed.key` → sinh TTS (ghép từng segment, chèn khoảng lặng) hoặc ghi ảnh SVG.
  */
 export type SeedMediaSource =
-  | { type: 'tts'; segments: ScriptSegment[]; gap_ms: number; locale: 'en-US' }
+  | { type: 'tts'; segments: ScriptSegment[]; gap_ms: number; locale: 'en-US' | 'ja-JP' | 'zh-CN' }
   | { type: 'svg'; svg: string; alt: { vi: string; en: string } };
 
 /** Đề bài Part 3/4 bỏ bảng graphic (không đọc) – người dẫn đọc "Number n. <câu hỏi>" */

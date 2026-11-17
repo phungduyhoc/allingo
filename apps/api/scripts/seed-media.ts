@@ -14,7 +14,16 @@ import os from 'node:os';
 import path from 'node:path';
 import { and, eq, like, ne } from 'drizzle-orm';
 import { schema } from '@allingo/db';
-import { ieltsDemoMediaSources, ieltsFullMediaSources, listeningMediaSources, toeicSwMediaSources, writingDemoMediaSources, type ScriptSegment, type SeedMediaSource } from '@allingo/db/seed';
+import {
+  ieltsDemoMediaSources,
+  ieltsFullMediaSources,
+  listeningMediaSources,
+  toeicSwMediaSources,
+  writingDemoMediaSources,
+  type ScriptSegment,
+  type SeedMediaSource,
+  cjkMediaSources,
+} from '@allingo/db/seed';
 import { loadEnv, resetEnvCache } from '../src/config/env.js';
 import { DbService } from '../src/shared/db/db.module.js';
 import { StorageService } from '../src/shared/storage/storage.module.js';
@@ -58,11 +67,30 @@ const VOICES: Record<ScriptSegment['accent'], { locale: string; M1: string; M2: 
     W1: 'en-CA-ClaraNeural',
     W2: 'en-US-MichelleNeural',
   },
+  // Đợt 4 – JLPT/HSK: người dẫn cùng ngôn ngữ với lời thoại (NARRATORS)
+  ja: {
+    locale: 'ja-JP',
+    M1: 'ja-JP-KeitaNeural',
+    M2: 'ja-JP-DaichiNeural',
+    W1: 'ja-JP-AoiNeural',
+    W2: 'ja-JP-MayuNeural',
+  },
+  zh: {
+    locale: 'zh-CN',
+    M1: 'zh-CN-YunxiNeural',
+    M2: 'zh-CN-YunjianNeural',
+    W1: 'zh-CN-XiaoyiNeural',
+    W2: 'zh-CN-XiaochenNeural',
+  },
 };
 const NARRATOR = { locale: 'en-US', voice: 'en-US-ChristopherNeural' };
+const NARRATORS: Partial<Record<ScriptSegment['accent'], { locale: string; voice: string }>> = {
+  ja: { locale: 'ja-JP', voice: 'ja-JP-NanamiNeural' },
+  zh: { locale: 'zh-CN', voice: 'zh-CN-XiaoxiaoNeural' },
+};
 
 export function voiceFor(seg: ScriptSegment): { voice: string; locale: string } {
-  if (seg.speaker === 'N') return NARRATOR;
+  if (seg.speaker === 'N') return NARRATORS[seg.accent] ?? NARRATOR;
   const voice = VOICES[seg.accent][seg.speaker];
   // Locale theo tên giọng (en-CA dùng thêm giọng en-US cho người nói thứ hai)
   return { voice, locale: voice.slice(0, 5) };
@@ -96,7 +124,15 @@ if (!ffmpeg.ffmpegAvailable(cfg)) {
 
 // C2: + ảnh bản đồ/sơ đồ SVG và TTS lời thoại của đề mẫu IELTS các dạng câu; C3: + audio 4 part + ảnh của hai đề IELTS đầy đủ;
 // C4: + biểu đồ Task 1 và tranh TOEIC Writing Q1–5
-const sources = new Map<string, SeedMediaSource>([...listeningMediaSources(), ...ieltsDemoMediaSources(), ...ieltsFullMediaSources(), ...writingDemoMediaSources(), ...toeicSwMediaSources()]);
+// Đợt 4: + lời thoại TTS tiếng Nhật/Trung của đề JLPT N3 / HSK 3
+const sources = new Map<string, SeedMediaSource>([
+  ...listeningMediaSources(),
+  ...ieltsDemoMediaSources(),
+  ...ieltsFullMediaSources(),
+  ...writingDemoMediaSources(),
+  ...toeicSwMediaSources(),
+  ...cjkMediaSources(),
+]);
 const tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'allingo-seed-media-'));
 
 async function buildTts(

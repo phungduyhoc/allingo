@@ -10,6 +10,7 @@ export { seedImpromptuDemo, impromptuItems, IMPROMPTU_TEST_CODE } from './demo/i
 export { seedToeicSwFull, toeicSwMediaSources } from './demo/toeic-sw-full.seed.js';
 export { writingDemoMediaSources, writingDemoItems, seedWritingDemo, WRITING_DEMO_TEST_CODE } from './demo/writing-demo.seed.js';
 export { ieltsFullMediaSources, seedIeltsFull, enableIeltsLaunchFlag, IELTS_LAUNCH_FLAG } from './demo/ielts-full.seed.js';
+export { cjkMediaSources, seedCjkTests } from './demo/cjk-tests.seed.js';
 export {
   LISTENING_FULL_01,
   LISTENING_DRILLS,
