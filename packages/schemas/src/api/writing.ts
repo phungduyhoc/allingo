@@ -9,7 +9,16 @@ import { pronunciationScoreSchema, speakingTaskSchema } from './speech.js';
  */
 
 // ----------------------------------------------------------------------------- Nhiệm vụ Writing
-export const WRITING_TASK_TYPES = ['ielts_task1_academic', 'ielts_task1_general', 'ielts_task2', 'toeic_w_q1_5', 'toeic_w_q6_7', 'toeic_w_q8'] as const;
+export const WRITING_TASK_TYPES = [
+  'ielts_task1_academic',
+  'ielts_task1_general',
+  'ielts_task2',
+  'toeic_w_q1_5',
+  'toeic_w_q6_7',
+  'toeic_w_q8',
+  'hsk_w_sentence',
+  'hsk_w_essay',
+] as const;
 export type WritingTaskType = (typeof WRITING_TASK_TYPES)[number];
 export const writingTaskTypeSchema = z.enum(WRITING_TASK_TYPES);
 
@@ -22,9 +31,21 @@ export interface WritingTaskDef {
   /** Phần thi trong catalog (registry chương trình) */
   section_code: string;
   /** Tác vụ AI chấm (ai.prompt_templates.code) */
-  ai_task: 'grade_writing_ielts' | 'grade_writing_toeic';
-  /** Biến `task_type` (IELTS) hoặc `question_type` (TOEIC) của prompt */
-  prompt_type: 'task1_academic' | 'task1_general' | 'task2' | 'q1_5_picture' | 'q6_7_email' | 'q8_essay';
+  ai_task: 'grade_writing_ielts' | 'grade_writing_toeic' | 'grade_writing_hsk';
+  /** Biến `task_type` (IELTS/HSK) hoặc `question_type` (TOEIC) của prompt */
+  prompt_type:
+    | 'task1_academic'
+    | 'task1_general'
+    | 'task2'
+    | 'q1_5_picture'
+    | 'q6_7_email'
+    | 'q8_essay'
+    | 'sentence'
+    | 'short_essay';
+  /** Đợt 4: đơn vị độ dài – `chars` (HSK: số chữ Hán) thay cho từ; min/max/accept_min_words tính theo đơn vị này */
+  length_unit?: 'words' | 'chars';
+  /** Đợt 4: cấp đề của nhiệm vụ (HSK 4 / 5) – phần thi theo cấp */
+  level?: string;
   /** Mã rubric lưu ở learn.grading_results.rubric_code */
   rubric_code: string;
   /** Số từ tối thiểu theo đề thi (gợi ý + cờ too_short); nội dung có thể ghi đè bằng word_limit.min */
@@ -43,12 +64,131 @@ export interface WritingTaskDef {
 }
 
 export const WRITING_TASKS: Readonly<Record<WritingTaskType, WritingTaskDef>> = {
-  ielts_task1_academic: { type: 'ielts_task1_academic', program: 'ielts', section_code: 'writing_task1', ai_task: 'grade_writing_ielts', prompt_type: 'task1_academic', rubric_code: 'ielts_writing_t1_academic', min_words: 150, max_words: null, time_sec: 1200, scale: 'band', max_score: 9, accept_min_words: 20, credits: null },
-  ielts_task1_general: { type: 'ielts_task1_general', program: 'ielts', section_code: 'writing_task1', ai_task: 'grade_writing_ielts', prompt_type: 'task1_general', rubric_code: 'ielts_writing_t1_general', min_words: 150, max_words: null, time_sec: 1200, scale: 'band', max_score: 9, accept_min_words: 20, credits: null },
-  ielts_task2: { type: 'ielts_task2', program: 'ielts', section_code: 'writing_task2', ai_task: 'grade_writing_ielts', prompt_type: 'task2', rubric_code: 'ielts_writing_t2', min_words: 250, max_words: null, time_sec: 2400, scale: 'band', max_score: 9, accept_min_words: 20, credits: null },
-  toeic_w_q1_5: { type: 'toeic_w_q1_5', program: 'toeic', section_code: 'writing_q1_5', ai_task: 'grade_writing_toeic', prompt_type: 'q1_5_picture', rubric_code: 'toeic_writing_q1_5', min_words: 0, max_words: 60, time_sec: 96, scale: 'points', max_score: 3, accept_min_words: 3, credits: 5 },
-  toeic_w_q6_7: { type: 'toeic_w_q6_7', program: 'toeic', section_code: 'writing_q6_7', ai_task: 'grade_writing_toeic', prompt_type: 'q6_7_email', rubric_code: 'toeic_writing_q6_7', min_words: 0, max_words: null, time_sec: 600, scale: 'points', max_score: 4, accept_min_words: 10, credits: 5 },
-  toeic_w_q8: { type: 'toeic_w_q8', program: 'toeic', section_code: 'writing_q8', ai_task: 'grade_writing_toeic', prompt_type: 'q8_essay', rubric_code: 'toeic_writing_q8', min_words: 300, max_words: null, time_sec: 1800, scale: 'points', max_score: 5, accept_min_words: 20, credits: 5 },
+  ielts_task1_academic: {
+    type: 'ielts_task1_academic',
+    program: 'ielts',
+    section_code: 'writing_task1',
+    ai_task: 'grade_writing_ielts',
+    prompt_type: 'task1_academic',
+    rubric_code: 'ielts_writing_t1_academic',
+    min_words: 150,
+    max_words: null,
+    time_sec: 1200,
+    scale: 'band',
+    max_score: 9,
+    accept_min_words: 20,
+    credits: null,
+  },
+  ielts_task1_general: {
+    type: 'ielts_task1_general',
+    program: 'ielts',
+    section_code: 'writing_task1',
+    ai_task: 'grade_writing_ielts',
+    prompt_type: 'task1_general',
+    rubric_code: 'ielts_writing_t1_general',
+    min_words: 150,
+    max_words: null,
+    time_sec: 1200,
+    scale: 'band',
+    max_score: 9,
+    accept_min_words: 20,
+    credits: null,
+  },
+  ielts_task2: {
+    type: 'ielts_task2',
+    program: 'ielts',
+    section_code: 'writing_task2',
+    ai_task: 'grade_writing_ielts',
+    prompt_type: 'task2',
+    rubric_code: 'ielts_writing_t2',
+    min_words: 250,
+    max_words: null,
+    time_sec: 2400,
+    scale: 'band',
+    max_score: 9,
+    accept_min_words: 20,
+    credits: null,
+  },
+  toeic_w_q1_5: {
+    type: 'toeic_w_q1_5',
+    program: 'toeic',
+    section_code: 'writing_q1_5',
+    ai_task: 'grade_writing_toeic',
+    prompt_type: 'q1_5_picture',
+    rubric_code: 'toeic_writing_q1_5',
+    min_words: 0,
+    max_words: 60,
+    time_sec: 96,
+    scale: 'points',
+    max_score: 3,
+    accept_min_words: 3,
+    credits: 5,
+  },
+  toeic_w_q6_7: {
+    type: 'toeic_w_q6_7',
+    program: 'toeic',
+    section_code: 'writing_q6_7',
+    ai_task: 'grade_writing_toeic',
+    prompt_type: 'q6_7_email',
+    rubric_code: 'toeic_writing_q6_7',
+    min_words: 0,
+    max_words: null,
+    time_sec: 600,
+    scale: 'points',
+    max_score: 4,
+    accept_min_words: 10,
+    credits: 5,
+  },
+  toeic_w_q8: {
+    type: 'toeic_w_q8',
+    program: 'toeic',
+    section_code: 'writing_q8',
+    ai_task: 'grade_writing_toeic',
+    prompt_type: 'q8_essay',
+    rubric_code: 'toeic_writing_q8',
+    min_words: 300,
+    max_words: null,
+    time_sec: 1800,
+    scale: 'points',
+    max_score: 5,
+    accept_min_words: 20,
+    credits: 5,
+  },
+  // Đợt 4 – HSK (chữ Hán): HSK 4 用词造句 một câu 0–3; HSK 5 短文 ~80 chữ 0–5 (ước tính – A363)
+  hsk_w_sentence: {
+    type: 'hsk_w_sentence',
+    program: 'hsk',
+    section_code: 'writing',
+    ai_task: 'grade_writing_hsk',
+    prompt_type: 'sentence',
+    rubric_code: 'hsk_writing_sentence',
+    min_words: 0,
+    max_words: 40,
+    time_sec: 120,
+    scale: 'points',
+    max_score: 3,
+    accept_min_words: 4,
+    credits: 5,
+    length_unit: 'chars',
+    level: '4',
+  },
+  hsk_w_essay: {
+    type: 'hsk_w_essay',
+    program: 'hsk',
+    section_code: 'writing',
+    ai_task: 'grade_writing_hsk',
+    prompt_type: 'short_essay',
+    rubric_code: 'hsk_writing_essay',
+    min_words: 80,
+    max_words: null,
+    time_sec: 900,
+    scale: 'points',
+    max_score: 5,
+    accept_min_words: 10,
+    credits: 5,
+    length_unit: 'chars',
+    level: '5',
+  },
 };
 
 /** Cấu hình nhiệm vụ từ task_type của nội dung essay (chấp nhận bí danh cũ); mã lạ → null */
@@ -67,11 +207,14 @@ export function writingTasksOf(program: string): WritingTaskDef[] {
 export const WRITING_TEXT_MAX = 20_000;
 
 // ----------------------------------------------------------------------------- Văn bản
-const WORD_RE = /[\p{L}\p{N}]+(?:['’\-.][\p{L}\p{N}]+)*/gu;
+const CJK_CHAR = '[\\p{Script=Han}\\p{Script=Hiragana}\\p{Script=Katakana}]';
+const NON_CJK = `(?:(?!${CJK_CHAR})[\\p{L}\\p{N}])`;
+const WORD_RE = new RegExp(`${CJK_CHAR}|${NON_CJK}+(?:['’\\-.]${NON_CJK}+)*`, 'gu');
 
 /**
  * Đếm từ kiểu giám khảo (web và server dùng CHUNG – prompt yêu cầu model không tự đếm): chuỗi chữ/số liền nhau là một từ;
  * nối bằng nháy (don't), gạch nối (well-known) hoặc dấu chấm giữa số (3.5) vẫn là MỘT từ; số (2010, 45%) tính là từ.
+ * Đợt 4: mỗi chữ Hán / kana là MỘT đơn vị (HSK đếm theo chữ – "80字"; trước đây cả cụm chữ Hán liền nhau thành một từ).
  */
 export function countEssayWords(text: string | null | undefined): number {
   if (!text) return 0;
@@ -116,7 +259,7 @@ export function locateQuote(text: string, quote: string, occurrence = 1): [numbe
   if (!q || !text) return null;
   const nth = Math.max(1, Math.floor(occurrence) || 1);
   const exact: number[] = [];
-  for (let from = 0; ; ) {
+  for (let from = 0; ;) {
     const i = text.indexOf(q, from);
     if (i < 0) break;
     exact.push(i);
@@ -130,7 +273,7 @@ export function locateQuote(text: string, quote: string, occurrence = 1): [numbe
   const fq = folded(q).s;
   if (!fq) return null;
   const hits: number[] = [];
-  for (let from = 0; ; ) {
+  for (let from = 0; ;) {
     const i = t.s.indexOf(fq, from);
     if (i < 0) break;
     hits.push(i);
@@ -181,7 +324,14 @@ export const writingTaskSchema = z.object({
   topic_code: z.string().nullable(),
   difficulty: z.string().nullable(),
   /** Lần nộp gần nhất của người học cho đề này (mọi phiên bản) */
-  my_last: z.object({ submission_id: uuidSchema, status: z.string(), overall_score: z.number().nullable(), created_at: isoDateTimeSchema }).nullable(),
+  my_last: z
+    .object({
+      submission_id: uuidSchema,
+      status: z.string(),
+      overall_score: z.number().nullable(),
+      created_at: isoDateTimeSchema,
+    })
+    .nullable(),
 });
 export type WritingTask = z.infer<typeof writingTaskSchema>;
 
@@ -192,7 +342,15 @@ export const writingTasksQuerySchema = z.object({
 });
 export type WritingTasksQuery = z.infer<typeof writingTasksQuerySchema>;
 
-export const SUBMISSION_KINDS = ['writing', 'speaking', 'impromptu', 'shadowing_sentence', 'pronunciation', 'grammar_sentence', 'handwriting'] as const;
+export const SUBMISSION_KINDS = [
+  'writing',
+  'speaking',
+  'impromptu',
+  'shadowing_sentence',
+  'pronunciation',
+  'grammar_sentence',
+  'handwriting',
+] as const;
 export const SUBMISSION_STATUSES = ['queued', 'processing', 'graded', 'failed', 'cancelled'] as const;
 export type SubmissionStatus = (typeof SUBMISSION_STATUSES)[number];
 
@@ -207,16 +365,23 @@ export const writingOutlineDataSchema = z
     conclusion: z.string().trim().max(300).optional(),
   })
   .strict();
-export const writingOutlineSchema = writingOutlineDataSchema.refine((o) => !!o.thesis || o.main_points.length > 0 || !!o.conclusion, { message: 'outline is empty' });
+export const writingOutlineSchema = writingOutlineDataSchema.refine(
+  (o) => !!o.thesis || o.main_points.length > 0 || !!o.conclusion,
+  { message: 'outline is empty' },
+);
 export type WritingOutline = z.infer<typeof writingOutlineDataSchema>;
 
 /** Dàn ý rỗng (mọi ô trống) → undefined: web gửi được biểu mẫu chưa điền mà không bị 400 */
-export function compactOutline(o: { thesis?: string | null; main_points?: string[] | null; conclusion?: string | null } | null | undefined): WritingOutline | undefined {
+export function compactOutline(
+  o: { thesis?: string | null; main_points?: string[] | null; conclusion?: string | null } | null | undefined,
+): WritingOutline | undefined {
   if (!o) return undefined;
   const thesis = o.thesis?.trim() || undefined;
   const conclusion = o.conclusion?.trim() || undefined;
   const main_points = (o.main_points ?? []).map((p) => p.trim()).filter(Boolean);
-  return thesis || conclusion || main_points.length ? { ...(thesis ? { thesis } : {}), main_points, ...(conclusion ? { conclusion } : {}) } : undefined;
+  return thesis || conclusion || main_points.length
+    ? { ...(thesis ? { thesis } : {}), main_points, ...(conclusion ? { conclusion } : {}) }
+    : undefined;
 }
 
 /**
@@ -279,7 +444,9 @@ export const errorSpanSchema = z.object({
   grammar_topic_id: uuidSchema.nullable(),
   lesson_id: uuidSchema.nullable(),
   /** Lần tự sửa gần nhất (Upgrade your phrasing) */
-  fix: z.object({ verdict: z.enum(PHRASING_VERDICTS), attempts: z.number().int(), last_rewrite: z.string().nullable() }).nullable(),
+  fix: z
+    .object({ verdict: z.enum(PHRASING_VERDICTS), attempts: z.number().int(), last_rewrite: z.string().nullable() })
+    .nullable(),
 });
 export type ErrorSpan = z.infer<typeof errorSpanSchema>;
 
@@ -323,7 +490,12 @@ export const gradingResultSchema = z.object({
   /** Lỗi trong bài (Writing: span theo text_body; Speaking: span theo transcript) */
   errors: z.array(errorSpanSchema),
   model_answer: z.string().nullable(),
-  model_answer_meta: z.object({ target_band: z.number().nullable(), highlights: z.array(z.object({ phrase: z.string(), function: z.string() })) }).nullable(),
+  model_answer_meta: z
+    .object({
+      target_band: z.number().nullable(),
+      highlights: z.array(z.object({ phrase: z.string(), function: z.string() })),
+    })
+    .nullable(),
   /** C5: Speaking – đánh giá phát âm (PA) + transcript; Writing: null */
   pronunciation: pronunciationScoreSchema.nullable(),
   /** C5: Speaking – từ nối người học đã dùng (IELTS) */
@@ -358,7 +530,9 @@ export const submissionSchema = z.object({
 });
 export type Submission = z.infer<typeof submissionSchema>;
 
-export const phrasingFixInputSchema = z.object({ error_index: z.number().int().min(0).max(100), user_rewrite: z.string().trim().min(1).max(600) }).strict();
+export const phrasingFixInputSchema = z
+  .object({ error_index: z.number().int().min(0).max(100), user_rewrite: z.string().trim().min(1).max(600) })
+  .strict();
 export type PhrasingFixInput = z.infer<typeof phrasingFixInputSchema>;
 
 export const phrasingFixOutputSchema = z.object({
@@ -374,5 +548,12 @@ export const phrasingFixOutputSchema = z.object({
 export type PhrasingFixOutput = z.infer<typeof phrasingFixOutputSchema>;
 
 /** Payload Socket.IO `submission.graded` (cả khi failed – client dừng chờ); `attempt_id` (v1.1 – C7): bài chấm thuộc đề TOEIC Speaking/Writing đầy đủ */
-export const submissionGradedEventSchema = z.object({ submission_id: uuidSchema, status: z.enum(SUBMISSION_STATUSES), overall_score: z.number().nullable(), error_code: z.string().nullable(), attempt_id: uuidSchema.nullable().optional(), /** Đợt 3: phiên bản đề của bài (khớp bài giao B2B) */ question_version_id: uuidSchema.nullable().optional() });
+export const submissionGradedEventSchema = z.object({
+  submission_id: uuidSchema,
+  status: z.enum(SUBMISSION_STATUSES),
+  overall_score: z.number().nullable(),
+  error_code: z.string().nullable(),
+  attempt_id: uuidSchema.nullable().optional(),
+  /** Đợt 3: phiên bản đề của bài (khớp bài giao B2B) */ question_version_id: uuidSchema.nullable().optional(),
+});
 export type SubmissionGradedEvent = z.infer<typeof submissionGradedEventSchema>;

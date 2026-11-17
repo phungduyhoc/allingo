@@ -896,7 +896,7 @@ paths:
       description: 'IELTS Task 1 Academic/General, Task 2; TOEIC Q1–5/Q6–7/Q8 (`task_type`). Không trả answer_key/model_answer/image_description; ảnh đề là URL ký. `my_last` = lần nộp gần nhất của người học cho đề. Chương trình chưa ra mắt (cờ `ff.catalog.program.<code>` tắt) → danh sách rỗng.'
       parameters:
         - { $ref: '#/components/parameters/ProgramPath' }
-        - { name: task_type, in: query, schema: { type: string, enum: [ielts_task1_academic, ielts_task1_general, ielts_task2, toeic_w_q1_5, toeic_w_q6_7, toeic_w_q8] } }
+        - { name: task_type, in: query, schema: { type: string, enum: [ielts_task1_academic, ielts_task1_general, ielts_task2, toeic_w_q1_5, toeic_w_q6_7, toeic_w_q8, hsk_w_sentence, hsk_w_essay] } }
         - { $ref: '#/components/parameters/Cursor' }
         - { $ref: '#/components/parameters/Limit' }
       responses:
@@ -3532,10 +3532,10 @@ components:
         question_version_id: { type: string, format: uuid }
         program: { type: string }
         section_code: { type: string }
-        task_type: { type: string, enum: [ielts_task1_academic, ielts_task1_general, ielts_task2, toeic_w_q1_5, toeic_w_q6_7, toeic_w_q8] }
+        task_type: { type: string, enum: [ielts_task1_academic, ielts_task1_general, ielts_task2, toeic_w_q1_5, toeic_w_q6_7, toeic_w_q8, hsk_w_sentence, hsk_w_essay] }
         stem: { type: string }
         image: { type: [object, 'null'], properties: { url: { type: string }, expires_at: { type: [string, 'null'], format: date-time } } }
-        keywords: { type: array, items: { type: string }, description: TOEIC Q1–5 }
+        keywords: { type: array, maxItems: 5, items: { type: string }, description: 'Từ bắt buộc – TOEIC Q1–5 (2 từ); v1.1 – Đợt 4: HSK 4 đặt câu (1 từ), HSK 5 đoạn văn (5 từ)' }
         request_text: { type: [string, 'null'], description: TOEIC Q6–7 }
         bullets: { type: array, items: { type: string }, description: IELTS GT / TOEIC Q6–7 }
         word_limit: { type: object, properties: { min: { type: integer }, max: { type: [integer, 'null'] } } }

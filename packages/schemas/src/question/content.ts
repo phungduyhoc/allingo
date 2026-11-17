@@ -239,7 +239,8 @@ export const essayContentSchema = z.object({
    */
   image_description: z.string().max(3000).optional(),
   /** C4 – TOEIC Q1–5: hai từ bắt buộc dùng trong câu */
-  keywords: z.array(z.string().min(1).max(40)).max(2).optional(),
+  // TOEIC Q1–5: 2 từ; Đợt 4 – HSK 5 短文: 5 từ bắt buộc
+  keywords: z.array(z.string().min(1).max(40)).max(5).optional(),
   /** C4 – TOEIC Q6–7: e-mail/yêu cầu cần trả lời (hiển thị cho người học) */
   request_text: z.string().max(4000).optional(),
   /** C4 – IELTS Task 1 General (gạch đầu dòng của thư) / TOEIC Q6–7 (việc cần làm trong thư trả lời) */

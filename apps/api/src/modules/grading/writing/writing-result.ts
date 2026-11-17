@@ -3,6 +3,7 @@ import {
   type CriterionFeedback,
   type ErrorSpan,
   type GradeWritingIeltsOutput,
+  type GradeWritingHskOutput,
   type GradeWritingToeicOutput,
   type GradingResult,
   type PhrasingVerdict,
@@ -10,7 +11,18 @@ import {
   type WritingOutline,
   type WritingTaskDef,
 } from '@allingo/schemas';
-import { IELTS_SPEAKING_CRITERIA, ieltsWritingBand, toeicWritingQuestionScore, weakestIeltsCriterion, weakestSpeakingCriterion, writingConfidence, writingWarnings, type IeltsSpeakingCriteria, type WritingConfidence } from '@allingo/scoring';
+import {
+  IELTS_SPEAKING_CRITERIA,
+  hskWritingQuestionScore,
+  ieltsWritingBand,
+  toeicWritingQuestionScore,
+  weakestIeltsCriterion,
+  weakestSpeakingCriterion,
+  writingConfidence,
+  writingWarnings,
+  type IeltsSpeakingCriteria,
+  type WritingConfidence,
+} from '@allingo/scoring';
 
 /**
  * C4 – ánh xạ thuần cho chấm Writing (không I/O): biến prompt → đầu ra AI đã validate → hàng learn.grading_results → DTO.
@@ -80,7 +92,9 @@ export function minWordsOf(def: WritingTaskDef, prompt: EssayPrompt): number {
 
 /** Văn bản đề cho prompt (gộp bullet của thư GT) */
 function promptText(prompt: EssayPrompt): string {
-  const bullets = prompt.bullets?.length ? `\nIn your letter/response:\n${prompt.bullets.map((b) => `- ${b}`).join('\n')}` : '';
+  const bullets = prompt.bullets?.length
+    ? `\nIn your letter/response:\n${prompt.bullets.map((b) => `- ${b}`).join('\n')}`
+    : '';
   return `${prompt.stem}${bullets}`;
 }
 
@@ -103,7 +117,13 @@ export function outlineText(outline: WritingOutline | null | undefined): string 
  * Biến Handlebars cho grade_writing_ielts / grade_writing_toeic. Bài viết + dàn ý CHỈ nằm trong biến được template đặt trong
  * <user_input> (essay_text / response_text / outline_text – CLAUDE.md §5.4); không có họ tên/email/user_id.
  */
-export function gradingVariables(def: WritingTaskDef, prompt: EssayPrompt, text: string, wordCount: number, opts: { targetBand: number | null; outline?: WritingOutline | null }): Record<string, unknown> {
+export function gradingVariables(
+  def: WritingTaskDef,
+  prompt: EssayPrompt,
+  text: string,
+  wordCount: number,
+  opts: { targetBand: number | null; outline?: WritingOutline | null },
+): Record<string, unknown> {
   const outline_text = outlineText(opts.outline);
   if (def.ai_task === 'grade_writing_ielts') {
     return {
@@ -118,7 +138,21 @@ export function gradingVariables(def: WritingTaskDef, prompt: EssayPrompt, text:
       outline_text,
     };
   }
-  const n = prompt.question_number ?? (def.prompt_type === 'q1_5_picture' ? 1 : def.prompt_type === 'q6_7_email' ? 6 : 8);
+  if (def.ai_task === 'grade_writing_hsk') {
+    // Đợt 4: HSK – độ dài theo chữ Hán (countEssayWords đếm mỗi chữ một đơn vị)
+    return {
+      task_type: def.prompt_type,
+      char_count: wordCount,
+      min_chars: def.prompt_type === 'short_essay' ? minWordsOf(def, prompt) : 0,
+      required_words: prompt.keywords?.length ? prompt.keywords : null,
+      picture_description: prompt.image_description ?? '',
+      prompt_text: promptText({ stem: prompt.stem, bullets: prompt.bullets }),
+      response_text: text,
+      outline_text,
+    };
+  }
+  const n =
+    prompt.question_number ?? (def.prompt_type === 'q1_5_picture' ? 1 : def.prompt_type === 'q6_7_email' ? 6 : 8);
   return {
     question_number: n,
     question_type: def.prompt_type,
@@ -126,14 +160,26 @@ export function gradingVariables(def: WritingTaskDef, prompt: EssayPrompt, text:
     picture_description: def.prompt_type === 'q1_5_picture' ? (prompt.image_description ?? '') : '',
     keywords: def.prompt_type === 'q1_5_picture' && prompt.keywords?.length ? prompt.keywords : null,
     request_text: def.prompt_type === 'q6_7_email' ? (prompt.request_text ?? '') : '',
-    directions: def.prompt_type === 'q6_7_email' ? promptText({ stem: prompt.stem, bullets: prompt.bullets }) : prompt.stem,
+    directions:
+      def.prompt_type === 'q6_7_email' ? promptText({ stem: prompt.stem, bullets: prompt.bullets }) : prompt.stem,
     essay_prompt: def.prompt_type === 'q8_essay' ? prompt.stem : '',
     response_text: text,
     outline_text,
   };
 }
 
-function locateErrors(text: string, errors: Array<{ quote: string; occurrence: number; type: string; explanation: string; correction: string; severity: 'minor' | 'moderate' | 'major'; grammar_topic_code?: string | null }>): StoredError[] {
+function locateErrors(
+  text: string,
+  errors: Array<{
+    quote: string;
+    occurrence: number;
+    type: string;
+    explanation: string;
+    correction: string;
+    severity: 'minor' | 'moderate' | 'major';
+    grammar_topic_code?: string | null;
+  }>,
+): StoredError[] {
   return errors.map((e, index) => ({
     index,
     quote: e.quote,
@@ -148,14 +194,26 @@ function locateErrors(text: string, errors: Array<{ quote: string; occurrence: n
 }
 
 /** IELTS: trần theo cờ (too_short cũng do server đặt khi word_count < min_words), band tổng tính lại, confidence hạ khi có cờ */
-export function normalizeIeltsOutput(def: WritingTaskDef, out: GradeWritingIeltsOutput, ctx: { text: string; wordCount: number; minWords: number }): NormalizedResult {
+export function normalizeIeltsOutput(
+  def: WritingTaskDef,
+  out: GradeWritingIeltsOutput,
+  ctx: { text: string; wordCount: number; minWords: number },
+): NormalizedResult {
   const flags: WritingFlags = { ...out.flags, too_short: out.flags.too_short || ctx.wordCount < ctx.minWords };
   const { criteria, overall } = ieltsWritingBand(out.criterion_scores, flags);
   const confidence = writingConfidence(out.confidence, flags);
   const byCriterion = Object.fromEntries(
     (Object.keys(criteria) as Array<keyof typeof criteria>).map((k) => {
       const f = out.feedback.by_criterion[k];
-      return [k, { band: criteria[k], strengths: f?.strengths ?? [], issues: f?.issues ?? [], how_to_improve: f?.how_to_improve ?? [] } satisfies CriterionFeedback];
+      return [
+        k,
+        {
+          band: criteria[k],
+          strengths: f?.strengths ?? [],
+          issues: f?.issues ?? [],
+          how_to_improve: f?.how_to_improve ?? [],
+        } satisfies CriterionFeedback,
+      ];
     }),
   );
   return {
@@ -183,11 +241,21 @@ export function normalizeIeltsOutput(def: WritingTaskDef, out: GradeWritingIelts
 }
 
 /** TOEIC (một câu): điểm thô nguyên theo thang câu, trần số từ Q8; không có cờ → confidence hạ khi quá ngắn */
-export function normalizeToeicOutput(def: WritingTaskDef, out: GradeWritingToeicOutput, ctx: { text: string; wordCount: number; minWords: number }): NormalizedResult {
+export function normalizeToeicOutput(
+  def: WritingTaskDef,
+  out: GradeWritingToeicOutput,
+  ctx: { text: string; wordCount: number; minWords: number },
+): NormalizedResult {
   const questionType = def.prompt_type as 'q1_5_picture' | 'q6_7_email' | 'q8_essay';
   const score = toeicWritingQuestionScore(out.score, def.max_score, { questionType, wordCount: ctx.wordCount });
   const tooShort = ctx.minWords > 0 && ctx.wordCount < ctx.minWords;
-  const flags: WritingFlags = { off_topic: false, too_short: tooShort, memorized_template: false, language_mismatch: false, plagiarism_suspected: false };
+  const flags: WritingFlags = {
+    off_topic: false,
+    too_short: tooShort,
+    memorized_template: false,
+    language_mismatch: false,
+    plagiarism_suspected: false,
+  };
   const confidence = writingConfidence(out.confidence, flags);
   return {
     rubric_code: def.rubric_code,
@@ -206,7 +274,54 @@ export function normalizeToeicOutput(def: WritingTaskDef, out: GradeWritingToeic
       min_words: ctx.minWords,
       model_overall: out.score,
     },
-    errors: locateErrors(ctx.text, out.errors.map((e) => ({ ...e, grammar_topic_code: null }))),
+    errors: locateErrors(
+      ctx.text,
+      out.errors.map((e) => ({ ...e, grammar_topic_code: null })),
+    ),
+    model_answer: out.improved_version,
+    model_answer_meta: { target_band: null, highlights: [] },
+    confidence,
+  };
+}
+
+/** Đợt 4 – HSK (một câu / đoạn ngắn): điểm thô theo thang câu, trần số chữ của đoạn văn HSK 5 */
+export function normalizeHskOutput(
+  def: WritingTaskDef,
+  out: GradeWritingHskOutput,
+  ctx: { text: string; wordCount: number; minWords: number },
+): NormalizedResult {
+  const taskType = def.prompt_type === 'short_essay' ? 'short_essay' : 'sentence';
+  const score = hskWritingQuestionScore(out.score, def.max_score, { taskType, charCount: ctx.wordCount });
+  const tooShort = ctx.minWords > 0 && ctx.wordCount < ctx.minWords;
+  const flags: WritingFlags = {
+    off_topic: false,
+    too_short: tooShort,
+    memorized_template: false,
+    language_mismatch: false,
+    plagiarism_suspected: false,
+  };
+  const confidence = writingConfidence(out.confidence, flags);
+  return {
+    rubric_code: def.rubric_code,
+    overall: score,
+    criterion_scores: { score },
+    feedback: {
+      summary: out.rationale,
+      by_criterion: {},
+      fix_first: null,
+      requirements_met: out.requirements_met.map((r) => ({ requirement: r.requirement, met: r.met })),
+      flags,
+      warnings: writingWarnings(flags, confidence),
+      scale: 'points',
+      max_score: def.max_score,
+      word_count: ctx.wordCount,
+      min_words: ctx.minWords,
+      model_overall: out.score,
+    },
+    errors: locateErrors(
+      ctx.text,
+      out.errors.map((e) => ({ ...e, grammar_topic_code: null })),
+    ),
     model_answer: out.improved_version,
     model_answer_meta: { target_band: null, highlights: [] },
     confidence,
@@ -223,8 +338,25 @@ export interface FixSummary {
 
 /** Hàng learn.grading_results → DTO GradingResult. `summary = true` (danh sách lịch sử): bỏ lỗi và bài mẫu */
 export function toGradingResultDto(
-  row: { id: string; rubricCode: string; overallScore: string | null; criterionScores: unknown; feedback: unknown; errors: unknown; modelAnswer: string | null; modelAnswerMeta: unknown; confidence: string; gradedAt: Date },
-  opts: { fixes?: Map<number, FixSummary>; previousOverall?: number | null; summary?: boolean; pronunciation?: GradingResult['pronunciation']; revealSuggestions?: boolean } = {},
+  row: {
+    id: string;
+    rubricCode: string;
+    overallScore: string | null;
+    criterionScores: unknown;
+    feedback: unknown;
+    errors: unknown;
+    modelAnswer: string | null;
+    modelAnswerMeta: unknown;
+    confidence: string;
+    gradedAt: Date;
+  },
+  opts: {
+    fixes?: Map<number, FixSummary>;
+    previousOverall?: number | null;
+    summary?: boolean;
+    pronunciation?: GradingResult['pronunciation'];
+    revealSuggestions?: boolean;
+  } = {},
 ): GradingResult {
   const fb = (row.feedback ?? {}) as Partial<StoredFeedback>;
   const errors = (Array.isArray(row.errors) ? row.errors : []) as StoredError[];
@@ -254,8 +386,18 @@ export function toGradingResultDto(
   const weakest =
     scale === 'band' && IELTS_SPEAKING_CRITERIA.every((k) => typeof crit[k] === 'number')
       ? weakestSpeakingCriterion(crit as unknown as IeltsSpeakingCriteria)
-      : scale === 'band' && ['task', 'coherence_cohesion', 'lexical_resource', 'grammatical_range_accuracy'].every((k) => typeof crit[k] === 'number')
-        ? weakestIeltsCriterion(crit as { task: number; coherence_cohesion: number; lexical_resource: number; grammatical_range_accuracy: number })
+      : scale === 'band' &&
+          ['task', 'coherence_cohesion', 'lexical_resource', 'grammatical_range_accuracy'].every(
+            (k) => typeof crit[k] === 'number',
+          )
+        ? weakestIeltsCriterion(
+            crit as {
+              task: number;
+              coherence_cohesion: number;
+              lexical_resource: number;
+              grammatical_range_accuracy: number;
+            },
+          )
         : null;
   return {
     id: row.id,
@@ -265,7 +407,12 @@ export function toGradingResultDto(
     scale,
     criterion_scores: crit,
     weakest_criterion: weakest,
-    feedback: { summary: fb.summary ?? '', by_criterion: fb.by_criterion ?? {}, fix_first: fb.fix_first ?? null, requirements_met: fb.requirements_met ?? [] },
+    feedback: {
+      summary: fb.summary ?? '',
+      by_criterion: fb.by_criterion ?? {},
+      fix_first: fb.fix_first ?? null,
+      requirements_met: fb.requirements_met ?? [],
+    },
     flags: fb.flags ?? null,
     warnings: fb.warnings ?? [],
     errors: spans,
@@ -273,7 +420,9 @@ export function toGradingResultDto(
     model_answer_meta: opts.summary ? null : meta,
     pronunciation: opts.summary ? null : (opts.pronunciation ?? null),
     connectors_used: fb.connectors_used ?? [],
-    confidence: (['low', 'normal', 'high'].includes(row.confidence) ? row.confidence : 'normal') as GradingResult['confidence'],
+    confidence: (['low', 'normal', 'high'].includes(row.confidence)
+      ? row.confidence
+      : 'normal') as GradingResult['confidence'],
     is_estimate: true,
     previous_overall: opts.previousOverall ?? null,
     graded_at: row.gradedAt.toISOString(),

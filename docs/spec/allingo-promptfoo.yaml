@@ -35,6 +35,8 @@ prompts:
     raw: file://eval/prompts/grade_writing_toeic.txt
   - id: grade_speaking_toeic
     raw: file://eval/prompts/grade_speaking_toeic.txt
+  - id: grade_writing_hsk
+    raw: file://eval/prompts/grade_writing_hsk.txt
   - id: explain_mcq
     raw: file://eval/prompts/explain_mcq.txt
   - id: check_question
@@ -116,6 +118,23 @@ tests:
       - type: javascript
         value: Math.abs(output.score - context.vars.gold.score) <= 1
         metric: within_1
+  # ---------------------------------------------------------------- HSK Writing (Đợt 4 – bộ kiểm khói 12 bài tự viết, nhãn tham chiếu Allingo)
+  - description: HSK Writing – khớp điểm nguyên (kiểm khói; thay bằng bài có điểm giáo viên trước khi bật model thật)
+    vars: file://eval/data/hsk_writing_v1.jsonl
+    prompts: [grade_writing_hsk]
+    providers: [claude-sonnet, gpt]
+    assert:
+      - type: is-json
+        value: file://eval/schemas/grade_writing_hsk.json
+      - type: javascript
+        value: output.score === context.vars.gold.score
+        metric: exact_match
+      - type: javascript
+        value: Math.abs(output.score - context.vars.gold.score) <= 1
+        metric: within_1
+      - type: javascript
+        value: output.max_score === context.vars.gold.max_score
+        metric: scale_match
   - description: TOEIC Speaking – khớp điểm nguyên
     vars: file://eval/data/toeic_speaking_v1.jsonl
     prompts: [grade_speaking_toeic]

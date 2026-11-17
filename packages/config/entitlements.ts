@@ -40,6 +40,7 @@ export type GateCreditTask =
   | 'segment_translate'
   | 'grade_writing_ielts'
   | 'grade_writing_toeic'
+  | 'grade_writing_hsk'
   | 'grade_speaking_ielts'
   | 'grade_speaking_toeic'
   | 'plan_adjust'

@@ -5,6 +5,7 @@ export * from './diagnose_rl.js';
 export * from './summarize_attempt.js';
 export * from './grade_writing_ielts.js';
 export * from './grade_writing_toeic.js';
+export * from './grade_writing_hsk.js';
 export * from './grade_speaking_ielts.js';
 export * from './grade_speaking_toeic.js';
 export * from './upgrade_phrasing.js';
@@ -22,6 +23,7 @@ import { diagnoseRlOutputSchema } from './diagnose_rl.js';
 import { summarizeAttemptOutputSchema } from './summarize_attempt.js';
 import { gradeWritingIeltsOutputSchema } from './grade_writing_ielts.js';
 import { gradeWritingToeicOutputSchema } from './grade_writing_toeic.js';
+import { gradeWritingHskOutputSchema } from './grade_writing_hsk.js';
 import { gradeSpeakingIeltsOutputSchema } from './grade_speaking_ielts.js';
 import { gradeSpeakingToeicOutputSchema } from './grade_speaking_toeic.js';
 import { upgradePhrasingOutputSchema } from './upgrade_phrasing.js';
@@ -40,6 +42,7 @@ export const AI_OUTPUT_SCHEMAS = {
   summarize_attempt: summarizeAttemptOutputSchema,
   grade_writing_ielts: gradeWritingIeltsOutputSchema,
   grade_writing_toeic: gradeWritingToeicOutputSchema,
+  grade_writing_hsk: gradeWritingHskOutputSchema,
   grade_speaking_ielts: gradeSpeakingIeltsOutputSchema,
   grade_speaking_toeic: gradeSpeakingToeicOutputSchema,
   upgrade_phrasing: upgradePhrasingOutputSchema,
@@ -143,6 +146,20 @@ export const AI_PROMPT_META = {
       "temperature": 0.1,
       "top_p": 0.9,
       "max_tokens": 1800
+    }
+  },
+  "grade_writing_hsk": {
+    "credits_cost": 5,
+    "program": "hsk",
+    "cache_key": null,
+    "model_policy": {
+      "primary": "anthropic:claude-sonnet",
+      "fallbacks": [
+        "openai:gpt"
+      ],
+      "temperature": 0.1,
+      "top_p": 0.9,
+      "max_tokens": 1600
     }
   },
   "grade_speaking_ielts": {

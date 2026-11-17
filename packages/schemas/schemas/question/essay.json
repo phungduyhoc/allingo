@@ -145,7 +145,7 @@
       "maxLength": 3000
     },
     "keywords": {
-      "maxItems": 2,
+      "maxItems": 5,
       "type": "array",
       "items": {
         "type": "string",

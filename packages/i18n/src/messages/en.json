@@ -4197,7 +4197,9 @@
       "ielts_task2": "IELTS Task 2 – Essay",
       "toeic_w_q1_5": "TOEIC Writing Q1–5 – Sentence based on a picture",
       "toeic_w_q6_7": "TOEIC Writing Q6–7 – Respond to an e-mail",
-      "toeic_w_q8": "TOEIC Writing Q8 – Opinion essay"
+      "toeic_w_q8": "TOEIC Writing Q8 – Opinion essay",
+      "hsk_w_sentence": "HSK 4 Writing – Make a sentence with the given word",
+      "hsk_w_essay": "HSK 5 Writing – Short passage (~80 characters)"
     },
     "upgrade": {
       "title": "AI writing grading is a Pro feature",
@@ -4239,7 +4241,10 @@
         "point": "Main point {n}",
         "addPoint": "+ Add a point",
         "conclusion": "Conclusion"
-      }
+      },
+      "chars": "{count, plural, one {# character} other {# characters}}",
+      "charsOfMin": "{count} / at least {min} characters",
+      "charsOfMax": "{count} / at most {max} characters"
     },
     "result": {
       "title": "Writing result",

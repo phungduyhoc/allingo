@@ -1,7 +1,16 @@
 import { Injectable } from '@nestjs/common';
 import { and, desc, eq, sql } from 'drizzle-orm';
 import { schema } from '@allingo/db';
-import { programDef, writingTaskOf, writingTasksOf, type WritingTask, type WritingTaskDef, type WritingTasksQuery } from '@allingo/schemas';
+import {
+  programDef,
+  writingTaskOf,
+  writingTasksOf,
+  type WritingTask,
+  type WritingTaskDef,
+  type WritingTasksQuery,
+  WRITING_TASKS,
+  type ProgramCode,
+} from '@allingo/schemas';
 import { DbService } from '../../../shared/db/db.module.js';
 import { decodeCursor, encodeCursor } from '../../../shared/http/cursor.js';
 import { NotFound } from '../../../shared/http/errors.js';
@@ -22,6 +31,9 @@ export interface LoadedWritingTask {
  * C4 – đề Writing (catalog essay đã phát hành) cho người học: GET /programs/{program}/writing-tasks, GET /writing-tasks/{id}.
  * Đọc catalog qua CatalogQueryService (ranh giới module §5.1); `my_last` đọc learn.submissions (bảng của grading).
  */
+/** Chương trình có nhiệm vụ Writing (theo WRITING_TASKS, giữ thứ tự xuất hiện) */
+const WRITING_PROGRAMS: readonly ProgramCode[] = [...new Set(Object.values(WRITING_TASKS).map((d) => d.program))];
+
 @Injectable()
 export class WritingTasksService {
   constructor(
@@ -39,7 +51,17 @@ export class WritingTasksService {
     return {
       question: q,
       def,
-      prompt: { stem: c.stem ?? '', image_description: c.image_description, keywords: c.keywords, request_text: c.request_text, bullets: c.bullets, word_limit: c.word_limit, image_asset_id: c.image_asset_id, time_limit_sec: c.time_limit_sec, question_number: c.question_number },
+      prompt: {
+        stem: c.stem ?? '',
+        image_description: c.image_description,
+        keywords: c.keywords,
+        request_text: c.request_text,
+        bullets: c.bullets,
+        word_limit: c.word_limit,
+        image_asset_id: c.image_asset_id,
+        time_limit_sec: c.time_limit_sec,
+        question_number: c.question_number,
+      },
     };
   }
 
@@ -50,7 +72,11 @@ export class WritingTasksService {
     return def.launch_flag === null || (await this.flags.isEnabled(def.launch_flag, { userId, program }));
   }
 
-  async list(userId: string, program: string, q: WritingTasksQuery): Promise<{ data: WritingTask[]; next_cursor: string | null }> {
+  async list(
+    userId: string,
+    program: string,
+    q: WritingTasksQuery,
+  ): Promise<{ data: WritingTask[]; next_cursor: string | null }> {
     if (!(await this.launched(program, userId))) return { data: [], next_cursor: null };
     const defs = writingTasksOf(program).filter((d) => !q.task_type || d.type === q.task_type);
     const sections = [...new Set(defs.map((d) => d.section_code))];
@@ -71,7 +97,8 @@ export class WritingTasksService {
   }
 
   async get(userId: string, questionId: string): Promise<WritingTask> {
-    for (const program of ['ielts', 'toeic'] as const) {
+    // Đợt 4: mọi chương trình có nhiệm vụ Writing (IELTS, TOEIC, HSK) – trước đây cứng ielts/toeic
+    for (const program of WRITING_PROGRAMS) {
       const [q] = await this.catalog.loadPublishedByQuestionIds(program, [questionId]);
       const t = q ? WritingTasksService.asWritingTask(q) : null;
       if (t && (await this.launched(program, userId))) return (await this.toDtos([t], userId))[0]!;
@@ -87,11 +114,16 @@ export class WritingTasksService {
 
   /** DTO đề (không my_last) cho Submission.prompt */
   async promptDtos(tasks: LoadedWritingTask[]): Promise<Map<string, Omit<WritingTask, 'my_last'>>> {
-    const media = await this.catalog.mediaUrls(tasks.map((t) => t.prompt.image_asset_id).filter((x): x is string => !!x));
+    const media = await this.catalog.mediaUrls(
+      tasks.map((t) => t.prompt.image_asset_id).filter((x): x is string => !!x),
+    );
     return new Map(tasks.map((t) => [t.question.question_version_id, this.base(t, media)]));
   }
 
-  private base(t: LoadedWritingTask, media: Map<string, { url: string; expires_at: string | null }>): Omit<WritingTask, 'my_last'> {
+  private base(
+    t: LoadedWritingTask,
+    media: Map<string, { url: string; expires_at: string | null }>,
+  ): Omit<WritingTask, 'my_last'> {
     const img = t.prompt.image_asset_id ? media.get(t.prompt.image_asset_id) : undefined;
     return {
       question_id: t.question.question_id,
@@ -104,7 +136,10 @@ export class WritingTasksService {
       keywords: t.prompt.keywords ?? [],
       request_text: t.prompt.request_text ?? null,
       bullets: t.prompt.bullets ?? [],
-      word_limit: { min: t.prompt.word_limit?.min && t.prompt.word_limit.min > 0 ? t.prompt.word_limit.min : t.def.min_words, max: t.prompt.word_limit?.max ?? t.def.max_words },
+      word_limit: {
+        min: t.prompt.word_limit?.min && t.prompt.word_limit.min > 0 ? t.prompt.word_limit.min : t.def.min_words,
+        max: t.prompt.word_limit?.max ?? t.def.max_words,
+      },
       time_limit_sec: t.prompt.time_limit_sec ?? t.def.time_sec,
       scale: t.def.scale,
       max_score: t.def.max_score,
@@ -115,8 +150,13 @@ export class WritingTasksService {
 
   private async toDtos(tasks: LoadedWritingTask[], userId: string): Promise<WritingTask[]> {
     if (tasks.length === 0) return [];
-    const media = await this.catalog.mediaUrls(tasks.map((t) => t.prompt.image_asset_id).filter((x): x is string => !!x));
-    const last = await this.lastByQuestion(userId, tasks.map((t) => t.question.question_id));
+    const media = await this.catalog.mediaUrls(
+      tasks.map((t) => t.prompt.image_asset_id).filter((x): x is string => !!x),
+    );
+    const last = await this.lastByQuestion(
+      userId,
+      tasks.map((t) => t.question.question_id),
+    );
     return tasks.map((t) => ({ ...this.base(t, media), my_last: last.get(t.question.question_id) ?? null }));
   }
 
@@ -136,7 +176,14 @@ export class WritingTasksService {
       })
       .from(learnSubmissions)
       .leftJoin(learnGradingResults, eq(learnGradingResults.submissionId, learnSubmissions.id))
-      .where(and(eq(learnSubmissions.userId, userId), eq(learnSubmissions.kind, 'writing'), eq(learnSubmissions.promptRefType, 'question'), sql`${learnSubmissions.promptRefId} is not null`))
+      .where(
+        and(
+          eq(learnSubmissions.userId, userId),
+          eq(learnSubmissions.kind, 'writing'),
+          eq(learnSubmissions.promptRefType, 'question'),
+          sql`${learnSubmissions.promptRefId} is not null`,
+        ),
+      )
       .orderBy(learnSubmissions.promptRefId, desc(learnSubmissions.createdAt))
       .limit(500);
     const versions = await this.catalog.loadByVersionIds(rows.map((r) => r.versionId!).filter(Boolean));
@@ -147,7 +194,12 @@ export class WritingTasksService {
       if (!qid || !wanted.has(qid)) continue;
       const prev = out.get(qid);
       if (prev && prev.created_at >= r.createdAt.toISOString()) continue;
-      out.set(qid, { submission_id: r.id, status: r.status, overall_score: r.overall === null ? null : Number(r.overall), created_at: r.createdAt.toISOString() });
+      out.set(qid, {
+        submission_id: r.id,
+        status: r.status,
+        overall_score: r.overall === null ? null : Number(r.overall),
+        created_at: r.createdAt.toISOString(),
+      });
     }
     return out;
   }

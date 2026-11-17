@@ -1,4 +1,14 @@
-import { countEssayWords, locateQuote, WRITING_TASKS, writingOutlineSchema, type ErrorSpan, type GradingResult, type Submission, type WritingTask, type WritingTaskType } from '@allingo/schemas/api/writing';
+import {
+  countEssayWords,
+  locateQuote,
+  WRITING_TASKS,
+  writingOutlineSchema,
+  type ErrorSpan,
+  type GradingResult,
+  type Submission,
+  type WritingTask,
+  type WritingTaskType,
+} from '@allingo/schemas/api/writing';
 import { SPEAKING_TASKS } from '@allingo/schemas/api/speech';
 import { addLedger, balanceOf, emitTo } from './billing-core';
 import { MOCK_IMPROMPTU, MOCK_SPEAKING_TASKS, mockSpeakingResult, speakingSeedOf, speakingTaskDto } from './speech';
@@ -38,7 +48,14 @@ export interface MockWritingState {
   phrasingUsed: Record<string, number>;
 }
 
-type Ctx = { url: URL; params: Record<string, string>; body: unknown; method: string; locale: string; headers: Headers };
+type Ctx = {
+  url: URL;
+  params: Record<string, string>;
+  body: unknown;
+  method: string;
+  locale: string;
+  headers: Headers;
+};
 type Handler = (ctx: Ctx) => Promise<Response> | Response;
 export interface WritingDeps<R> {
   state: MockState & { writing?: MockWritingState };
@@ -58,44 +75,212 @@ const id = (n: number) => `00000000-0000-4000-8000-0000000c40${String(n).padStar
 const vid = (n: number) => `00000000-0000-4000-8000-0000000c41${String(n).padStart(2, '0')}`;
 const CHART_SVG = `data:image/svg+xml;utf8,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180"><rect width="320" height="180" fill="#fff"/><g fill="#1f4e79"><rect x="30" y="40" width="24" height="120"/><rect x="130" y="62" width="24" height="98"/><rect x="230" y="86" width="24" height="74"/></g><g fill="#3c8d5a"><rect x="58" y="144" width="24" height="16"/><rect x="158" y="132" width="24" height="28"/><rect x="258" y="106" width="24" height="54"/></g><text x="160" y="20" font-size="12" text-anchor="middle">Commuting in Norbridge (%)</text></svg>')}`;
 
-type TaskSeed = Omit<WritingTask, 'my_last' | 'scale' | 'max_score' | 'section_code' | 'time_limit_sec' | 'word_limit'> & { word_limit?: WritingTask['word_limit'] };
+type TaskSeed = Omit<
+  WritingTask,
+  'my_last' | 'scale' | 'max_score' | 'section_code' | 'time_limit_sec' | 'word_limit'
+> & { word_limit?: WritingTask['word_limit'] };
 /** Đợt 3: dùng chung cho mock B2B (kiểm tham chiếu bài giao Writing) */
 export const MOCK_WRITING_TASKS: TaskSeed[] = [
-  { question_id: id(1), question_version_id: vid(1), program: 'ielts', task_type: 'ielts_task1_academic', stem: 'The bar chart below shows the main way workers in the city of Norbridge travelled to work in 2005, 2015 and 2025.\n\nSummarise the information by selecting and reporting the main features, and make comparisons where relevant.\n\nWrite at least 150 words.', image: { url: CHART_SVG, expires_at: null }, keywords: [], request_text: null, bullets: [], topic_code: 'travel', difficulty: 'B2' },
-  { question_id: id(2), question_version_id: vid(2), program: 'ielts', task_type: 'ielts_task1_general', stem: 'You recently moved into a rented flat, and the heating has stopped working.\n\nWrite a letter to your landlord. Begin your letter as follows: Dear Mr Calloway,\n\nWrite at least 150 words.', image: null, keywords: [], request_text: null, bullets: ['describe the problem with the heating', 'explain how it is affecting you', 'say what you would like the landlord to do'], topic_code: 'business', difficulty: 'B1' },
-  { question_id: id(3), question_version_id: vid(3), program: 'ielts', task_type: 'ielts_task2', stem: 'Some people believe that university students should be required to do unpaid community work as part of their degree. Others think that this kind of work should be entirely voluntary.\n\nDiscuss both these views and give your own opinion. Write at least 250 words.', image: null, keywords: [], request_text: null, bullets: [], topic_code: 'education', difficulty: 'B2' },
-  { question_id: id(4), question_version_id: vid(4), program: 'toeic', task_type: 'toeic_w_q1_5', stem: 'Write ONE sentence based on the picture. Use the TWO words or phrases shown below.', image: { url: CHART_SVG, expires_at: null }, keywords: ['water', 'plant'], request_text: null, bullets: [], topic_code: 'office', difficulty: 'B1', word_limit: { min: 4, max: 40 } },
-  { question_id: id(5), question_version_id: vid(5), program: 'toeic', task_type: 'toeic_w_q6_7', stem: 'Read the e-mail below. Respond to the e-mail as if you are a staff member at Brightline Supplies.', image: null, keywords: [], request_text: 'From: Daniel Hale, Office Manager\nSubject: Staff training day\n\nWe are planning a staff training day for the last Friday of next month. Before we finalise the schedule, I would like to hear from you.', bullets: ['ask TWO questions about the training day', 'make ONE suggestion for a workshop topic'], topic_code: 'office', difficulty: 'B1', word_limit: { min: 50, max: 250 } },
-  { question_id: id(6), question_version_id: vid(6), program: 'toeic', task_type: 'toeic_w_q8', stem: 'Some companies now allow employees to work four longer days each week instead of five regular days. Do you think this is a good idea? Give specific reasons or examples to support your opinion.', image: null, keywords: [], request_text: null, bullets: [], topic_code: 'office', difficulty: 'B2' },
+  {
+    question_id: id(1),
+    question_version_id: vid(1),
+    program: 'ielts',
+    task_type: 'ielts_task1_academic',
+    stem: 'The bar chart below shows the main way workers in the city of Norbridge travelled to work in 2005, 2015 and 2025.\n\nSummarise the information by selecting and reporting the main features, and make comparisons where relevant.\n\nWrite at least 150 words.',
+    image: { url: CHART_SVG, expires_at: null },
+    keywords: [],
+    request_text: null,
+    bullets: [],
+    topic_code: 'travel',
+    difficulty: 'B2',
+  },
+  {
+    question_id: id(2),
+    question_version_id: vid(2),
+    program: 'ielts',
+    task_type: 'ielts_task1_general',
+    stem: 'You recently moved into a rented flat, and the heating has stopped working.\n\nWrite a letter to your landlord. Begin your letter as follows: Dear Mr Calloway,\n\nWrite at least 150 words.',
+    image: null,
+    keywords: [],
+    request_text: null,
+    bullets: [
+      'describe the problem with the heating',
+      'explain how it is affecting you',
+      'say what you would like the landlord to do',
+    ],
+    topic_code: 'business',
+    difficulty: 'B1',
+  },
+  {
+    question_id: id(3),
+    question_version_id: vid(3),
+    program: 'ielts',
+    task_type: 'ielts_task2',
+    stem: 'Some people believe that university students should be required to do unpaid community work as part of their degree. Others think that this kind of work should be entirely voluntary.\n\nDiscuss both these views and give your own opinion. Write at least 250 words.',
+    image: null,
+    keywords: [],
+    request_text: null,
+    bullets: [],
+    topic_code: 'education',
+    difficulty: 'B2',
+  },
+  {
+    question_id: id(4),
+    question_version_id: vid(4),
+    program: 'toeic',
+    task_type: 'toeic_w_q1_5',
+    stem: 'Write ONE sentence based on the picture. Use the TWO words or phrases shown below.',
+    image: { url: CHART_SVG, expires_at: null },
+    keywords: ['water', 'plant'],
+    request_text: null,
+    bullets: [],
+    topic_code: 'office',
+    difficulty: 'B1',
+    word_limit: { min: 4, max: 40 },
+  },
+  {
+    question_id: id(5),
+    question_version_id: vid(5),
+    program: 'toeic',
+    task_type: 'toeic_w_q6_7',
+    stem: 'Read the e-mail below. Respond to the e-mail as if you are a staff member at Brightline Supplies.',
+    image: null,
+    keywords: [],
+    request_text:
+      'From: Daniel Hale, Office Manager\nSubject: Staff training day\n\nWe are planning a staff training day for the last Friday of next month. Before we finalise the schedule, I would like to hear from you.',
+    bullets: ['ask TWO questions about the training day', 'make ONE suggestion for a workshop topic'],
+    topic_code: 'office',
+    difficulty: 'B1',
+    word_limit: { min: 50, max: 250 },
+  },
+  // Đợt 4 – HSK (cùng nội dung seed demo hskWritingDemoItems)
+  {
+    question_id: id(7),
+    question_version_id: vid(7),
+    program: 'hsk',
+    task_type: 'hsk_w_sentence',
+    stem: '用所给的词语造一个句子。\n情景：星期天上午，小明在家里收拾自己的房间。',
+    image: null,
+    keywords: ['打扫'],
+    request_text: null,
+    bullets: [],
+    topic_code: null,
+    difficulty: 'B1',
+    word_limit: { min: 4, max: 40 },
+  },
+  {
+    question_id: id(8),
+    question_version_id: vid(8),
+    program: 'hsk',
+    task_type: 'hsk_w_essay',
+    stem: '请结合下列词语（要全部使用，顺序不分先后），写一篇80字左右的短文。',
+    image: null,
+    keywords: ['周末', '朋友', '公园', '放松', '天气'],
+    request_text: null,
+    bullets: [],
+    topic_code: null,
+    difficulty: 'B1',
+    word_limit: { min: 60, max: 120 },
+  },
+  {
+    question_id: id(6),
+    question_version_id: vid(6),
+    program: 'toeic',
+    task_type: 'toeic_w_q8',
+    stem: 'Some companies now allow employees to work four longer days each week instead of five regular days. Do you think this is a good idea? Give specific reasons or examples to support your opinion.',
+    image: null,
+    keywords: [],
+    request_text: null,
+    bullets: [],
+    topic_code: 'office',
+    difficulty: 'B2',
+  },
 ];
 const TASKS = MOCK_WRITING_TASKS;
 
 const taskDto = (t: TaskSeed): Omit<WritingTask, 'my_last'> => {
   const def = WRITING_TASKS[t.task_type];
-  return { ...t, section_code: def.section_code, scale: def.scale, max_score: def.max_score, time_limit_sec: def.time_sec, word_limit: t.word_limit ?? { min: def.min_words, max: def.max_words } };
+  return {
+    ...t,
+    section_code: def.section_code,
+    scale: def.scale,
+    max_score: def.max_score,
+    time_limit_sec: def.time_sec,
+    word_limit: t.word_limit ?? { min: def.min_words, max: def.max_words },
+  };
 };
 
 /** Luật lỗi giả (trích nguyên văn để tô sáng) */
-const RULES: Array<{ re: RegExp; type: string; explanation: string; fix: (m: string) => string; severity: ErrorSpan['severity'] }> = [
-  { re: /\b(?:people|they|we|students) (?:is|was)\b/i, type: 'subject_verb_agreement', explanation: 'Chủ ngữ số nhiều cần động từ số nhiều.', fix: (m) => m.replace(/\bis\b/i, 'are').replace(/\bwas\b/i, 'were'), severity: 'major' },
-  { re: /\bmore (?:better|easier|cheaper)\b/i, type: 'comparison', explanation: 'Không dùng "more" với tính từ đã có -er.', fix: (m) => m.replace(/^more\s+/i, ''), severity: 'moderate' },
-  { re: /\ba (?=[aeiou]\w)\w+/i, type: 'article', explanation: 'Trước nguyên âm dùng "an".', fix: (m) => m.replace(/^a /i, 'an '), severity: 'minor' },
+const RULES: Array<{
+  re: RegExp;
+  type: string;
+  explanation: string;
+  fix: (m: string) => string;
+  severity: ErrorSpan['severity'];
+}> = [
+  {
+    re: /\b(?:people|they|we|students) (?:is|was)\b/i,
+    type: 'subject_verb_agreement',
+    explanation: 'Chủ ngữ số nhiều cần động từ số nhiều.',
+    fix: (m) => m.replace(/\bis\b/i, 'are').replace(/\bwas\b/i, 'were'),
+    severity: 'major',
+  },
+  {
+    re: /\bmore (?:better|easier|cheaper)\b/i,
+    type: 'comparison',
+    explanation: 'Không dùng "more" với tính từ đã có -er.',
+    fix: (m) => m.replace(/^more\s+/i, ''),
+    severity: 'moderate',
+  },
+  {
+    re: /\ba (?=[aeiou]\w)\w+/i,
+    type: 'article',
+    explanation: 'Trước nguyên âm dùng "an".',
+    fix: (m) => m.replace(/^a /i, 'an '),
+    severity: 'minor',
+  },
 ];
 
-function gradeMock(s: MockSubmission, task: TaskSeed, previous: number | null): { result: GradingResult; corrections: string[] } {
+function gradeMock(
+  s: MockSubmission,
+  task: TaskSeed,
+  previous: number | null,
+): { result: GradingResult; corrections: string[] } {
   const def = WRITING_TASKS[task.task_type];
   const min = task.word_limit?.min && task.word_limit.min > 0 ? task.word_limit.min : def.min_words;
   const tooShort = min > 0 && s.word_count < min;
   const found = RULES.map((r) => ({ r, m: r.re.exec(s.text) })).filter((x) => x.m);
-  const errors: ErrorSpan[] = found.map(({ r, m }, index) => ({ index, span: locateQuote(s.text, m![0], 1), quote: m![0], type: r.type, severity: r.severity, explanation: r.explanation, suggestion_hidden: true, suggestion: null, grammar_topic_id: null, lesson_id: null, fix: null }));
+  const errors: ErrorSpan[] = found.map(({ r, m }, index) => ({
+    index,
+    span: locateQuote(s.text, m![0], 1),
+    quote: m![0],
+    type: r.type,
+    severity: r.severity,
+    explanation: r.explanation,
+    suggestion_hidden: true,
+    suggestion: null,
+    grammar_topic_id: null,
+    lesson_id: null,
+    fix: null,
+  }));
   const corrections = found.map(({ r, m }) => r.fix(m![0]));
   const nowIso = new Date().toISOString();
   if (def.scale === 'band') {
     const base = tooShort ? 5 : s.word_count >= min * 1.15 ? 6.5 : 6;
-    const crit = { task: tooShort ? 5 : base, coherence_cohesion: base, lexical_resource: Math.min(9, base + 0.5), grammatical_range_accuracy: base - 0.5 };
+    const crit = {
+      task: tooShort ? 5 : base,
+      coherence_cohesion: base,
+      lexical_resource: Math.min(9, base + 0.5),
+      grammatical_range_accuracy: base - 0.5,
+    };
     const mean = (crit.task + crit.coherence_cohesion + crit.lexical_resource + crit.grammatical_range_accuracy) / 4;
     const overall = Math.floor(mean) + (mean % 1 < 0.25 ? 0 : mean % 1 < 0.75 ? 0.5 : 1);
-    const cf = (band: number, name: string) => ({ band, strengths: [`${name}: ý chính rõ ràng.`], issues: [`${name}: cần ví dụ cụ thể hơn.`], how_to_improve: [`${name}: thêm một ví dụ cho mỗi luận điểm.`] });
+    const cf = (band: number, name: string) => ({
+      band,
+      strengths: [`${name}: ý chính rõ ràng.`],
+      issues: [`${name}: cần ví dụ cụ thể hơn.`],
+      how_to_improve: [`${name}: thêm một ví dụ cho mỗi luận điểm.`],
+    });
     return {
       corrections,
       result: {
@@ -106,12 +291,36 @@ function gradeMock(s: MockSubmission, task: TaskSeed, previous: number | null): 
         scale: 'band',
         criterion_scores: crit,
         weakest_criterion: 'grammatical_range_accuracy',
-        feedback: { summary: `Bài ${s.word_count} từ (tối thiểu ${min}) – ${tooShort ? 'chưa đủ độ dài nên Task Response bị giới hạn.' : 'đáp ứng yêu cầu cơ bản.'}`, by_criterion: { task: cf(crit.task, 'Task'), coherence_cohesion: cf(crit.coherence_cohesion, 'Coherence'), lexical_resource: cf(crit.lexical_resource, 'Lexical'), grammatical_range_accuracy: cf(crit.grammatical_range_accuracy, 'Grammar') }, fix_first: 'Sửa lỗi hoà hợp chủ ngữ – động từ trước, rồi thêm ví dụ cụ thể.', requirements_met: [] },
-        flags: { off_topic: false, too_short: tooShort, memorized_template: false, language_mismatch: false, plagiarism_suspected: false },
+        feedback: {
+          summary: `Bài ${s.word_count} từ (tối thiểu ${min}) – ${tooShort ? 'chưa đủ độ dài nên Task Response bị giới hạn.' : 'đáp ứng yêu cầu cơ bản.'}`,
+          by_criterion: {
+            task: cf(crit.task, 'Task'),
+            coherence_cohesion: cf(crit.coherence_cohesion, 'Coherence'),
+            lexical_resource: cf(crit.lexical_resource, 'Lexical'),
+            grammatical_range_accuracy: cf(crit.grammatical_range_accuracy, 'Grammar'),
+          },
+          fix_first: 'Sửa lỗi hoà hợp chủ ngữ – động từ trước, rồi thêm ví dụ cụ thể.',
+          requirements_met: [],
+        },
+        flags: {
+          off_topic: false,
+          too_short: tooShort,
+          memorized_template: false,
+          language_mismatch: false,
+          plagiarism_suspected: false,
+        },
         warnings: tooShort ? ['too_short', 'low_confidence'] : [],
         errors,
-        model_answer: 'In recent years, this issue has attracted considerable debate. On the one hand, supporters argue that the change brings clear benefits; for instance, it can save time and money. On the other hand, critics point out several drawbacks.',
-        model_answer_meta: { target_band: Math.min(8.5, overall + 1.5), highlights: [{ phrase: 'attracted considerable debate', function: 'less common collocation' }, { phrase: 'On the one hand', function: 'cohesive device' }, { phrase: 'for instance', function: 'example signpost' }] },
+        model_answer:
+          'In recent years, this issue has attracted considerable debate. On the one hand, supporters argue that the change brings clear benefits; for instance, it can save time and money. On the other hand, critics point out several drawbacks.',
+        model_answer_meta: {
+          target_band: Math.min(8.5, overall + 1.5),
+          highlights: [
+            { phrase: 'attracted considerable debate', function: 'less common collocation' },
+            { phrase: 'On the one hand', function: 'cohesive device' },
+            { phrase: 'for instance', function: 'example signpost' },
+          ],
+        },
         pronunciation: null,
         connectors_used: [],
         confidence: tooShort ? 'low' : 'normal',
@@ -121,8 +330,28 @@ function gradeMock(s: MockSubmission, task: TaskSeed, previous: number | null): 
       },
     };
   }
-  const used = task.keywords.filter((k) => s.text.toLowerCase().includes(k.slice(0, Math.max(3, k.length - 2)).toLowerCase()));
-  const score = def.type === 'toeic_w_q1_5' ? (used.length === task.keywords.length ? 3 : used.length ? 2 : 1) : def.type === 'toeic_w_q6_7' ? (s.word_count >= 50 ? 3 : 2) : s.word_count >= 300 ? 4 : s.word_count >= 150 ? 3 : 2;
+  const used = task.keywords.filter((k) =>
+    s.text.toLowerCase().includes(k.slice(0, Math.max(3, k.length - 2)).toLowerCase()),
+  );
+  const all = task.keywords.length > 0 && used.length === task.keywords.length;
+  const score =
+    def.type === 'toeic_w_q1_5' || def.type === 'hsk_w_sentence'
+      ? all
+        ? 3
+        : used.length
+          ? 2
+          : 1
+      : def.type === 'hsk_w_essay'
+        ? Math.min(5, (s.word_count >= 70 ? 3 : s.word_count >= 40 ? 2 : 1) + (all ? 2 : used.length ? 1 : 0))
+        : def.type === 'toeic_w_q6_7'
+          ? s.word_count >= 50
+            ? 3
+            : 2
+          : s.word_count >= 300
+            ? 4
+            : s.word_count >= 150
+              ? 3
+              : 2;
   return {
     corrections,
     result: {
@@ -133,11 +362,28 @@ function gradeMock(s: MockSubmission, task: TaskSeed, previous: number | null): 
       scale: 'points',
       criterion_scores: { score: Math.min(score, def.max_score) },
       weakest_criterion: null,
-      feedback: { summary: `Điểm ${Math.min(score, def.max_score)}/${def.max_score} theo hướng dẫn chấm.`, by_criterion: {}, fix_first: null, requirements_met: def.type === 'toeic_w_q1_5' ? task.keywords.map((k) => ({ requirement: `Dùng từ "${k}"`, met: used.includes(k) })) : [{ requirement: 'Hoàn thành mọi yêu cầu', met: s.word_count >= 50 }] },
-      flags: { off_topic: false, too_short: tooShort, memorized_template: false, language_mismatch: false, plagiarism_suspected: false },
+      feedback: {
+        summary: `Điểm ${Math.min(score, def.max_score)}/${def.max_score} theo hướng dẫn chấm.`,
+        by_criterion: {},
+        fix_first: null,
+        requirements_met:
+          def.type === 'toeic_w_q1_5' || def.program === 'hsk'
+            ? task.keywords.map((k) => ({ requirement: `Dùng từ "${k}"`, met: used.includes(k) }))
+            : [{ requirement: 'Hoàn thành mọi yêu cầu', met: s.word_count >= 50 }],
+      },
+      flags: {
+        off_topic: false,
+        too_short: tooShort,
+        memorized_template: false,
+        language_mismatch: false,
+        plagiarism_suspected: false,
+      },
       warnings: tooShort ? ['too_short', 'low_confidence'] : [],
       errors,
-      model_answer: def.type === 'toeic_w_q1_5' ? 'A woman is watering a plant next to the office window.' : 'Thank you for your message. I have two questions about the training day…',
+      model_answer:
+        def.type === 'toeic_w_q1_5'
+          ? 'A woman is watering a plant next to the office window.'
+          : 'Thank you for your message. I have two questions about the training day…',
       model_answer_meta: { target_band: null, highlights: [] },
       pronunciation: null,
       connectors_used: [],
@@ -187,7 +433,11 @@ export function writingMock<R>(deps: WritingDeps<R>): { routes: R[] } {
     s.result = g.result;
     s.corrections = g.corrections;
     s.graded_at = nowIso();
-    addLedger(state, s.user_id, { delta: -costOf(task), reason: 'consume', note: WRITING_TASKS[task.task_type].ai_task });
+    addLedger(state, s.user_id, {
+      delta: -costOf(task),
+      reason: 'consume',
+      note: WRITING_TASKS[task.task_type].ai_task,
+    });
     persist();
   };
 
@@ -199,7 +449,13 @@ export function writingMock<R>(deps: WritingDeps<R>): { routes: R[] } {
         id: s.id,
         program: s.program,
         kind: s.kind,
-        status: s.fail ? 'failed' : s.result ? 'graded' : Date.now() - Date.parse(s.created_at) > 200 ? 'processing' : 'queued',
+        status: s.fail
+          ? 'failed'
+          : s.result
+            ? 'graded'
+            : Date.now() - Date.parse(s.created_at) > 200
+              ? 'processing'
+              : 'queued',
         prompt: speakingTaskDto(st),
         text_body: summary || !s.result ? null : s.text,
         outline: null,
@@ -207,7 +463,11 @@ export function writingMock<R>(deps: WritingDeps<R>): { routes: R[] } {
         word_count: s.result ? s.text.split(/\s+/).length : null,
         duration_ms: s.duration_ms,
         parent_submission_id: s.parent_id,
-        result: s.result ? (summary ? { ...s.result, errors: [], model_answer: null, model_answer_meta: null, pronunciation: null } : s.result) : null,
+        result: s.result
+          ? summary
+            ? { ...s.result, errors: [], model_answer: null, model_answer_meta: null, pronunciation: null }
+            : s.result
+          : null,
         credits_charged: s.result ? (SPEAKING_TASKS[st.task_type].credits ?? 80) : null,
         error_code: s.fail ? 'insufficient_credits' : null,
         created_at: s.created_at,
@@ -223,7 +483,12 @@ export function writingMock<R>(deps: WritingDeps<R>): { routes: R[] } {
             : s.result.errors.map((e) => {
                 const fix = s.fixes[e.index];
                 const revealed = !!fix && (fix.verdict === 'fixed' || fix.attempts >= 3);
-                return { ...e, suggestion_hidden: !revealed, suggestion: revealed ? (s.corrections[e.index] ?? null) : null, fix: fix ? { verdict: fix.verdict, attempts: fix.attempts, last_rewrite: fix.last_rewrite } : null };
+                return {
+                  ...e,
+                  suggestion_hidden: !revealed,
+                  suggestion: revealed ? (s.corrections[e.index] ?? null) : null,
+                  fix: fix ? { verdict: fix.verdict, attempts: fix.attempts, last_rewrite: fix.last_rewrite } : null,
+                };
               }),
           model_answer: summary ? null : s.result.model_answer,
           model_answer_meta: summary ? null : s.result.model_answer_meta,
@@ -233,7 +498,13 @@ export function writingMock<R>(deps: WritingDeps<R>): { routes: R[] } {
       id: s.id,
       program: s.program,
       kind: 'writing',
-      status: s.fail ? 'failed' : s.result ? 'graded' : Date.now() - Date.parse(s.created_at) > 200 ? 'processing' : 'queued',
+      status: s.fail
+        ? 'failed'
+        : s.result
+          ? 'graded'
+          : Date.now() - Date.parse(s.created_at) > 200
+            ? 'processing'
+            : 'queued',
       prompt: taskDto(task),
       text_body: summary ? null : s.text,
       outline: summary ? null : (s.outline ?? null),
@@ -249,55 +520,152 @@ export function writingMock<R>(deps: WritingDeps<R>): { routes: R[] } {
     };
   };
 
-  const submit = (u: MockUserRecord, task: TaskSeed, body: { text_body?: string; time_spent_sec?: number; outline?: unknown }, parentId: string | null, headers: Headers): Response => {
+  const submit = (
+    u: MockUserRecord,
+    task: TaskSeed,
+    body: { text_body?: string; time_spent_sec?: number; outline?: unknown },
+    parentId: string | null,
+    headers: Headers,
+  ): Response => {
     const def = WRITING_TASKS[task.task_type];
     const exam = openExamId(u.id);
     if (exam) return error(403, 'exam_mode_locked', 'Exam in progress', { attempt_id: exam });
-    if (!isPro(u)) return error(403, 'forbidden', 'Feature requires an upgrade', { feature: 'grade_writing', program: task.program, gate: 'grade_writing', upgrade: true });
+    if (!isPro(u))
+      return error(403, 'forbidden', 'Feature requires an upgrade', {
+        feature: 'grade_writing',
+        program: task.program,
+        gate: 'grade_writing',
+        upgrade: true,
+      });
     const text = String(body.text_body ?? '');
     const words = countEssayWords(text);
-    if (words < def.accept_min_words) return error(400, 'validation_failed', 'Too short', { reason: 'text_too_short', min_words: def.accept_min_words, word_count: words });
-    if (def.max_words !== null && words > def.max_words) return error(400, 'validation_failed', 'Too long', { reason: 'text_too_long', max_words: def.max_words, word_count: words });
+    if (words < def.accept_min_words)
+      return error(400, 'validation_failed', 'Too short', {
+        reason: 'text_too_short',
+        min_words: def.accept_min_words,
+        word_count: words,
+      });
+    if (def.max_words !== null && words > def.max_words)
+      return error(400, 'validation_failed', 'Too long', {
+        reason: 'text_too_long',
+        max_words: def.max_words,
+        word_count: words,
+      });
     const cost = costOf(task);
-    if (balanceOf(state, u.id) < cost) return error(402, 'insufficient_credits', 'Not enough credits', { required: cost, balance: balanceOf(state, u.id) });
+    if (balanceOf(state, u.id) < cost)
+      return error(402, 'insufficient_credits', 'Not enough credits', {
+        required: cost,
+        balance: balanceOf(state, u.id),
+      });
     const key = headers.get('Idempotency-Key');
     const fingerprint = JSON.stringify({ q: task.question_version_id, text, parentId });
     if (key) {
       const prior = ws().idem[`${u.id}|${key}`];
-      if (prior && prior.body !== fingerprint) return error(409, 'conflict', 'Idempotency-Key reused', { reason: 'idempotency_key_reused', submission_id: prior.id });
+      if (prior && prior.body !== fingerprint)
+        return error(409, 'conflict', 'Idempotency-Key reused', {
+          reason: 'idempotency_key_reused',
+          submission_id: prior.id,
+        });
       if (prior) return json(202, toDto(ws().submissions[prior.id]!));
     }
     const outline = body.outline === undefined ? null : writingOutlineSchema.safeParse(body.outline);
-    if (outline && !outline.success) return error(400, 'validation_failed', 'Invalid outline', { issues: outline.error.issues.map((i) => ({ path: `outline.${i.path.join('.')}`, message: i.message })) });
-    const s: MockSubmission = { id: uuid(), user_id: u.id, program: task.program, question_id: task.question_id, text, outline: outline ? outline.data : null, word_count: words, duration_ms: body.time_spent_sec ? body.time_spent_sec * 1000 : null, parent_id: parentId, created_at: nowIso(), grade_at: Date.now() + 600, graded_at: null, result: null, corrections: [], fixes: {}, fail: false };
+    if (outline && !outline.success)
+      return error(400, 'validation_failed', 'Invalid outline', {
+        issues: outline.error.issues.map((i) => ({ path: `outline.${i.path.join('.')}`, message: i.message })),
+      });
+    const s: MockSubmission = {
+      id: uuid(),
+      user_id: u.id,
+      program: task.program,
+      question_id: task.question_id,
+      text,
+      outline: outline ? outline.data : null,
+      word_count: words,
+      duration_ms: body.time_spent_sec ? body.time_spent_sec * 1000 : null,
+      parent_id: parentId,
+      created_at: nowIso(),
+      grade_at: Date.now() + 600,
+      graded_at: null,
+      result: null,
+      corrections: [],
+      fixes: {},
+      fail: false,
+    };
     ws().submissions[s.id] = s;
     if (key) ws().idem[`${u.id}|${key}`] = { id: s.id, body: fingerprint };
     persist();
     if (typeof window !== 'undefined') {
       window.setTimeout(() => {
         const dto = toDto(s);
-        emitTo(state, u.id, 'submission.graded', { submission_id: s.id, status: dto.status, overall_score: dto.result?.overall_score ?? null, error_code: dto.error_code });
+        emitTo(state, u.id, 'submission.graded', {
+          submission_id: s.id,
+          status: dto.status,
+          overall_score: dto.result?.overall_score ?? null,
+          error_code: dto.error_code,
+        });
       }, 700);
     }
     return json(202, toDto(s));
   };
 
   /** C5: nộp bài nói – ghi âm (mock upload) của người học đã PUT, chưa dùng */
-  const submitSpeaking = (u: MockUserRecord, st: (typeof MOCK_SPEAKING_TASKS)[number], recordingId: string | undefined, parentId: string | null, kind: 'speaking' | 'impromptu' = 'speaking'): Response => {
+  const submitSpeaking = (
+    u: MockUserRecord,
+    st: (typeof MOCK_SPEAKING_TASKS)[number],
+    recordingId: string | undefined,
+    parentId: string | null,
+    kind: 'speaking' | 'impromptu' = 'speaking',
+  ): Response => {
     const exam = openExamId(u.id);
     if (exam) return error(403, 'exam_mode_locked', 'Exam in progress', { attempt_id: exam });
-    if (!isPro(u)) return error(403, 'forbidden', 'Feature requires an upgrade', { feature: 'grade_speaking', program: st.program, gate: 'grade_speaking', upgrade: true });
-    const up = recordingId ? (state as { s12?: { uploads?: Record<string, { user_id: string; uploaded: boolean; duration_ms?: number | null }> } }).s12?.uploads?.[recordingId] : undefined;
+    if (!isPro(u))
+      return error(403, 'forbidden', 'Feature requires an upgrade', {
+        feature: 'grade_speaking',
+        program: st.program,
+        gate: 'grade_speaking',
+        upgrade: true,
+      });
+    const up = recordingId
+      ? (
+          state as {
+            s12?: { uploads?: Record<string, { user_id: string; uploaded: boolean; duration_ms?: number | null }> };
+          }
+        ).s12?.uploads?.[recordingId]
+      : undefined;
     if (!up || up.user_id !== u.id) return error(404, 'not_found', 'recording not found');
     if (!up.uploaded) return error(400, 'validation_failed', 'Upload first', { reason: 'recording_not_uploaded' });
-    if (Object.values(ws().submissions).some((x) => x.recording_id === recordingId)) return error(409, 'conflict', 'Recording already submitted', { reason: 'recording_in_use' });
-    const s: MockSubmission = { id: uuid(), kind, recording_id: recordingId!, user_id: u.id, program: st.program, question_id: st.question_id, text: '', word_count: 0, duration_ms: up.duration_ms ?? null, parent_id: parentId, created_at: nowIso(), grade_at: Date.now() + 600, graded_at: null, result: null, corrections: [], fixes: {}, fail: false };
+    if (Object.values(ws().submissions).some((x) => x.recording_id === recordingId))
+      return error(409, 'conflict', 'Recording already submitted', { reason: 'recording_in_use' });
+    const s: MockSubmission = {
+      id: uuid(),
+      kind,
+      recording_id: recordingId!,
+      user_id: u.id,
+      program: st.program,
+      question_id: st.question_id,
+      text: '',
+      word_count: 0,
+      duration_ms: up.duration_ms ?? null,
+      parent_id: parentId,
+      created_at: nowIso(),
+      grade_at: Date.now() + 600,
+      graded_at: null,
+      result: null,
+      corrections: [],
+      fixes: {},
+      fail: false,
+    };
     ws().submissions[s.id] = s;
     persist();
     if (typeof window !== 'undefined') {
       window.setTimeout(() => {
         const dto = toDto(s);
-        emitTo(state, u.id, 'submission.graded', { submission_id: s.id, status: dto.status, overall_score: dto.result?.overall_score ?? null, error_code: dto.error_code });
+        emitTo(state, u.id, 'submission.graded', {
+          submission_id: s.id,
+          status: dto.status,
+          overall_score: dto.result?.overall_score ?? null,
+          error_code: dto.error_code,
+        });
       }, 700);
     }
     return json(202, toDto(s));
@@ -309,11 +677,23 @@ export function writingMock<R>(deps: WritingDeps<R>): { routes: R[] } {
       if (u instanceof Response) return u;
       if (!launched(params.program!)) return json(200, { data: [], next_cursor: null });
       const type = url.searchParams.get('task_type') as WritingTaskType | null;
-      const mine = Object.values(ws().submissions).filter((s) => s.user_id === u.id).sort((a, b) => b.created_at.localeCompare(a.created_at));
+      const mine = Object.values(ws().submissions)
+        .filter((s) => s.user_id === u.id)
+        .sort((a, b) => b.created_at.localeCompare(a.created_at));
       const data = TASKS.filter((t) => t.program === params.program && (!type || t.task_type === type)).map((t) => {
         const last = mine.find((s) => s.question_id === t.question_id);
         const dto = last ? toDto(last, true) : null;
-        return { ...taskDto(t), my_last: dto ? { submission_id: dto.id, status: dto.status, overall_score: dto.result?.overall_score ?? null, created_at: dto.created_at } : null };
+        return {
+          ...taskDto(t),
+          my_last: dto
+            ? {
+                submission_id: dto.id,
+                status: dto.status,
+                overall_score: dto.result?.overall_score ?? null,
+                created_at: dto.created_at,
+              }
+            : null,
+        };
       });
       return json(200, { data, next_cursor: null });
     }),
@@ -327,16 +707,29 @@ export function writingMock<R>(deps: WritingDeps<R>): { routes: R[] } {
     route('POST', '/submissions', ({ body, headers }) => {
       const u = requireUser();
       if (u instanceof Response) return u;
-      const b = (body ?? {}) as { kind?: string; prompt_ref_type?: string; prompt_ref_id?: string; text_body?: string; time_spent_sec?: number; recording_id?: string; outline?: unknown };
+      const b = (body ?? {}) as {
+        kind?: string;
+        prompt_ref_type?: string;
+        prompt_ref_id?: string;
+        text_body?: string;
+        time_spent_sec?: number;
+        recording_id?: string;
+        outline?: unknown;
+      };
       if (b.kind === 'impromptu') {
-        if (!flagOn('ff.grading.speaking')) return error(503, 'feature_disabled', 'Feature disabled', { flag: 'ff.grading.speaking' });
-        if (b.prompt_ref_type !== 'impromptu_prompt') return error(400, 'validation_failed', 'prompt_ref_type = impromptu_prompt is required', { reason: 'unsupported' });
+        if (!flagOn('ff.grading.speaking'))
+          return error(503, 'feature_disabled', 'Feature disabled', { flag: 'ff.grading.speaking' });
+        if (b.prompt_ref_type !== 'impromptu_prompt')
+          return error(400, 'validation_failed', 'prompt_ref_type = impromptu_prompt is required', {
+            reason: 'unsupported',
+          });
         const st = MOCK_IMPROMPTU.find((x) => x.question_version_id === b.prompt_ref_id);
         if (!st) return error(404, 'not_found', 'impromptu_prompt not found');
         return submitSpeaking(u, st, b.recording_id, null, 'impromptu');
       }
       if (b.kind === 'speaking') {
-        if (!flagOn('ff.grading.speaking')) return error(503, 'feature_disabled', 'Feature disabled', { flag: 'ff.grading.speaking' });
+        if (!flagOn('ff.grading.speaking'))
+          return error(503, 'feature_disabled', 'Feature disabled', { flag: 'ff.grading.speaking' });
         const st = MOCK_SPEAKING_TASKS.find((x) => x.question_version_id === b.prompt_ref_id);
         if (!st) return error(404, 'not_found', 'speaking_task not found');
         return submitSpeaking(u, st, b.recording_id, null);
@@ -351,7 +744,14 @@ export function writingMock<R>(deps: WritingDeps<R>): { routes: R[] } {
       if (u instanceof Response) return u;
       const parent = ws().submissions[params.submissionId!];
       if (!parent || parent.user_id !== u.id) return error(404, 'not_found', 'submission not found');
-      if (parent.kind === 'speaking' || parent.kind === 'impromptu') return submitSpeaking(u, speakingSeedOf(parent.question_id)!, (body as { recording_id?: string } | null)?.recording_id, parent.id, parent.kind);
+      if (parent.kind === 'speaking' || parent.kind === 'impromptu')
+        return submitSpeaking(
+          u,
+          speakingSeedOf(parent.question_id)!,
+          (body as { recording_id?: string } | null)?.recording_id,
+          parent.id,
+          parent.kind,
+        );
       return submit(u, taskOf(parent.question_id)!, body ?? {}, parent.id, headers);
     }),
     route('GET', '/submissions/{submissionId}', ({ params }) => {
@@ -368,7 +768,13 @@ export function writingMock<R>(deps: WritingDeps<R>): { routes: R[] } {
       const qid = url.searchParams.get('question_id');
       const kind = url.searchParams.get('kind');
       const list = Object.values(ws().submissions)
-        .filter((s) => s.user_id === u.id && (!program || s.program === program) && (!qid || s.question_id === qid) && (!kind || (s.kind ?? 'writing') === kind))
+        .filter(
+          (s) =>
+            s.user_id === u.id &&
+            (!program || s.program === program) &&
+            (!qid || s.question_id === qid) &&
+            (!kind || (s.kind ?? 'writing') === kind),
+        )
         .sort((a, b) => b.created_at.localeCompare(a.created_at))
         .map((s) => toDto(s, true));
       return json(200, { data: list, next_cursor: null });
@@ -383,10 +789,19 @@ export function writingMock<R>(deps: WritingDeps<R>): { routes: R[] } {
       const b = (body ?? {}) as { error_index?: number; user_rewrite?: string };
       const err = s.result.errors.find((e) => e.index === b.error_index);
       if (!err) return error(400, 'validation_failed', 'Invalid error_index', { reason: 'invalid_error_index' });
-      if (balanceOf(state, u.id) < 2) return error(402, 'insufficient_credits', 'Not enough credits', { required: 2, balance: balanceOf(state, u.id) });
+      if (balanceOf(state, u.id) < 2)
+        return error(402, 'insufficient_credits', 'Not enough credits', {
+          required: 2,
+          balance: balanceOf(state, u.id),
+        });
       const rewrite = String(b.user_rewrite ?? '').trim();
       const correction = s.corrections[err.index] ?? '';
-      const verdict = correction && rewrite.toLowerCase().includes(correction.toLowerCase()) ? 'fixed' : rewrite.toLowerCase().includes(err.quote.toLowerCase()) ? 'not_yet' : 'partly';
+      const verdict =
+        correction && rewrite.toLowerCase().includes(correction.toLowerCase())
+          ? 'fixed'
+          : rewrite.toLowerCase().includes(err.quote.toLowerCase())
+            ? 'not_yet'
+            : 'partly';
       const prev = s.fixes[err.index];
       const attempts = (prev?.attempts ?? 0) + 1;
       s.fixes[err.index] = { verdict: prev?.verdict === 'fixed' ? 'fixed' : verdict, attempts, last_rewrite: rewrite };
@@ -397,7 +812,12 @@ export function writingMock<R>(deps: WritingDeps<R>): { routes: R[] } {
       const revealed = verdict === 'fixed' || attempts >= 3;
       return json(200, {
         verdict,
-        note: verdict === 'fixed' ? 'Bạn đã sửa đúng lỗi.' : verdict === 'partly' ? 'Câu đã tốt hơn nhưng lỗi được đánh dấu chưa sửa hết.' : 'Lỗi được đánh dấu vẫn còn trong câu.',
+        note:
+          verdict === 'fixed'
+            ? 'Bạn đã sửa đúng lỗi.'
+            : verdict === 'partly'
+              ? 'Câu đã tốt hơn nhưng lỗi được đánh dấu chưa sửa hết.'
+              : 'Lỗi được đánh dấu vẫn còn trong câu.',
         remaining_issue: verdict === 'fixed' ? null : err.type,
         suggestion: revealed ? correction : null,
         attempts,

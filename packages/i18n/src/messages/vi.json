@@ -4197,7 +4197,9 @@
       "ielts_task2": "IELTS Task 2 – Bài luận",
       "toeic_w_q1_5": "TOEIC Writing Q1–5 – Viết câu theo tranh",
       "toeic_w_q6_7": "TOEIC Writing Q6–7 – Trả lời e-mail",
-      "toeic_w_q8": "TOEIC Writing Q8 – Bài luận nêu ý kiến"
+      "toeic_w_q8": "TOEIC Writing Q8 – Bài luận nêu ý kiến",
+      "hsk_w_sentence": "HSK 4 Viết – Đặt câu với từ cho sẵn",
+      "hsk_w_essay": "HSK 5 Viết – Đoạn văn ~80 chữ"
     },
     "upgrade": {
       "title": "Chấm Writing bằng AI dành cho gói Pro",
@@ -4239,7 +4241,10 @@
         "point": "Ý chính {n}",
         "addPoint": "+ Thêm ý",
         "conclusion": "Kết luận"
-      }
+      },
+      "chars": "{count} chữ",
+      "charsOfMin": "{count} / tối thiểu {min} chữ",
+      "charsOfMax": "{count} / tối đa {max} chữ"
     },
     "result": {
       "title": "Kết quả Writing",

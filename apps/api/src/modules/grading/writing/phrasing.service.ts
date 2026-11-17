@@ -1,10 +1,21 @@
 import { Injectable } from '@nestjs/common';
 import { and, eq, sql } from 'drizzle-orm';
 import { schema } from '@allingo/db';
-import { sentenceAround, type PhrasingFixInput, type PhrasingFixOutput, type UpgradePhrasingOutput } from '@allingo/schemas';
+import {
+  sentenceAround,
+  type PhrasingFixInput,
+  type PhrasingFixOutput,
+  type UpgradePhrasingOutput,
+} from '@allingo/schemas';
 import { DbService } from '../../../shared/db/db.module.js';
 import { ExamModeService } from '../../../shared/exam/exam-mode.js';
-import { AppError, FeatureDisabled, InsufficientCredits, NotFound, ValidationFailed } from '../../../shared/http/errors.js';
+import {
+  AppError,
+  FeatureDisabled,
+  InsufficientCredits,
+  NotFound,
+  ValidationFailed,
+} from '../../../shared/http/errors.js';
 import { AiGatewayService, AiTaskFailedError } from '../../ai-gateway/index.js';
 import { CreditService, FeatureFlagService, FeatureGateService } from '../../billing/index.js';
 import { UsersService } from '../../iam/index.js';
@@ -33,7 +44,14 @@ export class PhrasingService {
 
   async fix(userId: string, resultId: string, input: PhrasingFixInput): Promise<PhrasingFixOutput> {
     const [row] = await this.dbs.db
-      .select({ result: learnGradingResults, sub: { userId: learnSubmissions.userId, program: learnSubmissions.programCode, text: learnSubmissions.textBody } })
+      .select({
+        result: learnGradingResults,
+        sub: {
+          userId: learnSubmissions.userId,
+          program: learnSubmissions.programCode,
+          text: learnSubmissions.textBody,
+        },
+      })
       .from(learnGradingResults)
       .innerJoin(learnSubmissions, eq(learnSubmissions.id, learnGradingResults.submissionId))
       .where(eq(learnGradingResults.id, resultId))
@@ -44,14 +62,20 @@ export class PhrasingService {
     await this.exam.assertNotInExam(userId);
     const errors = (Array.isArray(row.result.errors) ? row.result.errors : []) as StoredError[];
     const err = errors.find((e) => e.index === input.error_index);
-    if (!err) throw new ValidationFailed({ reason: 'invalid_error_index', issues: [{ path: 'error_index', message: `No error with index ${input.error_index}` }] });
+    if (!err)
+      throw new ValidationFailed({
+        reason: 'invalid_error_index',
+        issues: [{ path: 'error_index', message: `No error with index ${input.error_index}` }],
+      });
     const text = row.sub.text ?? '';
     if (!text) throw new NotFound('submission_text', resultId);
 
     const [{ n: before } = { n: 0 }] = await this.dbs.db
       .select({ n: sql<number>`count(*)::int` })
       .from(learnPhrasingFixes)
-      .where(and(eq(learnPhrasingFixes.gradingResultId, resultId), eq(learnPhrasingFixes.errorIndex, input.error_index)));
+      .where(
+        and(eq(learnPhrasingFixes.gradingResultId, resultId), eq(learnPhrasingFixes.errorIndex, input.error_index)),
+      );
 
     await this.gate.check(userId, program, 'phrasing_fix');
     const cost = await this.gateway.estimateCredits('upgrade_phrasing', program);
@@ -69,17 +93,36 @@ export class PhrasingService {
           userId,
           locale,
           program,
-          variables: { error_type: err.type, error_explanation: err.explanation, attempts_so_far: before, original_sentence: original, hidden_suggestion: err.correction, user_rewrite: input.user_rewrite },
+          variables: {
+            error_type: err.type,
+            error_explanation: err.explanation,
+            attempts_so_far: before,
+            original_sentence: original,
+            hidden_suggestion: err.correction,
+            user_rewrite: input.user_rewrite,
+          },
           inputRef: { grading_result_id: resultId, error_index: input.error_index },
         },
         async (tx, res) => {
-          await tx.insert(learnPhrasingFixes).values({ gradingResultId: resultId, errorIndex: input.error_index, userRewrite: input.user_rewrite, verdict: res.data.verdict, aiNote: res.data.note });
+          await tx
+            .insert(learnPhrasingFixes)
+            .values({
+              gradingResultId: resultId,
+              errorIndex: input.error_index,
+              userRewrite: input.user_rewrite,
+              verdict: res.data.verdict,
+              aiNote: res.data.note,
+            });
         },
       );
       out = r.data;
     } catch (e) {
       await ticket.release();
-      if (e instanceof AiTaskFailedError) throw new AppError('internal', 'AI could not check the rewrite, please try again', 503, { reason: e.reason === 'timeout' ? 'ai_timeout' : 'ai_failed', retry_after_sec: 5 });
+      if (e instanceof AiTaskFailedError)
+        throw new AppError('internal', 'AI could not check the rewrite, please try again', 503, {
+          reason: e.reason === 'timeout' ? 'ai_timeout' : 'ai_failed',
+          retry_after_sec: 5,
+        });
       throw e;
     }
     const attempts = before + 1;

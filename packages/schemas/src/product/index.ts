@@ -112,6 +112,7 @@ export const AI_TASK_CODES = [
   'summarize_attempt',
   'grade_writing_ielts',
   'grade_writing_toeic',
+  'grade_writing_hsk',
   'grade_speaking_ielts',
   'grade_speaking_toeic',
   'upgrade_phrasing',
