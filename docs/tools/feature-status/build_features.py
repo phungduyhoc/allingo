@@ -14,8 +14,8 @@ from features_data import DONE, GROUPS, ROWS, TODO  # noqa: E402
 
 out_dir = Path(sys.argv[1])
 DATE = "17/11/2026"
-BRANCH = "feat/web-d2-ielts-full"
-BRANCH_NOTE = "sau Đợt 2"
+BRANCH = "feat/web-d3-b2b"
+BRANCH_NOTE = "sau Đợt 3"
 group_name = dict(GROUPS)
 label = {k: f"{k}. {v}" for k, v in GROUPS}
 

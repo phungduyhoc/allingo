@@ -1,6 +1,6 @@
 # Danh mục chức năng Allingo – trạng thái
 
-Cập nhật 17/11/2026, theo mã trên nhánh `feat/web-d2-ielts-full` (sau Đợt 2). Bản Excel lọc được theo nhóm / trạng thái: [`FEATURE-STATUS.xlsx`](./FEATURE-STATUS.xlsx) (cùng dữ liệu).
+Cập nhật 17/11/2026, theo mã trên nhánh `feat/web-d3-b2b` (sau Đợt 3). Bản Excel lọc được theo nhóm / trạng thái: [`FEATURE-STATUS.xlsx`](./FEATURE-STATUS.xlsx) (cùng dữ liệu).
 
 - **Đã làm xong**: có mã + kiểm thử trong repo. Cột ghi chú nêu điều kiện còn thiếu để chạy thật (credential, dữ liệu, kiểm chứng) nếu có.
 - **Chưa làm**: chưa có mã (hoặc mới có khung). Cột ghi chú nêu nội dung cần có để làm.
@@ -18,11 +18,11 @@ Cập nhật 17/11/2026, theo mã trên nhánh `feat/web-d2-ielts-full` (sau Đ�
 | F. Học tập cá nhân hoá | 7 | 1 | 8 |
 | G. Gói, thanh toán & credit | 7 | 0 | 7 |
 | H. Tăng trưởng, thông báo & beta | 4 | 0 | 4 |
-| I. Quản trị, vận hành & hạ tầng | 8 | 4 | 12 |
-| J. B2B – trường / trung tâm | 0 | 5 | 5 |
+| I. Quản trị, vận hành & hạ tầng | 9 | 3 | 12 |
+| J. B2B – trường / trung tâm | 4 | 1 | 5 |
 | K. Mở rộng chương trình & nền tảng | 1 | 4 | 5 |
 | L. Phát hành (GATE-2) | 0 | 4 | 4 |
-| **Tổng** | **75** | **21** | **96** |
+| **Tổng** | **80** | **16** | **96** |
 
 ## A. Tài khoản, đăng nhập & bảo mật
 
@@ -149,17 +149,17 @@ Cập nhật 17/11/2026, theo mã trên nhánh `feat/web-d2-ielts-full` (sau Đ�
 | 79 | Staging / production trên cloud (Terraform theo ADR-0023) | Hạ tầng | ⬜ Chưa làm | T3 | Cần có: tài khoản cloud + ngân sách, Terraform apply, secrets manager, domain + TLS, PostgreSQL/Redis/S3/Meilisearch được quản lý, pipeline deploy, Payload migrate. |
 | 80 | Kiểm thử tải 5.000 người đồng thời / 30 phút trên staging | Hạ tầng | ⬜ Chưa làm | S11, T3 | Cần có: staging thật; script k6 đã có (`tests/load/exam-day.js`). |
 | 81 | Hiệu năng mobile: Lighthouse Performance ≥ 85 (dashboard) | Web | ⬜ Chưa làm | S6, T9 | Đã xong: tách entry @allingo/schemas, `sideEffects: false` (S141). Cần có: giảm JS client của dashboard (giới hạn messages next-intl theo trang, chuyển phần tĩnh sang RSC), đo lại Lighthouse mobile trên staging (hiện 74–77). |
-| 82 | Bật RLS cho 3 bảng billing có org_id | API + DB | ⬜ Chưa làm | S124, T8 | Cần có: policy RLS + SET LOCAL app.org_id trong giao dịch billing, test RLS; làm trước khi bán B2B. |
+| 82 | Bật RLS cho 3 bảng billing có org_id | API + DB | ✅ Đã làm xong | Đợt 3, S124, ADR-0045 | Chạy thật cần: API staging/production chạy bằng vai trò `allingo_app` (NOBYPASSRLS) – integration test B2B đã chạy bằng vai trò này. |
 
 ## J. B2B – trường / trung tâm
 
 | # | Chức năng | Phạm vi | Trạng thái | Nguồn | Ghi chú – việc cần làm / điều kiện chạy thật |
 | ---: | --- | --- | --- | --- | --- |
-| 83 | Tổ chức (trường / trung tâm / doanh nghiệp) | B2B | ⬜ Chưa làm | OpenAPI POST /orgs | Cần có: module b2b (hiện chỉ khung), bảng iam.organizations đã có trong DDL, vai trò org_admin, RLS theo org_id (CLAUDE.md §5.10). |
-| 84 | Lớp học + thêm học viên / cấp seat | B2B | ⬜ Chưa làm | OpenAPI /orgs/{id}/classes, POST /classes/{id}/members | Cần có: endpoint (DDL iam.classes, iam.org_memberships đã có), mời qua email, quản lý seat gắn hợp đồng/hoá đơn B2B. |
-| 85 | Giao bài (đề / bài học / Writing / Speaking) kèm hạn | B2B | ⬜ Chưa làm | OpenAPI POST /classes/{id}/assignments | Cần có: endpoint (DDL learn.assignments đã có), thông báo cho học viên, trạng thái nộp, chấm AI tính credit của tổ chức. |
-| 86 | Báo cáo lớp (tiến độ, điểm ước tính, hoàn thành bài giao) | B2B | ⬜ Chưa làm | OpenAPI GET /classes/{id}/report | Cần có: truy vấn tổng hợp (analytics đọc replica), xuất CSV, dashboard giáo viên trên web. |
-| 87 | Bán gói B2B (hợp đồng, seat, hoá đơn tổ chức) | B2B | ⬜ Chưa làm | PRD (B2B) | Cần có: bảng giá B2B, luồng báo giá / hợp đồng, hoá đơn theo tổ chức, credit chung của tổ chức, RLS (T8). |
+| 83 | Tổ chức (trường / trung tâm / doanh nghiệp) | B2B | ✅ Đã làm xong | Đợt 3, ADR-0045 | Chạy thật cần: SMTP thật để gửi email lời mời; API chạy bằng `allingo_app` (RLS). |
+| 84 | Lớp học + thêm học viên / cấp seat | B2B | ✅ Đã làm xong | Đợt 3, ADR-0045 | Seat do admin Allingo cấp tay (`POST /admin/orgs/{id}/seats`); chưa có chuyển lớp / xoá khỏi lớp (S202); hợp đồng/hoá đơn B2B ở Đợt 6 (S204). |
+| 85 | Giao bài (đề / bài học / Writing / Speaking) kèm hạn | B2B | ✅ Đã làm xong | Đợt 3, ADR-0045 | Chưa có: sửa/xoá bài giao, giao cho nhóm học viên (S202); chấm AI dùng credit cá nhân (quỹ tổ chức chia cho thành viên – S203). |
+| 86 | Báo cáo lớp (tiến độ, điểm ước tính, hoàn thành bài giao) | B2B | ✅ Đã làm xong | Đợt 3, ADR-0045 | Đọc DB chính theo lớp (≤ 366 ngày); báo cáo cấp tổ chức + replica khi có tổ chức lớn (S205). |
+| 87 | Bán gói B2B (hợp đồng, seat, hoá đơn tổ chức) | B2B | ⬜ Chưa làm | PRD (B2B), S204 | Đã có (Đợt 3): seat = subscription `b2b_seat`, quỹ credit tổ chức, RLS billing. Cần có: bảng giá B2B, báo giá / hợp đồng, đơn hàng + hoá đơn điện tử theo MST tổ chức, tự gia hạn seat (Đợt 6). |
 
 ## K. Mở rộng chương trình & nền tảng
 
