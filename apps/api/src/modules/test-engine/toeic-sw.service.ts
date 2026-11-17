@@ -14,6 +14,7 @@ import {
   toeicSwPlanTotalSec,
   toeicSwStepIndexOf,
   toeicSwWindows,
+  swStepSkill,
   writingTaskOf,
   type AnswerInput,
   type AttemptAnswerInput,
@@ -101,20 +102,39 @@ export class ToeicSwService {
     const cost = questions.reduce((t, q) => t + (taskOf(q.content)?.credits ?? 0), 0);
     const balance = await this.credits.balance(userId);
     if (balance < cost) throw new InsufficientCredits({ required: cost, balance });
-    return { draft: { skill: plan.skill, grace_sec: TOEIC_SW_GRACE_SEC[plan.skill], steps: plan.steps, started_at: {} }, totalSec: toeicSwPlanTotalSec(plan.steps) + SW_DEADLINE_SLACK_SEC };
+    return { draft: { kind: 'toeic_sw', skill: plan.skill, grace_sec: TOEIC_SW_GRACE_SEC[plan.skill], steps: plan.steps, started_at: {}, after_skills: false }, totalSec: toeicSwPlanTotalSec(plan.steps) + SW_DEADLINE_SLACK_SEC };
   }
 
-  publicFormat(sw: ToeicSwDraft, row: Pick<AttemptRow, 'startedAt'>, nowMs = Date.now()): ToeicSwFormat {
-    const w = toeicSwWindows(sw, row.startedAt, nowMs);
-    return { kind: 'toeic_sw', skill: sw.skill, grace_sec: sw.grace_sec, steps: w.steps, current_step: w.current_step };
+  /**
+   * Mốc bắt đầu bước đầu khi chưa ghi (Đợt 2): đề S&W → started_at của attempt; phần W/S sau Listening/Reading (`after_skills`) →
+   * lúc hết giờ phần tự chấm (`autoEndMs`) nếu đã qua, chưa tới → null (chưa bước nào bắt đầu).
+   */
+  firstStartOf(sw: ToeicSwDraft, attemptStartedAt: Date, autoEndMs: number | null, nowMs = Date.now()): Date | null {
+    if (!sw.after_skills) return attemptStartedAt;
+    return autoEndMs !== null && nowMs >= autoEndMs ? new Date(autoEndMs) : null;
+  }
+
+  publicFormat(sw: ToeicSwDraft, firstStart: Date | null, nowMs = Date.now()): ToeicSwFormat {
+    const w = toeicSwWindows(sw, firstStart, nowMs);
+    const current = sw.steps[w.current_step] ?? sw.steps[0]!;
+    return { kind: sw.kind, skill: swStepSkill(sw, current), grace_sec: sw.grace_sec, steps: w.steps, current_step: w.current_step, ...(sw.after_skills ? { after_skills: true } : {}) };
   }
 
   // ------------------------------------------------------------------ làm bài
-  /** Sự kiện step_start: ghi giờ server cho bước `key` nếu bước trước đã bắt đầu (chỉ đi tiếp); trả started_at mới */
-  startStep(sw: ToeicSwDraft, startedAt: Date, key: string, atIso: string): Record<string, string> {
+  /**
+   * Sự kiện step_start: ghi giờ server cho bước `key` nếu bước trước đã bắt đầu (chỉ đi tiếp); trả started_at mới. Đợt 2: bước ĐẦU
+   * của phần sau Listening/Reading (`after_skills`) bắt đầu khi người học kết thúc phần tự chấm – đã quá hạn phần đó thì ghi mốc
+   * hết hạn (không cộng thêm thời gian).
+   */
+  startStep(sw: ToeicSwDraft, firstStart: Date | null, key: string, atIso: string): Record<string, string> {
     const i = sw.steps.findIndex((s) => s.key === key);
-    if (i <= 0 || sw.started_at[key]) return sw.started_at;
-    const prev = toeicSwWindows(sw, startedAt, Date.now()).steps[i - 1];
+    if (i < 0 || sw.started_at[key]) return sw.started_at;
+    if (i === 0) {
+      if (!sw.after_skills) return sw.started_at;
+      const at = firstStart && firstStart.getTime() < Date.parse(atIso) ? firstStart.toISOString() : atIso;
+      return { ...sw.started_at, [key]: at };
+    }
+    const prev = toeicSwWindows(sw, firstStart, Date.now()).steps[i - 1];
     if (!prev?.started_at) return sw.started_at;
     return { ...sw.started_at, [key]: atIso };
   }
@@ -123,18 +143,21 @@ export class ToeicSwService {
    * Lọc lô đáp án theo bước (Exam Mode): bỏ đáp án của bước đã khoá; lần lưu đầu của bước kế tiếp = bắt đầu bước đó. Cả lô thuộc
    * bước khoá → 409 `section_locked`. Speaking: ghi âm phải của chính người học và đã tải lên.
    */
-  async acceptAnswers(userId: string, sw: ToeicSwDraft, row: Pick<AttemptRow, 'startedAt'>, answers: AttemptAnswerInput[]): Promise<{ accepted: AttemptAnswerInput[]; started_at: Record<string, string> }> {
+  async acceptAnswers(userId: string, sw: ToeicSwDraft, firstStart: Date | null, answers: AttemptAnswerInput[]): Promise<{ accepted: AttemptAnswerInput[]; started_at: Record<string, string> }> {
     const nowMs = Date.now();
     let started = sw.started_at;
     const accepted: AttemptAnswerInput[] = [];
     let lockedStep: string | null = null;
     for (const a of answers) {
       const i = toeicSwStepIndexOf(sw.steps, a.question_id);
-      if (i < 0) continue;
+      if (i < 0) {
+        accepted.push(a);
+        continue;
+      }
       const key = sw.steps[i]!.key;
-      // Bước chưa bắt đầu: chỉ mở được nếu là bước kế tiếp của bước đang làm
-      if (i > 0 && !started[key]) started = this.startStep({ ...sw, started_at: started }, row.startedAt, key, new Date(nowMs).toISOString());
-      const w = toeicSwWindows({ ...sw, started_at: started }, row.startedAt, nowMs).steps[i]!;
+      // Bước chưa bắt đầu: chỉ mở được nếu là bước kế tiếp của bước đang làm (Đợt 2: hoặc bước đầu sau Listening/Reading)
+      if (!started[key]) started = this.startStep({ ...sw, started_at: started }, firstStart, key, new Date(nowMs).toISOString());
+      const w = toeicSwWindows({ ...sw, started_at: started }, firstStart, nowMs).steps[i]!;
       if (!w.started_at || w.locked) {
         lockedStep = key;
         continue;
@@ -220,14 +243,18 @@ export class ToeicSwService {
     return { by_section: bySection, by_question_type: byType, by_subskill: {}, by_topic: {}, unanswered, scale: { kind: 'toeic_sw', skill: r.skill, min: 0, max: 200, step: 10, estimated: true }, timeout_wrong: 0, diagnosis: null, by_skill: { [r.skill]: skill }, scaled: null, toeic_sw: r };
   }
 
-  /** Hợp nhất trạng thái bài chấm hiện tại vào danh sách câu (điểm câu = overall_score, kẹp thang câu) */
-  private merge(items: ToeicSwItem[], rows: AttemptGradingRow[]): ToeicSwItem[] {
+  /**
+   * Hợp nhất trạng thái bài chấm hiện tại vào danh sách câu (điểm câu = overall_score, kẹp thang câu; `round` = làm tròn số nguyên –
+   * TOEIC; IELTS giữ band 0,5)
+   */
+  merge(items: ToeicSwItem[], rows: AttemptGradingRow[], round = true): ToeicSwItem[] {
     const bySub = new Map(rows.map((r) => [r.submission_id, r]));
     return items.map((it) => {
       if (!it.submission_id || it.status === 'unanswered') return it;
       const r = bySub.get(it.submission_id);
       if (!r) return it;
-      if (r.status === 'graded') return { ...it, status: 'graded', score: Math.min(it.max_score, Math.max(0, Math.round(r.overall_score ?? 0))), error_code: null };
+      const score = round ? Math.round(r.overall_score ?? 0) : (r.overall_score ?? 0);
+      if (r.status === 'graded') return { ...it, status: 'graded', score: Math.min(it.max_score, Math.max(0, score)), error_code: null };
       if (r.status === 'failed' || r.status === 'cancelled') return { ...it, status: 'failed', score: 0, error_code: r.error_code ?? 'failed' };
       return { ...it, status: 'pending', score: null };
     });

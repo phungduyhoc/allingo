@@ -5,6 +5,7 @@ import { answerInputSchema } from '../question/answer.js';
 import { questionTypeCodeSchema } from '../question/content.js';
 import { noteSchema } from './learning-tools.js';
 import { toeicSwDraftSchema, toeicSwFormatSchema, toeicSwResultSchema } from './toeic-sw.js';
+import { ieltsWsResultSchema } from './ielts-ws.js';
 
 export const ATTEMPT_MODES = ['exam', 'practice', 'diagnostic', 'drill', 'timed_drill'] as const;
 export const attemptModeSchema = z.enum(ATTEMPT_MODES);
@@ -123,7 +124,7 @@ export const attemptDraftStateSchema = z.object({
     })
     .nullable()
     .optional(),
-  /** v1.1 – C7: đề TOEIC Speaking/Writing đầy đủ ở Exam Mode – đồng hồ theo bước (api/toeic-sw.ts) */
+  /** v1.1 – C7: đề TOEIC Speaking/Writing đầy đủ ở Exam Mode – đồng hồ theo bước (api/toeic-sw.ts); Đợt 2: cả phần W/S của đề IELTS 4 kỹ năng (kind ielts_ws) */
   toeic_sw: toeicSwDraftSchema.nullable().optional(),
 });
 export type AttemptDraftState = z.infer<typeof attemptDraftStateSchema>;
@@ -332,6 +333,8 @@ export const scoreBreakdownSchema = z.object({
   xp_earned: z.number().int().optional(),
   /** v1.1 – C7: đề TOEIC Speaking/Writing – điểm từng câu, quy đổi 0–200, mức năng lực */
   toeic_sw: toeicSwResultSchema.optional(),
+  /** v1.1 – Đợt 2: đề IELTS 4 kỹ năng – band L/R/W/S + overall, trạng thái chấm từng Task/Part */
+  ielts_ws: ieltsWsResultSchema.optional(),
 });
 export type ScoreBreakdown = z.infer<typeof scoreBreakdownSchema>;
 
@@ -356,6 +359,11 @@ export const attemptResultSchema = z.object({
    * GET /attempts/{id}/result trả 200 để theo dõi), xong mọi câu → attempt `graded` + sự kiện `attempt.graded`.
    */
   toeic_sw: toeicSwResultSchema.optional(),
+  /**
+   * v1.1 – Đợt 2: đề IELTS đầy đủ 4 kỹ năng – L/R chấm ngay khi nộp, Writing/Speaking chấm bất đồng bộ từng Task/Part: attempt
+   * `submitted` → `status = grading` (GET /result trả 200), xong → attempt `graded`, `scaled_score` = band tổng.
+   */
+  ielts_ws: ieltsWsResultSchema.optional(),
 });
 export type AttemptResult = z.infer<typeof attemptResultSchema>;
 

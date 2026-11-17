@@ -1,13 +1,14 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { and, eq, inArray } from 'drizzle-orm';
 import { schema } from '@allingo/db';
-import { countEssayWords, DOMAIN_EVENTS, isAnswered, JOB_NAMES, type AnswerInput, type ProgramCode } from '@allingo/schemas';
+import { countEssayWords, DOMAIN_EVENTS, isAnswered, JOB_NAMES, speakingTaskOf, writingTaskOf, type AnswerInput, type ProgramCode, type QuestionContent } from '@allingo/schemas';
 import { CLOCK, type Clock } from '../../shared/clock/clock.module.js';
 import { DbService, type DbOrTx } from '../../shared/db/db.module.js';
 import { OutboxService } from '../../shared/events/outbox.service.js';
 import { NotFound, ValidationFailed } from '../../shared/http/errors.js';
 import { JobsService } from '../../shared/queue/jobs.service.js';
 import { getLogger } from '../../shared/telemetry/logger.js';
+import { AiGatewayService } from '../ai-gateway/index.js';
 import { UploadsService } from './uploads.service.js';
 import { SpeakingTasksService } from './speaking/speaking-tasks.service.js';
 import { WritingTasksService } from './writing/writing-tasks.service.js';
@@ -38,6 +39,8 @@ export interface AttemptGradingRow {
   status: 'queued' | 'processing' | 'graded' | 'failed' | 'cancelled';
   overall_score: number | null;
   error_code: string | null;
+  /** Đợt 2: điểm từng tiêu chí của bài chấm (learn.grading_results.criterion_scores) – band Speaking đề IELTS 4 kỹ năng */
+  criteria: Record<string, unknown> | null;
 }
 
 /**
@@ -58,7 +61,22 @@ export class AttemptGradingService {
     private readonly outbox: OutboxService,
     private readonly writingTasks: WritingTasksService,
     private readonly speakingTasks: SpeakingTasksService,
+    private readonly gateway: AiGatewayService,
   ) {}
+
+  /**
+   * Đợt 2 – credit cần để chấm các câu Writing/Speaking của một đề (kiểm khi MỞ attempt): credit theo nhiệm vụ (TOEIC: 5/7 mỗi câu)
+   * hoặc bảng credit AI của tác vụ chấm (IELTS – như POST /submissions). Câu không phải nhiệm vụ chấm AI → 0.
+   */
+  async estimateCredits(program: ProgramCode, contents: readonly QuestionContent[]): Promise<number> {
+    let total = 0;
+    for (const c of contents) {
+      const def = c.type === 'essay' ? writingTaskOf(c.task_type) : c.type === 'speaking' ? speakingTaskOf(c.task_type) : null;
+      if (!def) continue;
+      total += def.credits ?? (await this.gateway.estimateCredits(def.ai_task, program));
+    }
+    return total;
+  }
 
   /** Đáp án Speaking trong attempt: ghi âm phải của chính người học và đã tải lên (PUT /attempts/{id}/answers) */
   async assertRecordingUsable(userId: string, recordingId: string): Promise<void> {
@@ -175,11 +193,13 @@ export class AttemptGradingService {
   /** Bài chấm của attempt (trạng thái + điểm câu) – test-engine hợp nhất điểm đề */
   async rowsOf(attemptId: string, db: DbOrTx = this.dbs.db): Promise<AttemptGradingRow[]> {
     const rows = await db
-      .select({ id: learnSubmissions.id, version: learnSubmissions.promptRefId, status: learnSubmissions.status, error: learnSubmissions.error, overall: learnGradingResults.overallScore })
+      .select({ id: learnSubmissions.id, version: learnSubmissions.promptRefId, status: learnSubmissions.status, error: learnSubmissions.error, overall: learnGradingResults.overallScore, criteria: learnGradingResults.criterionScores })
       .from(learnSubmissions)
       .leftJoin(learnGradingResults, eq(learnGradingResults.submissionId, learnSubmissions.id))
       .where(eq(learnSubmissions.attemptId, attemptId));
-    return rows.filter((r) => !!r.version).map((r) => ({ submission_id: r.id, question_version_id: r.version!, status: r.status, overall_score: r.overall === null ? null : Number(r.overall), error_code: r.error ?? null }));
+    return rows
+      .filter((r) => !!r.version)
+      .map((r) => ({ submission_id: r.id, question_version_id: r.version!, status: r.status, overall_score: r.overall === null ? null : Number(r.overall), error_code: r.error ?? null, criteria: r.criteria && typeof r.criteria === 'object' ? (r.criteria as Record<string, unknown>) : null }));
   }
 
   /** attempt_id của các bài chấm (null nếu bài luyện đơn lẻ) */

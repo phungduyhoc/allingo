@@ -233,3 +233,4 @@ export * from './program-scale.js';
 export * from './writing.js';
 export * from './speaking.js';
 export * from './toeic-sw.js';
+export * from './ielts-full.js';

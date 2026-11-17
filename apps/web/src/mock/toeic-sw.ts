@@ -47,7 +47,7 @@ export function mockSwDraft(t: MockTestSet, fast: boolean): ToeicSwDraft | null 
   const plan = toeicSwPlan(t.questions.map((q) => ({ question_id: q.question_id, section_code: q.section_code, content: q.content })));
   if (!plan) return null;
   const steps = fast && plan.skill === 'speaking' ? plan.steps.map((s) => ({ ...s, read_sec: s.read_sec ? 1 : 0, listen_sec: s.listen_sec ? 1 : 0, prep_sec: 1, response_sec: 3 })) : plan.steps;
-  return { skill: plan.skill, grace_sec: TOEIC_SW_GRACE_SEC[plan.skill], steps, started_at: {} };
+  return { kind: 'toeic_sw', skill: plan.skill, grace_sec: TOEIC_SW_GRACE_SEC[plan.skill], steps, started_at: {}, after_skills: false };
 }
 
 export function mockSwFormat(a: MockAttemptRecord): ToeicSwFormat {

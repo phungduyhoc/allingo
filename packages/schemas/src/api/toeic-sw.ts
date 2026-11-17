@@ -15,6 +15,13 @@ export const toeicSwSkillSchema = z.enum(TOEIC_SW_SKILLS);
 export type ToeicSwSkillCode = z.infer<typeof toeicSwSkillSchema>;
 
 /**
+ * Đợt 2 – cơ chế bước dùng chung: `toeic_sw` (đề TOEIC Speaking/Writing, C7) và `ielts_ws` (phần Writing → Speaking của đề IELTS
+ * đầy đủ 4 kỹ năng – api/ielts-ws.ts). Mỗi bước mang `skill` riêng (ielts_ws trộn hai kỹ năng).
+ */
+export const SW_FORMAT_KINDS = ['toeic_sw', 'ielts_ws'] as const;
+export type SwFormatKind = (typeof SW_FORMAT_KINDS)[number];
+
+/**
  * Đồng hồ mặc định theo phần thi (gần định dạng công bố – A296). `response_sec[i]` cho câu thứ i của phần (câu cuối nhóm Q5–7,
  * Q8–10 nói 30 s); Speaking lấy thời gian chuẩn bị/nói từ nội dung câu khi có (`prep_seconds` > 0, `response_seconds`).
  * Writing Q1–5 là MỘT bước 8 phút cho cả 5 câu. Đợt 1 (S191): `listen_sec` = thời gian NGHE câu hỏi được đọc (TTS) trước khi
@@ -42,8 +49,10 @@ export const toeicSwStepSchema = z.object({
   key: z.string().min(1).max(40),
   section_code: z.string(),
   question_ids: z.array(uuidSchema).min(1),
-  /** Số câu trong đề TOEIC (1–11 / 1–8) theo thứ tự question_ids */
+  /** Số câu trong đề TOEIC (1–11 / 1–8) theo thứ tự question_ids; ielts_ws: số Task (1, 2) / số Part (1–3) */
   numbers: z.array(z.number().int().min(1)).min(1),
+  /** Đợt 2: kỹ năng của bước (ielts_ws trộn Writing + Speaking); thiếu = kỹ năng của đề (toeic_sw) */
+  skill: toeicSwSkillSchema.optional(),
   /** Thời gian đọc thông tin trước khi chuẩn bị (Speaking Q8: lịch/thông tin cho Q8–10) */
   read_sec: z.number().int().min(0),
   /** Đợt 1 (S191): nghe câu hỏi được đọc (TTS) sau khi đọc thông tin, trước khi chuẩn bị – Speaking Q5–10 (attempt cũ: 0) */
@@ -54,20 +63,43 @@ export const toeicSwStepSchema = z.object({
 });
 export type ToeicSwStep = z.infer<typeof toeicSwStepSchema>;
 
-/** learn.attempts.draft_state.toeic_sw – chốt lúc tạo attempt */
+/** Đợt 2 (ielts_ws): kết quả phần tự chấm (Listening/Reading) chốt lúc nộp – dựng payload `attempt.graded` khi hợp nhất W/S */
+export const swAutoSummarySchema = z.object({
+  correct: z.number().int(),
+  total: z.number().int(),
+  answered: z.number().int(),
+  raw_score: z.number(),
+  max_score: z.number(),
+  wrong_question_ids: z.array(z.string()),
+  test_set_kind: z.string().nullable(),
+});
+export type SwAutoSummary = z.infer<typeof swAutoSummarySchema>;
+
+/** learn.attempts.draft_state.toeic_sw – chốt lúc tạo attempt (tên trường giữ từ C7; `kind` phân biệt TOEIC S&W / IELTS W+S) */
 export const toeicSwDraftSchema = z.object({
+  kind: z.enum(SW_FORMAT_KINDS).default('toeic_sw'),
+  /** toeic_sw: kỹ năng của đề; ielts_ws: kỹ năng của bước đầu (mỗi bước có `skill`) */
   skill: toeicSwSkillSchema,
   grace_sec: z.number().int().min(0),
   steps: z.array(toeicSwStepSchema).min(1),
-  /** Mốc bắt đầu từng bước theo giờ server (sự kiện step_start hoặc lần lưu đáp án đầu của bước); bước đầu mặc định = started_at của attempt */
+  /**
+   * Mốc bắt đầu từng bước theo giờ server (sự kiện step_start hoặc lần lưu đáp án đầu của bước); bước đầu mặc định = started_at của
+   * attempt – trừ khi `after_skills`: bước đầu bắt đầu khi người học kết thúc phần tự chấm (step_start bước đầu) hoặc hết giờ phần đó.
+   */
   started_at: z.record(z.string(), z.string()).default({}),
+  /** Đợt 2: phần bước nằm SAU các kỹ năng tự chấm có đồng hồ (ielts_format) của cùng attempt */
+  after_skills: z.boolean().default(false),
+  auto: swAutoSummarySchema.nullable().optional(),
 });
 export type ToeicSwDraft = z.infer<typeof toeicSwDraftSchema>;
 
 /** Attempt.sw_format – kế hoạch + trạng thái từng bước cho client (giờ server) */
 export const toeicSwFormatSchema = z.object({
-  kind: z.literal('toeic_sw'),
+  kind: z.enum(SW_FORMAT_KINDS),
+  /** toeic_sw: kỹ năng của đề; ielts_ws: kỹ năng của bước hiện tại (xem steps[].skill) */
   skill: toeicSwSkillSchema,
+  /** Đợt 2: bước đầu chỉ bắt đầu sau phần tự chấm (Listening/Reading) – `steps[0].started_at = null` khi chưa tới */
+  after_skills: z.boolean().optional(),
   grace_sec: z.number().int(),
   steps: z.array(toeicSwStepSchema.extend({ started_at: z.string().nullable(), ends_at: z.string().nullable(), locked: z.boolean() })),
   /** Bước đang làm (bước đã bắt đầu muộn nhất) */
@@ -192,12 +224,16 @@ export function toeicSwStepIndexOf(steps: readonly ToeicSwStep[], questionId: st
   return steps.findIndex((s) => s.question_ids.includes(questionId));
 }
 
+/** Kỹ năng của bước (ielts_ws: theo bước; toeic_sw: của đề) */
+export const swStepSkill = (draft: Pick<ToeicSwDraft, 'skill'>, step: Pick<ToeicSwStep, 'skill'>): ToeicSwSkillCode => step.skill ?? draft.skill;
+
 /**
  * Trạng thái từng bước theo giờ `nowMs`: bước khoá khi đã có bước sau bắt đầu (chỉ đi tiếp) hoặc đã quá hạn + dung sai. Bước đầu
- * bắt đầu cùng attempt nếu chưa có mốc. Dùng chung server (chặn lưu đáp án) và client (đồng hồ, tự chuyển bước).
+ * chưa có mốc bắt đầu lúc `firstStart` (toeic_sw: started_at của attempt; ielts_ws: lúc hết giờ phần tự chấm – null nếu chưa tới →
+ * chưa bước nào bắt đầu). Dùng chung server (chặn lưu đáp án) và client (đồng hồ, tự chuyển bước).
  */
-export function toeicSwWindows(draft: Pick<ToeicSwDraft, 'steps' | 'started_at' | 'grace_sec'>, attemptStartedAt: string | Date, nowMs: number): { steps: ToeicSwFormat['steps']; current_step: number } {
-  const startOf = (i: number): string | null => draft.started_at[draft.steps[i]!.key] ?? (i === 0 ? new Date(attemptStartedAt).toISOString() : null);
+export function toeicSwWindows(draft: Pick<ToeicSwDraft, 'steps' | 'started_at' | 'grace_sec'>, firstStart: string | Date | null, nowMs: number): { steps: ToeicSwFormat['steps']; current_step: number } {
+  const startOf = (i: number): string | null => draft.started_at[draft.steps[i]!.key] ?? (i === 0 && firstStart ? new Date(firstStart).toISOString() : null);
   let current = 0;
   draft.steps.forEach((_, i) => {
     if (startOf(i)) current = i;

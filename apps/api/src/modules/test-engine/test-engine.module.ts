@@ -13,11 +13,12 @@ import { AttemptInsightsService } from './attempt-insights.service.js';
 import { NotesController } from './notes.controller.js';
 import { NotesService } from './notes.service.js';
 import { ToeicSwService } from './toeic-sw.service.js';
+import { IeltsFullService } from './ielts-full.service.js';
 
 @Module({
   imports: [CatalogModule, BillingModule, AiGatewayModule, IamModule, GradingModule],
   controllers: [AttemptsController, AttemptDiagnosisController, NotesController],
-  providers: [AttemptsService, IdempotencyService, AttemptDiagnosisService, AttemptInsightsService, NotesService, ToeicSwService],
+  providers: [AttemptsService, IdempotencyService, AttemptDiagnosisService, AttemptInsightsService, NotesService, ToeicSwService, IeltsFullService],
   exports: [AttemptsService, AttemptDiagnosisService, AttemptInsightsService, NotesService],
 })
 export class TestEngineModule {}

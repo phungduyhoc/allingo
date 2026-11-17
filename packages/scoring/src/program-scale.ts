@@ -27,6 +27,11 @@ export interface ProgramScoreInput {
   skillOf: (sectionCode: string) => string | null;
   /** C3 – IELTS: hình thức Reading (catalog.test_sets.level); thiếu → academic */
   module?: IeltsModule | null;
+  /**
+   * Đợt 2 – IELTS: band Writing/Speaking đã chấm bằng AI (đề 4 kỹ năng – `ieltsWritingTestBand`/`ieltsSpeakingTestBand`); gộp với band
+   * L/R tự chấm để tính overall khi đủ 4 kỹ năng. Phần thi W/S trong `bySection` không tự quy đổi (không có điểm đúng/sai).
+   */
+  extra_bands?: Partial<Record<'writing' | 'speaking', number>>;
 }
 
 export interface SkillScore {
@@ -97,6 +102,12 @@ export function scoreByProgram(input: ProgramScoreInput): ProgramScore {
       const a = agg.get(skill);
       if (!a || a.max_marks <= 0) continue;
       bands[skill] = skill === 'reading' ? ieltsReadingBand(a.marks, a.max_marks, module) : ieltsListeningBand(a.marks, a.max_marks);
+      skills[skill] = { scaled: bands[skill], range: null };
+    }
+    for (const skill of ['writing', 'speaking'] as const) {
+      const b = input.extra_bands?.[skill];
+      if (b === undefined || !Number.isFinite(b)) continue;
+      bands[skill] = Math.min(9, Math.max(0, b));
       skills[skill] = { scaled: bands[skill], range: null };
     }
     for (const code of Object.keys(input.bySection)) {
