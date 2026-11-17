@@ -1,11 +1,13 @@
 'use client';
 
-import { BookA, CalendarCheck, CreditCard, Dumbbell, FileWarning, LayoutDashboard, ListChecks, LogOut, NotebookPen, Route, Settings, ShieldCheck, UserRound } from 'lucide-react';
+import { BookA, Building2, CalendarCheck, CreditCard, Dumbbell, FileWarning, LayoutDashboard, ListChecks, LogOut, NotebookPen, Route, Settings, ShieldCheck, UserRound } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import { useTranslations } from 'next-intl';
 import { Badge, Button, buttonVariants, cn } from '@allingo/ui';
 import { Link, usePathname, useRouter } from '@/i18n/navigation';
 import { useLogout, useMe } from '@/lib/queries';
+import { useQuery } from '@tanstack/react-query';
+import { b2bKeys, getMyOrgs } from '@/lib/b2b-api';
 import { Logo } from './logo';
 import { ThemeToggle } from './theme-toggle';
 import { LocaleSwitcher } from './locale-switcher';
@@ -54,6 +56,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const logout = useLogout();
   const user = me.data;
   const planOn = useFlag('ff.learning.study_plan');
+  // Đợt 3: lối vào khu tổ chức (quản trị/giáo viên) hoặc "Bài được giao" (học viên) – chỉ khi đã thuộc tổ chức
+  const orgs = useQuery({ queryKey: b2bKeys.myOrgs, queryFn: getMyOrgs, enabled: !!user && !user.is_guest, staleTime: 5 * 60_000 });
+  const orgHref = orgs.data?.length ? (orgs.data.every((m) => m.role === 'learner') ? '/assignments' : '/org') : null;
   // C1: liên kết theo chương trình hiện hành (route `/[program]` → active_program → TOEIC)
   const program = useProgram();
   const nav = NAV.filter((n) => !n.flag || (n.flag === 'ff.learning.study_plan' && planOn)).map((n) => ({ ...n, href: n.page ? programHref(program, n.page) : n.href! }));
@@ -119,6 +124,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   data-testid="nav-content-admin"
                 >
                   <ShieldCheck aria-hidden />
+                </Link>
+              ) : null}
+              {orgHref ? (
+                <Link
+                  href={orgHref}
+                  aria-label={t('org')}
+                  title={t('org')}
+                  className={cn(buttonVariants({ variant: 'ghost', size: 'icon' }), 'hidden sm:inline-flex', (pathname.startsWith('/org') || pathname.startsWith('/assignments')) && 'bg-secondary')}
+                  data-testid="nav-org"
+                >
+                  <Building2 aria-hidden />
                 </Link>
               ) : null}
               {/* Mobile: Thanh toán vào qua Cài đặt (giữ header không tràn ở 360 px khi thêm nút Góp ý) */}

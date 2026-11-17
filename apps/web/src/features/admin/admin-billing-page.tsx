@@ -21,6 +21,7 @@ import { CreditsTab } from './admin-credits';
 import { DeadLettersTab, ReconciliationsTab } from './admin-ops';
 import { PromotionsTab } from './admin-promotions';
 import { PlansTab } from './admin-plans';
+import { OrgsTab } from './admin-orgs';
 import { FilterBar } from './ui';
 import { ADMIN_TABS, type AdminTab } from './admin-tabs';
 
@@ -85,6 +86,7 @@ export function AdminBillingPage({ tab }: { tab: string | null }) {
         {active === 'reconciliations' ? <ReconciliationsTab /> : null}
         {active === 'promotions' ? <PromotionsTab /> : null}
         {active === 'plans' ? <PlansTab /> : null}
+        {active === 'orgs' ? <OrgsTab /> : null}
         {active === 'jobs' ? <JobsTab /> : null}
       </div>
     </div>

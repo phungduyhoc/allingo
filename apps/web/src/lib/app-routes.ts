@@ -20,7 +20,7 @@ const BILLING_TABS: readonly string[] = ADMIN_TABS;
 /** Trang dưới `/[program]` (app/[locale]/(app)/(shell)/[program]) */
 const PROGRAM_AREA_PAGES = ['dashboard', 'diagnostic', 'errors', 'plan', 'practice', 'stats', 'test-sets', 'today', 'vocab', 'writing', 'speaking', 'shadowing', 'dictation'];
 /** Đoạn đầu là route tĩnh của [locale] (không phải mã chương trình) – không áp quy tắc chương trình */
-const STATIC_TOP_SEGMENTS: ReadonlySet<string> = new Set(['account', 'admin', 'attempts', 'badges', 'checkout', 'lessons', 'notes', 'notifications', 'onboarding', 'referral', 'settings', 'submissions', 'support', 'vocab', 'about', 'beta', 'blog', 'contact', 'legal', 'login', 'pricing', 'privacy', 'register', 'signup', 'terms', 'r', 'mock-gateway', 'offline']);
+const STATIC_TOP_SEGMENTS: ReadonlySet<string> = new Set(['account', 'admin', 'assignments', 'attempts', 'badges', 'checkout', 'lessons', 'notes', 'notifications', 'onboarding', 'org', 'org-invites', 'referral', 'settings', 'submissions', 'support', 'vocab', 'about', 'beta', 'blog', 'contact', 'legal', 'login', 'pricing', 'privacy', 'register', 'signup', 'terms', 'r', 'mock-gateway', 'offline']);
 
 const RULES: ReadonlyArray<{ re: RegExp; ok: (m: RegExpExecArray) => boolean }> = [
   // /admin/<mục> – S12 (8 mục) + billing (S8)
@@ -35,6 +35,9 @@ const RULES: ReadonlyArray<{ re: RegExp; ok: (m: RegExpExecArray) => boolean }> 
   // C5/C6: /[program]/speaking/<uuid> (làm bài nói), /[program]/shadowing/<uuid> (bộ câu); Đợt 1: /[program]/speaking/impromptu
   { re: /^\/([^/]+)\/(writing|speaking|shadowing)\/([^/]+)$/, ok: (m) => isProgramCode(m[1]) && (UUID.test(m[3]!) || (m[2] === 'speaking' && m[3] === 'impromptu')) },
   { re: /^\/account\/orders\/([^/]+)$/, ok: (m) => UUID.test(m[1]!) },
+  // Đợt 3 (B2B): /org/<uuid>, /org/<uuid>/classes/<uuid>; /org-invites/<token> (base64url 32 byte)
+  { re: /^\/org\/([^/]+)(\/.*)?$/, ok: (m) => UUID.test(m[1]!) && (!m[2] || /^\/classes\/[0-9a-f-]{36}$/i.test(m[2]) && UUID.test(m[2].slice(9))) },
+  { re: /^\/org-invites\/([^/]+)$/, ok: (m) => /^[A-Za-z0-9_-]{20,200}$/.test(m[1]!) },
   // C1: khu học theo chương trình `/[program]/<trang>` – mã chương trình phải thuộc catalog.programs (registry); đoạn đầu là route
   // tĩnh khác (blog, legal…) thì để Next tự khớp route của nó
   { re: new RegExp(`^/([^/]+)/(?:${PROGRAM_AREA_PAGES.join('|')})(?:/.*)?$`), ok: (m) => isProgramCode(m[1]) || STATIC_TOP_SEGMENTS.has(m[1]!) },

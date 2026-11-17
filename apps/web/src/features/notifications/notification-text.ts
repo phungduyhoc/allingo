@@ -45,6 +45,9 @@ export const TEMPLATE_REQUIRED_PARAMS: Record<NotificationTemplateCode, readonly
   'support.reply': ['subject', 'credits'],
   'content.report_resolved': ['fixed'],
   'beta.invite': [],
+  // Đợt 3 (B2B)
+  'b2b.org_invite': ['org', 'role', 'class'],
+  'b2b.assignment_new': ['title', 'class'],
 };
 
 const num = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : typeof v === 'string' && v.trim() !== '' && Number.isFinite(Number(v)) ? Number(v) : null);
@@ -96,6 +99,18 @@ export function templateParams(item: Pick<NotificationItem, 'payload'> & Partial
   ] as const) {
     const v = str(src[from]);
     if (v) out[k] = v;
+  }
+  // Đợt 3 (B2B): lời mời tổ chức (lớp rỗng → 'none' cho ICU select), bài được giao
+  if (item.template_code === 'b2b.org_invite' || item.template_code === 'b2b.assignment_new') {
+    for (const [k, from] of [
+      ['org', 'org_name'],
+      ['role', 'role'],
+      ['title', 'title'],
+    ] as const) {
+      const v = str(src[from]);
+      if (v) out[k] = v;
+    }
+    out.class = str(src.class_name) ?? 'none';
   }
   if (typeof src.is_referrer === 'boolean') out.referrer = src.is_referrer ? 'yes' : 'no';
   if (typeof src.fixed === 'boolean') out.fixed = src.fixed ? 'yes' : 'no';

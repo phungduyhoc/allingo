@@ -78,7 +78,8 @@
     "admin": "Admin",
     "security": "Security",
     "feedback": "Feedback",
-    "contentAdmin": "Content admin"
+    "contentAdmin": "Content admin",
+    "org": "Organization"
   },
   "landing": {
     "heroTitle": "Languages for everyone",
@@ -687,7 +688,8 @@
     "securityDesc": "Two-factor verification for admin accounts, contact the support team.",
     "securityLink": "Account security",
     "supportLink": "Help center",
-    "adminOpsLink": "Operations admin"
+    "adminOpsLink": "Operations admin",
+    "orgLink": "Schools & centers"
   },
   "errors": {
     "title": "Something went wrong",
@@ -1337,6 +1339,16 @@
           "title": "Closed beta invitation",
           "body": "Your Allingo invitation code is ready – redeem it for a Pro trial and AI credits."
         }
+      },
+      "b2b": {
+        "org_invite": {
+          "title": "Invitation to {org}",
+          "body": "You're invited as {role, select, learner {a learner} teacher {a teacher} other {an admin}}{class, select, none {} other { in class {class}}}. Tap to review and accept."
+        },
+        "assignment_new": {
+          "title": "New assignment: {title}",
+          "body": "Class {class} assigned you new work."
+        }
       }
     },
     "manage": {
@@ -1714,7 +1726,8 @@
       "reconciliations": "Reconciliation",
       "promotions": "Promotions",
       "jobs": "Jobs",
-      "plans": "Plans & pricing"
+      "plans": "Plans & pricing",
+      "orgs": "Organizations"
     },
     "any": "Any",
     "apply": "Filter",
@@ -4633,5 +4646,209 @@
     "accept": "Agree and record",
     "decline": "Decline",
     "failed": "Could not save your consent – please try again."
+  },
+  "b2b": {
+    "back": "Back",
+    "roles": {
+      "org_admin": "Organization admin",
+      "teacher": "Teacher",
+      "learner": "Learner",
+      "platform_admin": "Allingo admin"
+    },
+    "orgTypes": {
+      "school": "School",
+      "center": "Language center",
+      "company": "Company",
+      "other": "Other"
+    },
+    "taskTypes": {
+      "full_test": "Full test",
+      "part_drill": "Part drill",
+      "lesson": "Lesson",
+      "writing": "Writing task",
+      "speaking": "Speaking task"
+    },
+    "fields": {
+      "orgName": "Organization name",
+      "orgType": "Type",
+      "className": "Class name",
+      "program": "Program",
+      "teacher": "Teacher in charge",
+      "emails": "Emails (one per line or comma-separated)",
+      "emailsHint": "student1@school.edu, student2@school.edu",
+      "role": "Role"
+    },
+    "home": {
+      "title": "Schools & centers",
+      "desc": "Manage your organization's classes, teachers and learners.",
+      "create": "Create organization",
+      "createTitle": "New organization",
+      "createDesc": "You will be its admin. Contact Allingo to buy learner seats.",
+      "emptyTitle": "You're not in any organization yet",
+      "emptyDesc": "Create one for your school or center, or open the invitation link in your email to join.",
+      "manage": "Manage",
+      "myAssignments": "My assignments"
+    },
+    "tabs": {
+      "classes": "Classes",
+      "members": "Members",
+      "seats": "Seats & credits"
+    },
+    "classTabs": {
+      "learners": "Learners",
+      "assignments": "Assignments",
+      "report": "Report"
+    },
+    "seats": {
+      "title": "Learner seats",
+      "pending": "{count, plural, one {# pending invitation holds a seat} other {# pending invitations hold seats}}",
+      "validTo": "Valid until {date}",
+      "none": "No seats yet – contact Allingo to buy an organization plan.",
+      "hint": "Each learner in a class uses one seat and gets Pro access while the seats are valid."
+    },
+    "credits": {
+      "title": "Organization credits",
+      "allocateTitle": "Give credits to a member",
+      "member": "Member",
+      "pick": "Choose a member",
+      "amount": "Credits",
+      "allocate": "Give credits",
+      "allocated": "Credits given. Pool balance: {balance}."
+    },
+    "classes": {
+      "create": "Create class",
+      "createDesc": "A class groups learners for assignments and reports.",
+      "created": "Class created.",
+      "emptyTitle": "No classes yet",
+      "emptyDesc": "Create your first class, then invite learners by email.",
+      "emptyTeacher": "You haven't been assigned to a class yet.",
+      "anyProgram": "Any program",
+      "members": "{count, plural, one {# learner} other {# learners}}",
+      "pending": "{count, plural, one {# invitation} other {# invitations}}",
+      "teacher": "Teacher: {name}",
+      "noTeacher": "No teacher"
+    },
+    "members": {
+      "inviteTitle": "Invite teachers or admins",
+      "invite": "Send invitations",
+      "invited": "{count, plural, one {# invitation sent} other {# invitations sent}}{skipped, plural, =0 {} other {, # skipped}}.",
+      "name": "Name",
+      "class": "Class",
+      "remove": "Remove",
+      "removeOf": "Remove {name} from the organization",
+      "empty": "No members yet.",
+      "pendingTitle": "Pending invitations",
+      "revoke": "Revoke"
+    },
+    "learners": {
+      "inviteTitle": "Invite learners to this class",
+      "inviteHint": "Each invitation holds a seat for 14 days. Learners sign in with the invited email and accept."
+    },
+    "assignments": {
+      "createTitle": "New assignment",
+      "type": "Type",
+      "content": "Content",
+      "pick": "Choose content",
+      "titleLabel": "Title",
+      "titleHint": "Leave empty to use the content name",
+      "due": "Due date",
+      "create": "Assign",
+      "created": "Assigned to the whole class.",
+      "empty": "No assignments yet.",
+      "untitled": "Assignment",
+      "dueOn": "Due {date}",
+      "progress": "{done}/{total} done"
+    },
+    "report": {
+      "range": "From {from} to {to}",
+      "csv": "Download CSV",
+      "learners": "Learners",
+      "assignments": "Assignments",
+      "avgCompletion": "Avg. completion",
+      "avgScaled": "Avg. estimated score",
+      "done": "Done",
+      "scaled": "Latest score",
+      "attempts": "Attempts",
+      "minutes": "Study minutes",
+      "lastActive": "Last active",
+      "note": "Scores are estimates from Allingo practice tests, not official results."
+    },
+    "my": {
+      "title": "My assignments",
+      "desc": "Work your teachers assigned to your classes – completion is recorded automatically.",
+      "filters": {
+        "pending": "To do",
+        "done": "Done",
+        "all": "All"
+      },
+      "status": {
+        "pending": "To do",
+        "done": "Done",
+        "overdue": "Overdue"
+      },
+      "start": "Start",
+      "again": "Do again",
+      "doneOn": "Completed {date}",
+      "noDue": "No due date",
+      "emptyTitle": "Nothing here",
+      "emptyDesc": "Assignments from your teachers show up here and on the Today page.",
+      "todayTitle": "{count, plural, one {# assignment} other {# assignments}}",
+      "viewAll": "View all"
+    },
+    "invite": {
+      "title": "Organization invitation",
+      "as": "Role: {role}",
+      "asClass": "Role: {role} · Class {class}",
+      "emailHint": "Sent to {email}",
+      "accept": "Accept invitation",
+      "learnerNote": "You get Pro access while the organization's seats are valid. Teachers can see your progress and practice scores in the class.",
+      "mismatchTitle": "Wrong account",
+      "mismatchDesc": "This invitation is for {email}. Sign out, then sign in (or sign up) with that email.",
+      "closed": {
+        "accepted": "This invitation has already been used.",
+        "revoked": "This invitation was revoked.",
+        "expired": "This invitation has expired – ask for a new one."
+      },
+      "notFoundTitle": "Invitation not found",
+      "notFoundDesc": "The link is wrong or was removed."
+    },
+    "admin": {
+      "title": "B2B organizations",
+      "search": "Search by name",
+      "searchHint": "High school…",
+      "empty": "No organizations.",
+      "members": "Learners/members",
+      "validTo": "Valid until",
+      "actions": "Actions",
+      "grant": "Grant seats",
+      "grantTitle": "Grant seats to {name}",
+      "grantDesc": "Set the organization plan's seats and end date (overwrites on renewal). Credits, if any, go to the organization pool.",
+      "seats": "Seats",
+      "credits": "Credits added to the pool",
+      "note": "Note (required – contract number/reason)",
+      "noteHint": "CT-2026-015, 120 seats for 2026–2027",
+      "invalid": "Check the seats, end date and note (at least 3 characters).",
+      "granted": "{seats} seats granted to {name}."
+    },
+    "errors": {
+      "generic": "Couldn't complete that. Try again later.",
+      "seats_exhausted": "The organization has no seats left. Contact Allingo to buy more.",
+      "last_org_admin": "You can't remove the organization's last admin.",
+      "org_role_required": "You don't have permission for this in the organization.",
+      "not_class_teacher": "You don't teach this class.",
+      "teacher_not_member": "The teacher must be a member of the organization.",
+      "org_limit": "You've reached the maximum number of organizations.",
+      "guest_not_allowed": "Guest accounts can't use organizations – please sign up.",
+      "invite_email_mismatch": "This invitation is for a different email.",
+      "invite_expired": "This invitation has expired.",
+      "invite_used": "This invitation was already used or revoked.",
+      "invalid_ref": "This content doesn't fit the assignment type or the class program.",
+      "invalid_range": "Invalid date range.",
+      "insufficient_credits": "Not enough credits in the organization pool.",
+      "already_member": "Already a member.",
+      "already_invited": "Already invited.",
+      "not_found": "Not found.",
+      "forbidden": "You don't have permission."
+    }
   }
 }

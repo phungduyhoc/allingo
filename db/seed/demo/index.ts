@@ -45,6 +45,7 @@ import { seedWritingDemo } from './writing-demo.seed.js';
 import { seedSpeakingDemo } from './speaking-demo.seed.js';
 import { seedImpromptuDemo } from './impromptu.seed.js';
 import { seedToeicSwFull } from './toeic-sw-full.seed.js';
+import { seedB2bDemo } from './b2b-demo.seed.js';
 
 // nosemgrep: ajinabraham.njsscan.generic.hardcoded_secrets.node_password – mật khẩu tài khoản demo cục bộ (công khai trong README), seed demo chặn chạy ở production
 export const DEMO_PASSWORD = 'Allingo@2026';
@@ -518,6 +519,9 @@ export async function seedDemo(db: Db, opts: { webPublicUrl?: string } = {}): Pr
           : s.content,
     })),
   );
+
+  // ---------------------------------------------------------------- Đợt 3: seat tổ chức demo + bài giao cho lớp
+  await seedB2bDemo(db, { orgId, classId, teacherId: userIds.get('teacher@allingo.dev')!, part5SetId, lessonId });
 
   console.log(
     `[seed:demo] users=${DEMO_USERS.length} questions=${questionIdByKey.size} vocab=${vocabIds.length} org=1 class=1 lesson=1 test_sets=${6 + Object.keys(reading.testSetIds).length + Object.keys(listening.testSetIds).length}`,

@@ -78,7 +78,8 @@
     "admin": "Quản trị",
     "security": "Bảo mật",
     "feedback": "Góp ý",
-    "contentAdmin": "Quản trị nội dung"
+    "contentAdmin": "Quản trị nội dung",
+    "org": "Tổ chức"
   },
   "landing": {
     "heroTitle": "Ngoại ngữ cho tất cả",
@@ -687,7 +688,8 @@
     "securityDesc": "Xác minh hai lớp cho tài khoản quản trị, liên hệ đội hỗ trợ.",
     "securityLink": "Bảo mật tài khoản",
     "supportLink": "Trung tâm hỗ trợ",
-    "adminOpsLink": "Quản trị vận hành"
+    "adminOpsLink": "Quản trị vận hành",
+    "orgLink": "Trường & trung tâm"
   },
   "errors": {
     "title": "Có lỗi xảy ra",
@@ -1337,6 +1339,16 @@
           "title": "Mời tham gia beta kín",
           "body": "Mã mời Allingo của bạn đã sẵn sàng – nhập mã để nhận Pro dùng thử và credit AI."
         }
+      },
+      "b2b": {
+        "org_invite": {
+          "title": "Lời mời tham gia {org}",
+          "body": "Bạn được mời làm {role, select, learner {học viên} teacher {giáo viên} other {quản trị}}{class, select, none {} other { lớp {class}}}. Bấm để xem và chấp nhận."
+        },
+        "assignment_new": {
+          "title": "Bài mới: {title}",
+          "body": "Lớp {class} vừa giao bài cho bạn."
+        }
       }
     },
     "manage": {
@@ -1714,7 +1726,8 @@
       "reconciliations": "Đối soát",
       "promotions": "Khuyến mãi",
       "jobs": "Job",
-      "plans": "Gói & giá"
+      "plans": "Gói & giá",
+      "orgs": "Tổ chức"
     },
     "any": "Tất cả",
     "apply": "Lọc",
@@ -4633,5 +4646,209 @@
     "accept": "Đồng ý và ghi âm",
     "decline": "Không đồng ý",
     "failed": "Chưa lưu được đồng ý – thử lại."
+  },
+  "b2b": {
+    "back": "Quay lại",
+    "roles": {
+      "org_admin": "Quản trị tổ chức",
+      "teacher": "Giáo viên",
+      "learner": "Học viên",
+      "platform_admin": "Quản trị Allingo"
+    },
+    "orgTypes": {
+      "school": "Trường học",
+      "center": "Trung tâm",
+      "company": "Doanh nghiệp",
+      "other": "Khác"
+    },
+    "taskTypes": {
+      "full_test": "Đề đầy đủ",
+      "part_drill": "Luyện theo phần",
+      "lesson": "Bài học",
+      "writing": "Bài viết",
+      "speaking": "Bài nói"
+    },
+    "fields": {
+      "orgName": "Tên tổ chức",
+      "orgType": "Loại tổ chức",
+      "className": "Tên lớp",
+      "program": "Chương trình",
+      "teacher": "Giáo viên phụ trách",
+      "emails": "Email (mỗi dòng một địa chỉ hoặc cách nhau bằng dấu phẩy)",
+      "emailsHint": "hocvien1@truong.edu.vn, hocvien2@truong.edu.vn",
+      "role": "Vai trò"
+    },
+    "home": {
+      "title": "Trường & trung tâm",
+      "desc": "Quản lý lớp, giáo viên và học viên của tổ chức bạn.",
+      "create": "Tạo tổ chức",
+      "createTitle": "Tạo tổ chức mới",
+      "createDesc": "Bạn sẽ là quản trị của tổ chức. Liên hệ Allingo để mua seat cho học viên.",
+      "emptyTitle": "Bạn chưa thuộc tổ chức nào",
+      "emptyDesc": "Tạo tổ chức cho trường/trung tâm của bạn, hoặc mở liên kết mời trong email để tham gia.",
+      "manage": "Quản lý",
+      "myAssignments": "Bài được giao"
+    },
+    "tabs": {
+      "classes": "Lớp học",
+      "members": "Thành viên",
+      "seats": "Seat & credit"
+    },
+    "classTabs": {
+      "learners": "Học viên",
+      "assignments": "Bài giao",
+      "report": "Báo cáo"
+    },
+    "seats": {
+      "title": "Seat học viên",
+      "pending": "{count, plural, other {# lời mời đang chờ giữ chỗ}}",
+      "validTo": "Hiệu lực đến {date}",
+      "none": "Chưa có seat – liên hệ Allingo để mua gói tổ chức.",
+      "hint": "Mỗi học viên trong lớp dùng một seat và được quyền Pro trong thời hạn seat."
+    },
+    "credits": {
+      "title": "Credit của tổ chức",
+      "allocateTitle": "Chia credit cho thành viên",
+      "member": "Thành viên",
+      "pick": "Chọn thành viên",
+      "amount": "Số credit",
+      "allocate": "Chia credit",
+      "allocated": "Đã chia credit. Quỹ còn {balance}."
+    },
+    "classes": {
+      "create": "Tạo lớp",
+      "createDesc": "Lớp gom học viên để giao bài và xem báo cáo.",
+      "created": "Đã tạo lớp.",
+      "emptyTitle": "Chưa có lớp",
+      "emptyDesc": "Tạo lớp đầu tiên rồi mời học viên bằng email.",
+      "emptyTeacher": "Bạn chưa được phân công lớp nào.",
+      "anyProgram": "Mọi chương trình",
+      "members": "{count, plural, other {# học viên}}",
+      "pending": "{count, plural, other {# lời mời}}",
+      "teacher": "Giáo viên: {name}",
+      "noTeacher": "Chưa có giáo viên"
+    },
+    "members": {
+      "inviteTitle": "Mời giáo viên hoặc quản trị",
+      "invite": "Gửi lời mời",
+      "invited": "Đã gửi {count} lời mời{skipped, plural, =0 {} other {, bỏ qua #}}.",
+      "name": "Họ tên",
+      "class": "Lớp",
+      "remove": "Xoá",
+      "removeOf": "Xoá {name} khỏi tổ chức",
+      "empty": "Chưa có thành viên.",
+      "pendingTitle": "Lời mời đang chờ",
+      "revoke": "Thu hồi"
+    },
+    "learners": {
+      "inviteTitle": "Mời học viên vào lớp",
+      "inviteHint": "Mỗi lời mời giữ một seat trong 14 ngày. Học viên đăng nhập đúng email được mời rồi bấm chấp nhận."
+    },
+    "assignments": {
+      "createTitle": "Giao bài mới",
+      "type": "Loại bài",
+      "content": "Nội dung",
+      "pick": "Chọn nội dung",
+      "titleLabel": "Tiêu đề",
+      "titleHint": "Để trống = dùng tên nội dung",
+      "due": "Hạn nộp",
+      "create": "Giao bài",
+      "created": "Đã giao bài cho cả lớp.",
+      "empty": "Lớp chưa có bài giao.",
+      "untitled": "Bài được giao",
+      "dueOn": "Hạn {date}",
+      "progress": "{done}/{total} đã xong"
+    },
+    "report": {
+      "range": "Từ {from} đến {to}",
+      "csv": "Tải CSV",
+      "learners": "Học viên",
+      "assignments": "Bài giao",
+      "avgCompletion": "Hoàn thành TB",
+      "avgScaled": "Điểm ước tính TB",
+      "done": "Bài đã xong",
+      "scaled": "Điểm gần nhất",
+      "attempts": "Lượt làm",
+      "minutes": "Phút học",
+      "lastActive": "Hoạt động gần nhất",
+      "note": "Điểm là ước tính từ đề luyện trên Allingo, không phải điểm thi chính thức."
+    },
+    "my": {
+      "title": "Bài được giao",
+      "desc": "Bài giáo viên giao cho lớp của bạn – làm xong sẽ tự ghi nhận.",
+      "filters": {
+        "pending": "Đang chờ",
+        "done": "Đã xong",
+        "all": "Tất cả"
+      },
+      "status": {
+        "pending": "Đang chờ",
+        "done": "Đã xong",
+        "overdue": "Quá hạn"
+      },
+      "start": "Làm bài",
+      "again": "Làm lại",
+      "doneOn": "Hoàn thành {date}",
+      "noDue": "Không có hạn",
+      "emptyTitle": "Không có bài nào",
+      "emptyDesc": "Khi giáo viên giao bài, bài sẽ hiện ở đây và trên trang Hôm nay.",
+      "todayTitle": "{count, plural, other {# bài được giao}}",
+      "viewAll": "Xem tất cả"
+    },
+    "invite": {
+      "title": "Lời mời tham gia tổ chức",
+      "as": "Vai trò: {role}",
+      "asClass": "Vai trò: {role} · Lớp {class}",
+      "emailHint": "Lời mời gửi tới {email}",
+      "accept": "Chấp nhận lời mời",
+      "learnerNote": "Khi tham gia, bạn được quyền Pro trong thời hạn seat của tổ chức. Giáo viên xem được tiến độ và điểm luyện tập của bạn trong lớp.",
+      "mismatchTitle": "Sai tài khoản",
+      "mismatchDesc": "Lời mời dành cho {email}. Đăng xuất rồi đăng nhập (hoặc đăng ký) bằng email đó.",
+      "closed": {
+        "accepted": "Lời mời đã được dùng.",
+        "revoked": "Lời mời đã bị thu hồi.",
+        "expired": "Lời mời đã hết hạn – nhờ người mời gửi lại."
+      },
+      "notFoundTitle": "Không tìm thấy lời mời",
+      "notFoundDesc": "Liên kết không đúng hoặc đã bị xoá."
+    },
+    "admin": {
+      "title": "Tổ chức B2B",
+      "search": "Tìm tên tổ chức",
+      "searchHint": "Trường THPT…",
+      "empty": "Chưa có tổ chức.",
+      "members": "Học viên/thành viên",
+      "validTo": "Hiệu lực đến",
+      "actions": "Thao tác",
+      "grant": "Cấp seat",
+      "grantTitle": "Cấp seat cho {name}",
+      "grantDesc": "Đặt số seat và ngày hết hạn của gói tổ chức (gia hạn ghi đè). Credit (nếu có) cộng vào quỹ tổ chức.",
+      "seats": "Số seat",
+      "credits": "Credit cộng thêm vào quỹ",
+      "note": "Ghi chú (bắt buộc – số hợp đồng/lý do)",
+      "noteHint": "HĐ-2026-015, 120 seat năm học 2026–2027",
+      "invalid": "Kiểm tra lại số seat, ngày hết hạn và ghi chú (tối thiểu 3 ký tự).",
+      "granted": "Đã cấp {seats} seat cho {name}."
+    },
+    "errors": {
+      "generic": "Không thực hiện được. Thử lại sau.",
+      "seats_exhausted": "Tổ chức đã dùng hết seat. Liên hệ Allingo để mua thêm.",
+      "last_org_admin": "Không thể xoá quản trị cuối cùng của tổ chức.",
+      "org_role_required": "Bạn không có quyền thực hiện thao tác này trong tổ chức.",
+      "not_class_teacher": "Bạn không phụ trách lớp này.",
+      "teacher_not_member": "Giáo viên phải là thành viên của tổ chức.",
+      "org_limit": "Bạn đã tạo tối đa số tổ chức cho phép.",
+      "guest_not_allowed": "Tài khoản khách không dùng được tính năng tổ chức – hãy đăng ký.",
+      "invite_email_mismatch": "Lời mời dành cho email khác.",
+      "invite_expired": "Lời mời đã hết hạn.",
+      "invite_used": "Lời mời đã được dùng hoặc bị thu hồi.",
+      "invalid_ref": "Nội dung không hợp lệ cho loại bài hoặc chương trình của lớp.",
+      "invalid_range": "Khoảng ngày không hợp lệ.",
+      "insufficient_credits": "Quỹ credit của tổ chức không đủ.",
+      "already_member": "Đã là thành viên.",
+      "already_invited": "Đã có lời mời đang chờ.",
+      "not_found": "Không tìm thấy.",
+      "forbidden": "Bạn không có quyền."
+    }
   }
 }

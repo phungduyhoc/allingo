@@ -1069,6 +1069,14 @@ export function learningPlanMock(d: LearningPlanDeps): LearningPlanApi {
       return json(200, { data, earned_count: Object.keys(mine).length });
     }),
     // Đợt 1 – bài học từng bước (cùng quy tắc LessonsService: tuần tự, check chấm ở "server", bước cuối → task lộ trình tự xong + XP 30)
+    // Đợt 3: danh sách bài học (GET /lessons – chọn nội dung giao bài B2B); mock chỉ có một bài
+    route('GET', '/lessons', ({ url }) => {
+      const program = url.searchParams.get('program');
+      if (program && program !== MOCK_LESSON.program) return json(200, { data: [], next_cursor: null });
+      const u = requireUser();
+      const { steps: _s, step_count: _c, thread_id: _t, related: _r, ...summary } = lessonDto(u instanceof Response ? null : u);
+      return json(200, { data: [summary], next_cursor: null });
+    }),
     route('GET', '/lessons/{lessonId}', ({ params }) => {
       if (params.lessonId !== MOCK_LESSON.id) return error(404, 'not_found', 'lesson not found');
       const u = requireUser();

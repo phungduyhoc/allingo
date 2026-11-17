@@ -1,3 +1,4 @@
+import type { MockB2bState } from './b2b';
 import type { AttemptMode, AttemptResult } from '@allingo/schemas/api/attempt';
 import type { AdminPlanConfig } from '@allingo/schemas/api/admin-plans';
 import type { ReconciliationRun } from '@allingo/schemas/api/billing';
@@ -313,6 +314,8 @@ export interface MockState {
   writing?: MockWritingState;
   /** C5/C6: điểm shadowing cao nhất, ghi âm đã chấm */
   speech?: MockSpeechState;
+  /** Đợt 3: tổ chức, lớp, lời mời, bài giao (khởi tạo lười trong b2b.ts) */
+  b2b?: MockB2bState;
 }
 
 /** S10 – thẻ SRS giả lập */

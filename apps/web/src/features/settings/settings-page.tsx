@@ -5,7 +5,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { useTheme } from 'next-themes';
 import { toast } from 'sonner';
 import { z } from 'zod';
-import { Bell, CreditCard, Gift, KeyRound, LifeBuoy, ShieldCheck } from 'lucide-react';
+import { Bell, Building2, CreditCard, Gift, KeyRound, LifeBuoy, ShieldCheck } from 'lucide-react';
 import { isAdmin } from '@/features/admin/is-admin';
 import {
   Alert,
@@ -135,6 +135,13 @@ export function SettingsPage() {
               <CreditCard aria-hidden />
               {tb('settingsBilling')}
             </Link>
+            {/* Đợt 3: trường/trung tâm (B2B) – tạo tổ chức hoặc vào khu quản lý */}
+            {me.data && !me.data.is_guest ? (
+              <Link href="/org" className={buttonVariants({ variant: 'outline' })} data-testid="settings-org-link">
+                <Building2 aria-hidden />
+                {t('orgLink')}
+              </Link>
+            ) : null}
             {/* S11: kill-switch ff.growth.referral */}
             <FeatureGate flag="ff.growth.referral">
               <Link href="/referral" className={buttonVariants({ variant: 'outline' })} data-testid="settings-referral-link">

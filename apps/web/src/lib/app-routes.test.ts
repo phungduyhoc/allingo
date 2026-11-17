@@ -29,6 +29,12 @@ describe('B6/S152 – route (app) sai dạng → 404 thật ở proxy', () => {
     for (const p of ['/ielts/shadowing/impromptu', '/toeic/writing/impromptu', '/klingon/speaking/impromptu']) expect(isMissingAppRoute(p), p).toBe(true);
   });
 
+  it('Đợt 3 (B2B): /org/<uuid>[/classes/<uuid>], /org-invites/<token>', () => {
+    const TOKEN = 'Qm9vay1yZXBvcnQtdG9rZW4tMzItYnl0ZXMtb2s';
+    for (const p of ['/org', '/assignments', `/org/${ID}`, `/org/${ID}/classes/${ID}`, `/org-invites/${TOKEN}`, '/admin/billing/orgs']) expect(isMissingAppRoute(p), p).toBe(false);
+    for (const p of ['/org/abc', `/org/${ID}/classes/abc`, `/org/${ID}/members`, `/org/${ID}/classes/${ID}/x`, '/org-invites/short', '/org-invites/c%C3%B3-d%E1%BA%A5u-kh%C3%B4ng-h%E1%BB%A3p-l%E1%BB%87']) expect(isMissingAppRoute(p), p).toBe(true);
+  });
+
   it('đường dẫn khác không đụng tới (route tĩnh, marketing, catch-all tự xử lý)', () => {
     for (const p of ['/', '/toeic/dashboard', '/support', '/support/tickets', '/lessons/les-9', '/toeic/vocab/review', '/blog/abc', '/khong-ton-tai']) expect(isMissingAppRoute(p), p).toBe(false);
   });

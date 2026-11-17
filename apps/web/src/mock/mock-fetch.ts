@@ -16,12 +16,13 @@ import { loadState, saveState, type MockAttemptRecord, type MockState, type Mock
 import { latestNoteFor, learningToolRoutes } from './learning-tools';
 import { billingRoutes } from './billing';
 import { growthRoutes, referralHooks } from './growth';
-import { learningPlanMock } from './learning-plan';
+import { learningPlanMock, MOCK_LESSON } from './learning-plan';
 import { s10Mock } from './s10';
 import { s12Mock, VOICE_CONSENT_VERSION } from './s12';
 import { contentToolsMock } from './content-tools';
-import { writingMock } from './writing';
-import { speechMock } from './speech';
+import { MOCK_WRITING_TASKS, writingMock } from './writing';
+import { b2bRoutes } from './b2b';
+import { MOCK_SPEAKING_TASKS, speechMock } from './speech';
 import { isRegradableItem, TOEIC_SW_MAX_REGRADES } from '@allingo/schemas/api/toeic-sw';
 import { isSwTestSet, MOCK_SW_TEST_SETS, mockSwDraft, mockSwFormat, mockSwLockedStep, mockSwResult, mockSwStartStep } from './toeic-sw';
 import { IELTS_FULL4_SET, isIeltsFull4Set, isWsQuestion, mockIeltsWsDraft, mockIeltsWsResult, mockWsFirstStart, mockWsFormat, mockWsLockedStep, mockWsStartStep } from './ielts-full4';
@@ -1374,6 +1375,43 @@ export function createMockFetch(): typeof fetch {
     // (đặt TRƯỚC learningToolRoutes: GET/PATCH /me/notification-preferences bản S8 có categories đè bản S6)
     ...billingRoutes({ state, persist, route, json, error, uuid, nowIso, requireUser, currentUser, onOrderPaid: (userId) => referral.onOrderPaid(userId) }),
     ...growthRoutes({ state, persist, route, json, error, uuid, nowIso, requireUser, currentUser, onOrderPaid: () => undefined }),
+
+    // --------------------------------------------------------------------- Đợt 3: B2B (tổ chức, lớp, lời mời, giao bài, báo cáo)
+    ...b2bRoutes({
+      state,
+      persist,
+      route,
+      json,
+      error,
+      uuid,
+      nowIso,
+      requireUser,
+      currentUser,
+      testSet: (id) => {
+        const t = findTestSet(id);
+        if (!t) return null;
+        const ielts = id === IELTS_FULL4_SET.id || MOCK_IELTS_TEST_SETS.some((x) => x.id === id);
+        return { program: ielts ? 'ielts' : 'toeic', kind: t.kind };
+      },
+      lesson: (id) => (id === MOCK_LESSON.id ? { program: MOCK_LESSON.program } : null),
+      task: (kind, qid) => {
+        const t = kind === 'writing' ? MOCK_WRITING_TASKS.find((x) => x.question_id === qid) : MOCK_SPEAKING_TASKS.find((x) => x.question_id === qid);
+        return t ? { program: t.program } : null;
+      },
+      gradedAttempts: (userId) =>
+        Object.values(state.attempts)
+          .filter((a) => a.user_id === userId && a.status === 'graded' && a.result)
+          .map((a) => ({ id: a.id, test_set_id: a.test_set_id, submitted_at: a.submitted_at, scaled: a.result?.scaled_score ?? null })),
+      lessonCompletedAt: (userId, lessonId) => {
+        const p = state.lessonProgress?.[userId]?.[lessonId];
+        return p?.status === 'completed' ? p.completed_at : null;
+      },
+      gradedSubmissions: (userId) =>
+        Object.values(state.writing?.submissions ?? {})
+          .filter((x) => x.user_id === userId && !x.fail && (x.graded_at || x.grade_at <= Date.now()))
+          .map((x) => ({ id: x.id, kind: x.kind ?? 'writing', question_id: x.question_id, graded_at: x.graded_at ?? new Date(x.grade_at).toISOString(), overall: x.result?.overall_score ?? null })),
+      demo: { part5SetId: MOCK_TEST_SETS.find((t) => t.kind === 'part_drill' || t.kind === 'mini')?.id ?? null, lessonId: MOCK_LESSON.id, password: PRO_DEMO.password },
+    }),
 
     // --------------------------------------------------------------------- S6: gia sư, tra từ, TTS, SRS, ghi chú, Web Push
     ...learningToolRoutes({
