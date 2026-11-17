@@ -127,7 +127,7 @@ export function SwResultView({ result }: { result: AttemptResult & { toeic_sw: T
 }
 
 /** Đợt 1 (S190): câu lỗi kỹ thuật (AI/nhận dạng giọng nói) → chấm lại; câu bỏ trống/không có lời nói không chấm lại */
-function RegradeBar({ attemptId, sw }: { attemptId: string; sw: ToeicSwResult }) {
+export function RegradeBar({ attemptId, sw }: { attemptId: string; sw: Pick<ToeicSwResult, 'items' | 'regrades'> }) {
   const t = useTranslations('toeicSw');
   const qc = useQueryClient();
   const regradable = sw.items.filter(isRegradableItem);

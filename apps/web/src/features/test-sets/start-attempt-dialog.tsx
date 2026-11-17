@@ -19,8 +19,9 @@ export function StartAttemptDialog({ ctl }: { ctl: Ctl }) {
   const L = useLocalized();
   const [mode, setMode] = React.useState<AttemptMode>('exam');
   const summary = ctl.target?.summary;
-  // C7: đề TOEIC chỉ Speaking/chỉ Writing – chỉ Exam Mode (đồng hồ theo câu), chấm AI tốn credit theo câu
-  const examOnly = !!summary?.skills?.length && summary.skills.every((s) => s === 'speaking' || s === 'writing');
+  // C7: đề TOEIC chỉ Speaking/chỉ Writing; Đợt 2: đề có phần Speaking/Writing (IELTS 4 kỹ năng) – chỉ Exam Mode (đồng hồ theo
+  // bước), chấm AI tốn credit theo câu/Task/Part
+  const examOnly = !!summary?.skills?.some((s) => s === 'speaking' || s === 'writing');
   const err = ctl.create.error;
   const code = err ? getErrorCode(err) : null;
 

@@ -1,10 +1,10 @@
 # Danh mục chức năng Allingo – trạng thái
 
-Cập nhật 16/11/2026, theo mã trên nhánh `feat/shared-d1-realtime-bus` (sau Đợt 1). Bản Excel lọc được theo nhóm / trạng thái: [`FEATURE-STATUS.xlsx`](./FEATURE-STATUS.xlsx) (cùng dữ liệu).
+Cập nhật 17/11/2026, theo mã trên nhánh `feat/web-d2-ielts-full` (sau Đợt 2). Bản Excel lọc được theo nhóm / trạng thái: [`FEATURE-STATUS.xlsx`](./FEATURE-STATUS.xlsx) (cùng dữ liệu).
 
 - **Đã làm xong**: có mã + kiểm thử trong repo. Cột ghi chú nêu điều kiện còn thiếu để chạy thật (credential, dữ liệu, kiểm chứng) nếu có.
 - **Chưa làm**: chưa có mã (hoặc mới có khung). Cột ghi chú nêu nội dung cần có để làm.
-- Nguồn: sprint S1–S12 và backlog B/C và Đợt 0–1 (`docs/HANDOFF.md`), ADR (`docs/adr/`), việc vận hành T1–T12 (HANDOFF §5b), vấn đề spec S… (`docs/SPEC-ISSUES.md`), 9 operation trong `docs/spec/allingo-openapi.yaml` chưa triển khai (`pnpm api:diff`: 229/238).
+- Nguồn: sprint S1–S12 và backlog B/C và Đợt 0–2 (`docs/HANDOFF.md`), ADR (`docs/adr/`), việc vận hành T1–T12 (HANDOFF §5b), vấn đề spec S… (`docs/SPEC-ISSUES.md`), 9 operation trong `docs/spec/allingo-openapi.yaml` chưa triển khai (`pnpm api:diff`: 229/238).
 
 ## Tổng hợp
 
@@ -12,7 +12,7 @@ Cập nhật 16/11/2026, theo mã trên nhánh `feat/shared-d1-realtime-bus` (sa
 | --- | ---: | ---: | ---: |
 | A. Tài khoản, đăng nhập & bảo mật | 11 | 0 | 11 |
 | B. Chương trình, nội dung & CMS | 14 | 1 | 15 |
-| C. Làm bài thi & luyện tập | 8 | 1 | 9 |
+| C. Làm bài thi & luyện tập | 9 | 0 | 9 |
 | D. Trợ lý AI | 6 | 1 | 7 |
 | E. Writing, Speaking & phát âm | 8 | 1 | 9 |
 | F. Học tập cá nhân hoá | 7 | 1 | 8 |
@@ -22,7 +22,7 @@ Cập nhật 16/11/2026, theo mã trên nhánh `feat/shared-d1-realtime-bus` (sa
 | J. B2B – trường / trung tâm | 0 | 5 | 5 |
 | K. Mở rộng chương trình & nền tảng | 1 | 4 | 5 |
 | L. Phát hành (GATE-2) | 0 | 4 | 4 |
-| **Tổng** | **74** | **22** | **96** |
+| **Tổng** | **75** | **21** | **96** |
 
 ## A. Tài khoản, đăng nhập & bảo mật
 
@@ -68,9 +68,9 @@ Cập nhật 16/11/2026, theo mã trên nhánh `feat/shared-d1-realtime-bus` (sa
 | 28 | Exam Mode TOEIC Listening: phát một lần liên tục, không tua, gia hạn URL audio | TOEIC | ✅ Đã làm xong | S4 | Chạy thật cần: thử tay trên Safari/Firefox (mới kiểm Chromium). |
 | 29 | Luyện theo Part (practice / drill / luyện tính giờ), từ khoá, đề mini tự sinh | TOEIC, IELTS | ✅ Đã làm xong | S3, S4 |  |
 | 30 | Chấm + quy đổi điểm TOEIC L&R (ước tính), chẩn đoán theo quy tắc, xem lại (lọc sai/đánh dấu, transcript) | TOEIC | ✅ Đã làm xong | S3, S4 |  |
-| 31 | IELTS Reading & Listening định dạng máy tính: đánh số 1–40, đồng hồ theo kỹ năng, nghe một lần, đọc trước / xem lại, band | IELTS | ✅ Đã làm xong | C3, ADR-0039 | Kịch bản đề Listening mẫu ngắn hơn đề thật (S172). |
+| 31 | IELTS Reading & Listening định dạng máy tính: đánh số 1–40, đồng hồ theo kỹ năng, nghe một lần, đọc trước / xem lại, band | IELTS | ✅ Đã làm xong | C3, ADR-0039, Đợt 2 | Kịch bản Listening mẫu viết dài thêm ở Đợt 2 (~3.100 từ, ~21–23 phút lời thoại – S172); audio thật cần chạy lại seed:media. |
 | 32 | Đề TOEIC Speaking (11 câu) & Writing (8 câu) đầy đủ: Exam Mode theo bước, chấm từng câu, quy đổi 0–200 + mức năng lực | TOEIC | ✅ Đã làm xong | C7, ADR-0042, Đợt 1 (1.6) | Đợt 1: chấm lại câu lỗi kỹ thuật (≤ 3 lần/đề, S190), đọc câu hỏi Q5–10 bằng TTS (S191), cắt ghi âm theo thời gian nói (S194). Chạy thật cần: khoá AI + Azure Speech. |
-| 33 | Đề IELTS đầy đủ 4 kỹ năng (L + R + W + S trong một lượt, band tổng) | IELTS | ⬜ Chưa làm | C3 (band tổng mới tính khi đủ 4 kỹ năng) | Cần có: luồng Exam Mode cho Writing Task 1+2 (60 phút) và Speaking Part 1–3 trong cùng đề (mở rộng cơ chế bước của C7), hợp nhất band 4 kỹ năng, đề mẫu đủ 4 kỹ năng. |
+| 33 | Đề IELTS đầy đủ 4 kỹ năng (L + R + W + S trong một lượt, band tổng) | IELTS | ✅ Đã làm xong | Đợt 2, ADR-0044 | Listening → Reading theo đồng hồ kỹ năng, Writing (Task 1 + 2 một bước 60′) → Speaking Part 1–3 theo bước; band Writing (Task 2 × 2), Speaking (trung bình tiêu chí), band tổng – ước tính (A332). Đề mẫu `ielts-full-01`. Còn lại: Speaking dạng phỏng vấn hỏi từng câu (S201); chạy thật cần khoá AI + Azure Speech. |
 | 34 | Khoá trợ giúp AI / sổ lỗi khi đang thi (Exam Mode lock) | Mọi chương trình | ✅ Đã làm xong | S6, ADR-0028 |  |
 | 35 | Ghi chú theo câu, đánh dấu câu | Mọi chương trình | ✅ Đã làm xong | S6 |  |
 

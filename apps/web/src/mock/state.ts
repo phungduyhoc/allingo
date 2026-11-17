@@ -164,6 +164,8 @@ export interface MockAttemptRecord {
   sw?: ToeicSwDraft;
   /** Đợt 1 (S190) – E2E: cờ `mock.sw_ai_fail` lúc mở đề → câu chấm được báo lỗi kỹ thuật tới khi chấm lại */
   sw_ai_fail?: boolean;
+  /** Đợt 2 – đề IELTS 4 kỹ năng: kết quả phần Listening/Reading chấm lúc nộp (W/S chấm giả lập sau đó) */
+  ws_lr?: AttemptResult;
   sw_regrades?: number;
 }
 

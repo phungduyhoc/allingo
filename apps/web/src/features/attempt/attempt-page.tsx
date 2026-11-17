@@ -53,6 +53,7 @@ import { useExamLock } from '@/lib/exam-lock';
 import { LookupLayer } from '@/features/dictionary/lookup-layer';
 import { recordViewed } from '@/features/offline/viewed-store';
 import { SwExamRunner } from '@/features/toeic-sw/sw-exam-page';
+import { IeltsFullRunner } from '@/features/ielts-full/ielts-full-runner';
 import {
   answerOrEmpty,
   attemptReducer,
@@ -111,6 +112,8 @@ export function AttemptPage({ attemptId }: { attemptId: string }) {
       </div>
     );
   }
+  // Đợt 2: đề IELTS 4 kỹ năng – Listening → Reading (runner thường, từng kỹ năng) rồi Writing → Speaking theo bước
+  if (query.data.sw_format?.kind === 'ielts_ws') return <IeltsFullRunner attempt={query.data} saver={saver} closed={closed} serverLocked={serverLocked} />;
   // C7: đề TOEIC Speaking/Writing đầy đủ – runner riêng theo bước (chuẩn bị/nói/viết), chỉ đi tiếp
   if (query.data.sw_format) return <SwExamRunner attempt={query.data} />;
   return <AttemptRunner attempt={query.data} saver={saver} closed={closed} serverLocked={serverLocked} />;
@@ -122,7 +125,17 @@ function sectionDeadlines(attempt: Attempt): string[] {
   return [...new Set(ends)].sort((a, b) => Date.parse(a) - Date.parse(b));
 }
 
-function AttemptRunner({ attempt, saver, closed, serverLocked }: { attempt: Attempt; saver: DraftSaver; closed: boolean; serverLocked: readonly string[] }) {
+/**
+ * Đợt 2 – một phần (kỹ năng) của đề IELTS 4 kỹ năng: "Nộp bài" / hết giờ / hết Listening → `onFinish` (sang kỹ năng kế hoặc phần
+ * Writing) thay vì nộp cả đề; nhãn nút + hộp thoại theo phần.
+ */
+export interface AttemptPhase {
+  onFinish: () => Promise<void>;
+  submitLabel: string;
+  dialog: { title: string; desc: string; confirm: string; working: string; timeUpDesc: string };
+}
+
+export function AttemptRunner({ attempt, saver, closed, serverLocked, phase }: { attempt: Attempt; saver: DraftSaver; closed: boolean; serverLocked: readonly string[]; phase?: AttemptPhase }) {
   const t = useTranslations('attempt');
   const L = useLocalized();
   const sectionLabel = useSectionLabel();
@@ -444,6 +457,9 @@ function AttemptRunner({ attempt, saver, closed, serverLocked }: { attempt: Atte
   const [submitOpen, setSubmitOpen] = React.useState(false);
   const [forced, setForced] = React.useState(false);
   const [syncBlocked, setSyncBlocked] = React.useState(false);
+  // Đợt 2: kết thúc một phần của đề 4 kỹ năng (không nộp cả đề)
+  const [finishing, setFinishing] = React.useState(false);
+  const [finishError, setFinishError] = React.useState<unknown>(null);
   const goToResult = React.useCallback(() => router.replace(`/attempts/${attempt.id}/result`), [attempt.id, router]);
   const doSubmit = React.useCallback(
     async (opts: { force?: boolean } = {}) => {
@@ -455,6 +471,17 @@ function AttemptRunner({ attempt, saver, closed, serverLocked }: { attempt: Atte
         setSyncBlocked(true);
         return;
       }
+      if (phase) {
+        setFinishing(true);
+        setFinishError(null);
+        try {
+          await phase.onFinish();
+        } catch (err) {
+          setFinishError(err);
+          setFinishing(false);
+        }
+        return;
+      }
       submit.mutate(undefined, {
         onSuccess: () => {
           void saver.queue.clear();
@@ -462,7 +489,7 @@ function AttemptRunner({ attempt, saver, closed, serverLocked }: { attempt: Atte
         },
       });
     },
-    [goToResult, saver, sectionElapsed, submit],
+    [goToResult, phase, saver, sectionElapsed, submit],
   );
   React.useEffect(() => {
     submitRef.current = doSubmit;
@@ -786,7 +813,7 @@ function AttemptRunner({ attempt, saver, closed, serverLocked }: { attempt: Atte
         </Button>
       ) : (
         <Button variant="gold" onClick={() => setSubmitOpen(true)} data-testid="next-button">
-          {t('submit')}
+          {phase?.submitLabel ?? t('submit')}
         </Button>
       )}
     </div>
@@ -959,7 +986,8 @@ function AttemptRunner({ attempt, saver, closed, serverLocked }: { attempt: Atte
             saveStatus={saver.status}
             pending={saver.pending}
             onSubmit={() => setSubmitOpen(true)}
-            submitting={submit.isPending}
+            submitting={submit.isPending || finishing}
+            {...(phase ? { submitLabel: phase.submitLabel } : {})}
           />
           <ExamToolbar font={prefs.font} onFont={changeFont} onFocus={() => setFocusMode(true)}>
             {ranges.length > 1 ? <PartBar items={partItems} activeIndex={sectionIdx} onSelect={goToPart} /> : null}
@@ -1089,9 +1117,10 @@ function AttemptRunner({ attempt, saver, closed, serverLocked }: { attempt: Atte
         onOpenChange={setSubmitOpen}
         unanswered={unanswered}
         onConfirm={() => void doSubmit()}
-        submitting={submit.isPending}
-        error={submit.error ?? (syncBlocked ? new TypeError('draft not synced') : null)}
+        submitting={submit.isPending || finishing}
+        error={submit.error ?? finishError ?? (syncBlocked ? new TypeError('draft not synced') : null)}
         forced={forced}
+        {...(phase ? { labels: phase.dialog } : {})}
       />
       {traits.feedback ? (
         <LookupLayer enabled={lookupEnabled} source={{ type: 'passage', attemptId: attempt.id }} />

@@ -13,6 +13,11 @@ export async function saveSwAnswers(attemptId: string, answers: AttemptAnswerInp
   unwrap(await getApi().PUT('/attempts/{attemptId}/answers', { params: { path: { attemptId } }, body: { answers } as never }));
 }
 
+/** Đợt 2 – đề IELTS 4 kỹ năng: kết thúc kỹ năng hiện tại, bắt đầu kỹ năng kế (part_switch – giờ server; kỹ năng trước khoá) */
+export async function switchSkill(attemptId: string, sectionCode: string): Promise<void> {
+  unwrap(await getApi().POST('/attempts/{attemptId}/events', { params: { path: { attemptId } }, body: { type: 'part_switch', at: new Date().toISOString(), meta: { section_code: sectionCode } } as never }));
+}
+
 export async function startSwStep(attemptId: string, step: string): Promise<void> {
   unwrap(await getApi().POST('/attempts/{attemptId}/events', { params: { path: { attemptId } }, body: { type: TOEIC_SW_STEP_EVENT, at: new Date().toISOString(), meta: { step } } as never }));
 }

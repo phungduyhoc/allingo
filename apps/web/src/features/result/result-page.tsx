@@ -22,6 +22,7 @@ import { isProgramCode, skillOfSection } from '@allingo/schemas/program/registry
 import { programHref, useProgram } from '@/features/program/program-context';
 import { useSectionLabel } from '@/features/attempt/section-label';
 import { SwResultView } from '@/features/toeic-sw/sw-result';
+import { IeltsFullResultView } from '@/features/ielts-full/ielts-full-result';
 
 const SectionChart = dynamic(() => import('./section-chart'), {
   ssr: false,
@@ -36,8 +37,8 @@ export function ResultPage({ attemptId }: { attemptId: string }) {
   const tc = useTranslations('common');
   const activeProgram = useProgram();
   const tq = useTranslations('questionTypes');
-  // C7: đề TOEIC Speaking/Writing đang chấm từng câu → làm mới tới khi graded
-  const result = useAttemptResult(attemptId, { refetchInterval: (q) => (q.state.data?.toeic_sw?.status === 'grading' ? 2500 : false) });
+  // C7: đề TOEIC Speaking/Writing đang chấm từng câu → làm mới tới khi graded (Đợt 2: cả W/S của đề IELTS 4 kỹ năng)
+  const result = useAttemptResult(attemptId, { refetchInterval: (q) => (q.state.data?.toeic_sw?.status === 'grading' || q.state.data?.ielts_ws?.status === 'grading' ? 2500 : false) });
   // "Đề đã xem" cho trang offline (giữ tên đề đã biết từ lúc làm bài)
   React.useEffect(() => {
     recordViewed({ id: attemptId, kind: 'result', title: null, href: `/attempts/${attemptId}/result` });
@@ -76,6 +77,7 @@ export function ResultPage({ attemptId }: { attemptId: string }) {
 
   const r = result.data;
   if (r.toeic_sw) return <SwResultView result={{ ...r, toeic_sw: r.toeic_sw }} />;
+  if (r.ielts_ws) return <IeltsFullResultView result={{ ...r, ielts_ws: r.ielts_ws }} />;
   // C3: số câu đúng/tổng theo mục đánh số (IELTS /40); TOEIC: marks thiếu → theo câu như trước
   const markSum = marksTotal(r.by_section);
   const total = markSum.total;

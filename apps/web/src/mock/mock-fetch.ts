@@ -24,6 +24,7 @@ import { writingMock } from './writing';
 import { speechMock } from './speech';
 import { isRegradableItem, TOEIC_SW_MAX_REGRADES } from '@allingo/schemas/api/toeic-sw';
 import { isSwTestSet, MOCK_SW_TEST_SETS, mockSwDraft, mockSwFormat, mockSwLockedStep, mockSwResult, mockSwStartStep } from './toeic-sw';
+import { IELTS_FULL4_SET, isIeltsFull4Set, isWsQuestion, mockIeltsWsDraft, mockIeltsWsResult, mockWsFirstStart, mockWsFormat, mockWsLockedStep, mockWsStartStep } from './ielts-full4';
 import { MOCK_DIAGNOSTIC_QUESTIONS, MOCK_DIAGNOSTIC_SET } from './diagnostic-fixtures';
 
 /**
@@ -187,7 +188,15 @@ export function createMockFetch(): typeof fetch {
   const referral = referralHooks(state, uuid, nowIso);
 
   // C2: đề mẫu IELTS (chương trình khác TOEIC) – không vào ngân hàng luyện tập TOEIC
-  const findTestSet = (id: string): MockTestSet | undefined => MOCK_TEST_SETS.find((t) => t.id === id) ?? MOCK_SW_TEST_SETS.find((t) => t.id === id) ?? MOCK_IELTS_TEST_SETS.find((t) => t.id === id) ?? (id === MOCK_DIAGNOSTIC_SET.id ? MOCK_DIAGNOSTIC_SET : undefined);
+  const findTestSet = (id: string): MockTestSet | undefined => MOCK_TEST_SETS.find((t) => t.id === id) ?? MOCK_SW_TEST_SETS.find((t) => t.id === id) ?? MOCK_IELTS_TEST_SETS.find((t) => t.id === id) ?? (id === IELTS_FULL4_SET.id ? IELTS_FULL4_SET : undefined) ?? (id === MOCK_DIAGNOSTIC_SET.id ? MOCK_DIAGNOSTIC_SET : undefined);
+  /** Đợt 2: hết giờ phần Listening/Reading của đề 4 kỹ năng (mốc kết thúc muộn nhất của section L/R) → mốc bắt đầu muộn nhất của Writing */
+  const wsFirstStart = (a: MockAttemptRecord): string | null => {
+    if (a.sw?.kind !== 'ielts_ws') return null;
+    const clock = mockSectionClock(a, findTestSet(a.test_set_id), questionsOf(a));
+    const ends = [...clock.entries()].filter(([code]) => !isWsQuestion({ section_code: code })).map(([, c]) => c.ends_at);
+    const lrEnd = ends.every((e) => !!e) ? ends.sort().at(-1)! : null;
+    return mockWsFirstStart(a.sw, lrEnd);
+  };
   /** C7: thời lượng ghi âm đã tải lên của người học (null = chưa tải/không thuộc) – chấm giả lập Speaking */
   const recordingMsOf = (userId: string) => (id: string): number | null => {
     const up = (state as { s12?: { uploads?: Record<string, { user_id: string; uploaded: boolean; duration_ms?: number | null }> } }).s12?.uploads?.[id];
@@ -297,7 +306,7 @@ export function createMockFetch(): typeof fetch {
   const toAttemptDto = (a: MockAttemptRecord): Attempt => {
     const ts = findTestSet(a.test_set_id);
     const qs = questionsOf(a);
-    const nums = mockNumbering(a.program, qs);
+    const nums = mockNumbering(a.program, qs, a.sw?.kind === 'ielts_ws');
     const clock = mockSectionClock(a, ts, qs);
     const examFormat = mockExamFormat(a, ts, qs);
     // Như API: part đã nghe xong ở Exam Mode → passage.media_url = null
@@ -321,7 +330,7 @@ export function createMockFetch(): typeof fetch {
         return pub.passage?.media_asset_id && played.has(pub.passage.media_asset_id) ? { ...pub, passage: { ...pub.passage, media_url: null, media_expires_at: null } } : pub;
       }),
       exam_format: examFormat,
-      ...(a.sw ? { sw_format: mockSwFormat(a) } : {}),
+      ...(a.sw ? { sw_format: a.sw.kind === 'ielts_ws' ? mockWsFormat(a.sw, wsFirstStart(a)) : mockSwFormat(a) } : {}),
       draft_answers: Object.entries(a.answers).map(([question_id, r]) => ({ question_id, answer: r.answer, time_spent_ms: r.time_spent_ms, flagged: r.flagged })),
       started_at: a.started_at,
       expires_at: a.expires_at,
@@ -382,8 +391,16 @@ export function createMockFetch(): typeof fetch {
     };
   };
 
-  const gradeAttempt = (a: MockAttemptRecord): AttemptResult => {
-    const qs = questionsOf(a);
+  /** Đợt 2: kết quả đề IELTS 4 kỹ năng = phần L/R đã chấm lúc nộp + W/S giả lập; overall khi đủ 4 band */
+  const ieltsWsAttemptResult = (a: MockAttemptRecord, userId: string): AttemptResult => {
+    const lr = a.ws_lr!;
+    const ws = mockIeltsWsResult(a, findTestSet(a.test_set_id)!, recordingMsOf(userId), { listening: lr.by_skill?.listening?.scaled ?? null, reading: lr.by_skill?.reading?.scaled ?? null });
+    const skill = (code: 'writing' | 'speaking') => ({ correct: 0, total: ws.items.filter((i) => i.section_code.startsWith(code)).length, scaled: ws.bands[code], range: null, avg_time_ms: null, community_avg_time_ms: null, by_subskill: {}, by_topic: {} });
+    return { ...lr, scaled_score: ws.overall, scale: { ...lr.scale, bands: Object.fromEntries(Object.entries(ws.bands).filter(([, v]) => v !== null)), band: ws.overall, partial: ws.overall === null }, by_skill: { ...(lr.by_skill ?? {}), writing: skill('writing'), speaking: skill('speaking') }, ielts_ws: ws };
+  };
+
+  const gradeAttempt = (a: MockAttemptRecord, only?: (q: MockQuestion) => boolean): AttemptResult => {
+    const qs = only ? questionsOf(a).filter(only) : questionsOf(a);
     const bySection: AttemptResult['by_section'] = {};
     const byType: AttemptResult['by_question_type'] = {};
     const bySubskill: AttemptResult['by_subskill'] = {};
@@ -888,7 +905,7 @@ export function createMockFetch(): typeof fetch {
       const u = currentUser();
       const kind = url.searchParams.get('kind');
       // C1/C2: IELTS có đề mẫu các dạng câu; JLPT/HSK chưa có nội dung
-      const sets = params.program === 'toeic' ? [...MOCK_TEST_SETS, ...MOCK_SW_TEST_SETS] : params.program === 'ielts' ? MOCK_IELTS_TEST_SETS : [];
+      const sets = params.program === 'toeic' ? [...MOCK_TEST_SETS, ...MOCK_SW_TEST_SETS] : params.program === 'ielts' ? [...MOCK_IELTS_TEST_SETS, IELTS_FULL4_SET] : [];
       const data = sets.filter((t) => !kind || t.kind === kind).map((t) => summarize(t, u?.id ?? null));
       return json(200, { data, next_cursor: null });
     }),
@@ -931,12 +948,19 @@ export function createMockFetch(): typeof fetch {
         if (!mockFlagOn(flag)) return error(503, 'feature_disabled', 'Feature is disabled', { flag, message_key: 'errors.feature_disabled', retry_after_sec: 60 });
         if (!isPro(u)) return error(403, 'forbidden', 'Feature requires an upgrade', { feature: sw.skill === 'speaking' ? 'grade_speaking' : 'grade_writing', gate: sw.skill === 'speaking' ? 'grade_speaking' : 'grade_writing', upgrade: true });
       }
+      // Đợt 2: đề IELTS 4 kỹ năng – chỉ Exam Mode, kill-switch Writing + Speaking, quyền chấm (Pro)
+      const ws = isIeltsFull4Set(t) ? mockIeltsWsDraft(t, mockFlagOn('mock.sw_fast')) : null;
+      if (ws) {
+        if (b.mode !== 'exam') return error(400, 'validation_failed', 'Exam mode only', { reason: 'exam_only' });
+        for (const flag of ['ff.grading.writing', 'ff.grading.speaking']) if (!mockFlagOn(flag)) return error(503, 'feature_disabled', 'Feature is disabled', { flag, message_key: 'errors.feature_disabled', retry_after_sec: 60 });
+        if (!isPro(u)) return error(403, 'forbidden', 'Feature requires an upgrade', { feature: 'grade_writing', gate: 'grade_writing', upgrade: true });
+      }
       const over = quotaExceeded(u, feature);
       if (over) return over;
       consumeQuota(u, feature);
       const started = Date.now();
       const rec: MockAttemptRecord = {
-        ...(sw ? { sw, ...(mockFlagOn('mock.sw_ai_fail') ? { sw_ai_fail: true } : {}) } : {}),
+        ...(sw ? { sw, ...(mockFlagOn('mock.sw_ai_fail') ? { sw_ai_fail: true } : {}) } : ws ? { sw: ws } : {}),
         id: uuid(),
         user_id: u.id,
         test_set_id: t.id,
@@ -1033,14 +1057,17 @@ export function createMockFetch(): typeof fetch {
       // Quá hạn + ân hạn 30 s → 409 (như API)
       if (a.expires_at && Date.now() > Date.parse(a.expires_at) + ATTEMPT_GRACE_SECONDS * 1000) return error(409, 'conflict', 'Attempt has expired', { expires_at: a.expires_at });
       const b = body as { answers?: { question_id: string; answer: unknown; time_spent_ms?: number; flagged?: boolean }[]; section_elapsed_sec?: Record<string, number>; ui_state?: Record<string, unknown> };
-      // C7: đề TOEIC Speaking/Writing – khoá theo bước (chỉ đi tiếp), ghi âm phải của chính người học đã tải lên
-      if (a.sw) {
+      // C7: đề TOEIC Speaking/Writing – khoá theo bước (chỉ đi tiếp), ghi âm phải của chính người học đã tải lên.
+      // Đợt 2: đề IELTS 4 kỹ năng – lô chỉ gồm câu Writing/Speaking đi theo bước; lô Listening/Reading theo đồng hồ kỹ năng (dưới)
+      const wsIds = a.sw?.kind === 'ielts_ws' ? new Set(a.sw.steps.flatMap((x) => x.question_ids)) : null;
+      if (a.sw && (!wsIds || (b.answers ?? []).every((x) => wsIds.has(x.question_id)))) {
         let lockedStep: string | null = null;
         let accepted = 0;
+        const firstStart = wsFirstStart(a);
         for (const ans of b.answers ?? []) {
           const parsed = answerInputSchema.safeParse(ans.answer);
           if (!parsed.success) return error(400, 'validation_failed', 'Invalid answer', { question_id: ans.question_id });
-          const locked = mockSwLockedStep(a, ans.question_id);
+          const locked = wsIds ? mockWsLockedStep(a, ans.question_id, firstStart) : mockSwLockedStep(a, ans.question_id);
           if (locked) {
             lockedStep = locked;
             continue;
@@ -1054,6 +1081,7 @@ export function createMockFetch(): typeof fetch {
         return empty(204);
       }
       // C3: đồng hồ theo section – đáp án vào section đã hết giờ → 409 section_locked (cả lô bị từ chối, client bỏ các câu đó)
+      if (wsIds) b.answers = (b.answers ?? []).filter((x) => !wsIds.has(x.question_id));
       const clock = mockSectionClock(a, findTestSet(a.test_set_id), questionsOf(a));
       const sectionOfQ = new Map(questionsOf(a).map((q) => [q.question_id, q.section_code]));
       // Như API: lưu phần hợp lệ của lô, câu thuộc section đã khoá → 409 conflict + details.reason = section_locked
@@ -1088,7 +1116,10 @@ export function createMockFetch(): typeof fetch {
           a.audio_plays = { ...a.audio_plays, [qid]: (a.audio_plays?.[qid] ?? 0) + 1 };
         }
         // C7: step_start (meta.step) – bắt đầu bước kế tiếp của đề TOEIC Speaking/Writing
-        if (parsed.data.type === 'step_start' && a.sw && a.status === 'in_progress' && typeof parsed.data.meta?.step === 'string') mockSwStartStep(a, parsed.data.meta.step);
+        if (parsed.data.type === 'step_start' && a.sw && a.status === 'in_progress' && typeof parsed.data.meta?.step === 'string') {
+          if (a.sw.kind === 'ielts_ws') mockWsStartStep(a, parsed.data.meta.step, wsFirstStart(a));
+          else mockSwStartStep(a, parsed.data.meta.step);
+        }
         if (a.events.length > 500) a.events.shift();
         persist();
       }
@@ -1100,6 +1131,16 @@ export function createMockFetch(): typeof fetch {
       const a = state.attempts[params.attemptId!];
       if (!a || a.user_id !== u.id) return error(404, 'not_found', 'Attempt not found');
       if (a.result) return json(200, a.result); // idempotent
+      // Đợt 2: đề IELTS 4 kỹ năng – Listening/Reading chấm ngay, Writing/Speaking "đang chấm" ~1,5 s
+      if (a.sw?.kind === 'ielts_ws') {
+        if (!a.submitted_at) {
+          a.ws_lr = gradeAttempt(a, (q) => !isWsQuestion(q));
+          a.submitted_at = nowIso();
+          a.status = 'submitted';
+          persist();
+        }
+        return json(200, ieltsWsAttemptResult(a, u.id));
+      }
       // C7: đề TOEIC Speaking/Writing – "đang chấm" ~1,5 s rồi hợp nhất (GET /result tính lại)
       if (a.sw) {
         if (!a.submitted_at) {
@@ -1128,6 +1169,8 @@ export function createMockFetch(): typeof fetch {
       const a = state.attempts[params.attemptId!];
       if (!a || a.user_id !== u.id) return error(404, 'not_found', 'Attempt not found');
       if (!a.sw) return error(400, 'validation_failed', 'Only TOEIC Speaking/Writing tests can be regraded', { reason: 'not_toeic_sw' });
+      // Đợt 2: chấm giả lập W/S của đề IELTS không có lỗi kỹ thuật
+      if (a.sw.kind === 'ielts_ws') return error(409, 'conflict', 'No technically failed item to regrade', { reason: 'nothing_to_regrade' });
       if (!a.submitted_at) return error(409, 'conflict', 'Attempt is not submitted', { reason: 'not_submitted' });
       const r = mockSwResult(a, findTestSet(a.test_set_id)!, recordingMsOf(u.id));
       const items = r.toeic_sw.items.filter(isRegradableItem);
@@ -1146,6 +1189,16 @@ export function createMockFetch(): typeof fetch {
       if (u instanceof Response) return u;
       const a = state.attempts[params.attemptId!];
       if (!a || a.user_id !== u.id) return error(404, 'not_found', 'Attempt not found');
+      if (a.sw?.kind === 'ielts_ws' && a.submitted_at) {
+        const r = ieltsWsAttemptResult(a, u.id);
+        if (r.ielts_ws?.status === 'graded' && !a.result) {
+          a.result = r;
+          a.status = 'graded';
+          learning.onAttemptGraded(a);
+          persist();
+        }
+        return json(200, r);
+      }
       if (a.sw && a.submitted_at) {
         const r = mockSwResult(a, findTestSet(a.test_set_id)!, recordingMsOf(u.id));
         // Chấm xong → chốt kết quả (lịch sử đề, điểm gần nhất) như attempt graded của API
@@ -1180,14 +1233,17 @@ export function createMockFetch(): typeof fetch {
       if (u instanceof Response) return u;
       const a = state.attempts[params.attemptId!];
       if (!a || a.user_id !== u.id) return error(404, 'not_found', 'Attempt not found');
-      if (!a.result) return error(409, 'conflict', 'Attempt not submitted yet');
+      // Đợt 2: đề IELTS 4 kỹ năng – xem lại Listening/Reading ngay khi nộp (W/S không có trong xem lại)
+      const wsReview = a.sw?.kind === 'ielts_ws';
+      if (!a.result && !(wsReview && a.submitted_at)) return error(409, 'conflict', 'Attempt not submitted yet');
       // Lọc kết hợp như API: only_wrong (is_correct === false), flagged, section
       const onlyWrong = url.searchParams.get('only_wrong') === 'true';
       const flaggedOnly = url.searchParams.get('flagged') === 'true';
       const section = url.searchParams.get('section');
       const items: AttemptReview['items'] = [];
-      const reviewNums = mockNumbering(a.program, questionsOf(a));
-      for (const q of questionsOf(a)) {
+      const reviewQs = wsReview ? questionsOf(a).filter((q) => !isWsQuestion(q)) : questionsOf(a);
+      const reviewNums = mockNumbering(a.program, reviewQs, wsReview);
+      for (const q of reviewQs) {
         const rec = a.answers[q.question_id];
         const g = grade(q.content, rec?.answer ?? null);
         if (onlyWrong && g.is_correct !== false) continue;
@@ -1375,7 +1431,7 @@ export function createMockFetch(): typeof fetch {
         200,
         MOCK_PROGRAMS.map((p, i) => {
           const def = programDef(p.code);
-          const sets = p.code === 'toeic' ? MOCK_TEST_SETS.length : p.code === 'ielts' ? MOCK_IELTS_TEST_SETS.length : 0;
+          const sets = p.code === 'toeic' ? MOCK_TEST_SETS.length : p.code === 'ielts' ? MOCK_IELTS_TEST_SETS.length + 1 : 0;
           const launched = !def?.launch_flag || mockFlagOn(def.launch_flag);
           return { ...p, status: launched && sets > 0 ? 'available' : 'coming_soon', phase: def?.phase ?? 3, sort_order: i + 1, skills: [...(def?.skills ?? [])], published_test_sets: sets, question_types: [...(def?.question_types ?? [])] };
         }),

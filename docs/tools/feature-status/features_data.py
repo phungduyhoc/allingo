@@ -57,9 +57,9 @@ ROWS = [
     ("C", "Exam Mode TOEIC Listening: phát một lần liên tục, không tua, gia hạn URL audio", "TOEIC", DONE, "S4", "Chạy thật cần: thử tay trên Safari/Firefox (mới kiểm Chromium)."),
     ("C", "Luyện theo Part (practice / drill / luyện tính giờ), từ khoá, đề mini tự sinh", "TOEIC, IELTS", DONE, "S3, S4", ""),
     ("C", "Chấm + quy đổi điểm TOEIC L&R (ước tính), chẩn đoán theo quy tắc, xem lại (lọc sai/đánh dấu, transcript)", "TOEIC", DONE, "S3, S4", ""),
-    ("C", "IELTS Reading & Listening định dạng máy tính: đánh số 1–40, đồng hồ theo kỹ năng, nghe một lần, đọc trước / xem lại, band", "IELTS", DONE, "C3, ADR-0039", "Kịch bản đề Listening mẫu ngắn hơn đề thật (S172)."),
+    ("C", "IELTS Reading & Listening định dạng máy tính: đánh số 1–40, đồng hồ theo kỹ năng, nghe một lần, đọc trước / xem lại, band", "IELTS", DONE, "C3, ADR-0039, Đợt 2", "Kịch bản Listening mẫu viết dài thêm ở Đợt 2 (~3.100 từ, ~21–23 phút lời thoại – S172); audio thật cần chạy lại seed:media."),
     ("C", "Đề TOEIC Speaking (11 câu) & Writing (8 câu) đầy đủ: Exam Mode theo bước, chấm từng câu, quy đổi 0–200 + mức năng lực", "TOEIC", DONE, "C7, ADR-0042, Đợt 1 (1.6)", "Đợt 1: chấm lại câu lỗi kỹ thuật (≤ 3 lần/đề, S190), đọc câu hỏi Q5–10 bằng TTS (S191), cắt ghi âm theo thời gian nói (S194). Chạy thật cần: khoá AI + Azure Speech."),
-    ("C", "Đề IELTS đầy đủ 4 kỹ năng (L + R + W + S trong một lượt, band tổng)", "IELTS", TODO, "C3 (band tổng mới tính khi đủ 4 kỹ năng)", "Cần có: luồng Exam Mode cho Writing Task 1+2 (60 phút) và Speaking Part 1–3 trong cùng đề (mở rộng cơ chế bước của C7), hợp nhất band 4 kỹ năng, đề mẫu đủ 4 kỹ năng."),
+    ("C", "Đề IELTS đầy đủ 4 kỹ năng (L + R + W + S trong một lượt, band tổng)", "IELTS", DONE, "Đợt 2, ADR-0044", "Listening → Reading theo đồng hồ kỹ năng, Writing (Task 1 + 2 một bước 60′) → Speaking Part 1–3 theo bước; band Writing (Task 2 × 2), Speaking (trung bình tiêu chí), band tổng – ước tính (A332). Đề mẫu `ielts-full-01`. Còn lại: Speaking dạng phỏng vấn hỏi từng câu (S201); chạy thật cần khoá AI + Azure Speech."),
     ("C", "Khoá trợ giúp AI / sổ lỗi khi đang thi (Exam Mode lock)", "Mọi chương trình", DONE, "S6, ADR-0028", ""),
     ("C", "Ghi chú theo câu, đánh dấu câu", "Mọi chương trình", DONE, "S6", ""),
     # D

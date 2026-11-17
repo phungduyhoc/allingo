@@ -4567,6 +4567,60 @@
       "noCredits": "Not enough credits to regrade – top up and try again.",
       "limit": "This test has been regraded the maximum of 3 times.",
       "failed": "Could not regrade – please try again later."
+    },
+    "ielts": {
+      "title": {
+        "writing": "IELTS Writing – test",
+        "speaking": "IELTS Speaking – test"
+      },
+      "writingSteps": "Writing – Task 1 and Task 2",
+      "task": "Task {n}",
+      "part": "Speaking Part {n}",
+      "finish": {
+        "listening": "Finish Listening",
+        "reading": "Finish Reading"
+      },
+      "finishTitle": {
+        "listening": "Finish the Listening section?",
+        "reading": "Finish the Reading section?"
+      },
+      "finishDesc": {
+        "listening": "You will move on to Reading (60 minutes) and cannot return to Listening.",
+        "reading": "You will move on to Writing (60 minutes for Task 1 and Task 2) and cannot return to Reading."
+      },
+      "finishConfirm": {
+        "listening": "Go to Reading",
+        "reading": "Go to Writing"
+      },
+      "finishing": "Moving on…",
+      "timeUpDesc": {
+        "listening": "Listening time is up – moving on to Reading.",
+        "reading": "Reading time is up – moving on to Writing."
+      },
+      "writingHint": "One 60-minute step for both tasks – spend about 20 minutes on Task 1 and 40 minutes on Task 2 (Task 2 counts double).",
+      "minWords": "at least {min} words",
+      "cuePoints": "You should say:",
+      "stopEarly": "Done speaking – next part",
+      "resultTitle": "IELTS result – full 4-skill test",
+      "overall": "Overall band (estimated)",
+      "skill": {
+        "listening": "Listening",
+        "reading": "Reading",
+        "writing": "Writing",
+        "speaking": "Speaking"
+      },
+      "pendingBand": "Grading",
+      "grading": "Grading Writing/Speaking {done}/{total} – this page updates automatically",
+      "writingTasks": "Writing – band per task",
+      "speakingParts": "Speaking – band per part",
+      "criteria": {
+        "fluency_coherence": "Fluency & coherence",
+        "lexical_resource": "Lexical resource",
+        "grammatical_range_accuracy": "Grammar",
+        "pronunciation": "Pronunciation"
+      },
+      "review": "Review Listening & Reading",
+      "estimateNote": "Bands are Allingo ESTIMATES: Writing = (Task 1 + 2 × Task 2) / 3, Speaking = each criterion averaged across parts, overall = average of the four skills (.25/.75 rounding). Blank or ungradable tasks/parts count as 0; credits are only charged for AI-graded work."
     }
   },
   "voiceConsent": {

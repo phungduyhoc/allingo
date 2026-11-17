@@ -4567,6 +4567,60 @@
       "noCredits": "Không đủ credit để chấm lại – nạp thêm rồi thử lại.",
       "limit": "Đã chấm lại tối đa 3 lần cho bài này.",
       "failed": "Chưa chấm lại được – thử lại sau."
+    },
+    "ielts": {
+      "title": {
+        "writing": "IELTS Writing – bài thi",
+        "speaking": "IELTS Speaking – bài thi"
+      },
+      "writingSteps": "Writing – Task 1 và Task 2",
+      "task": "Task {n}",
+      "part": "Speaking Part {n}",
+      "finish": {
+        "listening": "Kết thúc Listening",
+        "reading": "Kết thúc Reading"
+      },
+      "finishTitle": {
+        "listening": "Kết thúc phần Listening?",
+        "reading": "Kết thúc phần Reading?"
+      },
+      "finishDesc": {
+        "listening": "Bạn sẽ chuyển sang Reading (60 phút) và không quay lại phần Listening được nữa.",
+        "reading": "Bạn sẽ chuyển sang Writing (60 phút cho Task 1 và Task 2) và không quay lại phần Reading được nữa."
+      },
+      "finishConfirm": {
+        "listening": "Sang Reading",
+        "reading": "Sang Writing"
+      },
+      "finishing": "Đang chuyển phần…",
+      "timeUpDesc": {
+        "listening": "Đã hết giờ phần Listening – đang chuyển sang Reading.",
+        "reading": "Đã hết giờ phần Reading – đang chuyển sang Writing."
+      },
+      "writingHint": "Một bước 60 phút cho cả hai Task – nên dành khoảng 20 phút cho Task 1 và 40 phút cho Task 2 (Task 2 tính gấp đôi).",
+      "minWords": "tối thiểu {min} từ",
+      "cuePoints": "Bạn nên nói về:",
+      "stopEarly": "Nói xong – sang phần tiếp theo",
+      "resultTitle": "Kết quả IELTS – đề đầy đủ 4 kỹ năng",
+      "overall": "Band tổng (ước tính)",
+      "skill": {
+        "listening": "Listening",
+        "reading": "Reading",
+        "writing": "Writing",
+        "speaking": "Speaking"
+      },
+      "pendingBand": "Đang chấm",
+      "grading": "Đang chấm Writing/Speaking {done}/{total} – trang tự cập nhật",
+      "writingTasks": "Writing – band từng Task",
+      "speakingParts": "Speaking – band từng Part",
+      "criteria": {
+        "fluency_coherence": "Lưu loát & mạch lạc",
+        "lexical_resource": "Vốn từ",
+        "grammatical_range_accuracy": "Ngữ pháp",
+        "pronunciation": "Phát âm"
+      },
+      "review": "Xem lại Listening & Reading",
+      "estimateNote": "Band là ƯỚC TÍNH của Allingo: Writing = (Task 1 + 2 × Task 2) / 3, Speaking = trung bình từng tiêu chí qua các Part, band tổng = trung bình 4 kỹ năng (làm tròn .25/.75). Task/Part bỏ trống hoặc không chấm được tính 0; credit chỉ trừ cho bài đã chấm bằng AI."
     }
   },
   "voiceConsent": {

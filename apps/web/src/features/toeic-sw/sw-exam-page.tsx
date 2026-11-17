@@ -18,7 +18,7 @@ import { formatClock } from '@/features/attempt/clock';
 import { useRecorder } from '@/features/speech/use-recorder';
 
 type Step = ToeicSwFormat['steps'][number];
-type Content = Record<string, unknown> & { stem?: string; image_asset_id?: string; reading_text?: string; info_text?: string; questions?: string[]; keywords?: string[]; request_text?: string; bullets?: string[] };
+type Content = Record<string, unknown> & { stem?: string; image_asset_id?: string; reading_text?: string; info_text?: string; questions?: string[]; keywords?: string[]; request_text?: string; bullets?: string[]; cue_points?: string[] };
 
 /** Giờ server ước tính (`offset` = server − máy học viên) – tick 250 ms */
 function useServerNow(serverTimeIso: string): { now: number; offset: number } {
@@ -45,6 +45,8 @@ const stepTotalMs = (s: Step) => (s.read_sec + (s.listen_sec ?? 0) + s.prep_sec 
 export function SwExamRunner({ attempt }: { attempt: Attempt }) {
   const t = useTranslations('toeicSw');
   const fmt = attempt.sw_format!;
+  // Đợt 2: phần Writing → Speaking của đề IELTS 4 kỹ năng (mỗi bước một kỹ năng)
+  const ielts = fmt.kind === 'ielts_ws';
   const router = useRouter();
   const submit = useSubmitAttempt(attempt.id);
   const { now, offset } = useServerNow(attempt.server_time);
@@ -54,11 +56,12 @@ export function SwExamRunner({ attempt }: { attempt: Attempt }) {
   const busy = React.useRef(false);
   const questions = React.useMemo(() => new Map(attempt.questions.map((q) => [q.question_id, q])), [attempt.questions]);
   const initialText = React.useMemo(() => new Map(attempt.draft_answers.map((a) => [a.question_id, a.answer.type === 'essay' ? a.answer.text : ''])), [attempt.draft_answers]);
-  // Đợt 1 (S180): đề Speaking ghi âm tự động theo giờ – hỏi đồng ý xử lý giọng nói ngay khi vào đề (không chờ lần tải đầu)
-  React.useEffect(() => {
-    if (fmt.skill === 'speaking') void ensureVoiceConsent();
-  }, [fmt.skill]);
   const step = fmt.steps[index]!;
+  const stepSkill = step.skill ?? fmt.skill;
+  // Đợt 1 (S180): bước Speaking ghi âm tự động theo giờ – hỏi đồng ý xử lý giọng nói ngay khi tới phần nói (không chờ lần tải đầu)
+  React.useEffect(() => {
+    if (stepSkill === 'speaking') void ensureVoiceConsent();
+  }, [stepSkill]);
   const startMs = starts[step.key] ?? now;
   const endMs = startMs + stepTotalMs(step);
 
@@ -84,11 +87,17 @@ export function SwExamRunner({ attempt }: { attempt: Attempt }) {
     }
   }, [attempt.id, fmt.steps, index, offset, router, submit, t]);
 
-  const numbers = step.numbers.length > 1 ? t('questionRange', { from: step.numbers[0]!, to: step.numbers.at(-1)! }) : t('question', { n: step.numbers[0]! });
+  const numbers = ielts
+    ? stepSkill === 'writing'
+      ? t('ielts.writingSteps')
+      : t('ielts.part', { n: step.numbers[0]! })
+    : step.numbers.length > 1
+      ? t('questionRange', { from: step.numbers[0]!, to: step.numbers.at(-1)! })
+      : t('question', { n: step.numbers[0]! });
   return (
-    <div className="min-h-dvh bg-background" data-testid="sw-exam" data-skill={fmt.skill}>
+    <div className="min-h-dvh bg-background" data-testid="sw-exam" data-skill={stepSkill} data-kind={fmt.kind}>
       <header className="flex h-14 items-center justify-between gap-3 bg-navy px-4 text-navy-foreground">
-        <span className="font-semibold">{t(`title.${fmt.skill}`)}</span>
+        <span className="font-semibold">{ielts ? t(`ielts.title.${stepSkill}`) : t(`title.${fmt.skill}`)}</span>
         <span className="tabular text-sm" data-testid="sw-progress">
           {t('progress', { current: index + 1, total: fmt.steps.length })}
         </span>
@@ -104,10 +113,10 @@ export function SwExamRunner({ attempt }: { attempt: Attempt }) {
           <p className="py-10 text-center text-muted-foreground" data-testid="sw-submitting">
             {t('submitting')}
           </p>
-        ) : fmt.skill === 'speaking' ? (
-          <SpeakingStep key={step.key} attemptId={attempt.id} step={step} question={questions.get(step.question_ids[0]!)} startMs={startMs} nowMs={now} offset={offset} onDone={advance} />
+        ) : stepSkill === 'speaking' ? (
+          <SpeakingStep key={step.key} attemptId={attempt.id} step={step} question={questions.get(step.question_ids[0]!)} startMs={startMs} nowMs={now} offset={offset} onDone={advance} canStopEarly={ielts} />
         ) : (
-          <WritingStep key={step.key} attemptId={attempt.id} step={step} questions={step.question_ids.map((id) => questions.get(id)).filter((q): q is QuestionPublic => !!q)} initial={initialText} endMs={endMs} nowMs={now} offset={offset} last={index === fmt.steps.length - 1} onDone={advance} />
+          <WritingStep key={step.key} attemptId={attempt.id} step={step} questions={step.question_ids.map((id) => questions.get(id)).filter((q): q is QuestionPublic => !!q)} initial={initialText} endMs={endMs} nowMs={now} offset={offset} last={index === fmt.steps.length - 1} onDone={advance} ielts={ielts} />
         )}
       </main>
     </div>
@@ -158,6 +167,16 @@ function PromptView({ q, content, compact = false }: { q: QuestionPublic | undef
           ))}
         </p>
       ) : null}
+      {content.cue_points?.length ? (
+        <div className="rounded-md border border-border bg-muted/40 p-4" data-testid="sw-cue-card">
+          <p className="text-sm text-muted-foreground">{t('ielts.cuePoints')}</p>
+          <ul className="mt-1 list-disc pl-5 text-base">
+            {content.cue_points.map((c) => (
+              <li key={c}>{c}</li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
       {content.questions?.length ? (
         <ul className="space-y-1 text-base font-medium" data-testid="sw-questions">
           {content.questions.map((x) => (
@@ -198,7 +217,7 @@ function useQuestionAudio(text: string, fromMs: number, toMs: number, offset: nu
   }, [text, fromMs, toMs, offset]);
 }
 
-function SpeakingStep({ attemptId, step, question, startMs, nowMs, offset, onDone }: { attemptId: string; step: Step; question: QuestionPublic | undefined; startMs: number; nowMs: number; offset: number; onDone: () => void }) {
+function SpeakingStep({ attemptId, step, question, startMs, nowMs, offset, onDone, canStopEarly = false }: { attemptId: string; step: Step; question: QuestionPublic | undefined; startMs: number; nowMs: number; offset: number; onDone: () => void; canStopEarly?: boolean }) {
   const t = useTranslations('toeicSw');
   const ts = useTranslations('speechCommon');
   const content = (question?.content ?? {}) as Content;
@@ -274,13 +293,21 @@ function SpeakingStep({ attemptId, step, question, startMs, nowMs, offset, onDon
           ) : null}
         </div>
         {rec.error ? <p className="text-sm text-destructive" data-testid="sw-mic-error">{ts(`errors.${rec.error}`)}</p> : null}
+        {/* Đợt 2 – IELTS: nói xong trước thời gian tối đa → dừng ghi âm, tải lên và sang phần kế */}
+        {canStopEarly && phase === 'record' ? (
+          <div className="flex justify-end">
+            <Button type="button" variant="outline" onClick={() => stop()} data-testid="sw-stop-early">
+              {t('ielts.stopEarly')}
+            </Button>
+          </div>
+        ) : null}
       </CardContent>
     </Card>
   );
 }
 
 // ------------------------------------------------------------------ Writing
-function WritingStep({ attemptId, step, questions, initial, endMs, nowMs, offset, last, onDone }: { attemptId: string; step: Step; questions: QuestionPublic[]; initial: ReadonlyMap<string, string>; endMs: number; nowMs: number; offset: number; last: boolean; onDone: () => void }) {
+function WritingStep({ attemptId, step, questions, initial, endMs, nowMs, offset, last, onDone, ielts = false }: { attemptId: string; step: Step; questions: QuestionPublic[]; initial: ReadonlyMap<string, string>; endMs: number; nowMs: number; offset: number; last: boolean; onDone: () => void; ielts?: boolean }) {
   const t = useTranslations('toeicSw');
   const [texts, setTexts] = React.useState<Record<string, string>>(() => Object.fromEntries(step.question_ids.map((id) => [id, initial.get(id) ?? ''])));
   const [confirm, setConfirm] = React.useState(false);
@@ -332,15 +359,21 @@ function WritingStep({ attemptId, step, questions, initial, endMs, nowMs, offset
           {formatClock(left)}
         </span>
       </div>
+      {ielts ? (
+        <p className="text-sm text-muted-foreground" data-testid="sw-writing-hint">
+          {t('ielts.writingHint')}
+        </p>
+      ) : null}
       {questions.map((q) => {
         const content = q.content as Content & { question_number?: number; word_limit?: { min: number; max?: number } };
-        const n = content.question_number ?? q.order_no;
+        // IELTS: số Task theo kế hoạch bước (1, 2); TOEIC: số câu trong đề
+        const n = ielts ? (step.numbers[step.question_ids.indexOf(q.question_id)] ?? 1) : (content.question_number ?? q.order_no);
         const words = countEssayWords(texts[q.question_id] ?? '');
         return (
           <Card key={q.question_id} data-testid={`sw-q-${n}`}>
             <CardContent className="space-y-3 p-5">
-              <p className="font-semibold">{t('question', { n })}</p>
-              <PromptView q={q} content={content} compact={questions.length > 1 && n > (step.numbers[0] ?? 0)} />
+              <p className="font-semibold">{ielts ? t('ielts.task', { n }) : t('question', { n })}</p>
+              <PromptView q={q} content={content} compact={!ielts && questions.length > 1 && n > (step.numbers[0] ?? 0)} />
               <Label htmlFor={`sw-essay-${n}`} className="sr-only">
                 {t('answerLabel', { n })}
               </Label>
@@ -358,6 +391,7 @@ function WritingStep({ attemptId, step, questions, initial, endMs, nowMs, offset
               />
               <p className="tabular text-xs text-muted-foreground" data-testid={`sw-words-${n}`} data-words={words}>
                 {t('words', { count: words })}
+                {ielts && content.word_limit?.min ? ` · ${t('ielts.minWords', { min: content.word_limit.min })}` : ''}
               </p>
             </CardContent>
           </Card>
