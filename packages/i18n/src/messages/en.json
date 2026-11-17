@@ -451,7 +451,31 @@
     "ieltsNowPart": "Now playing {part} · questions {from}–{to}",
     "ieltsPrereadTime": "{seconds, plural, =1 {Audio starts in 1 second} other {Audio starts in # seconds}}",
     "ieltsReviewTime": "Review time left: {time}",
-    "ieltsPrereadBadge": "Read the questions"
+    "ieltsPrereadBadge": "Read the questions",
+    "ordering": {
+      "answer": "Your sentence",
+      "empty": "Tap the words below in the right order.",
+      "pool": "Words",
+      "add": "Add “{word}”",
+      "remove": "Remove “{word}” (position {position})",
+      "reset": "Start over",
+      "preview": "Sentence:",
+      "correct": "Correct sentence:"
+    },
+    "dictation": {
+      "label": "Write down what you hear",
+      "hint": "Spelling counts; punctuation does not.",
+      "hintCjk": "Type with a Japanese/Chinese input method; marked character by character, punctuation not counted.",
+      "correct": "Answer:"
+    },
+    "handwriting": {
+      "labelZh": "Type the Chinese character (Chinese input method)",
+      "labelJa": "Type the kanji (Japanese input method)",
+      "hint": "Use your keyboard input method – on-screen handwriting is not supported yet.",
+      "correct": "Correct character:"
+    },
+    "rubyFurigana": "Furigana",
+    "rubyPinyin": "Pinyin"
   },
   "result": {
     "title": "Result",

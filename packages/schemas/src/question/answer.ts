@@ -7,27 +7,46 @@ const keySchema = z.string().min(1).max(32);
 
 export const mcqSingleAnswerSchema = z.object({ type: z.literal('mcq_single'), selected: keySchema.nullable() });
 export const mcqMultiAnswerSchema = z.object({ type: z.literal('mcq_multi'), selected: z.array(keySchema).max(10) });
-export const fillBlankAnswerSchema = z.object({ type: z.literal('fill_blank'), blanks: z.record(keySchema, z.string().max(200)) });
+export const fillBlankAnswerSchema = z.object({
+  type: z.literal('fill_blank'),
+  blanks: z.record(keySchema, z.string().max(200)),
+});
 export const matchingAnswerSchema = z.object({ type: z.literal('matching'), pairs: z.record(keySchema, keySchema) });
-export const dragDropAnswerSchema = z.object({ type: z.literal('drag_drop'), placements: z.record(keySchema, keySchema) });
-export const mapLabelAnswerSchema = z.object({ type: z.literal('map_label'), positions: z.record(keySchema, keySchema) });
-export const tfngAnswerSchema = z.object({ type: z.literal('tfng'), values: z.record(keySchema, z.enum(['true', 'false', 'not_given'])) });
+export const dragDropAnswerSchema = z.object({
+  type: z.literal('drag_drop'),
+  placements: z.record(keySchema, keySchema),
+});
+export const mapLabelAnswerSchema = z.object({
+  type: z.literal('map_label'),
+  positions: z.record(keySchema, keySchema),
+});
+export const tfngAnswerSchema = z.object({
+  type: z.literal('tfng'),
+  values: z.record(keySchema, z.enum(['true', 'false', 'not_given'])),
+});
 export const orderingAnswerSchema = z.object({ type: z.literal('ordering'), order: z.array(keySchema).max(15) });
 export const dictationAnswerSchema = z.object({ type: z.literal('dictation'), text: z.string().max(4000) });
 export const essayAnswerSchema = z.object({ type: z.literal('essay'), text: z.string().max(20_000) });
 export const speakingAnswerSchema = z.object({ type: z.literal('speaking'), recording_id: uuidSchema });
 export const handwritingAnswerSchema = z.object({
   type: z.literal('handwriting'),
-  /** Danh sách nét, mỗi nét là mảng điểm [x, y] đã chuẩn hoá 0–1 */
-  strokes: z.array(z.array(z.tuple([z.number(), z.number()])).min(2)).max(64),
+  /** Đợt 4: chữ gõ bằng bộ gõ (web) – tự chấm so với `target` */
+  text: z.string().max(16).optional(),
+  /** Danh sách nét, mỗi nét là mảng điểm [x, y] đã chuẩn hoá 0–1 (chấm thủ công) */
+  strokes: z
+    .array(z.array(z.tuple([z.number(), z.number()])).min(2))
+    .max(64)
+    .optional(),
   image_key: z.string().max(300).optional(),
 });
 
 // C2 – IELTS Reading/Listening: dạng gõ đáp án → `gaps` (id chỗ trống → chuỗi); nối → `pairs`; ngân hàng từ → `gaps` (id → mã từ);
 // bản đồ/mặt bằng → `values` (mục → chữ cái vị trí)
 const gapText = z.string().max(200);
-const typedAnswer = <T extends string>(type: T) => z.object({ type: z.literal(type), gaps: z.record(keySchema, gapText) });
-const pairsAnswer = <T extends string>(type: T) => z.object({ type: z.literal(type), pairs: z.record(keySchema, keySchema) });
+const typedAnswer = <T extends string>(type: T) =>
+  z.object({ type: z.literal(type), gaps: z.record(keySchema, gapText) });
+const pairsAnswer = <T extends string>(type: T) =>
+  z.object({ type: z.literal(type), pairs: z.record(keySchema, keySchema) });
 
 export const matchingHeadingsAnswerSchema = pairsAnswer('matching_headings');
 export const matchingInformationAnswerSchema = pairsAnswer('matching_information');
@@ -41,8 +60,14 @@ export const flowChartCompletionAnswerSchema = typedAnswer('flow_chart_completio
 export const formCompletionAnswerSchema = typedAnswer('form_completion');
 export const shortAnswerAnswerSchema = typedAnswer('short_answer');
 export const diagramLabellingAnswerSchema = typedAnswer('diagram_labelling');
-export const summaryWordBankAnswerSchema = z.object({ type: z.literal('summary_word_bank'), gaps: z.record(keySchema, keySchema) });
-export const planMapLabellingAnswerSchema = z.object({ type: z.literal('plan_map_labelling'), values: z.record(keySchema, keySchema) });
+export const summaryWordBankAnswerSchema = z.object({
+  type: z.literal('summary_word_bank'),
+  gaps: z.record(keySchema, keySchema),
+});
+export const planMapLabellingAnswerSchema = z.object({
+  type: z.literal('plan_map_labelling'),
+  values: z.record(keySchema, keySchema),
+});
 
 export const answerInputSchema = z.discriminatedUnion('type', [
   mcqSingleAnswerSchema,
@@ -131,7 +156,7 @@ export function emptyAnswer(type: AnswerInput['type']): AnswerInput {
     case 'speaking':
       return { type, recording_id: '00000000-0000-0000-0000-000000000000' };
     case 'handwriting':
-      return { type, strokes: [] };
+      return { type, text: '' };
     case 'matching_headings':
     case 'matching_information':
     case 'matching_features':
@@ -178,7 +203,7 @@ export function isAnswered(a: AnswerInput | null | undefined): boolean {
     case 'speaking':
       return a.recording_id !== '00000000-0000-0000-0000-000000000000';
     case 'handwriting':
-      return a.strokes.length > 0;
+      return (a.text?.trim().length ?? 0) > 0 || (a.strokes?.length ?? 0) > 0;
     case 'matching_headings':
     case 'matching_information':
     case 'matching_features':

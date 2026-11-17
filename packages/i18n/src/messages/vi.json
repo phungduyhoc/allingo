@@ -451,7 +451,31 @@
     "ieltsNowPart": "Đang phát {part} · câu {from}–{to}",
     "ieltsPrereadTime": "{seconds, plural, other {Audio bắt đầu sau # giây}}",
     "ieltsReviewTime": "Thời gian xem lại còn: {time}",
-    "ieltsPrereadBadge": "Đọc trước câu hỏi"
+    "ieltsPrereadBadge": "Đọc trước câu hỏi",
+    "ordering": {
+      "answer": "Câu của bạn",
+      "empty": "Bấm các từ bên dưới theo đúng thứ tự.",
+      "pool": "Từ cho sẵn",
+      "add": "Thêm “{word}”",
+      "remove": "Bỏ “{word}” (vị trí {position})",
+      "reset": "Làm lại",
+      "preview": "Câu:",
+      "correct": "Câu đúng:"
+    },
+    "dictation": {
+      "label": "Chép lại nội dung bạn nghe",
+      "hint": "Viết đúng chính tả; dấu câu không tính điểm.",
+      "hintCjk": "Gõ bằng bộ gõ tiếng Nhật/Trung; chấm theo từng chữ, dấu câu không tính điểm.",
+      "correct": "Đáp án:"
+    },
+    "handwriting": {
+      "labelZh": "Gõ chữ Hán (bộ gõ tiếng Trung)",
+      "labelJa": "Gõ chữ Kanji (bộ gõ tiếng Nhật)",
+      "hint": "Viết bằng bộ gõ – chưa hỗ trợ viết tay trên màn hình.",
+      "correct": "Chữ đúng:"
+    },
+    "rubyFurigana": "Furigana",
+    "rubyPinyin": "Pinyin"
   },
   "result": {
     "title": "Kết quả",

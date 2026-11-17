@@ -597,7 +597,7 @@ const QUESTION_TYPE_NAMES: Record<(typeof QUESTION_TYPE_CODES)[number], { vi: st
   dictation: { vi: 'Nghe chép chính tả', en: 'Dictation' },
   essay: { vi: 'Viết tự luận', en: 'Essay' },
   speaking: { vi: 'Nói ghi âm', en: 'Speaking (recorded)' },
-  handwriting: { vi: 'Viết tay chữ Hán/Kanji', en: 'Handwriting (Hanzi/Kanji)' },
+  handwriting: { vi: 'Viết chữ Hán/Kanji', en: 'Write Hanzi/Kanji' },
   // C2 – IELTS Reading/Listening (packages/schemas/src/question/rl-types.ts)
   matching_headings: { vi: 'Nối tiêu đề với đoạn văn', en: 'Matching headings' },
   matching_information: { vi: 'Nối thông tin với đoạn văn', en: 'Matching information' },
@@ -614,7 +614,8 @@ const QUESTION_TYPE_NAMES: Record<(typeof QUESTION_TYPE_CODES)[number], { vi: st
   summary_word_bank: { vi: 'Hoàn thành tóm tắt (chọn từ ngân hàng)', en: 'Summary completion (word bank)' },
   plan_map_labelling: { vi: 'Gán nhãn bản đồ/mặt bằng (chọn chữ cái)', en: 'Plan/map labelling' },
 };
-const NOT_AUTO = new Set(['essay', 'speaking', 'handwriting']);
+// Đợt 4: handwriting gõ bằng bộ gõ là dạng tự chấm (AUTO_GRADABLE_TYPES); bài chỉ có nét vẽ vẫn chấm thủ công
+const NOT_AUTO = new Set(['essay', 'speaking']);
 
 /** C1 – định nghĩa seed chỉ đọc (test `program-registry.test.ts` so khớp với PROGRAM_REGISTRY ở @allingo/schemas) */
 export const CATALOG_SEED_DEFINITION = {

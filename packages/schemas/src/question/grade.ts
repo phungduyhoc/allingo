@@ -1,5 +1,14 @@
+import { rubyToPlain } from './ruby.js';
 import { answerInputSchemasByType, type AnswerInput, type AnswerInputOf } from './answer.js';
-import { AUTO_GRADABLE_TYPES, DEFAULT_PARTIAL_SCORING, gapIdsOf, type PartialScoringMode, type QuestionContent, type QuestionContentOf, type TypedGapContent } from './content.js';
+import {
+  AUTO_GRADABLE_TYPES,
+  DEFAULT_PARTIAL_SCORING,
+  gapIdsOf,
+  type PartialScoringMode,
+  type QuestionContent,
+  type QuestionContentOf,
+  type TypedGapContent,
+} from './content.js';
 import { matchesAccepted, withinWordLimit } from './normalize.js';
 import type { MatchingFamilyType } from './rl-types.js';
 
@@ -89,7 +98,12 @@ function gradeMap(
     details[k] = ok;
     if (ok) correct++;
   }
-  return { is_correct: correct === keys.length, score: partialScore(correct, keys.length, mode ?? DEFAULT_PARTIAL_SCORING), details, correct_answer: expected };
+  return {
+    is_correct: correct === keys.length,
+    score: partialScore(correct, keys.length, mode ?? DEFAULT_PARTIAL_SCORING),
+    details,
+    correct_answer: expected,
+  };
 }
 
 /** Các giá trị xuất hiện nhiều hơn một lần trong bản đồ */
@@ -136,7 +150,9 @@ function gradeFillBlank(c: QuestionContentOf<'fill_blank'>, a: AnswerInputOf<'fi
     const g = normalizeText(raw, blank.case_sensitive, blank.ignore_punctuation ?? false);
     if (!g) return false;
     if (blank.max_words !== undefined && g.split(' ').length > blank.max_words) return false;
-    return blank.accepted.some((acc) => normalizeText(acc, blank.case_sensitive, blank.ignore_punctuation ?? false) === g);
+    return blank.accepted.some(
+      (acc) => normalizeText(acc, blank.case_sensitive, blank.ignore_punctuation ?? false) === g,
+    );
   };
   let correct = 0;
   if (c.answer_key.ordered) {
@@ -167,7 +183,8 @@ function gradeFillBlank(c: QuestionContentOf<'fill_blank'>, a: AnswerInputOf<'fi
   };
 }
 
-const fillBlankKey = (c: QuestionContentOf<'fill_blank'>) => Object.fromEntries(c.blanks.map((b) => [b.id, b.accepted]));
+const fillBlankKey = (c: QuestionContentOf<'fill_blank'>) =>
+  Object.fromEntries(c.blanks.map((b) => [b.id, b.accepted]));
 
 function gradeMatching(c: QuestionContentOf<'matching'>, a: AnswerInputOf<'matching'>): Partial9 {
   // Không cho dùng lặp mục bên phải → các cặp dùng cùng một mục đều sai
@@ -217,9 +234,20 @@ function gradeOrdering(c: QuestionContentOf<'ordering'>, a: AnswerInputOf<'order
   }
 }
 
+/** Đợt 4: chữ Hán / kana – mỗi ký tự một token (tiếng Nhật/Trung không cách từ); cụm Latin/số vẫn theo khoảng trắng */
+const CJK_RE = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u;
+const CJK_TOKEN_RE =
+  /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}ー々]|[^\s\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}ー々]+/gu;
+
 function gradeDictation(c: QuestionContentOf<'dictation'>, a: AnswerInputOf<'dictation'>): Partial9 {
   const key = c.answer_key;
-  const tokens = (s: string) => normalizeText(s, false, key.ignore_punctuation).split(' ').filter(Boolean);
+  const cjk = CJK_RE.test(key.text);
+  const tokens = (s: string) => {
+    const t = normalizeText(rubyToPlain(s), false, key.ignore_punctuation);
+    return cjk ? (t.match(CJK_TOKEN_RE) ?? []).map((x) => x.trim()).filter(Boolean) : t.split(' ').filter(Boolean);
+  };
+  // Token một ký tự (CJK) phải đúng tuyệt đối – dung sai Levenshtein 1 sẽ chấp nhận mọi chữ
+  const tolerance = cjk ? 0 : key.max_edit_distance_per_token;
   const expected = tokens(key.text);
   const given = tokens(a.text);
   const details: Record<string, boolean> = {};
@@ -230,7 +258,7 @@ function gradeDictation(c: QuestionContentOf<'dictation'>, a: AnswerInputOf<'dic
     const exp = expected[i]!;
     const hit = [i, i - 1, i + 1].find((j) => {
       const g = given[j];
-      return j >= 0 && g !== undefined && !used.has(j) && levenshtein(g, exp) <= key.max_edit_distance_per_token;
+      return j >= 0 && g !== undefined && !used.has(j) && levenshtein(g, exp) <= tolerance;
     });
     const ok = hit !== undefined;
     if (ok) {
@@ -246,7 +274,8 @@ function gradeDictation(c: QuestionContentOf<'dictation'>, a: AnswerInputOf<'dic
 // --------------------------------------------------------------------------- C2 – IELTS Reading/Listening
 
 /** Đáp án đúng của dạng gõ: id chỗ trống → các cách viết được chấp nhận (Review hiển thị cách đầu + biến thể) */
-const typedGapKey = (c: TypedGapContent) => Object.fromEntries(gapIdsOf(c).map((id) => [id, c.answer_key.gaps[id]?.accepted ?? []]));
+const typedGapKey = (c: TypedGapContent) =>
+  Object.fromEntries(gapIdsOf(c).map((id) => [id, c.answer_key.gaps[id]?.accepted ?? []]));
 
 /** Dạng gõ đáp án: chuẩn hoá (normalize.ts) + giới hạn từ (ô ghi đè giới hạn chung) + chính tả Anh/Mỹ khi khai báo */
 function gradeTypedGaps(c: TypedGapContent, a: { gaps: Record<string, string> }): Partial9 {
@@ -258,11 +287,23 @@ function gradeTypedGaps(c: TypedGapContent, a: { gaps: Record<string, string> })
     const key = c.answer_key.gaps[id];
     const raw = a.gaps[id] ?? '';
     const limit = meta.get(id)?.word_limit ?? c.word_limit;
-    const ok = !!key && raw.trim().length > 0 && withinWordLimit(raw, limit) && matchesAccepted(raw, key.accepted, { caseSensitive: key.case_sensitive ?? false, spellingVariants: c.answer_key.spelling_variants ?? false });
+    const ok =
+      !!key &&
+      raw.trim().length > 0 &&
+      withinWordLimit(raw, limit) &&
+      matchesAccepted(raw, key.accepted, {
+        caseSensitive: key.case_sensitive ?? false,
+        spellingVariants: c.answer_key.spelling_variants ?? false,
+      });
     details[id] = ok;
     if (ok) correct++;
   }
-  return { is_correct: correct === ids.length, score: partialScore(correct, ids.length, c.answer_key.scoring ?? DEFAULT_PARTIAL_SCORING), details, correct_answer: typedGapKey(c) };
+  return {
+    is_correct: correct === ids.length,
+    score: partialScore(correct, ids.length, c.answer_key.scoring ?? DEFAULT_PARTIAL_SCORING),
+    details,
+    correct_answer: typedGapKey(c),
+  };
 }
 
 /** Nối (4 dạng): không cho dùng lại lựa chọn → các mục dùng chung một lựa chọn đều sai; mục ví dụ không tính điểm */
@@ -301,7 +342,9 @@ export function grade(content: QuestionContent, answer: AnswerInput | null | und
   const correct_answer = correctAnswerOf(content);
 
   if (answer === null || answer === undefined) {
-    return meta.auto ? { ...meta, is_correct: false, score: 0, correct_answer } : { ...meta, is_correct: null, score: null, correct_answer };
+    return meta.auto
+      ? { ...meta, is_correct: false, score: 0, correct_answer }
+      : { ...meta, is_correct: null, score: null, correct_answer };
   }
   if (answer.type !== content.type) {
     return { ...meta, is_correct: false, score: 0, correct_answer, error: 'answer_type_mismatch' };
@@ -327,9 +370,21 @@ export function grade(content: QuestionContent, answer: AnswerInput | null | und
       return { ...AUTO, ...gradeOrdering(content, parsed as AnswerInputOf<'ordering'>) };
     case 'dictation':
       return { ...AUTO, ...gradeDictation(content, parsed as AnswerInputOf<'dictation'>) };
+    case 'handwriting': {
+      // Đợt 4: gõ chữ → tự chấm; chỉ có nét vẽ → chấm thủ công như trước
+      const h = parsed as AnswerInputOf<'handwriting'>;
+      if (h.text === undefined && h.strokes?.length)
+        return { ...MANUAL, is_correct: null, score: null, correct_answer };
+      const given = (h.text ?? '').normalize('NFKC').replace(/\s+/g, '');
+      const ok =
+        given.length > 0 &&
+        [content.target, ...(content.answer_key.accept ?? [])].some(
+          (t) => t.normalize('NFKC').replace(/\s+/g, '') === given,
+        );
+      return { ...AUTO, is_correct: ok, score: ok ? 1 : 0, correct_answer };
+    }
     case 'essay':
     case 'speaking':
-    case 'handwriting':
       return { ...MANUAL, is_correct: null, score: null, correct_answer };
     case 'matching_headings':
     case 'matching_information':

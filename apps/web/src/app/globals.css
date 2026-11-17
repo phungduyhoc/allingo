@@ -56,6 +56,14 @@
     scroll-behavior: smooth;
     -webkit-tap-highlight-color: transparent;
   }
+  /* Đợt 4: chú âm furigana/pinyin – ẩn theo tuỳ chọn người học (giữ chỗ để dòng không nhảy) */
+  rt {
+    font-size: 0.55em;
+    line-height: 1;
+  }
+  html[data-ruby='off'] rt {
+    visibility: hidden;
+  }
   body {
     @apply bg-background font-sans text-foreground antialiased;
     font-feature-settings:

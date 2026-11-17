@@ -2,12 +2,19 @@
 
 import * as React from 'react';
 import { cn } from '@allingo/ui';
+import { RubyText } from '@/components/ruby-text';
 import { hasStemMarkup, parseStem, type InlineSegment } from './stem-format';
 
 const Inline = ({ segments }: { segments: InlineSegment[] }) => (
   <>
     {segments.map((s, i) =>
-      s.bold ? <strong key={i}>{s.text}</strong> : <React.Fragment key={i}>{s.text}</React.Fragment>,
+      s.bold ? (
+        <strong key={i}>
+          <RubyText text={s.text} />
+        </strong>
+      ) : (
+        <RubyText key={i} text={s.text} />
+      ),
     )}
   </>
 );
@@ -22,7 +29,7 @@ export function QuestionStem({ id, stem, className }: { id: string; stem: string
   if (!blocks) {
     return (
       <p id={id} className={className} data-lookup="">
-        {stem}
+        <RubyText text={stem} />
       </p>
     );
   }

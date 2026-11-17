@@ -11,6 +11,10 @@ export function formatAnswer(a: unknown): string {
     // C2: nối (pairs), điền từ / ngân hàng từ (gaps)
     if ('pairs' in o) return formatAnswer(o.pairs);
     if ('gaps' in o) return formatAnswer(o.gaps);
+    // Đợt 4: sắp xếp (thứ tự), chép chính tả / gõ chữ (text), đáp án viết chữ (target)
+    if ('order' in o && Array.isArray(o.order)) return (o.order as unknown[]).map(String).join(' → ');
+    if ('target' in o) return formatAnswer(o.target);
+    if ('text' in o) return formatAnswer(o.text);
     return Object.entries(o)
       .map(([k, v]) => `${k}: ${Array.isArray(v) ? (v as unknown[]).map(String).join('/') : String(v)}`)
       .join('; ');

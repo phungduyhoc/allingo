@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl';
 import { Button, cn } from '@allingo/ui';
 import type { QuestionPublic } from '@/lib/types';
 import { parsePassage, type PassageBlock } from './passage-format';
+import { RubyText } from '@/components/ruby-text';
 
 type Passage = NonNullable<QuestionPublic['passage']>;
 export type PassagePart = NonNullable<Passage['parts']>[number];
@@ -17,25 +18,47 @@ export function partsOf(passage: { parts?: PassagePart[] | null } | null | undef
 }
 
 /** Khối văn bản (tiêu đề phụ `[Nhãn]`, đoạn, mốc `[n]` tô sáng khi câu đang xem nhắc tới) */
-export function PassageBlocks({ blocks, highlight, zoom = 1 }: { blocks: PassageBlock[]; highlight: Set<string>; zoom?: number }) {
+export function PassageBlocks({
+  blocks,
+  highlight,
+  zoom = 1,
+}: {
+  blocks: PassageBlock[];
+  highlight: Set<string>;
+  zoom?: number;
+}) {
   return (
-    <div className="space-y-3 text-[15px] leading-relaxed" style={zoom !== 1 ? { zoom } : undefined} data-testid="passage-body" data-lookup="">
+    <div
+      className="space-y-3 text-[15px] leading-relaxed"
+      style={zoom !== 1 ? { zoom } : undefined}
+      data-testid="passage-body"
+      data-lookup=""
+    >
       {blocks.map((b, i) =>
         b.kind === 'heading' ? (
-          <h3 key={i} className={cn('border-l-4 border-accent pl-2 text-sm font-bold tracking-wide text-navy uppercase dark:text-accent', i > 0 && 'pt-3')} data-testid="passage-heading">
-            {b.text}
+          <h3
+            key={i}
+            className={cn(
+              'border-l-4 border-accent pl-2 text-sm font-bold tracking-wide text-navy uppercase dark:text-accent',
+              i > 0 && 'pt-3',
+            )}
+            data-testid="passage-heading"
+          >
+            <RubyText text={b.text} />
           </h3>
         ) : (
           <p key={i} className="whitespace-pre-wrap">
             {b.segments.map((s, j) =>
               s.kind === 'text' ? (
-                <React.Fragment key={j}>{s.text}</React.Fragment>
+                <RubyText key={j} text={s.text} />
               ) : (
                 <span
                   key={j}
                   className={cn(
                     'tabular mx-0.5 inline-flex min-w-7 items-center justify-center rounded border px-1 text-xs font-bold align-[1px]',
-                    highlight.has(s.id) ? 'border-accent bg-accent text-accent-foreground' : 'border-border bg-muted text-muted-foreground',
+                    highlight.has(s.id)
+                      ? 'border-accent bg-accent text-accent-foreground'
+                      : 'border-border bg-muted text-muted-foreground',
                   )}
                   data-testid={`passage-marker-${s.id}`}
                   data-active={highlight.has(s.id)}
@@ -88,7 +111,11 @@ export function PassageTabs({
   // Passage khác → về văn bản đầu; mốc của câu đang xem nằm ở văn bản khác → chọn văn bản đó
   const [prev, setPrev] = React.useState({ passageId, markKey });
   if (prev.passageId !== passageId || prev.markKey !== markKey) {
-    const withMark = markKey ? blocks.findIndex((bs) => bs.some((b) => b.kind === 'paragraph' && b.segments.some((s) => s.kind === 'marker' && marks.has(s.id)))) : -1;
+    const withMark = markKey
+      ? blocks.findIndex((bs) =>
+          bs.some((b) => b.kind === 'paragraph' && b.segments.some((s) => s.kind === 'marker' && marks.has(s.id))),
+        )
+      : -1;
     setPrev({ passageId, markKey });
     setSelected(withMark >= 0 ? withMark : prev.passageId !== passageId ? 0 : selected);
   }
@@ -98,7 +125,20 @@ export function PassageTabs({
 
   const onKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>, i: number) => {
     const last = parts.length - 1;
-    const next = e.key === 'ArrowRight' ? (i === last ? 0 : i + 1) : e.key === 'ArrowLeft' ? (i === 0 ? last : i - 1) : e.key === 'Home' ? 0 : e.key === 'End' ? last : null;
+    const next =
+      e.key === 'ArrowRight'
+        ? i === last
+          ? 0
+          : i + 1
+        : e.key === 'ArrowLeft'
+          ? i === 0
+            ? last
+            : i - 1
+          : e.key === 'Home'
+            ? 0
+            : e.key === 'End'
+              ? last
+              : null;
     if (next === null) return;
     e.preventDefault();
     e.stopPropagation();
@@ -108,7 +148,12 @@ export function PassageTabs({
 
   return (
     <div className={className} data-testid={testId} data-selected={current}>
-      <div role="tablist" aria-label={t('passageTextsLabel', { count: parts.length })} className="-mx-1 flex gap-1 overflow-x-auto px-1 pb-1" data-testid="passage-tablist">
+      <div
+        role="tablist"
+        aria-label={t('passageTextsLabel', { count: parts.length })}
+        className="-mx-1 flex gap-1 overflow-x-auto px-1 pb-1"
+        data-testid="passage-tablist"
+      >
         {parts.map((p, i) => (
           <button
             key={p.id}
@@ -125,7 +170,9 @@ export function PassageTabs({
             onKeyDown={(e) => onKeyDown(e, i)}
             className={cn(
               'inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-lg border px-3 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
-              i === current ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-background text-foreground hover:bg-muted',
+              i === current
+                ? 'border-primary bg-primary text-primary-foreground'
+                : 'border-border bg-background text-foreground hover:bg-muted',
             )}
             data-testid={`passage-tab-${i + 1}`}
           >
@@ -196,10 +243,19 @@ export function PassagePane({
         <div className="min-w-0">
           <h2 className="truncate text-base font-semibold">{passage.title ?? t('passageTitle')}</h2>
           {rangeLabel ? <p className="text-xs text-muted-foreground">{rangeLabel}</p> : null}
-          {parts.length ? <p className="text-xs text-muted-foreground">{t('passageTextsHint', { count: parts.length })}</p> : null}
+          {parts.length ? (
+            <p className="text-xs text-muted-foreground">{t('passageTextsHint', { count: parts.length })}</p>
+          ) : null}
         </div>
         {collapsible ? (
-          <Button variant="ghost" size="sm" onClick={onToggle} aria-expanded={!collapsed} aria-controls={bodyId} data-testid="passage-toggle">
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={onToggle}
+            aria-expanded={!collapsed}
+            aria-controls={bodyId}
+            data-testid="passage-toggle"
+          >
             {collapsed ? <ChevronDown aria-hidden /> : <ChevronUp aria-hidden />}
             {collapsed ? t('passageExpand') : t('passageCollapse')}
           </Button>
@@ -213,13 +269,18 @@ export function PassagePane({
             highlight={highlight}
             zoom={zoom}
             className="px-5 pt-3 pb-4"
-            panelClassName={cn(collapsed && 'max-h-24 overflow-hidden [mask-image:linear-gradient(to_bottom,black_40%,transparent)]')}
+            panelClassName={cn(
+              collapsed && 'max-h-24 overflow-hidden [mask-image:linear-gradient(to_bottom,black_40%,transparent)]',
+            )}
           />
         </div>
       ) : (
         <div
           id={bodyId}
-          className={cn('px-5 py-4', collapsed && 'max-h-24 overflow-hidden [mask-image:linear-gradient(to_bottom,black_40%,transparent)]')}
+          className={cn(
+            'px-5 py-4',
+            collapsed && 'max-h-24 overflow-hidden [mask-image:linear-gradient(to_bottom,black_40%,transparent)]',
+          )}
           aria-hidden={collapsed || undefined}
         >
           <PassageBlocks blocks={blocks} highlight={marks} zoom={zoom} />

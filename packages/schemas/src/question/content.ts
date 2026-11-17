@@ -32,7 +32,6 @@ import {
   type QuestionOption,
 } from './base.js';
 
-
 /**
  * Nội dung câu hỏi lưu trong catalog.question_versions.content (JSONB).
  * Discriminated union theo `type` = catalog.question_types.code (12 dạng chung + 14 dạng IELTS Reading/Listening – C2, rl-types.ts).
@@ -82,10 +81,19 @@ export const AUTO_GRADABLE_TYPES: ReadonlySet<QuestionTypeCode> = new Set([
   'tfng',
   'ordering',
   'dictation',
+  // Đợt 4: viết chữ Hán/Kanji trả lời bằng bàn phím (bộ gõ) → so khớp chữ đích; bài nộp chỉ có nét vẽ vẫn chấm thủ công
+  'handwriting',
   ...RL_QUESTION_TYPE_CODES,
 ]);
 
-export { DEFAULT_PARTIAL_SCORING, PARTIAL_SCORING_MODES, questionMediaSchema, type PartialScoringMode, type QuestionMedia, type QuestionOption };
+export {
+  DEFAULT_PARTIAL_SCORING,
+  PARTIAL_SCORING_MODES,
+  questionMediaSchema,
+  type PartialScoringMode,
+  type QuestionMedia,
+  type QuestionOption,
+};
 
 // ---------------------------------------------------------------------------
 export const mcqSingleContentSchema = z.object({
@@ -154,7 +162,10 @@ export const dragDropContentSchema = z.object({
   type: z.literal('drag_drop'),
   ...baseFields,
   items: z.array(itemSchema).min(2).max(20),
-  slots: z.array(z.object({ key: keySchema, label: z.string().max(300) })).min(1).max(20),
+  slots: z
+    .array(z.object({ key: keySchema, label: z.string().max(300) }))
+    .min(1)
+    .max(20),
   answer_key: z.object({ placements: z.record(keySchema, keySchema), scoring: partialScoringSchema }),
 });
 
@@ -164,7 +175,10 @@ export const mapLabelContentSchema = z.object({
   image_asset_id: uuidSchema,
   labels: z.array(itemSchema).min(2).max(15),
   /** Vị trí trên ảnh (toạ độ % 0–100) */
-  positions: z.array(z.object({ key: keySchema, x: z.number().min(0).max(100), y: z.number().min(0).max(100) })).min(1).max(15),
+  positions: z
+    .array(z.object({ key: keySchema, x: z.number().min(0).max(100), y: z.number().min(0).max(100) }))
+    .min(1)
+    .max(15),
   answer_key: z.object({ positions: z.record(keySchema, keySchema), scoring: partialScoringSchema }),
 });
 
@@ -174,7 +188,10 @@ export const tfngContentSchema = z.object({
   /** tfng = True/False/Not Given; ynng = Yes/No/Not Given */
   variant: z.enum(['tfng', 'ynng']).default('tfng'),
   statements: z.array(itemSchema).min(1).max(15),
-  answer_key: z.object({ values: z.record(keySchema, z.enum(['true', 'false', 'not_given'])), scoring: partialScoringSchema }),
+  answer_key: z.object({
+    values: z.record(keySchema, z.enum(['true', 'false', 'not_given'])),
+    scoring: partialScoringSchema,
+  }),
 });
 
 export const orderingContentSchema = z.object({
@@ -229,18 +246,31 @@ export const essayContentSchema = z.object({
   bullets: z.array(z.string().min(1).max(240)).max(5).optional(),
   /** C7 – số câu trong đề TOEIC Speaking/Writing đầy đủ (biến prompt `question_number`; thiếu → theo SPEAKING_TASKS/WRITING_TASKS) */
   question_number: z.number().int().min(1).max(11).optional(),
-  answer_key: z.object({ model_answer: z.string().max(6000).optional(), notes: z.string().max(2000).optional() }).default({}),
+  answer_key: z
+    .object({ model_answer: z.string().max(6000).optional(), notes: z.string().max(2000).optional() })
+    .default({}),
 });
 
 /** Đợt 1 – nhóm chủ đề của đề Speaking ngẫu hứng (POST /impromptu/draw) */
-export const IMPROMPTU_TOPIC_GROUPS = ['people', 'places', 'objects', 'experiences', 'work_study', 'leisure', 'technology', 'society'] as const;
+export const IMPROMPTU_TOPIC_GROUPS = [
+  'people',
+  'places',
+  'objects',
+  'experiences',
+  'work_study',
+  'leisure',
+  'technology',
+  'society',
+] as const;
 export type ImpromptuTopicGroup = (typeof IMPROMPTU_TOPIC_GROUPS)[number];
 
 /** Đợt 1 – đề ngẫu hứng: câu `speaking` có khối này (không vào danh sách đề luyện thường) + khung gợi ý hiển thị khi chuẩn bị */
 export const impromptuMetaSchema = z.object({
   topic_group: z.enum(IMPROMPTU_TOPIC_GROUPS),
   /** Khung trả lời (vd PPF, ARE, OREO) + gợi ý từng bước */
-  framework: z.object({ name: z.string().min(1).max(40), hints: z.array(z.string().min(1).max(200)).max(8).default([]) }).optional(),
+  framework: z
+    .object({ name: z.string().min(1).max(40), hints: z.array(z.string().min(1).max(200)).max(8).default([]) })
+    .optional(),
   useful_phrases: z.array(z.string().min(1).max(160)).max(12).default([]),
   connectors: z.array(z.string().min(1).max(60)).max(12).default([]),
 });
@@ -269,7 +299,9 @@ export const speakingContentSchema = z.object({
   image_description: z.string().max(3000).optional(),
   /** C7 – số câu trong đề TOEIC Speaking/Writing đầy đủ (biến prompt `question_number`; thiếu → theo SPEAKING_TASKS/WRITING_TASKS) */
   question_number: z.number().int().min(1).max(11).optional(),
-  answer_key: z.object({ model_answer: z.string().max(6000).optional(), notes: z.string().max(2000).optional() }).default({}),
+  answer_key: z
+    .object({ model_answer: z.string().max(6000).optional(), notes: z.string().max(2000).optional() })
+    .default({}),
 });
 
 export const handwritingContentSchema = z.object({
@@ -280,7 +312,13 @@ export const handwritingContentSchema = z.object({
   script: z.enum(['hanzi', 'kanji']),
   reading: z.string().max(60).optional(),
   meaning: localizedTextSchema.optional(),
-  answer_key: z.object({ stroke_count: z.number().int().min(1).max(64).optional() }).default({}),
+  answer_key: z
+    .object({
+      stroke_count: z.number().int().min(1).max(64).optional(),
+      /** Đợt 4: cách viết khác cũng chấp nhận (dị thể) khi trả lời bằng bàn phím */
+      accept: z.array(z.string().min(1).max(8)).max(5).optional(),
+    })
+    .default({}),
 });
 
 export const questionContentSchema = z.discriminatedUnion('type', [
@@ -346,12 +384,30 @@ export const questionContentSchemasByType = {
 } as const satisfies Record<QuestionTypeCode, z.ZodTypeAny>;
 
 /** Dạng gõ đáp án (C2): id chỗ trống theo thứ tự xuất hiện = thứ tự câu hỏi IELTS trong câu */
-export type TypedGapContent = QuestionContentOf<'sentence_completion' | 'summary_completion' | 'note_completion' | 'table_completion' | 'flow_chart_completion' | 'form_completion' | 'short_answer' | 'diagram_labelling'>;
+export type TypedGapContent = QuestionContentOf<
+  | 'sentence_completion'
+  | 'summary_completion'
+  | 'note_completion'
+  | 'table_completion'
+  | 'flow_chart_completion'
+  | 'form_completion'
+  | 'short_answer'
+  | 'diagram_labelling'
+>;
 
 export function isTypedGapContent(c: { type: string }): c is TypedGapContent {
   return (TYPED_GAP_TYPE_SET as ReadonlySet<string>).has(c.type);
 }
-const TYPED_GAP_TYPE_SET: ReadonlySet<QuestionTypeCode> = new Set(['sentence_completion', 'summary_completion', 'note_completion', 'table_completion', 'flow_chart_completion', 'form_completion', 'short_answer', 'diagram_labelling']);
+const TYPED_GAP_TYPE_SET: ReadonlySet<QuestionTypeCode> = new Set([
+  'sentence_completion',
+  'summary_completion',
+  'note_completion',
+  'table_completion',
+  'flow_chart_completion',
+  'form_completion',
+  'short_answer',
+  'diagram_labelling',
+]);
 
 /** Id chỗ trống của câu gõ đáp án (C2) hoặc câu chọn từ ngân hàng – thứ tự xuất hiện */
 export function gapIdsOf(c: TypedGapContent | QuestionContentOf<'summary_word_bank'>): string[];
