@@ -327,7 +327,8 @@ const ieltsSections: SectionSeed[] = [
     name: { vi: 'Speaking Part 1', en: 'Speaking Part 1' },
     sortOrder: 10,
     durationSec: 300,
-    questionCount: 4,
+    // Đợt 2: một câu catalog = cả bộ câu hỏi của Part, một ghi âm (A283) – kiểm cấu trúc đề full đếm 1
+    questionCount: 1,
   },
   {
     program: 'ielts',
@@ -346,7 +347,8 @@ const ieltsSections: SectionSeed[] = [
     name: { vi: 'Speaking Part 3', en: 'Speaking Part 3' },
     sortOrder: 12,
     durationSec: 300,
-    questionCount: 4,
+    // Đợt 2: một câu catalog = cả bộ câu hỏi của Part, một ghi âm (A283)
+    questionCount: 1,
   },
 ];
 

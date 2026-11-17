@@ -8,6 +8,9 @@ export * from './import-sheet.js';
 export * from './test-set-checks.js';
 export * from './toeic-sw-full.js';
 export {
+  IELTS_FULL4_TESTS,
+  IELTS_FULL_01,
+  IELTS_FULL_01_CODE,
   IELTS_FULL_TESTS,
   IELTS_LISTENING_01,
   IELTS_LISTENING_01_CODE,
@@ -17,6 +20,8 @@ export {
   type IeltsFullImage,
   type IeltsFullQuestion,
   type IeltsFullSection,
+  type IeltsFull4Test,
   type IeltsFullTest,
+  type IeltsFullWsItem,
   type IeltsScriptSegment,
 } from './ielts-full/index.js';
