@@ -10,7 +10,7 @@ import type { QuestionTypeCode } from '../question/content.js';
 
 /** Thang điểm của chương trình (mọi quy đổi là ƯỚC TÍNH của Allingo – xem @allingo/scoring) */
 export interface ProgramScaleDef {
-  /** toeic_lr: 5–495 mỗi kỹ năng, tổng 10–990; band: IELTS 0–9 bước 0,5; points: JLPT/HSK (GĐ3 – chỉ khai báo) */
+  /** toeic_lr: 5–495 mỗi kỹ năng, tổng 10–990; band: IELTS 0–9 bước 0,5; points: JLPT/HSK theo cấp của đề (Đợt 4 – @allingo/scoring jlpt-hsk) */
   kind: 'toeic_lr' | 'band' | 'points';
   unit: 'points' | 'band';
   min: number;
@@ -147,7 +147,8 @@ export const PROGRAM_REGISTRY: Readonly<Record<ProgramCode, ProgramDef>> = {
       { code: 'reading', skill: 'reading', auto: true },
       { code: 'listening', skill: 'listening', auto: true },
     ],
-    scale: { kind: 'points', unit: 'points', min: 0, max: 180, step: 1, skill_min: 0, skill_max: 60, implemented: false },
+    // Đợt 4: N1–N3 mỗi phần 0–60; N4–N5 kiến thức ngôn ngữ + đọc gộp 0–120 (skill_max theo cấp – PointsLevelRule)
+    scale: { kind: 'points', unit: 'points', min: 0, max: 180, step: 1, skill_min: 0, skill_max: 60, implemented: true },
     target: { kind: 'level', min: 0, max: 180, step: 1, default: 100, levels: ['N5', 'N4', 'N3', 'N2', 'N1'] },
     spoken_sections: [],
     marking: 'per_item',
@@ -165,7 +166,8 @@ export const PROGRAM_REGISTRY: Readonly<Record<ProgramCode, ProgramDef>> = {
       { code: 'reading', skill: 'reading', auto: true },
       { code: 'writing', skill: 'writing', auto: false },
     ],
-    scale: { kind: 'points', unit: 'points', min: 0, max: 300, step: 1, skill_min: 0, skill_max: 100, implemented: false },
+    // Đợt 4: HSK 2.0 cấp 1–2 tổng 200, cấp 3–6 tổng 300 (mỗi phần 0–100); 7–9 chưa quy đổi
+    scale: { kind: 'points', unit: 'points', min: 0, max: 300, step: 1, skill_min: 0, skill_max: 100, implemented: true },
     target: { kind: 'level', min: 0, max: 300, step: 1, default: 180, levels: ['1', '2', '3', '4', '5', '6', '7-9'] },
     spoken_sections: [],
     marking: 'per_item',

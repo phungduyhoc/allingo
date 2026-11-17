@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Allingo API
-  version: 1.1.0-d3
+  version: 1.1.0-d4
   summary: API nền tảng luyện thi AI Allingo (TOEIC · IELTS · JLPT · HSK)
   description: |
     Đặc tả REST API v1 cho web/PWA, mobile và Payload CMS.
@@ -3267,7 +3267,15 @@ components:
         attempt_id: { type: string, format: uuid }
         raw_score: { type: number }
         scaled_score: { type: number }
-        scale: { type: object }
+        scale:
+          type: object
+          description: >-
+            Thang + điểm thành phần theo chương trình (luôn là ƯỚC TÍNH). TOEIC: listening/reading/total/range; IELTS: band/bands/module.
+            v1.1 – Đợt 4, JLPT/HSK (`unit = points`, `implemented = true` khi đề có cấp hỗ trợ): `level` (N1–N5 | 1–6), `total`
+            (null khi đề thiếu phần), `total_max` (JLPT 180; HSK 200 cấp 1–2, 300 cấp 3–6), `pass_mark`, `passed` (null khi thiếu phần),
+            `partial`, `sections` – theo phần tính điểm (`language_knowledge`, `reading`, `listening`; JLPT N4–N5 gộp
+            `language_reading`; HSK `listening`, `reading`, `writing`): `{ scaled, max, min_pass, meets_min, raw: { correct, total } }`.
+            Đề không có cấp / HSK 7–9 → `implemented = false`, `scaled_score = null`.
         by_section: { type: object, additionalProperties: { type: object, properties: { correct: { type: integer }, total: { type: integer }, avg_time_ms: { type: integer }, score: { type: [number, 'null'] }, marks: { type: integer, description: 'v1.1 – C1: số câu hỏi đúng theo mục đánh số (IELTS: câu TFNG 5 mệnh đề = 5)' }, max_marks: { type: integer, description: 'v1.1 – C1' } } } }
         by_question_type: { type: object, additionalProperties: { type: object, properties: { correct: { type: integer }, total: { type: integer }, marks: { type: integer, description: 'v1.1 – C3: số câu hỏi đúng theo mục (IELTS)' }, max_marks: { type: integer, description: 'v1.1 – C3' } } } }
         by_subskill: { type: object }

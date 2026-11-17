@@ -15,7 +15,9 @@ describe('PROGRAM_REGISTRY ↔ seed catalog', () => {
       const def = PROGRAM_REGISTRY[p.code];
       expect(p.languages).toContain(def.target_language);
       const kind = (p.scoreScale as { type: string }).type;
-      expect(def.scale.kind === 'toeic_lr' ? kind === 'toeic' : def.scale.kind === 'band' ? kind === 'band' : kind !== 'toeic' && kind !== 'band').toBe(true);
+      expect(def.scale.kind === 'toeic_lr' ? kind === 'toeic' : def.scale.kind === 'band' ? kind === 'band' : kind === 'points', `${p.code}: ${kind}`).toBe(true);
+      // Đợt 4: thang points (JLPT/HSK) cùng điểm tối đa với registry (trước đây seed HSK ghi 'hsk3' không có max)
+      if (def.scale.kind === 'points') expect((p.scoreScale as { max?: number }).max).toBe(def.scale.max);
     }
   });
 

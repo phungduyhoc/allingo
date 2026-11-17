@@ -657,6 +657,11 @@ export class AttemptsService {
     return result as AttemptResult;
   }
 
+  private async testSetLevelOf(tx: DbOrTx, testSetId: string | null): Promise<string | null> {
+    if (!testSetId) return null;
+    return (await tx.select({ level: catalogTestSets.level }).from(catalogTestSets).where(eq(catalogTestSets.id, testSetId)).limit(1))[0]?.level ?? null;
+  }
+
   private async testSetKindOf(tx: DbOrTx, testSetId: string | null): Promise<string | null> {
     if (!testSetId) return null;
     return (await tx.select({ kind: catalogTestSets.kind }).from(catalogTestSets).where(eq(catalogTestSets.id, testSetId)).limit(1))[0]?.kind ?? null;
@@ -759,7 +764,9 @@ export class AttemptsService {
       }
       if (missingRows.length) await tx.insert(learnAttemptAnswers).values(missingRows);
 
-      const scaled = this.scale(row.programCode, bySection, (code) => sectionSkill.get(code) ?? null, draft.ielts_format?.module ?? null);
+      // Đợt 4: JLPT/HSK quy đổi theo cấp của đề (catalog.test_sets.level – 'N3', '3'…)
+      const level = program?.scale.kind === 'points' ? await this.testSetLevelOf(tx, row.testSetId) : null;
+      const scaled = this.scale(row.programCode, bySection, (code) => sectionSkill.get(code) ?? null, draft.ielts_format?.module ?? null, level);
       const bySkill: Record<string, SkillBreakdown> = {};
       for (const [code, sk] of Object.entries(skills)) {
         bySkill[code] = {
@@ -876,13 +883,14 @@ export class AttemptsService {
   /**
    * Quy đổi điểm theo chương trình (C1 – @allingo/scoring `scoreByProgram`, thang theo registry): TOEIC Part 1–4 → Listening, Part
    * 5–7 → Reading, bảng ước tính Allingo (không phải bảng ETS), tổng 10–990 khi đủ hai kỹ năng, khoảng ±25; IELTS band theo số câu
-   * đúng tính theo mục (sẵn cho C3); JLPT/HSK chỉ khai báo thang. Gán `score` cho từng phần thi.
+   * đúng tính theo mục (sẵn cho C3); JLPT/HSK (Đợt 4) theo cấp của đề – điểm từng phần, tổng + đỗ/trượt ước tính khi đủ phần. Gán
+   * `score` cho từng phần thi.
    */
-  private scale(program: string, bySection: ScoreBreakdown['by_section'], skillOf: (sectionCode: string) => string | null, module: IeltsModule | null = null): { value: number | null; scale: Record<string, unknown>; scaled: ToeicScaled | null; skills: Record<string, { scaled: number | null; range: ToeicScaled['range'] }> } {
+  private scale(program: string, bySection: ScoreBreakdown['by_section'], skillOf: (sectionCode: string) => string | null, module: IeltsModule | null = null, level: string | null = null): { value: number | null; scale: Record<string, unknown>; scaled: ToeicScaled | null; skills: Record<string, { scaled: number | null; range: ToeicScaled['range'] }> } {
     const def = programDef(program);
     const marks = Object.fromEntries(Object.entries(bySection).map(([code, s]) => [code, { marks: s.marks ?? s.correct, max_marks: s.max_marks ?? s.total }]));
     // C3: IELTS Reading tra bảng Academic hoặc General Training theo module của đề
-    const r = scoreByProgram({ program, kind: def?.scale.kind ?? 'points', bySection: marks, skillOf: (code) => skillOfSection(program, code) ?? skillOf(code), module });
+    const r = scoreByProgram({ program, kind: def?.scale.kind ?? 'points', bySection: marks, skillOf: (code) => skillOfSection(program, code) ?? skillOf(code), module, level });
     for (const [code, s] of Object.entries(bySection)) s.score = r.sections[code] ?? null;
     const t = r.toeic;
     const scaled: ToeicScaled | null = t ? { listening: t.listening, reading: t.reading, total: t.total, range: t.range, ranges: t.ranges, estimated: true } : null;

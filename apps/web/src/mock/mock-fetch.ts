@@ -362,7 +362,7 @@ export function createMockFetch(): typeof fetch {
     const skillOf = (code: string) => skillOfSection(a.program, code);
     // C3: hình thức Reading IELTS theo catalog.test_sets.level (Academic/GT – bảng band riêng)
     const level = findTestSet(a.test_set_id)?.level;
-    const r = scoreByProgram({ program: a.program, kind: def?.scale.kind ?? 'points', bySection: Object.fromEntries(Object.entries(bySection).map(([k, v]) => [k, { marks: v.marks ?? v.correct, max_marks: v.max_marks ?? v.total }])), skillOf, module: level === 'general_training' ? 'general_training' : 'academic' });
+    const r = scoreByProgram({ program: a.program, kind: def?.scale.kind ?? 'points', bySection: Object.fromEntries(Object.entries(bySection).map(([k, v]) => [k, { marks: v.marks ?? v.correct, max_marks: v.max_marks ?? v.total }])), skillOf, module: level === 'general_training' ? 'general_training' : 'academic', level });
     for (const [code, s] of Object.entries(bySection)) s.score = r.sections[code] ?? null;
     const bySkill: NonNullable<AttemptResult['by_skill']> = {};
     for (const [code, s] of Object.entries(bySection)) {

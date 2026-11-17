@@ -1,5 +1,15 @@
-import { ieltsListeningBand, ieltsReadingBand, ieltsRoundOverall, SCALE_INFO, toeicLrEstimate, type IeltsModule, type ScoreRange, type ToeicLrEstimate } from './index.js';
+import {
+  ieltsListeningBand,
+  ieltsReadingBand,
+  ieltsRoundOverall,
+  SCALE_INFO,
+  toeicLrEstimate,
+  type IeltsModule,
+  type ScoreRange,
+  type ToeicLrEstimate,
+} from './index.js';
 import { suggestToeicTarget, type TargetSuggestion } from './adaptive-diagnostic.js';
+import { pointsEstimate, pointsRuleFor } from './jlpt-hsk.js';
 
 /**
  * C1 – quy đổi điểm theo chương trình (ADR-0038): test engine/thống kê gọi một hàm chung thay cho nhánh `program === 'toeic'`.
@@ -7,7 +17,8 @@ import { suggestToeicTarget, type TargetSuggestion } from './adaptive-diagnostic
  *  - toeic_lr: Part → Listening/Reading, mỗi kỹ năng 5–495, tổng 10–990 khi đủ hai kỹ năng (giữ nguyên hành vi S4).
  *  - band (IELTS – sẵn cho C3): band Listening/Reading từ số câu đúng quy về /40 (`ieltsListeningBand`/`ieltsReadingBand` – Reading tách Academic/GT), overall (C3: chỉ khi đủ 4 kỹ năng) = trung bình band các kỹ
  *    năng có mặt làm tròn theo quy tắc .25/.75 (`ieltsRoundOverall`); thiếu kỹ năng → `partial: true`.
- *  - points (JLPT/HSK – GĐ3): chỉ khai báo thang, chưa quy đổi (`value = null`).
+ *  - points (JLPT/HSK – Đợt 4): điểm từng phần tính điểm theo cấp của đề (`level` – jlpt-hsk.ts), tổng + đỗ/trượt ước tính khi đủ
+ *    phần; đề không có cấp hoặc cấp chưa hỗ trợ (HSK 7–9) → `value = null`.
  */
 
 export type ScaleKind = 'toeic_lr' | 'band' | 'points';
@@ -32,6 +43,8 @@ export interface ProgramScoreInput {
    * L/R tự chấm để tính overall khi đủ 4 kỹ năng. Phần thi W/S trong `bySection` không tự quy đổi (không có điểm đúng/sai).
    */
   extra_bands?: Partial<Record<'writing' | 'speaking', number>>;
+  /** Đợt 4 – JLPT/HSK: cấp của đề (catalog.test_sets.level: 'N3', '3'…) – quyết định cách gộp phần và điểm đỗ */
+  level?: string | null;
 }
 
 export interface SkillScore {
@@ -69,7 +82,9 @@ const IELTS_SKILLS = ['listening', 'reading', 'writing', 'speaking'] as const;
 
 export function scoreByProgram(input: ProgramScoreInput): ProgramScore {
   const agg = aggregate(input);
-  const sections: Record<string, number | null> = Object.fromEntries(Object.keys(input.bySection).map((c) => [c, null]));
+  const sections: Record<string, number | null> = Object.fromEntries(
+    Object.keys(input.bySection).map((c) => [c, null]),
+  );
   if (input.kind === 'toeic_lr') {
     const part = (skill: 'listening' | 'reading') => {
       const a = agg.get(skill);
@@ -88,7 +103,15 @@ export function scoreByProgram(input: ProgramScoreInput): ProgramScore {
     const hasAny = r.listening !== null || r.reading !== null;
     return {
       value,
-      scale: { ...SCALE_INFO.toeic, listening: r.listening, reading: r.reading, total: r.total, ci: r.half_width, range: r.range, partial: r.total === null },
+      scale: {
+        ...SCALE_INFO.toeic,
+        listening: r.listening,
+        reading: r.reading,
+        total: r.total,
+        ci: r.half_width,
+        range: r.range,
+        partial: r.total === null,
+      },
       toeic: hasAny ? r : null,
       skills,
       sections,
@@ -101,7 +124,8 @@ export function scoreByProgram(input: ProgramScoreInput): ProgramScore {
     for (const skill of ['listening', 'reading'] as const) {
       const a = agg.get(skill);
       if (!a || a.max_marks <= 0) continue;
-      bands[skill] = skill === 'reading' ? ieltsReadingBand(a.marks, a.max_marks, module) : ieltsListeningBand(a.marks, a.max_marks);
+      bands[skill] =
+        skill === 'reading' ? ieltsReadingBand(a.marks, a.max_marks, module) : ieltsListeningBand(a.marks, a.max_marks);
       skills[skill] = { scaled: bands[skill], range: null };
     }
     for (const skill of ['writing', 'speaking'] as const) {
@@ -117,26 +141,66 @@ export function scoreByProgram(input: ProgramScoreInput): ProgramScore {
     const present = Object.values(bands);
     // C3: overall chỉ tính khi đủ 4 kỹ năng; bài một kỹ năng → band kỹ năng đó; bài 2–3 kỹ năng → không có điểm tổng (null)
     const complete = IELTS_SKILLS.every((s) => bands[s] !== undefined);
-    const overall = complete ? Math.min(9, Math.max(0, ieltsRoundOverall(present.reduce((x, y) => x + y, 0) / present.length))) : null;
+    const overall = complete
+      ? Math.min(9, Math.max(0, ieltsRoundOverall(present.reduce((x, y) => x + y, 0) / present.length)))
+      : null;
     const value = complete ? overall : present.length === 1 ? present[0]! : null;
     const raw = Object.fromEntries([...agg.entries()].map(([k, v]) => [k, { correct: v.marks, total: v.max_marks }]));
     return {
       value,
-      scale: { ...SCALE_INFO.ielts, band: overall, bands, raw, module: bands.reading !== undefined ? module : null, partial: !complete },
+      scale: {
+        ...SCALE_INFO.ielts,
+        band: overall,
+        bands,
+        raw,
+        module: bands.reading !== undefined ? module : null,
+        partial: !complete,
+      },
       toeic: null,
       skills,
       sections,
     };
   }
+  if (input.kind === 'points') {
+    const rule = pointsRuleFor(input.program, input.level);
+    if (rule) {
+      const e = pointsEstimate(rule, agg);
+      const skills: Record<string, SkillScore> = {};
+      for (const r of rule.sections) {
+        const s = e.sections[r.key];
+        // Phần gộp (JLPT N4–N5: kiến thức ngôn ngữ + đọc) không tách được điểm từng kỹ năng
+        if (s && r.skills.length === 1) skills[r.skills[0]!] = { scaled: s.scaled, range: null };
+      }
+      for (const code of Object.keys(input.bySection)) {
+        const skill = input.skillOf(code);
+        const r = rule.sections.find((x) => skill && x.skills.includes(skill));
+        sections[code] = r ? (e.sections[r.key]?.scaled ?? null) : null;
+      }
+      const present = Object.values(e.sections);
+      // Như TOEIC/IELTS: đủ phần → tổng; đề một phần (luyện theo phần) → điểm phần đó; 2+ phần nhưng thiếu → null
+      const value = e.total ?? (present.length === 1 ? present[0]!.scaled : null);
+      const info = SCALE_INFO[rule.program];
+      return { value, scale: { ...info, max: e.total_max, implemented: true, ...e }, toeic: null, skills, sections };
+    }
+  }
   const info = SCALE_INFO[input.program as keyof typeof SCALE_INFO];
-  return { value: null, scale: info ? { ...info, implemented: false } : { program: input.program, implemented: false }, toeic: null, skills: {}, sections };
+  return {
+    value: null,
+    scale: info ? { ...info, implemented: false } : { program: input.program, implemented: false },
+    toeic: null,
+    skills: {},
+    sections,
+  };
 }
 
 /**
  * Gợi ý mục tiêu khả thi theo chương trình: TOEIC dùng mô phỏng tốc độ tăng điểm (S9); band IELTS (C3) dùng mô hình đơn giản
  * `suggestBandTarget`; chương trình khác chưa có mô hình → null (giao diện giữ mục tiêu người học nhập).
  */
-export function suggestTargetFor(kind: ScaleKind, input: Parameters<typeof suggestToeicTarget>[0]): TargetSuggestion | null {
+export function suggestTargetFor(
+  kind: ScaleKind,
+  input: Parameters<typeof suggestToeicTarget>[0],
+): TargetSuggestion | null {
   if (kind === 'toeic_lr') return suggestToeicTarget(input);
   if (kind === 'band') return suggestBandTarget(input);
   return null;
@@ -150,7 +214,11 @@ const floorHalf = (x: number) => Math.floor(x * 2 + 1e-9) / 2;
 
 function projectBand(current: number, weeks: number, weeklyMinutes: number): number {
   let b = current;
-  for (let w = 0; w < weeks; w++) b = Math.min(9, b + (weeklyMinutes / 60) * BAND_ADHERENCE * BAND_GAIN_PER_HOUR * Math.min(1, Math.max(0.25, (9 - b) / 3)));
+  for (let w = 0; w < weeks; w++)
+    b = Math.min(
+      9,
+      b + (weeklyMinutes / 60) * BAND_ADHERENCE * BAND_GAIN_PER_HOUR * Math.min(1, Math.max(0.25, (9 - b) / 3)),
+    );
   return b;
 }
 
@@ -158,11 +226,22 @@ function projectBand(current: number, weeks: number, weeklyMinutes: number): num
  * C3 – gợi ý band mục tiêu IELTS từ band hiện tại, số tuần đến ngày thi (không có → 12 tuần) và phút học/tuần; làm tròn xuống 0,5.
  * `required_weekly_minutes` = phút/tuần tối thiểu để đạt `desired` (≤ 35 giờ/tuần), giống TOEIC.
  */
-export function suggestBandTarget(input: { current: number; today: string; examDate: string | null; weeklyMinutes: number; desired?: number | null }): TargetSuggestion {
-  const days = input.examDate ? Math.round((Date.parse(`${input.examDate}T00:00:00Z`) - Date.parse(`${input.today}T00:00:00Z`)) / 86_400_000) : null;
+export function suggestBandTarget(input: {
+  current: number;
+  today: string;
+  examDate: string | null;
+  weeklyMinutes: number;
+  desired?: number | null;
+}): TargetSuggestion {
+  const days = input.examDate
+    ? Math.round((Date.parse(`${input.examDate}T00:00:00Z`) - Date.parse(`${input.today}T00:00:00Z`)) / 86_400_000)
+    : null;
   const weeks = days !== null ? Math.max(0, Math.floor(days / 7)) : BAND_DEFAULT_WEEKS;
   const current = Math.min(9, Math.max(0, input.current));
-  const suggested = Math.min(9, Math.max(floorHalf(current), floorHalf(projectBand(current, weeks, input.weeklyMinutes))));
+  const suggested = Math.min(
+    9,
+    Math.max(floorHalf(current), floorHalf(projectBand(current, weeks, input.weeklyMinutes))),
+  );
   const desired = input.desired ?? null;
   let feasible: boolean | null = null;
   let required: number | null = null;
@@ -180,7 +259,16 @@ export function suggestBandTarget(input: { current: number; today: string; examD
       reason = required !== null ? 'stretch' : 'unreachable';
     }
   }
-  return { current, suggested, desired, feasible, weeks_left: weeks, weekly_minutes: input.weeklyMinutes, required_weekly_minutes: required, reason };
+  return {
+    current,
+    suggested,
+    desired,
+    feasible,
+    weeks_left: weeks,
+    weekly_minutes: input.weeklyMinutes,
+    required_weekly_minutes: required,
+    reason,
+  };
 }
 
 /** Ước tính band một kỹ năng từ bài chẩn đoán ngắn: band ± khoảng (ít câu → rộng hơn) */
@@ -195,26 +283,38 @@ export interface BandEstimate {
  * rồi tra bảng (Listening; Reading theo module); khoảng ±0,5 khi ≥ 10 câu đã làm của kỹ năng, ±1 khi ít hơn. Không có overall
  * (overall IELTS cần đủ 4 kỹ năng) – `current` cho gợi ý mục tiêu = trung bình band L/R làm tròn .25/.75.
  */
-export function estimateIeltsDiagnostic(served: ReadonlyArray<{ skill: string; correct: boolean | null }>, module: IeltsModule = 'academic'): { listening: BandEstimate | null; reading: BandEstimate | null; current: number | null; answered: number } {
+export function estimateIeltsDiagnostic(
+  served: ReadonlyArray<{ skill: string; correct: boolean | null }>,
+  module: IeltsModule = 'academic',
+): { listening: BandEstimate | null; reading: BandEstimate | null; current: number | null; answered: number } {
   const est = (skill: 'listening' | 'reading'): BandEstimate | null => {
     const done = served.filter((s) => s.skill === skill && s.correct !== null);
     if (!done.length) return null;
     const correct = done.filter((s) => s.correct).length;
-    const score = skill === 'reading' ? ieltsReadingBand(correct, done.length, module) : ieltsListeningBand(correct, done.length);
+    const score =
+      skill === 'reading' ? ieltsReadingBand(correct, done.length, module) : ieltsListeningBand(correct, done.length);
     const w = done.length >= 10 ? 0.5 : 1;
     return { score, low: Math.max(0, score - w), high: Math.min(9, score + w) };
   };
   const listening = est('listening');
   const reading = est('reading');
   const present = [listening, reading].filter((x): x is BandEstimate => x !== null).map((x) => x.score);
-  return { listening, reading, current: present.length ? ieltsRoundOverall(present.reduce((a, b) => a + b, 0) / present.length) : null, answered: served.filter((s) => s.correct !== null).length };
+  return {
+    listening,
+    reading,
+    current: present.length ? ieltsRoundOverall(present.reduce((a, b) => a + b, 0) / present.length) : null,
+    answered: served.filter((s) => s.correct !== null).length,
+  };
 }
 
 /**
  * Nhóm mục tiêu ẩn danh cho thống kê "người cùng mục tiêu" (percentile): TOEIC theo trăm ("600-695"), band theo 0,5 ("6.5"),
  * thang điểm khác theo chục.
  */
-export function targetBucketFor(kind: ScaleKind, target: number | null): { label: string; lo: number; hi: number } | null {
+export function targetBucketFor(
+  kind: ScaleKind,
+  target: number | null,
+): { label: string; lo: number; hi: number } | null {
   if (target === null || !Number.isFinite(target)) return null;
   if (kind === 'band') {
     const lo = Math.floor(target * 2) / 2;

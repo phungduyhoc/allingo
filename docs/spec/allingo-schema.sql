@@ -1706,7 +1706,7 @@ INSERT INTO catalog.programs (code, name, score_scale, languages, sort_order) VA
  ('toeic', '{"vi":"TOEIC","en":"TOEIC"}', '{"type":"toeic","lr":{"min":10,"max":990},"sw":{"min":0,"max":200}}', '{en}', 1),
  ('ielts', '{"vi":"IELTS","en":"IELTS"}', '{"type":"band","min":0,"max":9,"step":0.5}', '{en}', 2),
  ('jlpt',  '{"vi":"JLPT","en":"JLPT"}',   '{"type":"points","max":180,"levels":["N5","N4","N3","N2","N1"]}', '{ja}', 3),
- ('hsk',   '{"vi":"HSK","en":"HSK"}',     '{"type":"hsk3","levels":["1","2","3","4","5","6","7-9"]}', '{zh}', 4)
+ ('hsk',   '{"vi":"HSK","en":"HSK"}',     '{"type":"points","max":300,"levels":["1","2","3","4","5","6","7-9"]}', '{zh}', 4)
 ON CONFLICT (code) DO NOTHING;
 
 INSERT INTO iam.roles (code, description) VALUES

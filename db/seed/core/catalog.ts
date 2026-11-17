@@ -37,7 +37,8 @@ const PROGRAMS = [
   {
     code: 'hsk',
     name: { vi: 'HSK', en: 'HSK' },
-    scoreScale: { type: 'hsk3', levels: ['1', '2', '3', '4', '5', '6', '7-9'] },
+    // Đợt 4: sửa lệch registry ('hsk3' → points; cấp 1–2 tổng 200, cấp 3–6 tổng 300 – @allingo/scoring HSK_LEVEL_RULES)
+    scoreScale: { type: 'points', max: 300, levels: ['1', '2', '3', '4', '5', '6', '7-9'] },
     languages: ['zh'],
     sortOrder: 4,
   },
@@ -353,6 +354,19 @@ const ieltsSections: SectionSeed[] = [
 ];
 
 const jlptLevels = ['N5', 'N4', 'N3', 'N2', 'N1'];
+/**
+ * Đợt 4 – thời lượng/số câu theo cấu trúc đề công khai, chỉ cấp đã có nội dung (N3): 文字・語彙 30′/35 câu; 文法・読解 chung 70′
+ * (chia gợi ý ngữ pháp 25′/23 câu, đọc 45′/16 câu – A356); 聴解 40′/28 câu. Cấp khác để trống tới khi có đề.
+ */
+const JLPT_SECTION_SIZE: Record<string, Record<string, { durationSec: number; questionCount: number }>> = {
+  N3: {
+    vocab: { durationSec: 1800, questionCount: 35 },
+    grammar: { durationSec: 1500, questionCount: 23 },
+    reading: { durationSec: 2700, questionCount: 16 },
+    listening: { durationSec: 2400, questionCount: 28 },
+  },
+};
+const jlptSize = (level: string, code: string) => JLPT_SECTION_SIZE[level]?.[code] ?? {};
 const jlptSections: SectionSeed[] = jlptLevels.flatMap((level, i) => [
   {
     program: 'jlpt',
@@ -361,6 +375,7 @@ const jlptSections: SectionSeed[] = jlptLevels.flatMap((level, i) => [
     name: { vi: 'Từ vựng', en: 'Vocabulary' },
     level,
     sortOrder: i * 10 + 1,
+    ...jlptSize(level, 'vocab'),
   },
   {
     program: 'jlpt',
@@ -369,6 +384,7 @@ const jlptSections: SectionSeed[] = jlptLevels.flatMap((level, i) => [
     name: { vi: 'Ngữ pháp', en: 'Grammar' },
     level,
     sortOrder: i * 10 + 2,
+    ...jlptSize(level, 'grammar'),
   },
   {
     program: 'jlpt',
@@ -377,6 +393,7 @@ const jlptSections: SectionSeed[] = jlptLevels.flatMap((level, i) => [
     name: { vi: 'Đọc hiểu', en: 'Reading' },
     level,
     sortOrder: i * 10 + 3,
+    ...jlptSize(level, 'reading'),
   },
   {
     program: 'jlpt',
@@ -386,10 +403,24 @@ const jlptSections: SectionSeed[] = jlptLevels.flatMap((level, i) => [
     level,
     sortOrder: i * 10 + 4,
     rules: { audio_once: true },
+    ...jlptSize(level, 'listening'),
   },
 ]);
 
 const hskLevels = ['1', '2', '3', '4', '5', '6', '7-9'];
+/** Đợt 4 – thời lượng (giây) / số câu từng phần HSK 2.0 cấp 1–6 theo cấu trúc đề công khai (7–9 để trống) */
+const HSK_SECTION_SIZE: Record<string, Record<string, [number, number]>> = {
+  '1': { listening: [900, 20], reading: [1020, 20] },
+  '2': { listening: [1500, 35], reading: [1320, 25] },
+  '3': { listening: [2100, 40], reading: [1800, 30], writing: [900, 10] },
+  '4': { listening: [1800, 45], reading: [2400, 40], writing: [1500, 15] },
+  '5': { listening: [1800, 45], reading: [2700, 45], writing: [2400, 10] },
+  '6': { listening: [2100, 50], reading: [3000, 50], writing: [2700, 1] },
+};
+const hskSize = (level: string, code: string) => {
+  const v = HSK_SECTION_SIZE[level]?.[code];
+  return v ? { durationSec: v[0], questionCount: v[1] } : {};
+};
 const hskSections: SectionSeed[] = hskLevels.flatMap((level, i) => [
   {
     program: 'hsk',
@@ -399,6 +430,7 @@ const hskSections: SectionSeed[] = hskLevels.flatMap((level, i) => [
     level,
     sortOrder: i * 10 + 1,
     rules: { audio_once: true },
+    ...hskSize(level, 'listening'),
   },
   {
     program: 'hsk',
@@ -407,6 +439,7 @@ const hskSections: SectionSeed[] = hskLevels.flatMap((level, i) => [
     name: { vi: 'Đọc', en: 'Reading' },
     level,
     sortOrder: i * 10 + 2,
+    ...hskSize(level, 'reading'),
   },
   ...(Number.parseInt(level, 10) >= 3 || level === '7-9'
     ? [
@@ -417,6 +450,7 @@ const hskSections: SectionSeed[] = hskLevels.flatMap((level, i) => [
           name: { vi: 'Viết', en: 'Writing' },
           level,
           sortOrder: i * 10 + 3,
+          ...hskSize(level, 'writing'),
         } satisfies SectionSeed,
       ]
     : []),
