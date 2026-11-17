@@ -14,7 +14,7 @@ import { DEFAULT_QUOTAS, FEATURE_CODES } from '@allingo/schemas';
 /** Gói & giá theo PRD mục 4 (VND). Giá là số tạm cho dev/beta, chỉnh trong admin trước khi bán. */
 type PlanSeed = {
   code: string;
-  kind: 'free' | 'monthly' | 'yearly' | 'lifetime' | 'combo' | 'credit_pack';
+  kind: 'free' | 'monthly' | 'yearly' | 'lifetime' | 'combo' | 'credit_pack' | 'b2b_seat';
   programs: string[];
   name: { vi: string; en: string };
   description?: { vi: string; en: string };
@@ -112,6 +112,20 @@ export const PLANS: PlanSeed[] = [
   ...perProgram('ielts', 'IELTS', 2),
   ...perProgram('jlpt', 'JLPT', 3),
   ...perProgram('hsk', 'HSK', 4),
+  // Đợt 3 – ghế học viên của tổ chức (B2B): quyền như Pro cho chương trình của lớp; không bán lẻ (không giá, ẩn khỏi bảng giá
+  // công khai) – admin hệ thống cấp ghế theo hợp đồng (POST /admin/orgs/{id}/seats) tới khi có luồng bán B2B (Đợt 6)
+  {
+    code: 'b2b_seat',
+    kind: 'b2b_seat',
+    programs: [],
+    name: { vi: 'Ghế học viên tổ chức (B2B)', en: 'Organisation learner seat (B2B)' },
+    creditsIncluded: 0,
+    creditsPeriod: null,
+    durationDays: null,
+    features: PRO_FEATURES,
+    sortOrder: 90,
+    price: null,
+  },
   {
     code: 'combo_all_yearly',
     kind: 'combo',

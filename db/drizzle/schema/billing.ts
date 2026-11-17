@@ -19,6 +19,7 @@ import {
   bigserial,
   primaryKey,
   uniqueIndex,
+  pgPolicy,
 } from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
 import type { LocalizedText } from '@allingo/schemas';
@@ -177,6 +178,13 @@ export const billingOrders = billing.table(
       name: 'orders_promotion_id_fkey',
     }),
     unique('orders_idempotency_key_key').on(table.idempotencyKey),
+    pgPolicy('org_scope_orders', {
+      as: 'permissive',
+      for: 'all',
+      to: ['public'],
+      using: sql`((org_id IS NULL) OR (current_setting('app.role'::text, true) = ANY (ARRAY['admin'::text, 'superadmin'::text, 'service'::text])) OR ((org_id)::text = current_setting('app.org_id'::text, true)))`,
+      withCheck: sql`((org_id IS NULL) OR (current_setting('app.role'::text, true) = ANY (ARRAY['admin'::text, 'superadmin'::text, 'service'::text])) OR ((org_id)::text = current_setting('app.org_id'::text, true)))`,
+    }),
   ],
 );
 
@@ -203,7 +211,10 @@ export const billingPromotions = billing.table(
   },
   (table) => [
     unique('promotions_code_key').on(table.code),
-    check('promotions_kind_check', sql`kind = ANY (ARRAY['percent'::text, 'fixed'::text, 'credit_bonus'::text, 'trial_days'::text])`),
+    check(
+      'promotions_kind_check',
+      sql`kind = ANY (ARRAY['percent'::text, 'fixed'::text, 'credit_bonus'::text, 'trial_days'::text])`,
+    ),
   ],
 );
 
@@ -225,15 +236,41 @@ export const billingPromotionRedemptions = billing.table(
     releasedAt: timestamp('released_at', { withTimezone: true, mode: 'date' }),
   },
   (table) => [
-    index('ix_promotion_redemptions_promo_user').using('btree', table.promotionId.asc().nullsLast(), table.userId.asc().nullsLast(), table.status.asc().nullsLast()),
-    index('ix_promotion_redemptions_user').using('btree', table.userId.asc().nullsLast(), table.createdAt.desc().nullsFirst()),
-    uniqueIndex('ux_promotion_redemptions_trial_once').using('btree', table.userId.asc().nullsLast()).where(sql`((kind = 'trial_days'::text) AND (status = 'redeemed'::text))`),
-    foreignKey({ columns: [table.promotionId], foreignColumns: [billingPromotions.id], name: 'promotion_redemptions_promotion_id_fkey' }),
+    index('ix_promotion_redemptions_promo_user').using(
+      'btree',
+      table.promotionId.asc().nullsLast(),
+      table.userId.asc().nullsLast(),
+      table.status.asc().nullsLast(),
+    ),
+    index('ix_promotion_redemptions_user').using(
+      'btree',
+      table.userId.asc().nullsLast(),
+      table.createdAt.desc().nullsFirst(),
+    ),
+    uniqueIndex('ux_promotion_redemptions_trial_once')
+      .using('btree', table.userId.asc().nullsLast())
+      .where(sql`((kind = 'trial_days'::text) AND (status = 'redeemed'::text))`),
+    foreignKey({
+      columns: [table.promotionId],
+      foreignColumns: [billingPromotions.id],
+      name: 'promotion_redemptions_promotion_id_fkey',
+    }),
     foreignKey({ columns: [table.userId], foreignColumns: [iamUsers.id], name: 'promotion_redemptions_user_id_fkey' }),
-    foreignKey({ columns: [table.orderId], foreignColumns: [billingOrders.id], name: 'promotion_redemptions_order_id_fkey' }),
-    foreignKey({ columns: [table.subscriptionId], foreignColumns: [billingSubscriptions.id], name: 'promotion_redemptions_subscription_id_fkey' }),
+    foreignKey({
+      columns: [table.orderId],
+      foreignColumns: [billingOrders.id],
+      name: 'promotion_redemptions_order_id_fkey',
+    }),
+    foreignKey({
+      columns: [table.subscriptionId],
+      foreignColumns: [billingSubscriptions.id],
+      name: 'promotion_redemptions_subscription_id_fkey',
+    }),
     unique('promotion_redemptions_order_id_key').on(table.orderId),
-    check('promotion_redemptions_status_check', sql`status = ANY (ARRAY['reserved'::text, 'redeemed'::text, 'released'::text])`),
+    check(
+      'promotion_redemptions_status_check',
+      sql`status = ANY (ARRAY['reserved'::text, 'redeemed'::text, 'released'::text])`,
+    ),
   ],
 );
 
@@ -316,6 +353,16 @@ export const billingSubscriptions = billing.table(
       name: 'subscriptions_source_order_id_fkey',
     }),
     check('subscriptions_check', sql`(user_id IS NOT NULL) OR (org_id IS NOT NULL)`),
+    index('ix_subscriptions_org_status')
+      .using('btree', table.orgId.asc().nullsLast().op('uuid_ops'), table.status.asc().nullsLast().op('enum_ops'))
+      .where(sql`(org_id IS NOT NULL)`),
+    pgPolicy('org_scope_subscriptions', {
+      as: 'permissive',
+      for: 'all',
+      to: ['public'],
+      using: sql`((org_id IS NULL) OR (current_setting('app.role'::text, true) = ANY (ARRAY['admin'::text, 'superadmin'::text, 'service'::text])) OR ((org_id)::text = current_setting('app.org_id'::text, true)))`,
+      withCheck: sql`((org_id IS NULL) OR (current_setting('app.role'::text, true) = ANY (ARRAY['admin'::text, 'superadmin'::text, 'service'::text])) OR ((org_id)::text = current_setting('app.org_id'::text, true)))`,
+    }),
   ],
 );
 
@@ -408,6 +455,13 @@ export const billingCreditLedger = billing.table(
       name: 'credit_ledger_org_id_fkey',
     }).onDelete('cascade'),
     check('credit_ledger_check', sql`(user_id IS NOT NULL) OR (org_id IS NOT NULL)`),
+    pgPolicy('org_scope_credit_ledger', {
+      as: 'permissive',
+      for: 'all',
+      to: ['public'],
+      using: sql`((org_id IS NULL) OR (current_setting('app.role'::text, true) = ANY (ARRAY['admin'::text, 'superadmin'::text, 'service'::text])) OR ((org_id)::text = current_setting('app.org_id'::text, true)))`,
+      withCheck: sql`((org_id IS NULL) OR (current_setting('app.role'::text, true) = ANY (ARRAY['admin'::text, 'superadmin'::text, 'service'::text])) OR ((org_id)::text = current_setting('app.org_id'::text, true)))`,
+    }),
   ],
 );
 

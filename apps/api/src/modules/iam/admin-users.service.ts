@@ -18,7 +18,8 @@ import { UsersService } from './users.service.js';
 
 const { iamUsers, iamUserRoles, iamSessions, iamAuthIdentities, iamMfaFactors, iamDeletionRequests } = schema;
 const PRIVILEGED = ['admin', 'superadmin'];
-const STAFF = ['admin', 'superadmin', 'teacher', 'editor', 'service', 'org_admin'];
+// A225 (chốt ở Đợt 3): org_admin là khách hàng B2B – không thuộc nhân sự
+const STAFF = ['admin', 'superadmin', 'teacher', 'editor', 'service'];
 
 export interface RequestMeta {
   ip?: string | null;

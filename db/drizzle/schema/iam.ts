@@ -16,6 +16,7 @@ import {
   primaryKey,
   bigint,
   check,
+  uniqueIndex,
 } from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
 import { citext } from './_types.js';
@@ -66,7 +67,11 @@ export const iamUsers = iam.table(
     // v1.1 – C1 (migration 0012): chương trình đang học (FK catalog.programs.code – fk_users_active_program)
     activeProgram: text('active_program'),
   },
-  (table) => [unique('users_email_key').on(table.email), unique('users_phone_key').on(table.phone), unique('users_referral_code_key').on(table.referralCode)],
+  (table) => [
+    unique('users_email_key').on(table.email),
+    unique('users_phone_key').on(table.phone),
+    unique('users_referral_code_key').on(table.referralCode),
+  ],
 );
 
 export const iamAuthIdentities = iam.table(
@@ -186,8 +191,12 @@ export const iamReferrals = iam.table(
   },
   (table) => [
     index('ix_referrals_referrer').using('btree', table.referrerUserId.asc().nullsLast().op('uuid_ops')),
-    index('ix_referrals_fingerprint').using('btree', table.deviceFingerprint.asc().nullsLast(), table.createdAt.asc().nullsLast()).where(sql`(device_fingerprint IS NOT NULL)`),
-    index('ix_referrals_ip').using('btree', table.ip.asc().nullsLast(), table.createdAt.asc().nullsLast()).where(sql`(ip IS NOT NULL)`),
+    index('ix_referrals_fingerprint')
+      .using('btree', table.deviceFingerprint.asc().nullsLast(), table.createdAt.asc().nullsLast())
+      .where(sql`(device_fingerprint IS NOT NULL)`),
+    index('ix_referrals_ip')
+      .using('btree', table.ip.asc().nullsLast(), table.createdAt.asc().nullsLast())
+      .where(sql`(ip IS NOT NULL)`),
     foreignKey({
       columns: [table.referrerUserId],
       foreignColumns: [iamUsers.id],
@@ -312,6 +321,62 @@ export const iamOrgMemberships = iam.table(
   ],
 );
 
+// v1.1 – Đợt 3 (migration 0016): lời mời vào tổ chức (token chỉ lưu băm)
+export const iamOrgInvites = iam.table(
+  'org_invites',
+  {
+    id: uuid().defaultRandom().primaryKey().notNull(),
+    orgId: uuid('org_id').notNull(),
+    email: citext('email').notNull(),
+    role: iamOrgRole().notNull(),
+    classId: uuid('class_id'),
+    tokenHash: text('token_hash').notNull(),
+    invitedBy: uuid('invited_by'),
+    status: text().default('pending').notNull(),
+    expiresAt: timestamp('expires_at', { withTimezone: true, mode: 'date' }).notNull(),
+    acceptedBy: uuid('accepted_by'),
+    acceptedAt: timestamp('accepted_at', { withTimezone: true, mode: 'date' }),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex('ux_org_invites_pending')
+      .using('btree', table.orgId.asc().nullsLast().op('uuid_ops'), table.email.asc().nullsLast().op('citext_ops'))
+      .where(sql`(status = 'pending'::text)`),
+    index('ix_org_invites_class')
+      .using('btree', table.classId.asc().nullsLast().op('uuid_ops'))
+      .where(sql`(status = 'pending'::text)`),
+    foreignKey({
+      columns: [table.orgId],
+      foreignColumns: [iamOrganizations.id],
+      name: 'org_invites_org_id_fkey',
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [table.classId],
+      foreignColumns: [iamClasses.id],
+      name: 'org_invites_class_id_fkey',
+    }).onDelete('set null'),
+    foreignKey({
+      columns: [table.invitedBy],
+      foreignColumns: [iamUsers.id],
+      name: 'org_invites_invited_by_fkey',
+    }).onDelete('set null'),
+    foreignKey({
+      columns: [table.acceptedBy],
+      foreignColumns: [iamUsers.id],
+      name: 'org_invites_accepted_by_fkey',
+    }).onDelete('set null'),
+    unique('org_invites_token_hash_key').on(table.tokenHash),
+    pgPolicy('org_scope_invites', {
+      as: 'permissive',
+      for: 'all',
+      to: ['public'],
+      using: sql`((current_setting('app.role'::text, true) = ANY (ARRAY['admin'::text, 'superadmin'::text, 'service'::text])) OR ((org_id)::text = current_setting('app.org_id'::text, true)))`,
+      withCheck: sql`((current_setting('app.role'::text, true) = ANY (ARRAY['admin'::text, 'superadmin'::text, 'service'::text])) OR ((org_id)::text = current_setting('app.org_id'::text, true)))`,
+    }),
+    check('org_invites_status_check', sql`status = ANY (ARRAY['pending'::text, 'accepted'::text, 'revoked'::text])`),
+  ],
+);
+
 // v1.1 – Sprint 12 (migration 0009): MFA TOTP cho admin/superadmin (secret mã hoá, mã khôi phục băm)
 export const iamMfaFactors = iam.table(
   'mfa_factors',
@@ -322,7 +387,10 @@ export const iamMfaFactors = iam.table(
     secretEnc: text('secret_enc').notNull(),
     confirmedAt: timestamp('confirmed_at', { withTimezone: true, mode: 'date' }),
     lastUsedStep: bigint('last_used_step', { mode: 'number' }),
-    recoveryCodes: jsonb('recovery_codes').$type<Array<{ hash: string; used_at: string | null }>>().default([]).notNull(),
+    recoveryCodes: jsonb('recovery_codes')
+      .$type<Array<{ hash: string; used_at: string | null }>>()
+      .default([])
+      .notNull(),
     createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).defaultNow().notNull(),
     updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'date' }).defaultNow().notNull(),
   },

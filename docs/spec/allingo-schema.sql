@@ -126,6 +126,25 @@ CREATE TABLE iam.org_memberships (
 );
 CREATE INDEX ix_org_memberships_user ON iam.org_memberships(user_id);
 
+-- v1.1 – Đợt 3 (migration 0016): lời mời vào tổ chức – token chỉ lưu băm; một lời mời đang chờ / (tổ chức, email)
+CREATE TABLE iam.org_invites (
+  id          uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  org_id      uuid NOT NULL REFERENCES iam.organizations(id) ON DELETE CASCADE,
+  email       citext NOT NULL,
+  role        iam.org_role NOT NULL,
+  class_id    uuid REFERENCES iam.classes(id) ON DELETE SET NULL,
+  token_hash  text NOT NULL UNIQUE,
+  invited_by  uuid REFERENCES iam.users(id) ON DELETE SET NULL,
+  status      text NOT NULL DEFAULT 'pending',              -- pending | accepted | revoked
+  expires_at  timestamptz NOT NULL,
+  accepted_by uuid REFERENCES iam.users(id) ON DELETE SET NULL,
+  accepted_at timestamptz,
+  created_at  timestamptz NOT NULL DEFAULT now(),
+  CONSTRAINT org_invites_status_check CHECK (status = ANY (ARRAY['pending'::text, 'accepted'::text, 'revoked'::text]))
+);
+CREATE UNIQUE INDEX ux_org_invites_pending ON iam.org_invites (org_id, email) WHERE status = 'pending';
+CREATE INDEX ix_org_invites_class ON iam.org_invites (class_id) WHERE status = 'pending';
+
 CREATE TABLE iam.referrals (
   id                  uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   referrer_user_id    uuid NOT NULL REFERENCES iam.users(id) ON DELETE CASCADE,
@@ -965,6 +984,8 @@ CREATE TABLE learn.assignment_submissions (
   completed_at  timestamptz,
   PRIMARY KEY (assignment_id, user_id)
 );
+CREATE INDEX ix_assignments_class ON learn.assignments (class_id, created_at DESC);          -- v1.1 – Đợt 3
+CREATE INDEX ix_assignment_submissions_user ON learn.assignment_submissions (user_id);       -- v1.1 – Đợt 3
 
 -- =============================================================================
 -- 4. AI – prompt registry, định tuyến, task, cache, eval, embedding
@@ -1246,6 +1267,7 @@ CREATE TABLE billing.subscriptions (
 );
 CREATE INDEX ix_subscriptions_user_status ON billing.subscriptions(user_id, status);
 CREATE INDEX ix_subscriptions_period_end ON billing.subscriptions(current_period_end) WHERE status = 'active';
+CREATE INDEX ix_subscriptions_org_status ON billing.subscriptions (org_id, status) WHERE org_id IS NOT NULL;   -- v1.1 – Đợt 3: seat B2B
 
 CREATE TABLE billing.entitlements (                      -- vật chất hoá quyền (ADR-10)
   id            uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -1623,6 +1645,11 @@ ALTER TABLE iam.classes ENABLE ROW LEVEL SECURITY;
 ALTER TABLE iam.org_memberships ENABLE ROW LEVEL SECURITY;
 ALTER TABLE learn.assignments ENABLE ROW LEVEL SECURITY;
 ALTER TABLE learn.assignment_submissions ENABLE ROW LEVEL SECURITY;
+ALTER TABLE iam.org_invites ENABLE ROW LEVEL SECURITY;            -- v1.1 – Đợt 3
+-- v1.1 – Đợt 3 (S124/T8): billing có org_id – hàng cá nhân (org_id NULL) không giới hạn, hàng tổ chức theo app.org_id
+ALTER TABLE billing.orders ENABLE ROW LEVEL SECURITY;
+ALTER TABLE billing.subscriptions ENABLE ROW LEVEL SECURITY;
+ALTER TABLE billing.credit_ledger ENABLE ROW LEVEL SECURITY;
 
 CREATE POLICY org_scope_classes ON iam.classes
   USING (current_setting('app.role', true) IN ('admin','superadmin','service')
@@ -1639,6 +1666,18 @@ CREATE POLICY org_scope_assignment_submissions ON learn.assignment_submissions
          OR user_id::text = current_setting('app.user_id', true)
          OR EXISTS (SELECT 1 FROM learn.assignments a WHERE a.id = assignment_id
                     AND a.org_id::text = current_setting('app.org_id', true)));
+CREATE POLICY org_scope_invites ON iam.org_invites
+  USING (current_setting('app.role', true) IN ('admin','superadmin','service') OR org_id::text = current_setting('app.org_id', true))
+  WITH CHECK (current_setting('app.role', true) IN ('admin','superadmin','service') OR org_id::text = current_setting('app.org_id', true));
+CREATE POLICY org_scope_orders ON billing.orders
+  USING (org_id IS NULL OR current_setting('app.role', true) IN ('admin','superadmin','service') OR org_id::text = current_setting('app.org_id', true))
+  WITH CHECK (org_id IS NULL OR current_setting('app.role', true) IN ('admin','superadmin','service') OR org_id::text = current_setting('app.org_id', true));
+CREATE POLICY org_scope_subscriptions ON billing.subscriptions
+  USING (org_id IS NULL OR current_setting('app.role', true) IN ('admin','superadmin','service') OR org_id::text = current_setting('app.org_id', true))
+  WITH CHECK (org_id IS NULL OR current_setting('app.role', true) IN ('admin','superadmin','service') OR org_id::text = current_setting('app.org_id', true));
+CREATE POLICY org_scope_credit_ledger ON billing.credit_ledger
+  USING (org_id IS NULL OR current_setting('app.role', true) IN ('admin','superadmin','service') OR org_id::text = current_setting('app.org_id', true))
+  WITH CHECK (org_id IS NULL OR current_setting('app.role', true) IN ('admin','superadmin','service') OR org_id::text = current_setting('app.org_id', true));
 
 -- =============================================================================
 -- 9. VIEW tiện ích

@@ -39,9 +39,25 @@ export async function prepareTestDatabase(): Promise<string> {
   return base;
 }
 
-export async function bootTestApp(): Promise<NestFastifyApplication> {
+/**
+ * Đợt 3: cấp quyền cho vai trò runtime `allingo_app` (NOSUPERUSER NOBYPASSRLS – như production, CLAUDE.md §5.10) trên mọi schema
+ * nghiệp vụ và trả URL kết nối bằng vai trò đó – policy RLS có hiệu lực thật (chủ bảng `allingo` bỏ qua RLS).
+ */
+export async function appRoleUrl(base: string): Promise<string> {
+  const sql = postgres(base, { max: 1, onnotice: () => undefined });
+  await sql.unsafe(`DO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'allingo_app') THEN CREATE ROLE allingo_app LOGIN PASSWORD 'allingo_app' NOSUPERUSER NOBYPASSRLS; END IF; END $$;`);
+  const schemas = 'iam, learn, billing, catalog, ai, ops';
+  await sql.unsafe(`GRANT USAGE ON SCHEMA ${schemas} TO allingo_app; GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA ${schemas} TO allingo_app; GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA ${schemas} TO allingo_app;`);
+  await sql.end();
+  const u = new URL(base);
+  u.username = 'allingo_app';
+  u.password = 'allingo_app';
+  return u.toString();
+}
+
+export async function bootTestApp(opts: { appRole?: boolean } = {}): Promise<NestFastifyApplication> {
   const url = await prepareTestDatabase();
-  process.env.DATABASE_URL = url;
+  process.env.DATABASE_URL = opts.appRole ? await appRoleUrl(url) : url;
   process.env.DATABASE_URL_MIGRATE = url;
   process.env.APP_ENV = 'test';
   process.env.LOG_LEVEL = 'error';

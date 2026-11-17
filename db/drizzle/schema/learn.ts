@@ -526,8 +526,17 @@ export const learnErrorLogEntries = learn.table(
     updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'date' }).defaultNow().notNull(),
   },
   (table) => [
-    uniqueIndex('ux_error_log_user_question').using('btree', table.userId.asc().nullsLast().op('uuid_ops'), table.questionId.asc().nullsLast().op('uuid_ops')).where(sql`(question_id IS NOT NULL)`),
-    index('ix_error_log_open').using('btree', table.userId.asc().nullsLast().op('uuid_ops'), table.programCode.asc().nullsLast().op('text_ops'), table.createdAt.asc().nullsLast().op('timestamptz_ops')).where(sql`(resolved_at IS NULL)`),
+    uniqueIndex('ux_error_log_user_question')
+      .using('btree', table.userId.asc().nullsLast().op('uuid_ops'), table.questionId.asc().nullsLast().op('uuid_ops'))
+      .where(sql`(question_id IS NOT NULL)`),
+    index('ix_error_log_open')
+      .using(
+        'btree',
+        table.userId.asc().nullsLast().op('uuid_ops'),
+        table.programCode.asc().nullsLast().op('text_ops'),
+        table.createdAt.asc().nullsLast().op('timestamptz_ops'),
+      )
+      .where(sql`(resolved_at IS NULL)`),
     foreignKey({
       columns: [table.questionVersionId],
       foreignColumns: [catalogQuestionVersions.id],
@@ -633,7 +642,11 @@ export const learnSrsReviews = learn.table(
       table.reviewedAt.desc().nullsFirst().op('timestamptz_ops'),
     ),
     // v1.1 – Sprint 10 (migration 0007): POST /me/srs/review idempotent theo (card_id, reviewed_at)
-    uniqueIndex('ux_srs_reviews_card_time').using('btree', table.cardId.asc().nullsLast().op('uuid_ops'), table.reviewedAt.asc().nullsLast().op('timestamptz_ops')),
+    uniqueIndex('ux_srs_reviews_card_time').using(
+      'btree',
+      table.cardId.asc().nullsLast().op('uuid_ops'),
+      table.reviewedAt.asc().nullsLast().op('timestamptz_ops'),
+    ),
     foreignKey({
       columns: [table.cardId],
       foreignColumns: [learnSrsCards.id],
@@ -835,6 +848,11 @@ export const learnAssignments = learn.table(
     createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).defaultNow().notNull(),
   },
   (table) => [
+    index('ix_assignments_class').using(
+      'btree',
+      table.classId.asc().nullsLast().op('uuid_ops'),
+      table.createdAt.desc().nullsFirst().op('timestamptz_ops'),
+    ),
     foreignKey({
       columns: [table.orgId],
       foreignColumns: [iamOrganizations.id],
@@ -890,6 +908,7 @@ export const learnAssignmentSubmissions = learn.table(
     completedAt: timestamp('completed_at', { withTimezone: true, mode: 'date' }),
   },
   (table) => [
+    index('ix_assignment_submissions_user').using('btree', table.userId.asc().nullsLast().op('uuid_ops')),
     foreignKey({
       columns: [table.assignmentId],
       foreignColumns: [learnAssignments.id],
