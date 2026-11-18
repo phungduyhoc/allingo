@@ -1,6 +1,6 @@
 # Danh mục chức năng Allingo – trạng thái
 
-Cập nhật 17/11/2026, theo mã trên nhánh `feat/web-d4-jlpt-hsk` (sau Đợt 4). Bản Excel lọc được theo nhóm / trạng thái: [`FEATURE-STATUS.xlsx`](./FEATURE-STATUS.xlsx) (cùng dữ liệu).
+Cập nhật 18/11/2026, theo mã trên nhánh `feat/mobile-d5-expo-app` (sau Đợt 5). Bản Excel lọc được theo nhóm / trạng thái: [`FEATURE-STATUS.xlsx`](./FEATURE-STATUS.xlsx) (cùng dữ liệu).
 
 - **Đã làm xong**: có mã + kiểm thử trong repo. Cột ghi chú nêu điều kiện còn thiếu để chạy thật (credential, dữ liệu, kiểm chứng) nếu có.
 - **Chưa làm**: chưa có mã (hoặc mới có khung). Cột ghi chú nêu nội dung cần có để làm.
@@ -13,16 +13,16 @@ Cập nhật 17/11/2026, theo mã trên nhánh `feat/web-d4-jlpt-hsk` (sau Đợ
 | A. Tài khoản, đăng nhập & bảo mật | 11 | 0 | 11 |
 | B. Chương trình, nội dung & CMS | 14 | 1 | 15 |
 | C. Làm bài thi & luyện tập | 9 | 0 | 9 |
-| D. Trợ lý AI | 6 | 1 | 7 |
+| D. Trợ lý AI | 7 | 0 | 7 |
 | E. Writing, Speaking & phát âm | 8 | 1 | 9 |
-| F. Học tập cá nhân hoá | 7 | 1 | 8 |
+| F. Học tập cá nhân hoá | 8 | 0 | 8 |
 | G. Gói, thanh toán & credit | 7 | 0 | 7 |
 | H. Tăng trưởng, thông báo & beta | 4 | 0 | 4 |
 | I. Quản trị, vận hành & hạ tầng | 9 | 3 | 12 |
 | J. B2B – trường / trung tâm | 4 | 1 | 5 |
-| K. Mở rộng chương trình & nền tảng | 3 | 2 | 5 |
+| K. Mở rộng chương trình & nền tảng | 5 | 0 | 5 |
 | L. Phát hành (GATE-2) | 0 | 4 | 4 |
-| **Tổng** | **82** | **14** | **96** |
+| **Tổng** | **86** | **10** | **96** |
 
 ## A. Tài khoản, đăng nhập & bảo mật
 
@@ -84,7 +84,7 @@ Cập nhật 17/11/2026, theo mã trên nhánh `feat/web-d4-jlpt-hsk` (sau Đợ
 | 39 | Chẩn đoán AI sau bài + tóm tắt sau mỗi 3 bài | TOEIC, IELTS | ✅ Đã làm xong | S5 |  |
 | 40 | Tra từ / dịch câu khi bôi đen | Mọi chương trình | ✅ Đã làm xong | S6 |  |
 | 41 | Eval AI (Promptfoo), chặn kích hoạt prompt chưa eval | Admin | ✅ Đã làm xong | S5 | Chạy thật cần: chạy eval với model thật + LLM giám khảo (T5). |
-| 42 | Hội thoại giọng nói thời gian thực với AI (voice realtime) | Speaking | ⬜ Chưa làm | OpenAPI POST /ai/realtime/token | Cần có: LiveKit (cloud hoặc tự host), kịch bản hội thoại + prompt, hạn mức phút `voice_minutes` theo gói, client WebRTC trên web, ghi log chi phí, consent giọng nói (S180), ADR mới. |
+| 42 | Hội thoại giọng nói thời gian thực với AI (voice realtime) | Speaking | ✅ Đã làm xong | Đợt 5, ADR-0049, OpenAPI /ai/realtime/*, /webhooks/livekit | Đã có: phòng WebRTC LiveKit + agent `allingo-voice` (LiveKit Agents + Gemini Live), prompt `realtime_tutor` (6 kịch bản), consent + Exam Mode + quota `voice_minutes` (Free 5 / Pro 60 phút/tháng), webhook tính phút, web Speaking → Hội thoại với AI (phòng giả lập ở dev). Chạy thật cần: dự án LiveKit (Cloud/tự host) + webhook, khoá Google AI có Live API, triển khai tiến trình `start:voice-agent`, thử thủ công chất lượng hội thoại (T2/T3). |
 
 ## E. Writing, Speaking & phát âm
 
@@ -111,7 +111,7 @@ Cập nhật 17/11/2026, theo mã trên nhánh `feat/web-d4-jlpt-hsk` (sau Đợ
 | 56 | Thống kê & dashboard (điểm, độ chính xác theo Part, percentile, dự báo) | TOEIC, IELTS | ✅ Đã làm xong | S10, Đợt 1 (1.6) | Điểm TOEIC Speaking/Writing 0–200 hiện riêng (không trộn thang L&R, S192). |
 | 57 | XP, chuỗi ngày, huy hiệu | Mọi chương trình | ✅ Đã làm xong | S9 |  |
 | 58 | Nhắc học (push / email theo giờ người học) | Mọi chương trình | ✅ Đã làm xong | S9 | Chạy thật cần: khoá VAPID, SMTP thật; mới kiểm bằng giả lập. |
-| 59 | Đồng bộ lộ trình với Google Calendar | Mọi chương trình | ⬜ Chưa làm | OpenAPI POST/DELETE /integrations/google-calendar | Cần có: OAuth Google Calendar (scope calendar.events), bảng lưu token mã hoá (chưa có trong DDL – migration), job đồng bộ 3 tuần + xoá lịch, UI kết nối trong Cài đặt. |
+| 59 | Đồng bộ lộ trình với Google Calendar | Mọi chương trình | ✅ Đã làm xong | Đợt 5, ADR-0047, OpenAPI /integrations/google-calendar* | Đã có: OAuth code + state JWT, scope `calendar.app.created` (lịch phụ "Allingo"), token mã hoá AES-256-GCM, đồng bộ chênh lệch 21 ngày (Free: tuần hiện tại), job sau thay đổi lộ trình + hằng đêm, ngắt kết nối/xoá tài khoản xoá lịch; Cài đặt → Tích hợp. Chạy thật cần: Google Cloud project bật Calendar API, màn đồng ý OAuth + URI chuyển hướng, có thể phải qua xác minh của Google (T2). |
 
 ## G. Gói, thanh toán & credit
 
@@ -167,9 +167,9 @@ Cập nhật 17/11/2026, theo mã trên nhánh `feat/web-d4-jlpt-hsk` (sau Đợ
 | ---: | --- | --- | --- | --- | --- |
 | 88 | JLPT (N5–N1): đề, dạng câu, thang điểm | JLPT | ✅ Đã làm xong | Đợt 4, ADR-0046 | Chạy thật cần: người duyệt bản ngữ tiếng Nhật cho đề N3 trước khi bật cờ production (A360); đề các cấp N5/N4/N2/N1 chưa có (S210); TTS ja-JP cần khoá Azure; điểm quy đổi tuyến tính là ước tính (S206). |
 | 89 | HSK (1–9): đề, dạng câu, thang điểm | HSK | ✅ Đã làm xong | Đợt 4, ADR-0046 | Chạy thật cần: người duyệt bản ngữ tiếng Trung (A360); đề HSK 1–2, 4–6 chưa có (S210); HSK 7–9 / HSK 3.0 chưa quy đổi (S207); viết chữ bằng bộ gõ, chưa có bảng viết tay (S209). |
-| 90 | Giao diện tiếng Nhật / Hàn / Thái | Web | ⬜ Chưa làm | CLAUDE.md §3 (next-intl vi/en/ja/ko/th) | Cần có: dịch messages vi/en (hiện chỉ có vi.json, en.json) sang ja/ko/th, kiểm i18n scopes, nội dung đa ngôn ngữ JSONB, người duyệt bản dịch. |
+| 90 | Giao diện tiếng Nhật / Hàn / Thái | Web, Mobile | ✅ Đã làm xong | Đợt 5, ADR-0048 | Đã có: 3.270 chuỗi/ngôn ngữ (bản dịch nháp AI, kiểm cấu trúc ICU), gộp fallback en → vi, Intl theo locale, font hệ thống theo ngôn ngữ, noindex + công tắc `NEXT_PUBLIC_UI_LOCALES`. Chạy thật cần: người duyệt bản ngữ 3 ngôn ngữ; email/push/in-app và nội dung CMS vẫn vi/en (S219). |
 | 91 | PWA: cài đặt, offline (đề đã xem), Web Push | Web | ✅ Đã làm xong | S6 | Push thật cần thiết bị + VAPID. |
-| 92 | Ứng dụng mobile (iOS / Android) | Mobile | ⬜ Chưa làm | CLAUDE.md §4 (apps/mobile – GĐ4), ADR-0018 (Expo – Accepted) | Đã có: ADR-0018 chọn Expo dùng chung packages/*, không IAP năm đầu; API nhận bearer + `X-Client: mobile` (refresh trong body). Cần có: scaffold `apps/mobile`, màn chính (dashboard, làm đề, xem lại, ôn từ, ghi âm), push Expo (APNs/FCM), offline, CI build app, tài khoản Apple Developer + Google Play. |
+| 92 | Ứng dụng mobile (iOS / Android) | Mobile | ✅ Đã làm xong | Đợt 5, ADR-0018, ADR-0050 | Đã có (MVP): `apps/mobile` Expo SDK 58 – đăng nhập bearer (refresh trong kho an toàn), Hôm nay, Luyện tập (mcq_single + audio, kết quả, xem lại), Ôn từ FSRS, Speaking (ghi âm → chấm AI), Tài khoản, hàng đợi ngoại tuyến cho ôn từ/đáp án; Jest + `expo export` Android. Chưa có: push (S216), cache đọc ngoại tuyến, dạng câu khác. Chạy thật cần: tài khoản Expo/EAS, Apple Developer, Google Play, thiết bị thử (Đợt 6). |
 
 ## L. Phát hành (GATE-2)
 

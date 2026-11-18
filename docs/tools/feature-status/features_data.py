@@ -69,7 +69,7 @@ ROWS = [
     ("D", "Chẩn đoán AI sau bài + tóm tắt sau mỗi 3 bài", "TOEIC, IELTS", DONE, "S5", ""),
     ("D", "Tra từ / dịch câu khi bôi đen", "Mọi chương trình", DONE, "S6", ""),
     ("D", "Eval AI (Promptfoo), chặn kích hoạt prompt chưa eval", "Admin", DONE, "S5", "Chạy thật cần: chạy eval với model thật + LLM giám khảo (T5)."),
-    ("D", "Hội thoại giọng nói thời gian thực với AI (voice realtime)", "Speaking", TODO, "OpenAPI POST /ai/realtime/token", "Cần có: LiveKit (cloud hoặc tự host), kịch bản hội thoại + prompt, hạn mức phút `voice_minutes` theo gói, client WebRTC trên web, ghi log chi phí, consent giọng nói (S180), ADR mới."),
+    ("D", "Hội thoại giọng nói thời gian thực với AI (voice realtime)", "Speaking", DONE, "Đợt 5, ADR-0049, OpenAPI /ai/realtime/*, /webhooks/livekit", "Đã có: phòng WebRTC LiveKit + agent `allingo-voice` (LiveKit Agents + Gemini Live), prompt `realtime_tutor` (6 kịch bản), consent + Exam Mode + quota `voice_minutes` (Free 5 / Pro 60 phút/tháng), webhook tính phút, web Speaking → Hội thoại với AI (phòng giả lập ở dev). Chạy thật cần: dự án LiveKit (Cloud/tự host) + webhook, khoá Google AI có Live API, triển khai tiến trình `start:voice-agent`, thử thủ công chất lượng hội thoại (T2/T3)."),
     # E
     ("E", "Chấm Writing AI: IELTS Task 1 (Academic/GT), Task 2; TOEIC Q1–8 – band/điểm, lỗi tô sáng, bài mẫu", "IELTS, TOEIC", DONE, "C4, ADR-0040", "Chạy thật cần: eval với bài có band giáo viên (T5); giá TOEIC theo câu cần chốt (S178)."),
     ("E", "Upgrade your phrasing (tự sửa câu, lộ gợi ý khi sửa đạt)", "IELTS, TOEIC", DONE, "C4", ""),
@@ -88,7 +88,7 @@ ROWS = [
     ("F", "Thống kê & dashboard (điểm, độ chính xác theo Part, percentile, dự báo)", "TOEIC, IELTS", DONE, "S10, Đợt 1 (1.6)", "Điểm TOEIC Speaking/Writing 0–200 hiện riêng (không trộn thang L&R, S192)."),
     ("F", "XP, chuỗi ngày, huy hiệu", "Mọi chương trình", DONE, "S9", ""),
     ("F", "Nhắc học (push / email theo giờ người học)", "Mọi chương trình", DONE, "S9", "Chạy thật cần: khoá VAPID, SMTP thật; mới kiểm bằng giả lập."),
-    ("F", "Đồng bộ lộ trình với Google Calendar", "Mọi chương trình", TODO, "OpenAPI POST/DELETE /integrations/google-calendar", "Cần có: OAuth Google Calendar (scope calendar.events), bảng lưu token mã hoá (chưa có trong DDL – migration), job đồng bộ 3 tuần + xoá lịch, UI kết nối trong Cài đặt."),
+    ("F", "Đồng bộ lộ trình với Google Calendar", "Mọi chương trình", DONE, "Đợt 5, ADR-0047, OpenAPI /integrations/google-calendar*", "Đã có: OAuth code + state JWT, scope `calendar.app.created` (lịch phụ \"Allingo\"), token mã hoá AES-256-GCM, đồng bộ chênh lệch 21 ngày (Free: tuần hiện tại), job sau thay đổi lộ trình + hằng đêm, ngắt kết nối/xoá tài khoản xoá lịch; Cài đặt → Tích hợp. Chạy thật cần: Google Cloud project bật Calendar API, màn đồng ý OAuth + URI chuyển hướng, có thể phải qua xác minh của Google (T2)."),
     # G
     ("G", "Gói Free / Pro theo chương trình, subscription, entitlement gating, quota ngày/tháng", "Mọi chương trình", DONE, "S7, ADR-0029", ""),
     ("G", "Thanh toán VNPay / MoMo / ZaloPay (webhook-first, idempotent, đối soát)", "Web", DONE, "S7", "Chạy thật cần: hợp đồng + merchant key sandbox/production 3 cổng, mẫu sao kê thật để đối soát (T2)."),
@@ -124,9 +124,9 @@ ROWS = [
     # K
     ("K", "JLPT (N5–N1): đề, dạng câu, thang điểm", "JLPT", DONE, "Đợt 4, ADR-0046", "Chạy thật cần: người duyệt bản ngữ tiếng Nhật cho đề N3 trước khi bật cờ production (A360); đề các cấp N5/N4/N2/N1 chưa có (S210); TTS ja-JP cần khoá Azure; điểm quy đổi tuyến tính là ước tính (S206)."),
     ("K", "HSK (1–9): đề, dạng câu, thang điểm", "HSK", DONE, "Đợt 4, ADR-0046", "Chạy thật cần: người duyệt bản ngữ tiếng Trung (A360); đề HSK 1–2, 4–6 chưa có (S210); HSK 7–9 / HSK 3.0 chưa quy đổi (S207); viết chữ bằng bộ gõ, chưa có bảng viết tay (S209)."),
-    ("K", "Giao diện tiếng Nhật / Hàn / Thái", "Web", TODO, "CLAUDE.md §3 (next-intl vi/en/ja/ko/th)", "Cần có: dịch messages vi/en (hiện chỉ có vi.json, en.json) sang ja/ko/th, kiểm i18n scopes, nội dung đa ngôn ngữ JSONB, người duyệt bản dịch."),
+    ("K", "Giao diện tiếng Nhật / Hàn / Thái", "Web, Mobile", DONE, "Đợt 5, ADR-0048", "Đã có: 3.270 chuỗi/ngôn ngữ (bản dịch nháp AI, kiểm cấu trúc ICU), gộp fallback en → vi, Intl theo locale, font hệ thống theo ngôn ngữ, noindex + công tắc `NEXT_PUBLIC_UI_LOCALES`. Chạy thật cần: người duyệt bản ngữ 3 ngôn ngữ; email/push/in-app và nội dung CMS vẫn vi/en (S219)."),
     ("K", "PWA: cài đặt, offline (đề đã xem), Web Push", "Web", DONE, "S6", "Push thật cần thiết bị + VAPID."),
-    ("K", "Ứng dụng mobile (iOS / Android)", "Mobile", TODO, "CLAUDE.md §4 (apps/mobile – GĐ4), ADR-0018 (Expo – Accepted)", "Đã có: ADR-0018 chọn Expo dùng chung packages/*, không IAP năm đầu; API nhận bearer + `X-Client: mobile` (refresh trong body). Cần có: scaffold `apps/mobile`, màn chính (dashboard, làm đề, xem lại, ôn từ, ghi âm), push Expo (APNs/FCM), offline, CI build app, tài khoản Apple Developer + Google Play."),
+    ("K", "Ứng dụng mobile (iOS / Android)", "Mobile", DONE, "Đợt 5, ADR-0018, ADR-0050", "Đã có (MVP): `apps/mobile` Expo SDK 58 – đăng nhập bearer (refresh trong kho an toàn), Hôm nay, Luyện tập (mcq_single + audio, kết quả, xem lại), Ôn từ FSRS, Speaking (ghi âm → chấm AI), Tài khoản, hàng đợi ngoại tuyến cho ôn từ/đáp án; Jest + `expo export` Android. Chưa có: push (S216), cache đọc ngoại tuyến, dạng câu khác. Chạy thật cần: tài khoản Expo/EAS, Apple Developer, Google Play, thiết bị thử (Đợt 6)."),
     # L
     ("L", "Eval AI thật + báo cáo GATE-1 số liệu thật", "AI", TODO, "S2, S5, T5", "Cần có: khoá model thật, 30–50 bài Writing có band giáo viên, 20–30 ghi âm có điểm, LLM giám khảo."),
     ("L", "Pháp lý: điều khoản, riêng tư, hoàn tiền, xử lý giọng nói", "Toàn hệ thống", TODO, "T6", "Cần có: luật sư duyệt các văn bản `/legal/*` (đang gắn nhãn bản nháp)."),

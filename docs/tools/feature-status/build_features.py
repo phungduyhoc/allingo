@@ -13,9 +13,9 @@ sys.path.insert(0, str(Path(__file__).parent))
 from features_data import DONE, GROUPS, ROWS, TODO  # noqa: E402
 
 out_dir = Path(sys.argv[1])
-DATE = "17/11/2026"
-BRANCH = "feat/web-d4-jlpt-hsk"
-BRANCH_NOTE = "sau Đợt 4"
+DATE = "18/11/2026"
+BRANCH = "feat/mobile-d5-expo-app"
+BRANCH_NOTE = "sau Đợt 5"
 group_name = dict(GROUPS)
 label = {k: f"{k}. {v}" for k, v in GROUPS}
 
