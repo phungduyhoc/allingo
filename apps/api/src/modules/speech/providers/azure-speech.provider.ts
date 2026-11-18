@@ -114,7 +114,8 @@ export class AzureSpeechProvider implements SpeechProvider {
   }
 
   private get fetcher(): FetchLike {
-    return this.opts.fetch ?? globalThis.fetch;
+    // @types/node ≥ 22.20: kiểu fetch toàn cục không nhận Buffer làm body (runtime Node vẫn nhận) – ép về FetchLike tối giản
+    return this.opts.fetch ?? (globalThis.fetch as unknown as FetchLike);
   }
 
   private async call(url: string, headers: Record<string, string>, body: string | Buffer) {

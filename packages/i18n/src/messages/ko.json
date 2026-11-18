@@ -1048,7 +1048,8 @@
       "study_plan": "시험일까지의 학습 계획",
       "plan_adjust": "자연어로 계획 조정",
       "streak_freeze": "연속 학습 보호",
-      "notes": "노트"
+      "notes": "노트",
+      "voice_realtime": "AI 음성 대화 (분/월)"
     }
   },
   "examLock": {

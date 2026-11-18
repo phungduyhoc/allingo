@@ -1048,7 +1048,8 @@
       "study_plan": "試験日までの学習プラン",
       "plan_adjust": "自然な言葉でプランを調整",
       "streak_freeze": "連続学習のフリーズ",
-      "notes": "ノート"
+      "notes": "ノート",
+      "voice_realtime": "AIとの音声会話（分/月）"
     }
   },
   "examLock": {

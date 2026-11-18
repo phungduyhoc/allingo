@@ -1048,7 +1048,8 @@
       "study_plan": "Lộ trình đến ngày thi",
       "plan_adjust": "Chỉnh lộ trình bằng câu lệnh",
       "streak_freeze": "Đóng băng chuỗi ngày học",
-      "notes": "Ghi chú"
+      "notes": "Ghi chú",
+      "voice_realtime": "Hội thoại giọng nói với AI (phút/tháng)"
     }
   },
   "examLock": {
