@@ -202,6 +202,31 @@ CREATE TABLE iam.mfa_factors (
 );
 CREATE TRIGGER trg_mfa_factors_updated BEFORE UPDATE ON iam.mfa_factors FOR EACH ROW EXECUTE FUNCTION ops.set_updated_at();
 
+-- v1.1 – Đợt 5 (migration 0017, ADR-0047): tích hợp bên ngoài của người dùng (Google Calendar). Module growth sở hữu.
+-- refresh/access token mã hoá AES-256-GCM (`v1.<iv>.<tag>.<ct>`, khoá INTEGRATION_ENCRYPTION_KEY); external_ref = id lịch phụ
+-- "Allingo" do Allingo tạo; sync_state = {events: {<event_id>: <hash nội dung>}} cho đồng bộ chênh lệch; last_error là mã lỗi
+-- (không lưu phản hồi của Google). Xoá khi ngắt kết nối hoặc xoá tài khoản (PersonalDataRegistry – lịch ở Google xoá trước).
+CREATE TABLE iam.user_integrations (
+  id                uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id           uuid NOT NULL REFERENCES iam.users(id) ON DELETE CASCADE,
+  provider          text NOT NULL,
+  status            text NOT NULL DEFAULT 'active',
+  scope             text NOT NULL,
+  refresh_token_enc text NOT NULL,
+  access_token_enc  text,
+  access_expires_at timestamptz,
+  external_ref      text,
+  sync_state        jsonb NOT NULL DEFAULT '{}',
+  last_synced_at    timestamptz,
+  last_error        text,
+  connected_at      timestamptz NOT NULL DEFAULT now(),
+  updated_at        timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (user_id, provider),
+  CHECK (provider IN ('google_calendar')),
+  CHECK (status IN ('active','error','revoked'))
+);
+CREATE TRIGGER trg_user_integrations_updated BEFORE UPDATE ON iam.user_integrations FOR EACH ROW EXECUTE FUNCTION ops.set_updated_at();
+
 -- =============================================================================
 -- 2. CATALOG – chương trình, cấu trúc đề, câu hỏi, đề thi, bài học, video, từ vựng
 -- =============================================================================

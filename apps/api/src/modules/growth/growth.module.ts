@@ -27,6 +27,10 @@ import { FeedbackService } from './support/feedback.service.js';
 import { SupportController } from './support/support.controller.js';
 import { SupportService } from './support/support.service.js';
 import { SurveysService } from './support/surveys.service.js';
+import { CalendarIntegrationController } from './calendar/calendar.controller.js';
+import { CalendarPlanListener } from './calendar/calendar.listener.js';
+import { CalendarIntegrationService } from './calendar/calendar.service.js';
+import { GOOGLE_CALENDAR_CLIENT, createGoogleCalendarClient } from './calendar/google-calendar.client.js';
 
 /**
  * Chọn sender Web Push: PUSH_SENDER=memory → giả (test); webpush/auto + đủ VAPID → web-push; thiếu khoá → null (push tắt,
@@ -43,12 +47,12 @@ export function createPushSender(env: Env): PushSender | null {
 /**
  * growth (tầng 4): thông báo & Web Push (S6), NotificationService đa kênh + mẫu vi/en + tuỳ chọn theo loại + huỷ đăng ký ký HMAC,
  * thông báo billing/hoá đơn/dùng thử (S7→S8), referral (S8 – ADR-0030); S9: thông báo huy hiệu/đề xuất lộ trình, nhắc học
- * theo giờ người học + nhắc chuỗi 20:00 (job notify.study_reminder). Xem README.md.
+ * theo giờ người học + nhắc chuỗi 20:00 (job notify.study_reminder); Đợt 5: đồng bộ lộ trình sang Google Calendar (ADR-0047). Xem README.md.
  */
 @Module({
   imports: [IamModule, BillingModule, LearningModule, CatalogModule, SpeechModule, TestEngineModule],
-  controllers: [MeNotificationsController, PushPublicController, AdminNotificationsController, NotificationLinksController, ReferralController, BetaController, SupportController, AdminGrowthController],
-  providers: [NotificationsService, NotificationService, BillingNotificationsListener, ReferralService, ReferralListener, GrowthJobsService, LearningNotificationsListener, StudyRemindersService, BetaService, BetaGateGuard, FeedbackService, SupportService, SurveysService, S12NotificationsListener, { provide: PUSH_SENDER, inject: [ENV], useFactory: createPushSender }],
-  exports: [NotificationsService, NotificationService, ReferralService, StudyRemindersService, PUSH_SENDER, BetaService, BetaGateGuard, FeedbackService, SupportService, SurveysService],
+  controllers: [MeNotificationsController, PushPublicController, AdminNotificationsController, NotificationLinksController, ReferralController, BetaController, SupportController, AdminGrowthController, CalendarIntegrationController],
+  providers: [NotificationsService, NotificationService, BillingNotificationsListener, ReferralService, ReferralListener, GrowthJobsService, LearningNotificationsListener, StudyRemindersService, BetaService, BetaGateGuard, FeedbackService, SupportService, SurveysService, S12NotificationsListener, { provide: PUSH_SENDER, inject: [ENV], useFactory: createPushSender }, CalendarIntegrationService, CalendarPlanListener, { provide: GOOGLE_CALENDAR_CLIENT, inject: [ENV], useFactory: createGoogleCalendarClient }],
+  exports: [NotificationsService, NotificationService, ReferralService, StudyRemindersService, PUSH_SENDER, BetaService, BetaGateGuard, FeedbackService, SupportService, SurveysService, CalendarIntegrationService, GOOGLE_CALENDAR_CLIENT],
 })
 export class GrowthModule {}

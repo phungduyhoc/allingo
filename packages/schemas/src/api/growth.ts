@@ -32,6 +32,8 @@ export const NOTIFICATION_TEMPLATE_CODES = [
   /** Đợt 3 – B2B */
   'b2b.org_invite',
   'b2b.assignment_new',
+  /** Đợt 5 – Google Calendar: quyền bị thu hồi ở Google → cần kết nối lại */
+  'growth.calendar_disconnected',
 ] as const;
 export type NotificationTemplateCode = (typeof NOTIFICATION_TEMPLATE_CODES)[number];
 
@@ -138,3 +140,39 @@ export const referralLandingSchema = z.object({
   register_url: z.string(),
 });
 export type ReferralLanding = z.infer<typeof referralLandingSchema>;
+
+// ----------------------------------------------------------------------------- Đợt 5 – Google Calendar (ADR-0047)
+/** Cửa sổ đồng bộ lộ trình sang Google Calendar (ngày, tính từ hôm nay theo giờ người học) */
+export const CALENDAR_SYNC_WINDOW_DAYS = 21;
+export const CALENDAR_INTEGRATION_STATUSES = ['active', 'error', 'revoked'] as const;
+export type CalendarIntegrationStatus = (typeof CALENDAR_INTEGRATION_STATUSES)[number];
+/** Mã lỗi đồng bộ lưu ở `last_error` (không chứa phản hồi của Google) */
+export const CALENDAR_SYNC_ERRORS = ['google_unavailable', 'calendar_missing', 'token_revoked'] as const;
+
+export const calendarIntegrationSchema = z.object({
+  provider: z.literal('google_calendar'),
+  available: z.boolean(),
+  connected: z.boolean(),
+  status: z.enum(CALENDAR_INTEGRATION_STATUSES).nullable(),
+  calendar_name: z.string().nullable(),
+  connected_at: z.iso.datetime({ offset: true }).nullable(),
+  last_synced_at: z.iso.datetime({ offset: true }).nullable(),
+  synced_events: z.number().int().min(0),
+  window_days: z.number().int(),
+  last_error: z.string().nullable(),
+  mock: z.boolean(),
+});
+export type CalendarIntegration = z.infer<typeof calendarIntegrationSchema>;
+
+export const calendarConnectInputSchema = z.object({
+  code: z.string().min(1).max(2048),
+  state: z.string().min(1).max(4096),
+  redirect_uri: z.string().max(2048).optional(),
+});
+export type CalendarConnectInput = z.infer<typeof calendarConnectInputSchema>;
+
+export const calendarAuthorizeResultSchema = z.object({ authorize_url: z.string(), state: z.string(), expires_at: z.iso.datetime({ offset: true }) });
+export type CalendarAuthorizeResult = z.infer<typeof calendarAuthorizeResultSchema>;
+
+export const calendarSyncResultSchema = z.object({ job_id: z.string(), status: z.enum(['queued', 'completed', 'failed']) });
+export type CalendarSyncResult = z.infer<typeof calendarSyncResultSchema>;

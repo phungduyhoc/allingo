@@ -732,7 +732,10 @@
     "securityLink": "Bảo mật tài khoản",
     "supportLink": "Trung tâm hỗ trợ",
     "adminOpsLink": "Quản trị vận hành",
-    "orgLink": "Trường & trung tâm"
+    "orgLink": "Trường & trung tâm",
+    "integrationsTitle": "Tích hợp",
+    "integrationsDesc": "Đồng bộ lịch học với Google Calendar.",
+    "integrationsLink": "Quản lý tích hợp"
   },
   "errors": {
     "title": "Có lỗi xảy ra",
@@ -1335,6 +1338,10 @@
         "referral_rewarded": {
           "title": "Thưởng giới thiệu +{credits} credit",
           "body": "{referrer, select, yes {Bạn bè của bạn {stage, select, upgraded {đã nâng cấp Pro} other {đã bắt đầu học}}.} other {Quà chào mừng từ lời giới thiệu.}}"
+        },
+        "calendar_disconnected": {
+          "title": "Google Calendar đã ngắt kết nối",
+          "body": "Kết nối lại trong Cài đặt → Tích hợp để tiếp tục đồng bộ lịch học."
         }
       },
       "learning": {
@@ -4897,6 +4904,55 @@
       "already_invited": "Đã có lời mời đang chờ.",
       "not_found": "Không tìm thấy.",
       "forbidden": "Bạn không có quyền."
+    }
+  },
+  "integrations": {
+    "title": "Tích hợp",
+    "subtitle": "Kết nối Allingo với các dịch vụ bạn dùng hằng ngày.",
+    "back": "Cài đặt",
+    "calendar": {
+      "title": "Google Calendar",
+      "desc": "Đưa lịch học 3 tuần tới vào Google Calendar: mỗi ngày học là một sự kiện theo giờ nhắc học, tự cập nhật khi lộ trình thay đổi.",
+      "privacy": "Allingo tạo một lịch riêng tên \"Allingo\" và chỉ có quyền với lịch đó – không đọc các lịch khác của bạn. Ngắt kết nối sẽ xoá lịch này.",
+      "freeNote": "Tài khoản Free đồng bộ tuần hiện tại; Pro đồng bộ đủ 21 ngày.",
+      "connected": "Đã kết nối",
+      "notConnected": "Chưa kết nối",
+      "statusError": "Lỗi đồng bộ",
+      "statusRevoked": "Cần kết nối lại",
+      "connect": "Kết nối Google Calendar",
+      "reconnect": "Kết nối lại",
+      "syncNow": "Đồng bộ ngay",
+      "disconnect": "Ngắt kết nối",
+      "disconnectConfirmTitle": "Ngắt kết nối Google Calendar?",
+      "disconnectConfirmDesc": "Lịch \"Allingo\" và mọi buổi học trong đó sẽ bị xoá khỏi Google Calendar. Bạn có thể kết nối lại bất cứ lúc nào.",
+      "cancel": "Huỷ",
+      "calendarName": "Lịch",
+      "lastSynced": "Đồng bộ lần cuối",
+      "never": "Chưa đồng bộ",
+      "events": "Buổi học trong lịch",
+      "eventsValue": "{count, plural, =0 {Chưa có} other {# ngày}} (trong {days} ngày tới)",
+      "connecting": "Đang kết nối…",
+      "connectedToast": "Đã kết nối Google Calendar – lịch học đang được đồng bộ.",
+      "syncedToast": "Đã đồng bộ lịch học.",
+      "syncQueued": "Đã xếp lịch đồng bộ – sẽ xong trong ít phút.",
+      "disconnectedToast": "Đã ngắt kết nối và xoá lịch Allingo.",
+      "unavailable": "Máy chủ chưa bật kết nối Google Calendar.",
+      "mock": "Chế độ thử: không gọi Google thật.",
+      "revokedHint": "Quyền truy cập Google Calendar đã bị thu hồi hoặc hết hạn. Kết nối lại để tiếp tục đồng bộ.",
+      "errorHint": "Lần đồng bộ gần nhất chưa xong vì Google tạm thời không phản hồi. Allingo sẽ tự thử lại.",
+      "guest": "Đăng ký tài khoản để kết nối Google Calendar.",
+      "errors": {
+        "invalid_state": "Phiên kết nối đã hết hạn hoặc không khớp tài khoản đang đăng nhập. Thử kết nối lại.",
+        "oauth_failed": "Google từ chối mã xác thực. Thử kết nối lại.",
+        "scope_missing": "Bạn chưa cấp quyền quản lý lịch Allingo. Kết nối lại và tích chọn quyền lịch.",
+        "no_refresh_token": "Google không cấp quyền dài hạn. Gỡ Allingo trong mục quyền truy cập của tài khoản Google rồi kết nối lại.",
+        "redirect_uri_mismatch": "Cấu hình kết nối không hợp lệ. Vui lòng liên hệ hỗ trợ.",
+        "google_unavailable": "Google Calendar tạm thời không phản hồi. Thử lại sau ít phút.",
+        "access_denied": "Bạn đã huỷ cấp quyền trên Google.",
+        "reconnect_required": "Cần kết nối lại Google Calendar.",
+        "feature_disabled": "Máy chủ chưa bật kết nối Google Calendar.",
+        "generic": "Không kết nối được Google Calendar. Thử lại sau."
+      }
     }
   }
 }

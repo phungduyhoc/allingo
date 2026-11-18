@@ -23,6 +23,7 @@ import { s12Mock, VOICE_CONSENT_VERSION } from './s12';
 import { contentToolsMock } from './content-tools';
 import { MOCK_WRITING_TASKS, writingMock } from './writing';
 import { b2bRoutes } from './b2b';
+import { integrationRoutes } from './integrations';
 import { MOCK_SPEAKING_TASKS, speechMock } from './speech';
 import { isRegradableItem, TOEIC_SW_MAX_REGRADES } from '@allingo/schemas/api/toeic-sw';
 import { isSwTestSet, MOCK_SW_TEST_SETS, mockSwDraft, mockSwFormat, mockSwLockedStep, mockSwResult, mockSwStartStep } from './toeic-sw';
@@ -1376,6 +1377,9 @@ export function createMockFetch(): typeof fetch {
     // (đặt TRƯỚC learningToolRoutes: GET/PATCH /me/notification-preferences bản S8 có categories đè bản S6)
     ...billingRoutes({ state, persist, route, json, error, uuid, nowIso, requireUser, currentUser, onOrderPaid: (userId) => referral.onOrderPaid(userId) }),
     ...growthRoutes({ state, persist, route, json, error, uuid, nowIso, requireUser, currentUser, onOrderPaid: () => undefined }),
+
+    // --------------------------------------------------------------------- Đợt 5: Google Calendar (giả lập OAuth + đồng bộ)
+    ...integrationRoutes({ state, persist, route, json, error, uuid, nowIso, requireUser, currentUser }),
 
     // --------------------------------------------------------------------- Đợt 3: B2B (tổ chức, lớp, lời mời, giao bài, báo cáo)
     ...b2bRoutes({

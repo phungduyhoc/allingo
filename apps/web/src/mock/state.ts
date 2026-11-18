@@ -1,4 +1,5 @@
 import type { MockB2bState } from './b2b';
+import type { MockCalendarIntegration } from './integrations';
 import type { AttemptMode, AttemptResult } from '@allingo/schemas/api/attempt';
 import type { AdminPlanConfig } from '@allingo/schemas/api/admin-plans';
 import type { ReconciliationRun } from '@allingo/schemas/api/billing';
@@ -316,6 +317,8 @@ export interface MockState {
   speech?: MockSpeechState;
   /** Đợt 3: tổ chức, lớp, lời mời, bài giao (khởi tạo lười trong b2b.ts) */
   b2b?: MockB2bState;
+  /** Đợt 5: tích hợp Google Calendar theo người dùng (khởi tạo lười trong integrations.ts) */
+  calendar?: Record<string, MockCalendarIntegration>;
 }
 
 /** S10 – thẻ SRS giả lập */

@@ -46,6 +46,7 @@ export const APP_PAGE_MESSAGES = {
   "(shell)/org/[orgId]": ["b2b","common","errors"],
   "(shell)/org": ["b2b","common","errors"],
   "(shell)/referral": ["common","errors","referral"],
+  "(shell)/settings/integrations": ["common","errors","integrations"],
   "(shell)/settings/notifications": ["common","errors","nav","notifications"],
   "(shell)/settings": ["account","common","errors","nav","notifications","programArea","programs","settings"],
   "(shell)/settings/security": ["common","errors","security"],

@@ -732,7 +732,10 @@
     "securityLink": "Account security",
     "supportLink": "Help center",
     "adminOpsLink": "Operations admin",
-    "orgLink": "Schools & centers"
+    "orgLink": "Schools & centers",
+    "integrationsTitle": "Integrations",
+    "integrationsDesc": "Sync your study schedule with Google Calendar.",
+    "integrationsLink": "Manage integrations"
   },
   "errors": {
     "title": "Something went wrong",
@@ -1335,6 +1338,10 @@
         "referral_rewarded": {
           "title": "Referral reward +{credits} credits",
           "body": "{referrer, select, yes {Your friend {stage, select, upgraded {upgraded to Pro} other {started learning}}.} other {Welcome gift from your referral.}}"
+        },
+        "calendar_disconnected": {
+          "title": "Google Calendar disconnected",
+          "body": "Reconnect in Settings → Integrations to keep your study schedule in sync."
         }
       },
       "learning": {
@@ -4897,6 +4904,55 @@
       "already_invited": "Already invited.",
       "not_found": "Not found.",
       "forbidden": "You don't have permission."
+    }
+  },
+  "integrations": {
+    "title": "Integrations",
+    "subtitle": "Connect Allingo with the services you use every day.",
+    "back": "Settings",
+    "calendar": {
+      "title": "Google Calendar",
+      "desc": "Put the next 3 weeks of your study plan into Google Calendar: one event per study day at your reminder time, updated automatically when the plan changes.",
+      "privacy": "Allingo creates a separate calendar called \"Allingo\" and only has access to that calendar – it never reads your other calendars. Disconnecting deletes this calendar.",
+      "freeNote": "Free accounts sync the current week; Pro syncs the full 21 days.",
+      "connected": "Connected",
+      "notConnected": "Not connected",
+      "statusError": "Sync error",
+      "statusRevoked": "Reconnect needed",
+      "connect": "Connect Google Calendar",
+      "reconnect": "Reconnect",
+      "syncNow": "Sync now",
+      "disconnect": "Disconnect",
+      "disconnectConfirmTitle": "Disconnect Google Calendar?",
+      "disconnectConfirmDesc": "The \"Allingo\" calendar and all study sessions in it will be deleted from Google Calendar. You can reconnect at any time.",
+      "cancel": "Cancel",
+      "calendarName": "Calendar",
+      "lastSynced": "Last synced",
+      "never": "Not synced yet",
+      "events": "Study days in calendar",
+      "eventsValue": "{count, plural, =0 {None yet} one {# day} other {# days}} (next {days} days)",
+      "connecting": "Connecting…",
+      "connectedToast": "Google Calendar connected – your study schedule is syncing.",
+      "syncedToast": "Study schedule synced.",
+      "syncQueued": "Sync scheduled – it will finish in a few minutes.",
+      "disconnectedToast": "Disconnected and the Allingo calendar was deleted.",
+      "unavailable": "Google Calendar integration is not enabled on the server.",
+      "mock": "Test mode: Google is not contacted.",
+      "revokedHint": "Access to Google Calendar was revoked or has expired. Reconnect to keep syncing.",
+      "errorHint": "The last sync did not finish because Google did not respond. Allingo will retry automatically.",
+      "guest": "Create an account to connect Google Calendar.",
+      "errors": {
+        "invalid_state": "The connection session expired or does not match the signed-in account. Please try again.",
+        "oauth_failed": "Google rejected the authorisation code. Please try again.",
+        "scope_missing": "You did not grant permission to manage the Allingo calendar. Reconnect and tick the calendar permission.",
+        "no_refresh_token": "Google did not grant long-term access. Remove Allingo from your Google account permissions, then reconnect.",
+        "redirect_uri_mismatch": "The connection is misconfigured. Please contact support.",
+        "google_unavailable": "Google Calendar is not responding right now. Please try again in a few minutes.",
+        "access_denied": "You cancelled the permission request on Google.",
+        "reconnect_required": "Please reconnect Google Calendar.",
+        "feature_disabled": "Google Calendar integration is not enabled on the server.",
+        "generic": "Could not connect Google Calendar. Please try again later."
+      }
     }
   }
 }

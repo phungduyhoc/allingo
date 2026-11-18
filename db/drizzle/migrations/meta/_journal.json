@@ -113,6 +113,13 @@
       "when": 1794744000000,
       "tag": "0016_d3_b2b_invites_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1794830400000,
+      "tag": "0017_d5_user_integrations",
+      "breakpoints": true
     }
   ]
 }

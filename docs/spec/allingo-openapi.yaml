@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Allingo API
-  version: 1.1.0-d4
+  version: 1.1.0-d5
   summary: API nền tảng luyện thi AI Allingo (TOEIC · IELTS · JLPT · HSK)
   description: |
     Đặc tả REST API v1 cho web/PWA, mobile và Payload CMS.
@@ -1731,16 +1731,57 @@ paths:
         - { name: utm_term, in: query, schema: { type: string } }
       responses:
         '200': { description: 'text/html (meta refresh)', content: { text/html: { schema: { type: string } } } }
+  # v1.1 – Đợt 5 (ADR-0047): đồng bộ lộ trình sang Google Calendar. Luồng OAuth code (access_type=offline, prompt=consent):
+  # POST …/authorize → web chuyển tới Google → Google trả về `${WEB}/api/integrations/google-calendar/callback` (route web không theo
+  # locale) → trang Cài đặt gửi {code, state} lên POST /integrations/google-calendar. `state` là JWT ký bởi API gắn với người dùng
+  # đang đăng nhập (10 phút) – chống CSRF/gắn nhầm tài khoản. Scope tối thiểu `calendar.app.created` (chỉ lịch do Allingo tạo).
+  # Token Google lưu mã hoá AES-256-GCM (`iam.user_integrations`), không bao giờ trả về client. Server chưa cấu hình
+  # GOOGLE_CLIENT_ID/SECRET và không ở chế độ giả lập → 503 `feature_disabled`.
   /integrations/google-calendar:
+    get:
+      tags: [Growth]
+      summary: Trạng thái kết nối Google Calendar của tôi (v1.1 – Đợt 5)
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/CalendarIntegration' } } } }
+        '401': { $ref: '#/components/responses/Error' }
     post:
       tags: [Growth]
       summary: Kết nối Google Calendar (OAuth code) → đồng bộ lộ trình 3 tuần
-      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [code], properties: { code: { type: string }, redirect_uri: { type: string } } } } } }
-      responses: { '200': { description: Đã kết nối } }
+      description: 'v1.1 – Đợt 5: đổi `code` lấy token (refresh token bắt buộc), kiểm `state` (JWT do POST …/authorize cấp cho ĐÚNG người dùng này, chưa hết hạn), kiểm scope được cấp; tạo lịch phụ "Allingo" rồi đưa job `calendar.sync` (202 ngầm – kết quả xem ở GET). Đã kết nối → thay token và giữ lịch cũ. `redirect_uri` (tuỳ chọn) phải trùng URI đã đăng ký. Lỗi: 400 `validation_failed` với `details.reason` = `invalid_state` | `oauth_failed` | `scope_missing` | `no_refresh_token` | `redirect_uri_mismatch`; 403 tài khoản khách; 503 `feature_disabled` (chưa cấu hình) hoặc `details.reason = google_unavailable` (Google lỗi tạm).'
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [code, state], properties: { code: { type: string, minLength: 1, maxLength: 2048 }, state: { type: string, minLength: 1, maxLength: 4096 }, redirect_uri: { type: string, maxLength: 2048 } } } } } }
+      responses:
+        '200': { description: Đã kết nối, content: { application/json: { schema: { $ref: '#/components/schemas/CalendarIntegration' } } } }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '503': { $ref: '#/components/responses/Error' }
     delete:
       tags: [Growth]
       summary: Ngắt kết nối và xoá lịch Allingo
-      responses: { '204': { description: OK } }
+      description: 'v1.1 – Đợt 5: xoá lịch phụ "Allingo" ở Google (mọi sự kiện đã đồng bộ), thu hồi token, xoá bản ghi tích hợp. Lỗi phía Google (mạng, token đã bị thu hồi) không chặn việc ngắt kết nối. Chưa kết nối → 204.'
+      responses:
+        '204': { description: OK }
+        '401': { $ref: '#/components/responses/Error' }
+  /integrations/google-calendar/authorize:
+    post:
+      tags: [Growth]
+      summary: Tạo URL đồng ý OAuth Google Calendar (v1.1 – Đợt 5)
+      description: '`authorize_url` chứa client_id, redirect_uri đã đăng ký, scope `calendar.app.created`, access_type=offline, prompt=consent và `state` (JWT 10 phút gắn người dùng). Chế độ giả lập (dev/test không có GOOGLE_CLIENT_ID) → URL trỏ thẳng về callback web với `code=mock_…`. Tài khoản khách → 403; chưa cấu hình → 503 `feature_disabled`.'
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: object, required: [authorize_url, state, expires_at], properties: { authorize_url: { type: string }, state: { type: string }, expires_at: { type: string, format: date-time } } } } } }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '503': { $ref: '#/components/responses/Error' }
+  /integrations/google-calendar/sync:
+    post:
+      tags: [Growth]
+      summary: Đồng bộ lại ngay lịch học 3 tuần tới (v1.1 – Đợt 5)
+      description: 'Đưa job `calendar.sync` (jobId = người dùng + phút – bấm liên tục chỉ chạy một lần). Mỗi ngày có nhiệm vụ của lộ trình hiện tại → một sự kiện theo giờ nhắc học (mặc định 19:00, múi giờ người học), thời lượng = tổng phút ước tính; ngày không còn nhiệm vụ → xoá sự kiện. Lộ trình sinh lại/điều chỉnh/hoàn thành nhiệm vụ tự đưa job (trễ ~30 giây), và job hằng đêm cuộn cửa sổ 21 ngày. Chưa kết nối → 404; token bị thu hồi (`status = revoked`) → 409 `reconnect_required`.'
+      responses:
+        '202': { description: Đã đưa vào hàng đợi, content: { application/json: { schema: { type: object, required: [job_id, status], properties: { job_id: { type: string }, status: { type: string, enum: [queued, completed, failed] } } } } } }
+        '401': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
 
   # ---------------------------------------------------------------- B2B
   # v1.1 – Đợt 3 (ADR-0045): mọi handler B2B chạy trong transaction có SET LOCAL app.user_id/app.org_id/app.role (RLS – CLAUDE.md
@@ -4618,6 +4659,22 @@ components:
         keys: { type: object, required: [p256dh, auth], properties: { p256dh: { type: string }, auth: { type: string } } }
         user_agent: { type: string, maxLength: 300 }
         locale: { type: string, enum: [vi, en, ja, ko, th] }
+    CalendarIntegration:
+      type: object
+      description: 'v1.1 – Đợt 5: trạng thái tích hợp Google Calendar (không bao giờ chứa token). `available = false` khi server chưa cấu hình OAuth (nút kết nối ẩn). `status`: active – đang đồng bộ; error – lần đồng bộ cuối lỗi tạm (thử lại tự động); revoked – người dùng thu hồi quyền ở Google, cần kết nối lại.'
+      required: [provider, available, connected, status, calendar_name, connected_at, last_synced_at, synced_events, window_days, last_error, mock]
+      properties:
+        provider: { type: string, enum: [google_calendar] }
+        available: { type: boolean }
+        connected: { type: boolean }
+        status: { type: [string, 'null'], enum: [active, error, revoked, null] }
+        calendar_name: { type: [string, 'null'] }
+        connected_at: { type: [string, 'null'], format: date-time }
+        last_synced_at: { type: [string, 'null'], format: date-time }
+        synced_events: { type: integer, minimum: 0, description: Số sự kiện (ngày học) đang có trong lịch Allingo trong cửa sổ đồng bộ }
+        window_days: { type: integer, description: Độ dài cửa sổ đồng bộ (21 ngày) }
+        last_error: { type: [string, 'null'], description: 'Mã lỗi lần đồng bộ cuối (google_unavailable | calendar_missing | token_revoked) – không chứa nội dung phản hồi của Google' }
+        mock: { type: boolean, description: Chế độ giả lập (dev/test) – không gọi Google thật }
     PushSubscription:
       type: object
       description: v1.1 – S6 (không trả endpoint đầy đủ/khoá)

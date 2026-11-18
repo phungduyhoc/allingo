@@ -169,6 +169,23 @@ export const envSchema = z.object({
   /** Đợt 1: YouTube Data API v3 (metadata video dán link – độ dài, cho nhúng); trống → giả lập (dev/test) */
   YOUTUBE_API_KEY: z.string().optional(),
   YOUTUBE_API_URL: z.string().url().default('https://www.googleapis.com/youtube/v3'),
+  /**
+   * Đợt 5 (ADR-0047) – đồng bộ lộ trình sang Google Calendar (OAuth code, dùng GOOGLE_CLIENT_ID/SECRET). auto: Google thật khi đủ
+   * client id + secret, thiếu → giả lập trong process (dev/test) hoặc tắt (production); google/mock/off ép buộc.
+   */
+  GOOGLE_CALENDAR_MODE: z.enum(['auto', 'google', 'mock', 'off']).default('auto'),
+  /** URI chuyển hướng đã đăng ký ở Google Cloud Console; trống → `${WEB_PUBLIC_URL}/api/integrations/google-calendar/callback` */
+  GOOGLE_CALENDAR_REDIRECT_URI: z.string().optional(),
+  /** Scope tối thiểu: chỉ lịch do Allingo tạo (không đọc lịch khác của người dùng) */
+  GOOGLE_CALENDAR_SCOPE: z.string().default('https://www.googleapis.com/auth/calendar.app.created'),
+  GOOGLE_OAUTH_AUTH_URL: z.string().url().default('https://accounts.google.com/o/oauth2/v2/auth'),
+  GOOGLE_OAUTH_TOKEN_URL: z.string().url().default('https://oauth2.googleapis.com/token'),
+  GOOGLE_OAUTH_REVOKE_URL: z.string().url().default('https://oauth2.googleapis.com/revoke'),
+  GOOGLE_CALENDAR_API_URL: z.string().url().default('https://www.googleapis.com/calendar/v3'),
+  /** Giờ VN chạy job calendar.sync_all (cuộn cửa sổ 21 ngày) */
+  CALENDAR_SYNC_HOUR_VN: z.coerce.number().int().min(0).max(23).default(1),
+  /** Khoá mã hoá token tích hợp (AES-256-GCM, dẫn xuất sha256); trống → dẫn xuất từ AUTH_SECRET. Đổi khoá = người dùng kết nối lại */
+  INTEGRATION_ENCRYPTION_KEY: z.string().optional(),
   AZURE_SPEECH_REGION: z.string().optional(),
   /** Số lần thử lại khi Azure trả 429/503 (F0: 20 giao dịch TTS/60 s); script seed:media tự nâng lên 10 */
   AZURE_SPEECH_MAX_RETRIES: z.coerce.number().int().min(0).max(20).default(3),

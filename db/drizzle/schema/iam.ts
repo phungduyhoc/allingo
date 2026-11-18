@@ -404,3 +404,34 @@ export const iamMfaFactors = iam.table(
     check('mfa_factors_kind_check', sql`kind = 'totp'::text`),
   ],
 );
+
+/** v1.1 – Đợt 5 (ADR-0047): tích hợp bên ngoài của người dùng (Google Calendar) – token mã hoá AES-256-GCM, module growth sở hữu */
+export const iamUserIntegrations = iam.table(
+  'user_integrations',
+  {
+    id: uuid().defaultRandom().primaryKey().notNull(),
+    userId: uuid('user_id').notNull(),
+    provider: text().notNull(),
+    status: text().default('active').notNull(),
+    scope: text().notNull(),
+    refreshTokenEnc: text('refresh_token_enc').notNull(),
+    accessTokenEnc: text('access_token_enc'),
+    accessExpiresAt: timestamp('access_expires_at', { withTimezone: true, mode: 'date' }),
+    externalRef: text('external_ref'),
+    syncState: jsonb('sync_state').$type<{ events?: Record<string, string> }>().default({}).notNull(),
+    lastSyncedAt: timestamp('last_synced_at', { withTimezone: true, mode: 'date' }),
+    lastError: text('last_error'),
+    connectedAt: timestamp('connected_at', { withTimezone: true, mode: 'date' }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'date' }).defaultNow().notNull(),
+  },
+  (table) => [
+    foreignKey({
+      columns: [table.userId],
+      foreignColumns: [iamUsers.id],
+      name: 'user_integrations_user_id_fkey',
+    }).onDelete('cascade'),
+    unique('user_integrations_user_id_provider_key').on(table.userId, table.provider),
+    check('user_integrations_provider_check', sql`provider = 'google_calendar'::text`),
+    check('user_integrations_status_check', sql`status = ANY (ARRAY['active'::text, 'error'::text, 'revoked'::text])`),
+  ],
+);

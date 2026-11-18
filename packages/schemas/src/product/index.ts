@@ -248,6 +248,10 @@ export const JOB_NAMES = {
   GRADE_WRITING: 'grade.writing',
   /** C5 – chấm một bài Speaking: STT + đánh giá phát âm (SpeechProvider) → grade_speaking_ielts | grade_speaking_toeic – jobId = submission_id */
   GRADE_SPEAKING: 'grade.speaking',
+  /** Đợt 5 – đồng bộ lộ trình 21 ngày sang Google Calendar của một người dùng (hàng notify) – jobId = `<user_id>:<mốc thời gian>` */
+  CALENDAR_SYNC: 'calendar.sync',
+  /** Đợt 5 – hằng đêm (giờ VN) cuộn cửa sổ 21 ngày cho mọi kết nối còn hiệu lực */
+  CALENDAR_SYNC_ALL: 'calendar.sync_all',
 } as const;
 export type JobName = (typeof JOB_NAMES)[keyof typeof JOB_NAMES];
 

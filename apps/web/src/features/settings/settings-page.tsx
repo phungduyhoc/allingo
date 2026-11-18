@@ -5,7 +5,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { useTheme } from 'next-themes';
 import { toast } from 'sonner';
 import { z } from 'zod';
-import { Bell, Building2, CreditCard, Gift, KeyRound, LifeBuoy, ShieldCheck } from 'lucide-react';
+import { Bell, Building2, CalendarDays, CreditCard, Gift, KeyRound, LifeBuoy, ShieldCheck } from 'lucide-react';
 import { isAdmin } from '@/features/admin/is-admin';
 import {
   Alert,
@@ -103,6 +103,20 @@ export function SettingsPage() {
             >
               <Bell aria-hidden />
               {t('notificationsLink')}
+            </Link>
+          </CardContent>
+        </Card>
+
+        {/* Đợt 5: tích hợp (Google Calendar – đồng bộ lộ trình) */}
+        <Card className="lg:col-span-2">
+          <CardHeader>
+            <CardTitle>{t('integrationsTitle')}</CardTitle>
+            <CardDescription>{t('integrationsDesc')}</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Link href="/settings/integrations" className={buttonVariants({ variant: 'outline' })} data-testid="settings-integrations-link">
+              <CalendarDays aria-hidden />
+              {t('integrationsLink')}
             </Link>
           </CardContent>
         </Card>

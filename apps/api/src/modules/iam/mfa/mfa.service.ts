@@ -1,7 +1,4 @@
-import { createCipheriv, createDecipheriv, createHash, randomBytes } from 'node:crypto';
-
-/** Độ dài tag AES-256-GCM cố định 16 byte (128 bit) */
-const GCM_TAG_BYTES = 16;
+import { createHash } from 'node:crypto';
 import { Inject, Injectable } from '@nestjs/common';
 import { and, eq, sql } from 'drizzle-orm';
 import { schema } from '@allingo/db';
@@ -11,6 +8,7 @@ import { adminMfaRequired, MFA_ROLES, type AuthUser } from '../../../shared/auth
 import { MfaEnrollmentLookup } from '../../../shared/auth/mfa-enrollment.lookup.js';
 import { RedisService } from '../../../shared/cache/redis.module.js';
 import { CLOCK, type Clock } from '../../../shared/clock/clock.module.js';
+import { SecretBox } from '../../../shared/crypto/secret-box.js';
 import { DbService } from '../../../shared/db/db.module.js';
 import { AuditService } from '../../../shared/events/audit.service.js';
 import { Conflict, Forbidden, RateLimited, Unauthorized, ValidationFailed } from '../../../shared/http/errors.js';
@@ -31,7 +29,7 @@ type RecoveryCode = { hash: string; used_at: string | null };
  */
 @Injectable()
 export class MfaService {
-  private readonly key: Buffer;
+  private readonly box: SecretBox;
   private readonly localFailures = new Map<string, { n: number; until: number }>();
 
   constructor(
@@ -44,7 +42,7 @@ export class MfaService {
     private readonly audit: AuditService,
     private readonly enrollment: MfaEnrollmentLookup,
   ) {
-    this.key = createHash('sha256').update(env.MFA_ENCRYPTION_KEY || `${env.AUTH_SECRET}:mfa-totp-v1`).digest();
+    this.box = new SecretBox(env.MFA_ENCRYPTION_KEY || `${env.AUTH_SECRET}:mfa-totp-v1`);
   }
 
   private assertEligible(user: AuthUser): void {
@@ -53,21 +51,11 @@ export class MfaService {
   }
 
   encrypt(secret: Buffer): string {
-    const iv = randomBytes(12);
-    const c = createCipheriv('aes-256-gcm', this.key, iv, { authTagLength: GCM_TAG_BYTES });
-    const ct = Buffer.concat([c.update(secret), c.final()]);
-    return `v1.${iv.toString('base64url')}.${c.getAuthTag().toString('base64url')}.${ct.toString('base64url')}`;
+    return this.box.encrypt(secret);
   }
 
   decrypt(enc: string): Buffer {
-    const [v, iv, tag, ct] = enc.split('.');
-    if (v !== 'v1' || !iv || !tag || !ct) throw new Error('invalid secret envelope');
-    const tagBuf = Buffer.from(tag, 'base64url');
-    // Chỉ nhận tag đủ 16 byte – tag ngắn hơn làm yếu xác thực GCM (Semgrep gcm-no-tag-length)
-    if (tagBuf.length !== GCM_TAG_BYTES) throw new Error('invalid secret envelope');
-    const d = createDecipheriv('aes-256-gcm', this.key, Buffer.from(iv, 'base64url'), { authTagLength: GCM_TAG_BYTES });
-    d.setAuthTag(tagBuf);
-    return Buffer.concat([d.update(Buffer.from(ct, 'base64url')), d.final()]);
+    return this.box.decrypt(enc);
   }
 
   private async factor(userId: string) {

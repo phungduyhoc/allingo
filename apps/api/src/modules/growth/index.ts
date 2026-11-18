@@ -20,3 +20,7 @@ export { FeedbackService } from './support/feedback.service.js';
 export { SupportService } from './support/support.service.js';
 export { SurveysService, pendingSurveys } from './support/surveys.service.js';
 export { S12_TEMPLATES } from './notify/s12-templates.js';
+// Đợt 5 – Google Calendar
+export { CalendarIntegrationService, CALENDAR_NAME, CALENDAR_SYNC_DEBOUNCE_MS } from './calendar/calendar.service.js';
+export { buildDayEvent, eventIdFor, eventDateOf, eventHash, planSync, DEFAULT_STUDY_TIME } from './calendar/calendar-events.js';
+export { GOOGLE_CALENDAR_CLIENT, HttpGoogleCalendarClient, MemoryGoogleCalendarClient, calendarModeOf, createGoogleCalendarClient, type GoogleCalendarClient } from './calendar/google-calendar.client.js';

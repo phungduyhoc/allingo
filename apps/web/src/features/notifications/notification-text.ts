@@ -48,6 +48,8 @@ export const TEMPLATE_REQUIRED_PARAMS: Record<NotificationTemplateCode, readonly
   // Đợt 3 (B2B)
   'b2b.org_invite': ['org', 'role', 'class'],
   'b2b.assignment_new': ['title', 'class'],
+  // Đợt 5
+  'growth.calendar_disconnected': [],
 };
 
 const num = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : typeof v === 'string' && v.trim() !== '' && Number.isFinite(Number(v)) ? Number(v) : null);
