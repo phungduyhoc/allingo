@@ -58,6 +58,12 @@ export class MisaMeInvoiceProvider implements EInvoiceProvider {
     this.http = h;
   }
 
+  /** Đợt 6 – `ops:check`: chỉ đăng nhập lấy token (không phát hành hoá đơn) */
+  async ping(): Promise<void> {
+    this.token = null;
+    await this.getToken();
+  }
+
   private url(path: string): string {
     return `${this.cfg.baseUrl.replace(/\/+$/, '')}${path}`;
   }

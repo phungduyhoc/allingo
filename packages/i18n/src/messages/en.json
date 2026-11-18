@@ -751,6 +751,7 @@
       "rate_limited": "Too many requests. Try again in a few minutes.",
       "exam_mode_locked": "This feature is locked during an exam.",
       "feature_disabled": "This feature is temporarily unavailable.",
+      "otp_delivery_failed": "We could not send the code through this channel. Please try again in a few minutes or choose another way to receive it.",
       "internal": "Server error. Try again later.",
       "network": "Could not reach the server. Check your connection and retry.",
       "ai_failed": "The AI could not produce a result. Your usage was refunded – please try again.",

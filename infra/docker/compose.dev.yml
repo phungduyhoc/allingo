@@ -5,6 +5,7 @@ services:
   postgres:
     image: pgvector/pgvector:pg16
     container_name: allingo-postgres
+    restart: unless-stopped # Đợt 6: tự chạy lại sau khi WSL/Docker khởi động lại (recreate không mất chính sách)
     environment:
       POSTGRES_USER: allingo
       POSTGRES_PASSWORD: allingo
@@ -28,7 +29,9 @@ services:
   redis:
     image: valkey/valkey:8-alpine
     container_name: allingo-redis
-    command: ['valkey-server', '--save', '', '--appendonly', 'no', '--maxmemory', '512mb', '--maxmemory-policy', 'allkeys-lru']
+    restart: unless-stopped
+    # Đợt 6: noeviction như staging/production – BullMQ cần (allkeys-lru có thể xoá job khi đầy bộ nhớ; `pnpm ops:check` báo lỗi)
+    command: ['valkey-server', '--save', '', '--appendonly', 'no', '--maxmemory', '512mb', '--maxmemory-policy', 'noeviction']
     ports:
       - '6379:6379'
     healthcheck:
@@ -40,6 +43,7 @@ services:
   meilisearch:
     image: getmeili/meilisearch:v1.15
     container_name: allingo-meilisearch
+    restart: unless-stopped
     environment:
       MEILI_MASTER_KEY: masterKey-dev-only
       MEILI_ENV: development
@@ -88,6 +92,7 @@ services:
   mailpit:
     image: axllent/mailpit:latest
     container_name: allingo-mailpit
+    restart: unless-stopped
     ports:
       - '1025:1025'
       - '8025:8025'

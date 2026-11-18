@@ -108,7 +108,7 @@ export class AuthController {
   @Post('otp/request')
   @RateLimit('otp_ip')
   @HttpCode(202)
-  @ApiZod({ body: otpRequestInputSchema, responses: { 202: otpRequestResultSchema, 429: 'empty' } })
+  @ApiZod({ body: otpRequestInputSchema, responses: { 202: otpRequestResultSchema, 429: 'empty', 503: 'empty' } })
   otpRequest(@ZodBody(otpRequestInputSchema) body: OtpRequestInput, @Req() req: FastifyRequest) {
     const locale = (req.headers['accept-language'] ?? '').toString().startsWith('en') ? 'en' : 'vi';
     return this.auth.otpRequest(body, this.meta(req), locale);

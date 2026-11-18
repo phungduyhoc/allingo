@@ -94,6 +94,16 @@ export const opsPushSubscriptions = ops.table(
   ],
 );
 
+export const opsProviderTokens = ops.table('provider_tokens', {
+  provider: text().primaryKey().notNull(),
+  secretEnc: text('secret_enc').notNull(),
+  accessExpiresAt: timestamp('access_expires_at', { withTimezone: true, mode: 'date' }).notNull(),
+  refreshExpiresAt: timestamp('refresh_expires_at', { withTimezone: true, mode: 'date' }),
+  bootstrapHash: text('bootstrap_hash'),
+  rotatedAt: timestamp('rotated_at', { withTimezone: true, mode: 'date' }).defaultNow().notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'date' }).defaultNow().notNull(),
+});
+
 export const opsFeedback = ops.table(
   'feedback',
   {

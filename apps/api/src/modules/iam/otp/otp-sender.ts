@@ -1,5 +1,10 @@
+import { randomUUID } from 'node:crypto';
 import type { OtpChannel } from '@allingo/schemas';
+import { OtpDeliveryFailed } from '../../../shared/http/errors.js';
+import type { EsmsClient } from '../../../shared/notify/esms.client.js';
 import type { MailerService } from '../../../shared/notify/mailer.service.js';
+import { ProviderDeliveryError, renderTemplate } from '../../../shared/notify/provider-http.js';
+import type { ZaloZnsClient } from '../../../shared/notify/zalo-zns.client.js';
 import { getLogger } from '../../../shared/telemetry/logger.js';
 
 export interface OtpSendInput {
@@ -11,8 +16,13 @@ export interface OtpSendInput {
   locale: 'vi' | 'en';
 }
 
+/** Kênh thực gửi (có thể khác kênh yêu cầu khi Zalo → SMS dự phòng) */
+export interface OtpSendResult {
+  channel: OtpChannel;
+}
+
 export interface OtpSender {
-  send(input: OtpSendInput): Promise<void>;
+  send(input: OtpSendInput): Promise<OtpSendResult | void>;
 }
 
 /** Giữ trong bộ nhớ – test đọc lại mã */
@@ -48,23 +58,67 @@ export class EmailOtpSender implements OtpSender {
   }
 }
 
-/** SMS qua nhà cung cấp VN (eSMS) – stub Sprint 1, TODO(S8): gọi API thật, lưu message id */
+/** SMS brandname qua eSMS (Đợt 6): nội dung theo mẫu đã đăng ký với nhà mạng (`{code}`, `{minutes}`), không dấu */
 export class EsmsSmsSender implements OtpSender {
   private readonly logger = getLogger({ component: 'otp.esms' });
-  constructor(private readonly apiKey: string | undefined) {}
-  async send(input: OtpSendInput): Promise<void> {
-    if (!this.apiKey) throw new Error('ESMS_API_KEY missing');
-    // TODO(S8): POST https://rest.esms.vn/MainService.svc/json/SendMultipleMessage_V4_post_json/ với brandname OTP
-    this.logger.warn({ target_tail: input.target.slice(-2) }, 'EsmsSmsSender chưa gọi API thật (stub)');
+  constructor(
+    private readonly client: EsmsClient,
+    private readonly template: string,
+  ) {}
+  async send(input: OtpSendInput): Promise<OtpSendResult> {
+    const content = renderTemplate(this.template, { code: input.code, minutes: Math.round(input.ttlSeconds / 60) });
+    const r = await this.client.send(input.target, content, randomUUID());
+    this.logger.info({ sms_id: r.smsId }, 'otp sms sent');
+    return { channel: 'sms' };
   }
 }
 
-/** Zalo ZNS – stub Sprint 1, TODO(S8): template OTP đã duyệt, access token OA */
+/** Zalo ZNS theo mẫu OTP đã duyệt (Đợt 6): tham số mẫu `ZALO_ZNS_OTP_PARAM` = mã */
 export class ZaloZnsSender implements OtpSender {
   private readonly logger = getLogger({ component: 'otp.zns' });
-  constructor(private readonly accessToken: string | undefined) {}
-  async send(input: OtpSendInput): Promise<void> {
-    if (!this.accessToken) throw new Error('ZALO_ZNS_ACCESS_TOKEN missing');
-    this.logger.warn({ target_tail: input.target.slice(-2) }, 'ZaloZnsSender chưa gọi API thật (stub)');
+  constructor(
+    private readonly client: ZaloZnsClient,
+    private readonly templateId: string,
+    private readonly param: string,
+  ) {}
+  async send(input: OtpSendInput): Promise<OtpSendResult> {
+    const r = await this.client.sendTemplate(input.target, this.templateId, { [this.param]: input.code }, randomUUID());
+    this.logger.info({ msg_id: r.msgId }, 'otp zns sent');
+    return { channel: 'zalo' };
   }
+}
+
+/** Kênh chưa cấu hình (staging/production) → 503 `otp_delivery_failed`, không gửi */
+export class UnconfiguredOtpSender implements OtpSender {
+  constructor(private readonly channel: OtpChannel) {}
+  async send(): Promise<OtpSendResult> {
+    throw new OtpDeliveryFailed(this.channel, 'not_configured');
+  }
+}
+
+/**
+ * Zalo lỗi (người nhận không dùng Zalo, hết quota ZNS, mẫu bị khoá, token…) → gửi lại qua SMS nếu có (A383).
+ * Kết quả trả kênh thực gửi để client báo đúng "đã gửi qua SMS".
+ */
+export class FallbackOtpSender implements OtpSender {
+  private readonly logger = getLogger({ component: 'otp.fallback' });
+  constructor(
+    private readonly primary: OtpSender,
+    private readonly fallback: OtpSender,
+  ) {}
+  async send(input: OtpSendInput): Promise<OtpSendResult | void> {
+    try {
+      return await this.primary.send(input);
+    } catch (err) {
+      this.logger.warn({ channel: input.channel, code: deliveryCode(err) }, 'otp primary channel failed → fallback');
+      return this.fallback.send({ ...input, channel: 'sms' });
+    }
+  }
+}
+
+/** Mã lỗi phân loại (không chứa dữ liệu người dùng) cho log */
+export function deliveryCode(err: unknown): string {
+  if (err instanceof ProviderDeliveryError) return `${err.provider}:${err.code}`;
+  if (err instanceof OtpDeliveryFailed) return 'otp:not_configured';
+  return (err as Error)?.name ?? 'error';
 }

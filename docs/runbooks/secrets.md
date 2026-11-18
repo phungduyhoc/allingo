@@ -66,8 +66,12 @@ dùng mặc định trong `apps/*/src/**/env.ts`. Cột **Dùng ở**: a = api, 
 | `OTP_DEV_FIXED_CODE` | config | **chỉ dev** (`api_extra_env`); rỗng ở staging/prod | a | |
 | `OTP_SENDER` | config | TF `auto` | a | |
 | `OTP_TTL_SECONDS`, `OTP_MAX_ATTEMPTS`, `OTP_LOCK_MINUTES`, `OTP_REQUEST_LIMIT`, `OTP_REQUEST_WINDOW_MINUTES` | config | mặc định (300 / 5 / 30 / 3 / 15) | a | §9 |
-| `ESMS_API_KEY` | secret | KV:`esms-api-key` *(tay)* | a w | |
-| `ZALO_ZNS_ACCESS_TOKEN` | secret | KV:`zalo-zns-access-token` *(tay)* | a w | Access token Zalo hết hạn ngắn → cần job làm mới (chưa có) |
+| `ESMS_API_KEY`, `ESMS_SECRET_KEY` | secret | KV:`esms-api-key`, `esms-secret-key` *(tay)* | a w | Đợt 6: SMS brandname OTP; `pnpm ops:check --only=esms` kiểm khoá + số dư |
+| `ESMS_BRANDNAME`, `ESMS_SMS_TYPE`, `ESMS_OTP_TEMPLATE`, `ESMS_SANDBOX` | config | TF | a w | Mẫu nội dung phải khớp mẫu brandname đã duyệt (không dấu, `{code}`, `{minutes}`) |
+| `ZALO_APP_ID`, `ZALO_ZNS_OTP_TEMPLATE_ID`, `ZALO_ZNS_OTP_PARAM`, `ZALO_ZNS_MODE` | config | TF | a w | Đợt 6: ZNS OTP; production `ZALO_ZNS_MODE=production` |
+| `ZALO_APP_SECRET`, `ZALO_ZNS_REFRESH_TOKEN` | secret | KV:`zalo-app-secret`, `zalo-zns-refresh-token` *(tay)* | a w | Refresh token chỉ là token **ban đầu**: API tự làm mới và lưu token đã xoay (mã hoá) ở `ops.provider_tokens`. Đổi giá trị secret = cấp lại token (runbook credentials §3) |
+| `ZALO_ZNS_ACCESS_TOKEN` | secret | không đặt trên cloud | – | Chỉ thử nhanh cục bộ (token cố định ~25 giờ) |
+| `OTP_ZALO_FALLBACK_SMS`, `OTP_PROVIDER_TIMEOUT_MS` | config | mặc định | a w | Zalo lỗi → gửi lại qua SMS |
 | `OAUTH_MOCK` | config | TF `false` | a | |
 | `POLICY_VERSION`, `PURGE_DELAY_MINUTES`, `PURGE_SCAN_INTERVAL_SECONDS` | config | mặc định | a w | Xoá tài khoản 72 giờ |
 | `TURNSTILE_SECRET` | secret | KV:`turnstile-secret` *(tay)* | a | |
@@ -125,6 +129,8 @@ dùng mặc định trong `apps/*/src/**/env.ts`. Cột **Dùng ở**: a = api, 
 | `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID` | GH variable | OIDC `azure/login`, Terraform | Không phải secret; không có client secret |
 | `TFSTATE_*`, `TFVARS_STAGING`, `STAGING_*` | GH variable | workflow | `TFVARS_STAGING` không được chứa secret |
 | `GITHUB_TOKEN` | tự cấp | push GHCR | `packages: write` chỉ ở job build |
+
+> Kiểm tra sau khi đặt/xoay secret: `pnpm ops:check` (hoặc job `opscheck` trên Container Apps) – xem [credentials.md](credentials.md).
 
 ## 2. Thao tác thường gặp
 

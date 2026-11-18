@@ -50,12 +50,12 @@ afterAll(async () => {
 });
 
 describe('migration 0001', () => {
-  it('tạo đủ 6 schema và 109 bảng như docs/spec/allingo-schema.sql (v1.1 – S6: + ops.push_subscriptions; S8: + billing.promotion_redemptions; S9: + learn.plan_adjustments; S12: + iam.mfa_factors, ops.waitlist_entries/beta_invites/survey_responses/support_messages; B5: + catalog.passage_parts; Đợt 3: + iam.org_invites; Đợt 5: + iam.user_integrations, learn.voice_sessions)', async () => {
+  it('tạo đủ 6 schema và 110 bảng như docs/spec/allingo-schema.sql (v1.1 – S6: + ops.push_subscriptions; S8: + billing.promotion_redemptions; S9: + learn.plan_adjustments; S12: + iam.mfa_factors, ops.waitlist_entries/beta_invites/survey_responses/support_messages; B5: + catalog.passage_parts; Đợt 3: + iam.org_invites; Đợt 5: + iam.user_integrations, learn.voice_sessions; Đợt 6: + ops.provider_tokens)', async () => {
     const rows = await raw<{ n: string }[]>`
       select count(*)::text as n from pg_tables
       where schemaname in ('iam','catalog','learn','ai','billing','ops')
         and tablename !~ '_20[0-9]{4}$'`;
-    expect(Number(rows[0]?.n)).toBe(109);
+    expect(Number(rows[0]?.n)).toBe(110);
     const ext = await raw<{ extname: string }[]>`select extname from pg_extension`;
     const names = ext.map((e) => e.extname);
     expect(names).toEqual(expect.arrayContaining(['vector', 'citext', 'pg_trgm']));

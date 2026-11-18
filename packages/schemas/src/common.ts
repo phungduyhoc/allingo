@@ -56,6 +56,8 @@ export const ERROR_CODES = [
   'mfa_required',
   /** Đợt 1 (S180): cần đồng ý riêng (vd xử lý giọng nói) trước thao tác – details.consent/version/document */
   'consent_required',
+  /** Đợt 6: kênh gửi OTP chưa cấu hình hoặc nhà cung cấp lỗi – details.channel/reason */
+  'otp_delivery_failed',
   'internal',
 ] as const;
 export type ErrorCode = (typeof ERROR_CODES)[number];

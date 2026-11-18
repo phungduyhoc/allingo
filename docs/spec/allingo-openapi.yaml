@@ -158,11 +158,14 @@ paths:
                 turnstile_token: { type: string }
       responses:
         '202':
-          description: 'Đã gửi; `retry_after` giây trước khi gửi lại'
+          description: 'Đã gửi; `retry_after` giây trước khi gửi lại. `channel` là kênh thực gửi – Zalo ZNS không gửi được thì gửi lại qua SMS (Đợt 6)'
           content:
             application/json:
               schema: { type: object, properties: { status: { type: string, enum: [sent] }, channel: { type: string }, retry_after: { type: integer }, expires_in: { type: integer } } }
         '429': { $ref: '#/components/responses/Error' }
+        '503':
+          description: 'v1.1 – Đợt 6: `otp_delivery_failed` – kênh chưa cấu hình hoặc nhà cung cấp lỗi; `details = { channel, reason: not_configured | provider_error, message_key, retry_after_sec }`'
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
   /auth/otp/verify:
     post:
       tags: [Auth]
@@ -3046,7 +3049,7 @@ components:
           type: object
           required: [code, message]
           properties:
-            code: { type: string, example: quota_exceeded, description: 'validation_failed | unauthorized | forbidden | not_found | conflict | quota_exceeded | insufficient_credits | payment_failed | rate_limited | exam_mode_locked | feature_disabled | beta_required | mfa_required | consent_required (v1.1 – Đợt 1) | internal (v1.1 – S12: beta_required, mfa_required)' }
+            code: { type: string, example: quota_exceeded, description: 'validation_failed | unauthorized | forbidden | not_found | conflict | quota_exceeded | insufficient_credits | payment_failed | rate_limited | exam_mode_locked | feature_disabled | beta_required | mfa_required | consent_required (v1.1 – Đợt 1) | otp_delivery_failed (v1.1 – Đợt 6) | internal (v1.1 – S12: beta_required, mfa_required)' }
             message: { type: string }
             details: { type: object }
             trace_id: { type: string }

@@ -751,6 +751,7 @@
       "rate_limited": "Bạn thao tác quá nhanh. Thử lại sau ít phút.",
       "exam_mode_locked": "Tính năng này bị khoá khi đang thi.",
       "feature_disabled": "Tính năng tạm thời chưa bật.",
+      "otp_delivery_failed": "Chưa gửi được mã qua kênh này. Vui lòng thử lại sau ít phút hoặc chọn cách nhận mã khác.",
       "internal": "Lỗi hệ thống. Thử lại sau.",
       "network": "Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.",
       "ai_failed": "AI chưa tạo được kết quả. Lượt dùng đã được hoàn lại – thử lại nhé.",

@@ -1,12 +1,39 @@
 import { createHmac, randomInt, timingSafeEqual } from 'node:crypto';
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, Optional } from '@nestjs/common';
+import type { Db } from '@allingo/db';
 import type { OtpChannel } from '@allingo/schemas';
 import { ENV, type Env } from '../../../config/env.js';
 import { RedisService } from '../../../shared/cache/redis.module.js';
-import { RateLimited, Unauthorized } from '../../../shared/http/errors.js';
+import { DbService } from '../../../shared/db/db.module.js';
+import { AppError, OtpDeliveryFailed, RateLimited, Unauthorized } from '../../../shared/http/errors.js';
 import { MailerService } from '../../../shared/notify/mailer.service.js';
+import { esmsFromEnv, zaloTokenSourceFromEnv, zaloZnsConfigured, zaloZnsFromEnv } from '../../../shared/notify/messaging-clients.js';
 import { getLogger } from '../../../shared/telemetry/logger.js';
-import { ConsoleOtpSender, EmailOtpSender, EsmsSmsSender, MemoryOtpSender, ZaloZnsSender, type OtpSender } from './otp-sender.js';
+import {
+  ConsoleOtpSender,
+  deliveryCode,
+  EmailOtpSender,
+  EsmsSmsSender,
+  FallbackOtpSender,
+  MemoryOtpSender,
+  UnconfiguredOtpSender,
+  ZaloZnsSender,
+  type OtpSender,
+} from './otp-sender.js';
+
+/**
+ * Đợt 6 – sender thật theo cấu hình: email SMTP/Resend/SES; SMS eSMS; Zalo ZNS (Zalo lỗi → SMS nếu OTP_ZALO_FALLBACK_SMS).
+ * Kênh thiếu cấu hình: development → in ra log (console), staging/production → 503 `otp_delivery_failed`.
+ */
+export function buildOtpSenders(env: Env, mailer: MailerService, db: Db | undefined): Record<OtpChannel, OtpSender> {
+  const dev = env.APP_ENV === 'development';
+  const esms = esmsFromEnv(env);
+  const sms: OtpSender = esms.configured ? new EsmsSmsSender(esms, env.ESMS_OTP_TEMPLATE) : dev ? new ConsoleOtpSender() : new UnconfiguredOtpSender('sms');
+  const tokens = zaloZnsConfigured(env) ? zaloTokenSourceFromEnv(env, db) : null;
+  let zalo: OtpSender = tokens ? new ZaloZnsSender(zaloZnsFromEnv(env, tokens), env.ZALO_ZNS_OTP_TEMPLATE_ID!, env.ZALO_ZNS_OTP_PARAM) : dev ? new ConsoleOtpSender() : new UnconfiguredOtpSender('zalo');
+  if (env.OTP_ZALO_FALLBACK_SMS && esms.configured) zalo = new FallbackOtpSender(zalo, sms);
+  return { email: new EmailOtpSender(mailer), sms, zalo };
+}
 
 interface OtpRecord {
   hash: string;
@@ -30,6 +57,7 @@ export class OtpService {
     @Inject(ENV) private readonly env: Env,
     private readonly redis: RedisService,
     mailer: MailerService,
+    @Optional() db?: DbService,
   ) {
     const mode = env.OTP_SENDER === 'auto' && env.APP_ENV === 'test' ? 'memory' : env.OTP_SENDER;
     if (mode === 'memory') {
@@ -41,12 +69,7 @@ export class OtpService {
       this.senders = { email: c, sms: c, zalo: c };
     } else {
       this.memorySender = null;
-      const dev = env.APP_ENV === 'development';
-      this.senders = {
-        email: new EmailOtpSender(mailer),
-        sms: dev && !env.ESMS_API_KEY ? new ConsoleOtpSender() : new EsmsSmsSender(env.ESMS_API_KEY),
-        zalo: dev && !env.ZALO_ZNS_ACCESS_TOKEN ? new ConsoleOtpSender() : new ZaloZnsSender(env.ZALO_ZNS_ACCESS_TOKEN),
-      };
+      this.senders = buildOtpSenders(env, mailer, db?.db);
     }
   }
 
@@ -114,14 +137,18 @@ export class OtpService {
     const code = this.generate();
     const rec: OtpRecord = { hash: this.hash(code, id), attempts: 0, expiresAt: Date.now() + this.env.OTP_TTL_SECONDS * 1000 };
     await this.kvSet(`otp:code:${id}`, JSON.stringify(rec), this.env.OTP_TTL_SECONDS);
+    let sentVia: OtpChannel = input.channel;
     try {
-      await this.senders[input.channel].send({ channel: input.channel, target: id, code, ttlSeconds: this.env.OTP_TTL_SECONDS, locale: input.locale ?? 'vi' });
+      const r = await this.senders[input.channel].send({ channel: input.channel, target: id, code, ttlSeconds: this.env.OTP_TTL_SECONDS, locale: input.locale ?? 'vi' });
+      if (r) sentVia = r.channel;
     } catch (err) {
-      this.logger.warn({ channel: input.channel, err: (err as Error).message }, 'otp send failed');
+      this.logger.warn({ channel: input.channel, code: deliveryCode(err) }, 'otp send failed');
       await this.kvDel(`otp:code:${id}`);
-      throw err;
+      if (err instanceof AppError) throw err;
+      // Lỗi nhà cung cấp (eSMS/ZNS/SMTP) → 503 có mã ổn định, không lộ chi tiết nhà cung cấp ra client
+      throw new OtpDeliveryFailed(input.channel, 'provider_error');
     }
-    return { channel: input.channel, retryAfter: 60, expiresIn: this.env.OTP_TTL_SECONDS };
+    return { channel: sentVia, retryAfter: 60, expiresIn: this.env.OTP_TTL_SECONDS };
   }
 
   /** Xác minh: sai → tăng attempts; đủ OTP_MAX_ATTEMPTS → khoá; đúng → xoá mã */

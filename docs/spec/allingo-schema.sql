@@ -1522,6 +1522,20 @@ CREATE TABLE ops.push_subscriptions (
 CREATE INDEX ix_push_subscriptions_user ON ops.push_subscriptions(user_id);
 CREATE TRIGGER trg_push_subscriptions_updated BEFORE UPDATE ON ops.push_subscriptions FOR EACH ROW EXECUTE FUNCTION ops.set_updated_at();
 
+-- v1.1 – Đợt 6 (migration 0019): token OAuth cấp hệ thống của nhà cung cấp – hiện chỉ `zalo_oa` (ZNS OTP). secret_enc = SecretBox v1
+-- của {access_token, refresh_token}; refresh token dùng một lần nên làm mới tuần tự (pg_advisory_xact_lock); bootstrap_hash = sha256 của
+-- refresh token ban đầu trong env – vận hành đặt token mới (khác hash) thì dùng thay token đã xoay.
+CREATE TABLE ops.provider_tokens (
+  provider           text PRIMARY KEY,
+  secret_enc         text NOT NULL,
+  access_expires_at  timestamptz NOT NULL,
+  refresh_expires_at timestamptz,
+  bootstrap_hash     text,
+  rotated_at         timestamptz NOT NULL DEFAULT now(),
+  updated_at         timestamptz NOT NULL DEFAULT now()
+);
+CREATE TRIGGER trg_provider_tokens_updated BEFORE UPDATE ON ops.provider_tokens FOR EACH ROW EXECUTE FUNCTION ops.set_updated_at();
+
 CREATE TABLE ops.feedback (
   id         uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id    uuid REFERENCES iam.users(id) ON DELETE SET NULL,

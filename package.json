@@ -30,6 +30,7 @@
     "eval:build": "pnpm --filter @allingo/api eval:build",
     "eval:run": "pnpm --filter @allingo/api eval:run",
     "report:beta": "pnpm --filter @allingo/api report:beta",
+    "ops:check": "pnpm --filter @allingo/api ops:check --",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
   },
