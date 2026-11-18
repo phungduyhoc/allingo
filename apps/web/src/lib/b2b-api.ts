@@ -4,6 +4,9 @@ import type {
   AdminOrgSeats,
   Assignment,
   AssignmentInput,
+  B2BQuote,
+  B2BQuoteAcceptInput,
+  B2BQuoteCreateInput,
   ClassInput,
   ClassReport,
   InviteResult,
@@ -105,4 +108,35 @@ export async function getAdminOrgs(q: string, cursor: string | null = null): Pro
 }
 export async function grantOrgSeats(orgId: string, body: AdminOrgSeats): Promise<AdminOrg> {
   return unwrap<AdminOrg>(await api().POST('/admin/orgs/{orgId}/seats', { params: { path: { orgId } }, body: body as never }));
+}
+
+// ----------------------------------------------------------------------------- Đợt 6: báo giá ghế B2B (S204)
+export const quoteKeys = {
+  org: (orgId: string) => ['b2b', 'org', orgId, 'quotes'] as const,
+  admin: (orgId: string) => ['b2b', 'admin-quotes', orgId] as const,
+};
+export async function getOrgQuotes(orgId: string): Promise<Page<B2BQuote>> {
+  return unwrap(await api().GET('/orgs/{orgId}/quotes', { params: { path: { orgId }, query: { limit: 50 } } })) as unknown as Page<B2BQuote>;
+}
+export async function acceptQuote(orgId: string, quoteId: string, body: B2BQuoteAcceptInput): Promise<B2BQuote> {
+  return unwrap(await api().POST('/orgs/{orgId}/quotes/{quoteId}/accept', { params: { path: { orgId, quoteId } }, body: body as never })) as unknown as B2BQuote;
+}
+/** PDF báo giá / xác nhận hợp đồng – tải bằng fetch kèm cookie phiên */
+export async function getQuotePdf(orgId: string, quoteId: string): Promise<Blob> {
+  return unwrap(await api().GET('/orgs/{orgId}/quotes/{quoteId}/pdf', { params: { path: { orgId, quoteId } }, parseAs: 'blob' }));
+}
+export async function getAdminQuotes(orgId: string): Promise<Page<B2BQuote>> {
+  return unwrap(await api().GET('/admin/orgs/{orgId}/quotes', { params: { path: { orgId }, query: { limit: 50 } } })) as unknown as Page<B2BQuote>;
+}
+export async function createAdminQuote(orgId: string, body: B2BQuoteCreateInput): Promise<B2BQuote> {
+  return unwrap(await api().POST('/admin/orgs/{orgId}/quotes', { params: { path: { orgId } }, body: body as never })) as unknown as B2BQuote;
+}
+export async function sendAdminQuote(quoteId: string): Promise<B2BQuote> {
+  return unwrap(await api().POST('/admin/quotes/{quoteId}/send', { params: { path: { quoteId } } })) as unknown as B2BQuote;
+}
+export async function cancelAdminQuote(quoteId: string): Promise<B2BQuote> {
+  return unwrap(await api().POST('/admin/quotes/{quoteId}/cancel', { params: { path: { quoteId } } })) as unknown as B2BQuote;
+}
+export async function confirmTransfer(orderId: string, body: { reference: string; amount: number; note?: string }): Promise<{ order_id: string; status: string; already_confirmed: boolean }> {
+  return unwrap(await api().POST('/admin/orders/{orderId}/confirm-transfer', { params: { path: { orderId } }, body: body as never }));
 }

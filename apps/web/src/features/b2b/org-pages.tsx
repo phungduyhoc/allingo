@@ -9,7 +9,9 @@ import { unwrap } from '@allingo/api-client';
 import { b2bErrorKey } from './b2b-errors';
 import { ASSIGNMENT_REF_OF, ORG_TYPES, type AssignmentTaskType, type Organization } from '@allingo/schemas/api/b2b';
 import { Badge, Button, buttonVariants, Card, CardContent, CardHeader, CardTitle, cn, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, Input, Label, Tabs, TabsList, TabsTrigger, Textarea } from '@allingo/ui';
+import { useSearchParams } from 'next/navigation';
 import { Link, useRouter } from '@/i18n/navigation';
+import { QuotesPanel } from './org-quotes';
 import { PageHeader } from '@/components/page-header';
 import { CardSkeleton, EmptyState, ErrorState } from '@/components/states';
 import {
@@ -156,13 +158,16 @@ function CreateOrgDialog({ open, onOpenChange }: { open: boolean; onOpenChange: 
 }
 
 // ------------------------------------------------------------------ chi tiết tổ chức
-const ORG_TABS = ['classes', 'members', 'seats'] as const;
+const ORG_TABS = ['classes', 'members', 'seats', 'billing'] as const;
 type OrgTab = (typeof ORG_TABS)[number];
 
 export function OrgDetailPage({ orgId }: { orgId: string }) {
   const t = useTranslations('b2b');
   const org = useQuery({ queryKey: b2bKeys.org(orgId), queryFn: () => getOrg(orgId) });
-  const [tab, setTab] = React.useState<OrgTab>('classes');
+  // Đợt 6: liên kết từ thông báo báo giá → /org/<id>?tab=billing&quote=<id>
+  const search = useSearchParams();
+  const initialTab = search.get('tab');
+  const [tab, setTab] = React.useState<OrgTab>((ORG_TABS as readonly string[]).includes(initialTab ?? '') ? (initialTab as OrgTab) : 'classes');
   if (org.isPending) return <CardSkeleton lines={4} />;
   if (org.isError) return <ErrorState error={org.error} onRetry={() => void org.refetch()} />;
   const o = org.data;
@@ -187,6 +192,7 @@ export function OrgDetailPage({ orgId }: { orgId: string }) {
         {tab === 'classes' ? <ClassesPanel org={o} admin={admin} /> : null}
         {tab === 'members' && admin ? <MembersPanel orgId={orgId} /> : null}
         {tab === 'seats' && admin ? <CreditsPanel org={o} /> : null}
+        {tab === 'billing' && admin ? <QuotesPanel orgId={orgId} focusId={search.get('quote')} /> : null}
       </div>
     </div>
   );

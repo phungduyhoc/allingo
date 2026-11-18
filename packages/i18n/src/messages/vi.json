@@ -1400,6 +1400,14 @@
         "assignment_new": {
           "title": "Bài mới: {title}",
           "body": "Lớp {class} vừa giao bài cho bạn."
+        },
+        "quote_sent": {
+          "title": "{renewal, select, yes {Báo giá gia hạn ghế} other {Báo giá ghế mới}} {number}",
+          "body": "Tổng {total} – mở để xem và chấp thuận."
+        },
+        "quote_paid": {
+          "title": "Đã nhận thanh toán {number}",
+          "body": "{seats} ghế có hiệu lực tới {date}."
         }
       }
     },
@@ -4754,7 +4762,8 @@
     "tabs": {
       "classes": "Lớp học",
       "members": "Thành viên",
-      "seats": "Seat & credit"
+      "seats": "Seat & credit",
+      "billing": "Báo giá & thanh toán"
     },
     "classTabs": {
       "learners": "Học viên",
@@ -4910,7 +4919,101 @@
       "already_member": "Đã là thành viên.",
       "already_invited": "Đã có lời mời đang chờ.",
       "not_found": "Không tìm thấy.",
-      "forbidden": "Bạn không có quyền."
+      "forbidden": "Bạn không có quyền.",
+      "terms_outdated": "Điều khoản đã được cập nhật – tải lại trang rồi chấp thuận lại.",
+      "quote_expired": "Báo giá đã hết hạn.",
+      "quote_not_open": "Báo giá không còn mở.",
+      "quote_not_draft": "Chỉ gửi được báo giá nháp.",
+      "amount_mismatch": "Số tiền không khớp tổng đơn hàng.",
+      "reference_used": "Mã giao dịch đã dùng cho đơn khác.",
+      "already_paid": "Đơn đã thanh toán.",
+      "not_b2b_order": "Đơn này không phải đơn ghế B2B.",
+      "order_not_payable": "Đơn không còn thanh toán được."
+    },
+    "quotes": {
+      "title": "Báo giá ghế",
+      "empty": "Chưa có báo giá.",
+      "emptyHint": "Liên hệ Allingo để nhận báo giá ghế học viên cho tổ chức.",
+      "renewal": "Gia hạn",
+      "summary": "{seats} ghế × {months} tháng",
+      "detailTitle": "Báo giá {number}",
+      "pdf": "Tải PDF",
+      "pdfFailed": "Không tải được PDF. Thử lại sau.",
+      "seatsMonths": "Số ghế × thời hạn",
+      "unitPrice": "Đơn giá",
+      "perSeatMonth": "{price} / ghế / tháng",
+      "subtotal": "Thành tiền",
+      "discount": "Chiết khấu ({pct}%)",
+      "total": "Tổng cộng",
+      "validUntil": "Hiệu lực đến",
+      "status": {
+        "draft": "Nháp",
+        "sent": "Chờ chấp thuận",
+        "accepted": "Chờ thanh toán",
+        "paid": "Đã thanh toán",
+        "expired": "Hết hạn",
+        "cancelled": "Đã huỷ"
+      },
+      "acceptTitle": "Chấp thuận báo giá",
+      "acceptDesc": "Thông tin dưới đây dùng để xuất hoá đơn điện tử theo mã số thuế của tổ chức sau khi thanh toán.",
+      "buyer": {
+        "company": "Tên đơn vị",
+        "tax_code": "Mã số thuế",
+        "address": "Địa chỉ xuất hoá đơn",
+        "email": "Email nhận hoá đơn",
+        "name": "Người liên hệ (không bắt buộc)"
+      },
+      "buyerErrors": {
+        "company": "Nhập tên đơn vị (ít nhất 2 ký tự).",
+        "tax_code": "Mã số thuế gồm 10 số hoặc 10 số kèm \"-\" và 3 số.",
+        "address": "Nhập địa chỉ đầy đủ.",
+        "email": "Email không hợp lệ.",
+        "name": "Tối đa 120 ký tự."
+      },
+      "terms": {
+        "seats": "Mỗi học viên trong lớp dùng một ghế và được quyền Pro trong thời hạn ghế.",
+        "data": "Quản trị và giáo viên của tổ chức xem được tiến độ, bài được giao và điểm ước tính của học viên trong tổ chức.",
+        "invoice": "Ghế có hiệu lực sau khi Allingo nhận đủ thanh toán; hoá đơn điện tử xuất theo mã số thuế trên.",
+        "refund": "Ghế đã kích hoạt không hoàn tiền theo ngày chưa dùng, trừ khi hai bên có thoả thuận khác."
+      },
+      "agree": "Tôi đại diện tổ chức đồng ý Điều khoản cung cấp ghế học viên B2B của Allingo (phiên bản {version}).",
+      "accept": "Chấp thuận và tạo đơn hàng",
+      "accepted": "Đã chấp thuận báo giá. Vui lòng thanh toán theo hướng dẫn.",
+      "payTitle": "Thanh toán chuyển khoản",
+      "bank": "Ngân hàng",
+      "accountNo": "Số tài khoản",
+      "accountName": "Chủ tài khoản",
+      "amount": "Số tiền",
+      "content": "Nội dung chuyển khoản",
+      "payHint": "Ghế được kích hoạt khi Allingo xác nhận đã nhận tiền (thường trong 1 ngày làm việc). Ghi đúng nội dung chuyển khoản để đối soát nhanh.",
+      "payOnline": "Hoặc thanh toán online (VNPay/MoMo/ZaloPay)",
+      "paidNote": "Đã nhận thanh toán ngày {date}. Ghế đã được kích hoạt; hoá đơn điện tử được gửi tới email nhận hoá đơn.",
+      "expiredNote": "Báo giá đã hết hạn. Liên hệ Allingo để nhận báo giá mới."
+    },
+    "adminQuotes": {
+      "open": "Báo giá",
+      "title": "Báo giá ghế – {name}",
+      "desc": "Đơn giá bỏ trống = giá niêm yết gói ghế; chiết khấu bỏ trống = theo bậc (≥ 50 ghế 10 %, ≥ 200 ghế 15 %, ≥ 12 tháng +5 %).",
+      "fields": {
+        "seats": "Số ghế",
+        "months": "Số tháng",
+        "valid_days": "Hiệu lực (ngày)",
+        "unit_price": "Đơn giá (VND/ghế/tháng)",
+        "discount_pct": "Chiết khấu (%)",
+        "notes": "Ghi chú hiện trên báo giá",
+        "send": "Gửi ngay cho quản trị tổ chức"
+      },
+      "preview": "Xem trước: chiết khấu {pct}% – tổng {total}",
+      "create": "Lập báo giá",
+      "created": "Đã lập báo giá {number}",
+      "listTitle": "Báo giá đã lập",
+      "empty": "Chưa có báo giá.",
+      "buyer": "Người mua: {company} – MST {tax}",
+      "send": "Gửi",
+      "cancel": "Huỷ báo giá",
+      "reference": "Mã giao dịch ngân hàng",
+      "confirm": "Xác nhận đã nhận tiền",
+      "confirmed": "Đã xác nhận thanh toán – ghế được kích hoạt."
     }
   },
   "integrations": {

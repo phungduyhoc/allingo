@@ -1,4 +1,4 @@
-import { ASSIGNMENT_REF_OF, assignmentInputSchema, classReportCsv, maskEmail, ORG_CREATE_LIMIT, ORG_INVITE_TTL_DAYS, type AssignmentTaskType, type ClassReport, type MyAssignment, type Organization, type OrgRole } from '@allingo/schemas/api/b2b';
+import { ASSIGNMENT_REF_OF, assignmentInputSchema, b2bBuyerSchema, b2bQuoteTotals, b2bTransferContent, classReportCsv, defaultB2BDiscountPct, maskEmail, ORG_CREATE_LIMIT, ORG_INVITE_TTL_DAYS, type AssignmentTaskType, type B2BQuote, type ClassReport, type MyAssignment, type Organization, type OrgRole } from '@allingo/schemas/api/b2b';
 import type { MockHandler, MockRouteDef } from './billing';
 import { notify } from './billing-core';
 import type { MockState, MockUserRecord } from './state';
@@ -57,6 +57,8 @@ export interface MockAssignment {
   created_at: string;
 }
 export interface MockB2bState {
+  /** Đợt 6: báo giá ghế (dạng API B2BQuote) */
+  quotes?: Record<string, B2BQuote>;
   orgs: Record<string, MockOrg>;
   members: MockOrgMember[];
   classes: Record<string, MockClass>;
@@ -98,6 +100,10 @@ function b64url(bytes: Uint8Array): string {
   return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 const newToken = () => b64url(crypto.getRandomValues(new Uint8Array(32)));
+
+/** Đợt 6: phiên bản điều khoản B2B + giá niêm yết ghế (như seed core) */
+export const MOCK_B2B_TERMS = '2026-11';
+export const MOCK_B2B_LIST_PRICE = 99_000;
 
 export const MOCK_ORG_DEMO = {
   name: 'Trung tâm Ngoại ngữ ABC (demo)',
@@ -157,6 +163,32 @@ export function b2bRoutes(d: B2bDeps): MockRouteDef[] {
   const learnersOf = (orgId: string) => st().members.filter((m) => m.org_id === orgId && m.role === 'learner');
   const pendingLearnerInvites = (orgId: string) => Object.values(st().invites).filter((i) => i.org_id === orgId && i.role === 'learner' && i.status === 'pending' && Date.parse(i.expires_at) > Date.now());
   const seatsValid = (o: MockOrg) => (o.seats_valid_to && Date.parse(o.seats_valid_to) > Date.now() ? o.seats : 0);
+  // ------------------------------------------------------------------ Đợt 6: báo giá ghế (giống API: bậc chiết khấu, tổng làm tròn đồng)
+  const quotes = (): Record<string, B2BQuote> => (st().quotes ??= {});
+  const newQuote = (orgId: string, o: { seats: number; months: number; unitPrice?: number; discountPct?: number; validDays: number; notes: string | null; send: boolean; renewal?: boolean }): B2BQuote => {
+    const unit = o.unitPrice ?? MOCK_B2B_LIST_PRICE;
+    const pct = o.discountPct ?? defaultB2BDiscountPct(o.seats, o.months);
+    const t = b2bQuoteTotals({ seats: o.seats, months: o.months, unitPrice: unit, discountPct: pct });
+    const now = nowIso();
+    const q: B2BQuote = {
+      id: uuid(), org_id: orgId, org_name: st().orgs[orgId]?.name ?? null, number: `Q${now.slice(2, 10).replace(/-/g, '')}-${uuid().slice(0, 6).toUpperCase()}`, status: o.send ? 'sent' : 'draft',
+      seats: o.seats, months: o.months, unit_price: unit, discount_pct: pct, ...t, currency: 'VND', valid_until: new Date(Date.now() + o.validDays * DAY).toISOString(), notes: o.notes,
+      is_renewal: !!o.renewal, terms_version: null, terms_version_current: MOCK_B2B_TERMS, buyer: null, accepted_at: null, accepted_by_name: null, sent_at: o.send ? now : null, paid_at: null, order: null, payment: null, created_at: now,
+    };
+    quotes()[q.id] = q;
+    return q;
+  };
+  /** Demo: tổ chức demo có sẵn một báo giá đã gửi (như seed demo) */
+  const quotesOf = (orgId: string): B2BQuote[] => {
+    const demo = st().orgs[orgId]?.name === MOCK_ORG_DEMO.name;
+    if (demo && !Object.values(quotes()).some((q) => q.org_id === orgId)) {
+      newQuote(orgId, { seats: 60, months: 12, validDays: 14, notes: 'Báo giá năm học 2026–2027 (demo)', send: true });
+      persist();
+    }
+    return Object.values(quotes()).filter((q) => q.org_id === orgId).sort((a, b) => b.created_at.localeCompare(a.created_at));
+  };
+  /** Hướng dẫn chuyển khoản chỉ khi đã chấp thuận, chưa trả */
+  const view = (q: B2BQuote): B2BQuote => ({ ...q, payment: q.status === 'accepted' && q.order?.status === 'pending' ? { bank_name: 'Ngân hàng TMCP (demo)', account_no: '0123456789', account_name: 'CONG TY TNHH ALLINGO', transfer_content: b2bTransferContent(q.number), amount: q.total } : null });
   const orgDto = (o: MockOrg, role: Scope['role']): Organization => ({
     id: o.id,
     name: o.name,
@@ -510,6 +542,108 @@ export function b2bRoutes(d: B2bDeps): MockRouteDef[] {
       org.credits += b.credits ?? 0;
       persist();
       return json(200, { id: org.id, name: org.name, type: org.type, status: org.status, members: st().members.filter((m) => m.org_id === org.id).length, learners: learnersOf(org.id).length, seats: seatsValid(org), seats_valid_to: org.seats_valid_to, credits: org.credits, created_at: org.created_at });
+    }),
+    // ------------------------------------------------------------------ Đợt 6: báo giá ghế B2B (S204)
+    route('GET', '/orgs/{orgId}/quotes', ({ params }) => {
+      const u = requireUser();
+      if (u instanceof Response) return u;
+      const sc = forOrg(u, params.orgId!, ['org_admin']);
+      if (sc instanceof Response) return sc;
+      return json(200, PAGE(quotesOf(sc.org.id).filter((q) => isPlatform(u) || q.status !== 'draft').map(view)));
+    }),
+    route('GET', '/orgs/{orgId}/quotes/{quoteId}', ({ params }) => {
+      const u = requireUser();
+      if (u instanceof Response) return u;
+      const sc = forOrg(u, params.orgId!, ['org_admin']);
+      if (sc instanceof Response) return sc;
+      const q = quotesOf(sc.org.id).find((x) => x.id === params.quoteId && (isPlatform(u) || x.status !== 'draft'));
+      return q ? json(200, view(q)) : error(404, 'not_found', 'Quote not found');
+    }),
+    route('POST', '/orgs/{orgId}/quotes/{quoteId}/accept', ({ params, body }) => {
+      const u = requireUser();
+      if (u instanceof Response) return u;
+      const sc = forOrg(u, params.orgId!, ['org_admin']);
+      if (sc instanceof Response) return sc;
+      const q = quotesOf(sc.org.id).find((x) => x.id === params.quoteId && x.status !== 'draft');
+      if (!q) return error(404, 'not_found', 'Quote not found');
+      if (q.status === 'accepted' || q.status === 'paid') return json(200, view(q));
+      if (q.status !== 'sent') return error(409, 'conflict', 'Quote is not open', { reason: q.status === 'expired' ? 'quote_expired' : 'quote_not_open' });
+      const b = (body ?? {}) as { buyer?: unknown; accept_terms?: boolean; terms_version?: string };
+      const buyer = b2bBuyerSchema.safeParse(b.buyer);
+      if (!buyer.success || b.accept_terms !== true) return error(400, 'validation_failed', 'Invalid buyer or terms');
+      if (b.terms_version !== MOCK_B2B_TERMS) return error(409, 'conflict', 'B2B terms have been updated', { reason: 'terms_outdated', terms_version: MOCK_B2B_TERMS });
+      Object.assign(q, { status: 'accepted', buyer: buyer.data, terms_version: b.terms_version, accepted_at: nowIso(), accepted_by_name: u.display_name, order: { id: uuid(), status: 'pending', total: q.total, expires_at: q.valid_until } });
+      persist();
+      return json(200, view(q));
+    }),
+    route('GET', '/orgs/{orgId}/quotes/{quoteId}/pdf', ({ params }) => {
+      const u = requireUser();
+      if (u instanceof Response) return u;
+      const sc = forOrg(u, params.orgId!, ['org_admin']);
+      if (sc instanceof Response) return sc;
+      const q = quotesOf(sc.org.id).find((x) => x.id === params.quoteId);
+      if (!q) return error(404, 'not_found', 'Quote not found');
+      return new Response(`%PDF-1.4\n% Allingo mock ${q.number}\n%%EOF\n`, { status: 200, headers: { 'content-type': 'application/pdf' } });
+    }),
+    route('GET', '/admin/orgs/{orgId}/quotes', ({ params }) => {
+      const u = requireUser();
+      if (u instanceof Response) return u;
+      if (!isPlatform(u)) return error(403, 'forbidden', 'Admin only');
+      if (!st().orgs[params.orgId!]) return error(404, 'not_found', 'Organization not found');
+      return json(200, PAGE(quotesOf(params.orgId!).map(view)));
+    }),
+    route('POST', '/admin/orgs/{orgId}/quotes', ({ params, body }) => {
+      const u = requireUser();
+      if (u instanceof Response) return u;
+      if (!isPlatform(u)) return error(403, 'forbidden', 'Admin only');
+      const org = st().orgs[params.orgId!];
+      if (!org) return error(404, 'not_found', 'Organization not found');
+      const b = (body ?? {}) as { seats?: number; months?: number; unit_price?: number; discount_pct?: number; valid_days?: number; notes?: string; send?: boolean };
+      if (!b.seats || !b.months || b.seats < 1 || b.months < 1 || b.months > 36) return error(400, 'validation_failed', 'seats and months are required');
+      const q = newQuote(org.id, { seats: b.seats, months: b.months, unitPrice: b.unit_price, discountPct: b.discount_pct, validDays: b.valid_days ?? 14, notes: b.notes ?? null, send: !!b.send });
+      persist();
+      return json(201, view(q));
+    }),
+    route('POST', '/admin/quotes/{quoteId}/send', ({ params }) => {
+      const u = requireUser();
+      if (u instanceof Response) return u;
+      if (!isPlatform(u)) return error(403, 'forbidden', 'Admin only');
+      const q = quotes()[params.quoteId!];
+      if (!q) return error(404, 'not_found', 'Quote not found');
+      if (q.status !== 'draft') return error(409, 'conflict', 'Only draft quotes can be sent', { reason: 'quote_not_draft' });
+      Object.assign(q, { status: 'sent', sent_at: nowIso() });
+      persist();
+      return json(200, view(q));
+    }),
+    route('POST', '/admin/quotes/{quoteId}/cancel', ({ params }) => {
+      const u = requireUser();
+      if (u instanceof Response) return u;
+      if (!isPlatform(u)) return error(403, 'forbidden', 'Admin only');
+      const q = quotes()[params.quoteId!];
+      if (!q) return error(404, 'not_found', 'Quote not found');
+      if (!['draft', 'sent', 'accepted'].includes(q.status)) return error(409, 'conflict', 'Quote cannot be cancelled', { reason: 'quote_not_open' });
+      q.status = 'cancelled';
+      persist();
+      return json(200, view(q));
+    }),
+    route('POST', '/admin/orders/{orderId}/confirm-transfer', ({ params, body }) => {
+      const u = requireUser();
+      if (u instanceof Response) return u;
+      if (!isPlatform(u)) return error(403, 'forbidden', 'Admin only');
+      const q = Object.values(quotes()).find((x) => x.order?.id === params.orderId);
+      if (!q) return error(404, 'not_found', 'Order not found');
+      const b = (body ?? {}) as { reference?: string; amount?: number };
+      if (!b.reference || b.reference.length < 3) return error(400, 'validation_failed', 'reference is required');
+      if (q.status === 'paid') return json(200, { order_id: params.orderId, status: 'paid', already_confirmed: true });
+      if (b.amount !== q.total) return error(409, 'conflict', 'Transferred amount does not match order total', { reason: 'amount_mismatch', expected_amount: q.total, received_amount: b.amount ?? null });
+      const org = st().orgs[q.org_id]!;
+      const base = org.seats_valid_to && Date.parse(org.seats_valid_to) > Date.now() ? Date.parse(org.seats_valid_to) : Date.now();
+      org.seats = seatsValid(org) + q.seats;
+      org.seats_valid_to = new Date(Math.max(base, Date.now() + q.months * 30 * DAY)).toISOString();
+      Object.assign(q, { status: 'paid', paid_at: nowIso(), order: { ...q.order!, status: 'paid' } });
+      notify(state, (st().members.find((m) => m.org_id === org.id && m.role === 'org_admin')?.user_id) ?? u.id, 'b2b.quote_paid', { number: q.number, seats: q.seats, valid_to: org.seats_valid_to, org_id: org.id, quote_id: q.id }, { category: 'billing', url: `/org/${org.id}?tab=billing&quote=${q.id}` });
+      persist();
+      return json(200, { order_id: params.orderId, status: 'paid', already_confirmed: false });
     }),
   ];
 }

@@ -157,12 +157,12 @@ describe('S10 – sink phễu PostHog', () => {
 
 describe('S10 – URL trong mẫu thông báo khớp route web', () => {
   // S12 (gộp vào danh sách chung – B6/S149): /support/tickets/{id}, /beta?code=, /support | /attempts/{id}/review?focus= (S148)
-  const WEB_ROUTES = [/^\/pricing$/, /^\/account\/orders\/[\w-]+$/, /^\/account\/referral$/, /^\/(toeic|ielts|jlpt|hsk)\/(practice|dashboard|today|plan|stats|vocab|errors)(\?.*)?$/, /^\/badges$/, /^\/admin\/billing\/dead-letters$/, /^\/support(\/tickets\/[\w-]+)?$/, /^\/beta\?code=[\w-]+$/, /^\/attempts\/[\w-]+\/review\?focus=[\w-]+$/, /^\/org-invites\/[\w-]+$/, /^\/assignments$/, /^\/settings\/integrations$/];
-  it('mọi mẫu (20 mã, gồm 3 mã S12 + 2 mã B2B Đợt 3 + 1 mã Google Calendar Đợt 5) render URL thuộc danh sách route web; theo chương trình, thiếu program → toeic', () => {
+  const WEB_ROUTES = [/^\/pricing$/, /^\/account\/orders\/[\w-]+$/, /^\/account\/referral$/, /^\/(toeic|ielts|jlpt|hsk)\/(practice|dashboard|today|plan|stats|vocab|errors)(\?.*)?$/, /^\/badges$/, /^\/admin\/billing\/dead-letters$/, /^\/support(\/tickets\/[\w-]+)?$/, /^\/beta\?code=[\w-]+$/, /^\/attempts\/[\w-]+\/review\?focus=[\w-]+$/, /^\/org-invites\/[\w-]+$/, /^\/assignments$/, /^\/settings\/integrations$/, /^\/org\/[\w-]+\?tab=billing&quote=[\w-]+$/];
+  it('mọi mẫu (22 mã, gồm 3 mã S12 + 2 mã B2B Đợt 3 + 1 mã Google Calendar Đợt 5 + 2 mã báo giá B2B Đợt 6) render URL thuộc danh sách route web; theo chương trình, thiếu program → toeic', () => {
     const links = { appUrl: 'https://allingo.vn', manageUrl: 'https://allingo.vn/m', unsubscribeUrl: null };
-    expect(Object.keys(NOTIFICATION_TEMPLATES)).toHaveLength(20);
+    expect(Object.keys(NOTIFICATION_TEMPLATES)).toHaveLength(22);
     for (const def of Object.values(NOTIFICATION_TEMPLATES)) {
-      const r = renderNotification(def, 'vi', { order_id: 'o-1', proposal_id: 'p-1', program: 'toeic', streak: 3, minutes: 10, ticket_id: 't-1', code: 'ALG-ABCD-2345', token: 'tok-1' }, links);
+      const r = renderNotification(def, 'vi', { order_id: 'o-1', proposal_id: 'p-1', program: 'toeic', streak: 3, minutes: 10, ticket_id: 't-1', code: 'ALG-ABCD-2345', token: 'tok-1', org_id: 'org-1', quote_id: 'q-1' }, links);
       expect(WEB_ROUTES.some((re) => re.test(r.url))).toBe(true);
       expect(['/practice', '/today', '/stats', '/plan']).not.toContain(r.url.split('?')[0]);
     }
@@ -174,6 +174,8 @@ describe('S10 – URL trong mẫu thông báo khớp route web', () => {
     // Đợt 5: quyền Google Calendar bị thu hồi → Cài đặt → Tích hợp
     expect(renderNotification(NOTIFICATION_TEMPLATES['growth.calendar_disconnected'], 'vi', {}, links).url).toBe('/settings/integrations');
     expect(renderNotification(NOTIFICATION_TEMPLATES['learning.plan_adjust_ready'], 'vi', { proposal_id: 'abc' }, links).url).toBe('/toeic/plan?proposal=abc');
+    // Đợt 6: báo giá B2B → trang tổ chức, tab Thanh toán, mở đúng báo giá
+    expect(renderNotification(NOTIFICATION_TEMPLATES['b2b.quote_sent'], 'vi', { org_id: 'org-1', quote_id: 'q-1', seats: 60 }, links).url).toBe('/org/org-1?tab=billing&quote=q-1');
     // B6/S148: báo lỗi câu đã xử lý → xem lại đúng câu (attempt đã nộp có câu này) hoặc /support; không tự trỏ /notifications
     expect(renderNotification(NOTIFICATION_TEMPLATES['content.report_resolved'], 'vi', { attempt_id: 'a-1', question_version_id: 'qv-1', fixed: true }, links).url).toBe('/attempts/a-1/review?focus=qv-1');
     expect(renderNotification(NOTIFICATION_TEMPLATES['content.report_resolved'], 'vi', { attempt_id: null, fixed: false }, links).url).toBe('/support');

@@ -40,6 +40,9 @@ export class FulfillmentService {
       if (amount > 0) await this.credits.grant(tx, order.userId, amount, 'purchase', { refType: 'order', refId: order.id, note: plan.code, expiresAt: addMonths(now, CREDIT_PACK_VALID_MONTHS) });
       return { kind: plan.kind, subscription_id: null, period_start: null, period_end: null, entitlements: 0, credits_granted: amount };
     }
+    // Đợt 6 (S204): ghế B2B – subscription của TỔ CHỨC được tạo từ báo giá khi nhận `order.paid` (B2BQuotesService.fulfillPaidOrder,
+    // ngữ cảnh RLS service), không cấp quyền cá nhân cho người trả tiền
+    if (plan.kind === 'b2b_seat') return { kind: plan.kind, subscription_id: null, period_start: null, period_end: null, entitlements: 0, credits_granted: 0 };
     if (!['monthly', 'yearly', 'lifetime', 'combo'].includes(plan.kind)) throw new Error(`plan kind ${plan.kind} is not fulfillable`);
     const programs = plan.programCodes.filter(Boolean);
     const programCode = programs.length === 1 ? programs[0]! : null;

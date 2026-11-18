@@ -1398,6 +1398,46 @@ CREATE TABLE billing.invoices (
 CREATE INDEX ix_invoices_status ON billing.invoices(status, created_at);  -- v1.1 – Sprint 8: job invoice.retry
 CREATE TRIGGER trg_invoices_updated BEFORE UPDATE ON billing.invoices FOR EACH ROW EXECUTE FUNCTION ops.set_updated_at();  -- v1.1 – Sprint 8
 
+-- v1.1 – Đợt 6 (migration 0021, S204): báo giá ghế B2B. Nhân viên lập (draft → sent), quản trị tổ chức chấp thuận kèm thông tin xuất
+-- hoá đơn theo MST + phiên bản điều khoản (accepted = hợp đồng điện tử) → đơn hàng của người chấp thuận (org_id NULL – thanh toán/hoá
+-- đơn dùng chung luồng B2C), thanh toán (cổng hoặc chuyển khoản do nhân viên xác nhận) → subscription ghế (paid). renewal_of: báo giá
+-- gia hạn do job tạo trước khi ghế hết hạn (tối đa một báo giá đang mở cho mỗi subscription). Tiền VND: total = subtotal − discount.
+CREATE TABLE billing.b2b_quotes (
+  id              uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  org_id          uuid NOT NULL REFERENCES iam.organizations(id) ON DELETE CASCADE,
+  number          text NOT NULL UNIQUE,
+  status          text NOT NULL DEFAULT 'draft',
+  seats           integer NOT NULL,
+  months          integer NOT NULL,
+  unit_price      numeric(14,2) NOT NULL,
+  discount_pct    numeric(5,2) NOT NULL DEFAULT 0,
+  subtotal        numeric(14,2) NOT NULL,
+  discount        numeric(14,2) NOT NULL DEFAULT 0,
+  total           numeric(14,2) NOT NULL,
+  currency        char(3) NOT NULL DEFAULT 'VND',
+  valid_until     timestamptz NOT NULL,
+  notes           text,
+  renewal_of      uuid REFERENCES billing.subscriptions(id) ON DELETE SET NULL,
+  terms_version   text,
+  buyer           jsonb,
+  created_by      uuid REFERENCES iam.users(id) ON DELETE SET NULL,
+  sent_at         timestamptz,
+  accepted_by     uuid REFERENCES iam.users(id) ON DELETE SET NULL,
+  accepted_at     timestamptz,
+  order_id        uuid UNIQUE REFERENCES billing.orders(id),
+  subscription_id uuid REFERENCES billing.subscriptions(id) ON DELETE SET NULL,
+  paid_at         timestamptz,
+  created_at      timestamptz NOT NULL DEFAULT now(),
+  updated_at      timestamptz NOT NULL DEFAULT now(),
+  CONSTRAINT b2b_quotes_status_check CHECK (status IN ('draft','sent','accepted','paid','expired','cancelled')),
+  CONSTRAINT b2b_quotes_seats_check CHECK (seats BETWEEN 1 AND 100000),
+  CONSTRAINT b2b_quotes_months_check CHECK (months BETWEEN 1 AND 36)
+);
+CREATE INDEX ix_b2b_quotes_org ON billing.b2b_quotes(org_id, created_at DESC);
+CREATE INDEX ix_b2b_quotes_open ON billing.b2b_quotes(valid_until) WHERE status IN ('sent','accepted');
+CREATE UNIQUE INDEX ux_b2b_quotes_renewal ON billing.b2b_quotes(renewal_of) WHERE renewal_of IS NOT NULL AND status IN ('draft','sent','accepted');
+CREATE TRIGGER trg_b2b_quotes_updated BEFORE UPDATE ON billing.b2b_quotes FOR EACH ROW EXECUTE FUNCTION ops.set_updated_at();
+
 -- v1.1 – Sprint 8 (migration 0005): lượt dùng khuyến mãi – giữ lượt khi tạo đơn, đã dùng khi thanh toán/đổi mã, nhả khi đơn hết hạn
 CREATE TABLE billing.promotion_redemptions (
   id              uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -1735,6 +1775,7 @@ ALTER TABLE iam.org_invites ENABLE ROW LEVEL SECURITY;            -- v1.1 – Đ
 ALTER TABLE billing.orders ENABLE ROW LEVEL SECURITY;
 ALTER TABLE billing.subscriptions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE billing.credit_ledger ENABLE ROW LEVEL SECURITY;
+ALTER TABLE billing.b2b_quotes ENABLE ROW LEVEL SECURITY;         -- v1.1 – Đợt 6
 
 CREATE POLICY org_scope_classes ON iam.classes
   USING (current_setting('app.role', true) IN ('admin','superadmin','service')
@@ -1763,6 +1804,9 @@ CREATE POLICY org_scope_subscriptions ON billing.subscriptions
 CREATE POLICY org_scope_credit_ledger ON billing.credit_ledger
   USING (org_id IS NULL OR current_setting('app.role', true) IN ('admin','superadmin','service') OR org_id::text = current_setting('app.org_id', true))
   WITH CHECK (org_id IS NULL OR current_setting('app.role', true) IN ('admin','superadmin','service') OR org_id::text = current_setting('app.org_id', true));
+CREATE POLICY org_scope_b2b_quotes ON billing.b2b_quotes
+  USING (current_setting('app.role', true) IN ('admin','superadmin','service') OR org_id::text = current_setting('app.org_id', true))
+  WITH CHECK (current_setting('app.role', true) IN ('admin','superadmin','service') OR org_id::text = current_setting('app.org_id', true));
 
 -- =============================================================================
 -- 9. VIEW tiện ích

@@ -9,10 +9,11 @@ import { Alert, AlertDescription, Button, Dialog, DialogClose, DialogContent, Di
 import { b2bKeys, getAdminOrgs, grantOrgSeats } from '@/lib/b2b-api';
 import { b2bErrorKey } from '@/features/b2b/b2b-errors';
 import { DataTable, FilterBar, ShortId, useCursorList, When } from './ui';
+import { AdminQuotesDialog } from './admin-quotes';
 
 /**
  * Đợt 3 – tổ chức B2B (admin): danh sách + cấp/gia hạn seat (subscription `b2b_seat` của tổ chức) kèm credit quỹ tổ chức.
- * Hợp đồng/báo giá bán B2B làm ở Đợt 6 – ở đây admin ghi số hợp đồng vào ghi chú (audit).
+ * Đợt 6: báo giá ghế (lập/gửi/huỷ/xác nhận chuyển khoản) ở AdminQuotesDialog; cấp seat tay vẫn dùng cho hợp đồng ngoài hệ thống.
  */
 export function OrgsTab() {
   const t = useTranslations('b2b');
@@ -20,6 +21,7 @@ export function OrgsTab() {
   const [filter, setFilter] = React.useState({ q: '' });
   const { q, rows } = useCursorList(b2bKeys.adminOrgs(filter.q), (cursor) => getAdminOrgs(filter.q, cursor));
   const [target, setTarget] = React.useState<AdminOrg | null>(null);
+  const [quotesFor, setQuotesFor] = React.useState<AdminOrg | null>(null);
   return (
     <div className="space-y-4" data-testid="admin-orgs">
       <FilterBar value={filter} onApply={setFilter} fields={[{ name: 'q', label: t('admin.search'), placeholder: t('admin.searchHint') }]} />
@@ -42,14 +44,20 @@ export function OrgsTab() {
             key: 'act',
             header: t('admin.actions'),
             cell: (o) => (
-              <Button variant="outline" size="sm" onClick={() => setTarget(o)} data-testid="admin-org-seats">
-                {t('admin.grant')}
-              </Button>
+              <div className="flex flex-wrap gap-2">
+                <Button variant="outline" size="sm" onClick={() => setTarget(o)} data-testid="admin-org-seats">
+                  {t('admin.grant')}
+                </Button>
+                <Button variant="outline" size="sm" onClick={() => setQuotesFor(o)} data-testid="admin-org-quotes">
+                  {t('adminQuotes.open')}
+                </Button>
+              </div>
             ),
           },
         ]}
       />
       {target ? <GrantSeatsDialog org={target} onClose={() => setTarget(null)} /> : null}
+      {quotesFor ? <AdminQuotesDialog org={quotesFor} onClose={() => setQuotesFor(null)} /> : null}
     </div>
   );
 }

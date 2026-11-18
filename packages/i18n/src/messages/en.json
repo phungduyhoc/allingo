@@ -1400,6 +1400,14 @@
         "assignment_new": {
           "title": "New assignment: {title}",
           "body": "Class {class} assigned you new work."
+        },
+        "quote_sent": {
+          "title": "{renewal, select, yes {Seat renewal quote} other {New seat quote}} {number}",
+          "body": "Total {total} – open to review and accept."
+        },
+        "quote_paid": {
+          "title": "Payment received for {number}",
+          "body": "{seats} seats valid until {date}."
         }
       }
     },
@@ -4754,7 +4762,8 @@
     "tabs": {
       "classes": "Classes",
       "members": "Members",
-      "seats": "Seats & credits"
+      "seats": "Seats & credits",
+      "billing": "Quotes & payment"
     },
     "classTabs": {
       "learners": "Learners",
@@ -4910,7 +4919,101 @@
       "already_member": "Already a member.",
       "already_invited": "Already invited.",
       "not_found": "Not found.",
-      "forbidden": "You don't have permission."
+      "forbidden": "You don't have permission.",
+      "terms_outdated": "The terms have been updated – reload the page and accept again.",
+      "quote_expired": "This quote has expired.",
+      "quote_not_open": "This quote is no longer open.",
+      "quote_not_draft": "Only draft quotes can be sent.",
+      "amount_mismatch": "The amount does not match the order total.",
+      "reference_used": "This transaction ID was used for another order.",
+      "already_paid": "The order is already paid.",
+      "not_b2b_order": "This is not a B2B seat order.",
+      "order_not_payable": "The order can no longer be paid."
+    },
+    "quotes": {
+      "title": "Seat quotes",
+      "empty": "No quotes yet.",
+      "emptyHint": "Contact Allingo to get a learner seat quote for your organisation.",
+      "renewal": "Renewal",
+      "summary": "{seats} seats × {months} months",
+      "detailTitle": "Quote {number}",
+      "pdf": "Download PDF",
+      "pdfFailed": "Could not download the PDF. Please try again.",
+      "seatsMonths": "Seats × term",
+      "unitPrice": "Unit price",
+      "perSeatMonth": "{price} / seat / month",
+      "subtotal": "Subtotal",
+      "discount": "Discount ({pct}%)",
+      "total": "Total",
+      "validUntil": "Valid until",
+      "status": {
+        "draft": "Draft",
+        "sent": "Awaiting acceptance",
+        "accepted": "Awaiting payment",
+        "paid": "Paid",
+        "expired": "Expired",
+        "cancelled": "Cancelled"
+      },
+      "acceptTitle": "Accept the quote",
+      "acceptDesc": "We use the details below to issue the e-invoice under your organisation's tax code after payment.",
+      "buyer": {
+        "company": "Organisation name",
+        "tax_code": "Tax code",
+        "address": "Invoice address",
+        "email": "Invoice email",
+        "name": "Contact person (optional)"
+      },
+      "buyerErrors": {
+        "company": "Enter the organisation name (at least 2 characters).",
+        "tax_code": "Tax code has 10 digits, or 10 digits plus \"-\" and 3 digits.",
+        "address": "Enter the full address.",
+        "email": "Invalid email.",
+        "name": "Up to 120 characters."
+      },
+      "terms": {
+        "seats": "Each learner in a class uses one seat and gets Pro access for the seat term.",
+        "data": "Your organisation's admins and teachers can see learners' progress, assigned work and estimated scores within the organisation.",
+        "invoice": "Seats become active once Allingo receives full payment; the e-invoice is issued under the tax code above.",
+        "refund": "Activated seats are not refunded for unused days unless both parties agree otherwise."
+      },
+      "agree": "On behalf of the organisation I accept Allingo's B2B learner seat terms (version {version}).",
+      "accept": "Accept and create the order",
+      "accepted": "Quote accepted. Please pay as instructed.",
+      "payTitle": "Pay by bank transfer",
+      "bank": "Bank",
+      "accountNo": "Account number",
+      "accountName": "Account holder",
+      "amount": "Amount",
+      "content": "Transfer reference",
+      "payHint": "Seats are activated once Allingo confirms receipt (usually within 1 business day). Use the exact transfer reference for fast reconciliation.",
+      "payOnline": "Or pay online (VNPay/MoMo/ZaloPay)",
+      "paidNote": "Payment received on {date}. Seats are active; the e-invoice is sent to your invoice email.",
+      "expiredNote": "This quote has expired. Contact Allingo for a new one."
+    },
+    "adminQuotes": {
+      "open": "Quotes",
+      "title": "Seat quotes – {name}",
+      "desc": "Empty unit price = seat plan list price; empty discount = tiers (≥ 50 seats 10%, ≥ 200 seats 15%, ≥ 12 months +5%).",
+      "fields": {
+        "seats": "Seats",
+        "months": "Months",
+        "valid_days": "Valid for (days)",
+        "unit_price": "Unit price (VND/seat/month)",
+        "discount_pct": "Discount (%)",
+        "notes": "Notes shown on the quote",
+        "send": "Send to the organisation admins now"
+      },
+      "preview": "Preview: {pct}% discount – total {total}",
+      "create": "Create quote",
+      "created": "Quote {number} created",
+      "listTitle": "Quotes",
+      "empty": "No quotes yet.",
+      "buyer": "Buyer: {company} – tax code {tax}",
+      "send": "Send",
+      "cancel": "Cancel quote",
+      "reference": "Bank transaction ID",
+      "confirm": "Confirm payment received",
+      "confirmed": "Payment confirmed – seats activated."
     }
   },
   "integrations": {

@@ -32,6 +32,9 @@ export const NOTIFICATION_TEMPLATE_CODES = [
   /** Đợt 3 – B2B */
   'b2b.org_invite',
   'b2b.assignment_new',
+  /** Đợt 6 – bán gói B2B: báo giá mới/gia hạn ghế, đã nhận thanh toán (quản trị tổ chức) */
+  'b2b.quote_sent',
+  'b2b.quote_paid',
   /** Đợt 5 – Google Calendar: quyền bị thu hồi ở Google → cần kết nối lại */
   'growth.calendar_disconnected',
 ] as const;

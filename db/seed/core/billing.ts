@@ -124,7 +124,8 @@ export const PLANS: PlanSeed[] = [
     durationDays: null,
     features: PRO_FEATURES,
     sortOrder: 90,
-    price: null,
+    // Đợt 6 (A396): giá niêm yết VND / ghế / tháng – đơn giá mặc định của báo giá B2B (nhân viên chỉnh được từng báo giá)
+    price: { amount: 99_000 },
   },
   {
     code: 'combo_all_yearly',

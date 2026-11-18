@@ -48,13 +48,20 @@ export class ReferralListener {
     return this.safe('graded', () => this.referrals.onAttemptGraded(ev?.payload));
   }
 
+  /** Đợt 6: đơn ghế B2B (tổ chức mua qua báo giá) không tính là lượt mua của người được giới thiệu (A398) */
+  private static personal(p: Paid | undefined): boolean {
+    return p?.plan_kind !== 'b2b_seat';
+  }
+
   @OnEvent(`local.${DOMAIN_EVENTS.ORDER_PAID}`)
   onPaidLocal(p: Paid): Promise<void> {
+    if (!ReferralListener.personal(p)) return Promise.resolve();
     return this.safe('paid', () => this.referrals.onOrderPaid(p));
   }
 
   @OnEvent(`outbox.${DOMAIN_EVENTS.ORDER_PAID}`)
   onPaidOutbox(ev: OutboxEvent<Paid>): Promise<void> {
+    if (!ReferralListener.personal(ev?.payload)) return Promise.resolve();
     return this.safe('paid', () => this.referrals.onOrderPaid(ev?.payload));
   }
 

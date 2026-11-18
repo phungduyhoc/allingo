@@ -141,6 +141,13 @@
       "when": 1795089600000,
       "tag": "0020_d6_mobile_push_tokens",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1795176000000,
+      "tag": "0021_d6_b2b_quotes",
+      "breakpoints": true
     }
   ]
 }

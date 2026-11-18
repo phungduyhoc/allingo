@@ -5,6 +5,14 @@ import { z } from 'zod';
 import {
   adminOrgSchema,
   adminOrgSeatsSchema,
+  adminConfirmTransferResultSchema,
+  adminConfirmTransferSchema,
+  b2bQuoteAcceptSchema,
+  b2bQuoteCreateSchema,
+  b2bQuoteSchema,
+  type AdminConfirmTransferInput,
+  type B2BQuoteAcceptInput,
+  type B2BQuoteCreateInput,
   assignmentInputSchema,
   assignmentSchema,
   classReportCsv,
@@ -44,6 +52,7 @@ import { AdminOrgsService } from './admin-orgs.service.js';
 import { AssignmentsService } from './assignments.service.js';
 import { InvitesService } from './invites.service.js';
 import { OrgsService } from './orgs.service.js';
+import { OrgQuotesService } from './quotes.service.js';
 
 const meta = (req: FastifyRequest) => ({ ip: req.ip ?? null, userAgent: req.headers['user-agent'] ?? null });
 const page = <T extends z.ZodType>(item: T) => z.object({ data: z.array(item), next_cursor: z.string().nullable() });
@@ -52,6 +61,9 @@ const classParam = z.object({ classId: z.uuid() });
 const memberParam = z.object({ orgId: z.uuid(), userId: z.uuid() });
 const inviteParam = z.object({ orgId: z.uuid(), inviteId: z.uuid() });
 const tokenParam = z.object({ token: z.string().min(20).max(200) });
+const orgQuoteParam = z.object({ orgId: z.uuid(), quoteId: z.uuid() });
+const quoteParam = z.object({ quoteId: z.uuid() });
+const orderParam = z.object({ orderId: z.uuid() });
 
 /** Đợt 3 – B2B: tổ chức, thành viên + lời mời, lớp, quỹ credit (ADR-0045). Quyền theo vai trò trong tổ chức – kiểm ở service */
 @ApiTags('B2B')
@@ -61,6 +73,7 @@ export class B2bController {
     private readonly orgs: OrgsService,
     private readonly invites: InvitesService,
     private readonly assignments: AssignmentsService,
+    private readonly quotes: OrgQuotesService,
   ) {}
 
   @Get('classes/:classId/assignments')
@@ -198,6 +211,35 @@ export class B2bController {
   allocate(@CurrentUser() user: AuthUser, @ZodParams(orgParam) p: z.infer<typeof orgParam>, @ZodBody(orgCreditAllocateSchema) body: z.infer<typeof orgCreditAllocateSchema>, @Req() req: FastifyRequest) {
     return this.orgs.allocateCredits(user, p.orgId, body, meta(req));
   }
+
+  // Đợt 6 (S204): báo giá ghế – quản trị tổ chức
+  @Get('orgs/:orgId/quotes')
+  @ApiZod({ query: pageQuerySchema, responses: { 200: page(b2bQuoteSchema), 403: 'empty', 404: 'empty' } })
+  listQuotes(@CurrentUser() user: AuthUser, @ZodParams(orgParam) p: z.infer<typeof orgParam>, @ZodQuery(pageQuerySchema) q: z.infer<typeof pageQuerySchema>) {
+    return this.quotes.list(user, p.orgId, q);
+  }
+
+  @Get('orgs/:orgId/quotes/:quoteId')
+  @ApiZod({ responses: { 200: b2bQuoteSchema, 403: 'empty', 404: 'empty' } })
+  getQuote(@CurrentUser() user: AuthUser, @ZodParams(orgQuoteParam) p: z.infer<typeof orgQuoteParam>) {
+    return this.quotes.get(user, p.orgId, p.quoteId);
+  }
+
+  @Post('orgs/:orgId/quotes/:quoteId/accept')
+  @HttpCode(200)
+  @ApiZod({ body: b2bQuoteAcceptSchema, responses: { 200: b2bQuoteSchema, 400: 'empty', 403: 'empty', 404: 'empty', 409: 'empty' } })
+  acceptQuote(@CurrentUser() user: AuthUser, @ZodParams(orgQuoteParam) p: z.infer<typeof orgQuoteParam>, @ZodBody(b2bQuoteAcceptSchema) body: B2BQuoteAcceptInput) {
+    return this.quotes.accept(user, p.orgId, p.quoteId, body);
+  }
+
+  /** Báo giá / xác nhận hợp đồng PDF (không cache – có thông tin người mua) */
+  @Get('orgs/:orgId/quotes/:quoteId/pdf')
+  @ApiZod({ responses: { 200: 'empty', 403: 'empty', 404: 'empty' } })
+  async quotePdf(@CurrentUser() user: AuthUser, @ZodParams(orgQuoteParam) p: z.infer<typeof orgQuoteParam>, @Res({ passthrough: true }) reply: FastifyReply) {
+    const r = await this.quotes.pdf(user, p.orgId, p.quoteId);
+    void reply.header('content-type', 'application/pdf').header('content-disposition', `attachment; filename="allingo-${r.number}.pdf"`).header('cache-control', 'no-store');
+    return r.body;
+  }
 }
 
 /** Đợt 3 – admin hệ thống: tổ chức B2B, cấp ghế + credit theo hợp đồng (MFA theo AuthGuard) */
@@ -205,7 +247,10 @@ export class B2bController {
 @Controller('admin')
 @Roles('admin', 'superadmin')
 export class B2bAdminController {
-  constructor(private readonly admin: AdminOrgsService) {}
+  constructor(
+    private readonly admin: AdminOrgsService,
+    private readonly quotes: OrgQuotesService,
+  ) {}
 
   @Get('orgs')
   @ApiZod({ query: adminOrgsQuerySchema, responses: { 200: page(adminOrgSchema), 403: 'empty' } })
@@ -218,5 +263,40 @@ export class B2bAdminController {
   @ApiZod({ body: adminOrgSeatsSchema, responses: { 200: adminOrgSchema, 400: 'empty', 403: 'empty', 404: 'empty' } })
   grantSeats(@CurrentUser() user: AuthUser, @ZodParams(orgParam) p: z.infer<typeof orgParam>, @ZodBody(adminOrgSeatsSchema) body: AdminOrgSeats, @Req() req: FastifyRequest) {
     return this.admin.grantSeats(user, p.orgId, body, meta(req));
+  }
+
+  // Đợt 6 (S204): báo giá ghế – nhân viên Allingo
+  @Get('orgs/:orgId/quotes')
+  @ApiZod({ query: pageQuerySchema, responses: { 200: page(b2bQuoteSchema), 403: 'empty', 404: 'empty' } })
+  listQuotes(@CurrentUser() user: AuthUser, @ZodParams(orgParam) p: z.infer<typeof orgParam>, @ZodQuery(pageQuerySchema) q: z.infer<typeof pageQuerySchema>) {
+    return this.quotes.adminList(user, p.orgId, q);
+  }
+
+  @Post('orgs/:orgId/quotes')
+  @HttpCode(201)
+  @ApiZod({ body: b2bQuoteCreateSchema, responses: { 201: b2bQuoteSchema, 400: 'empty', 403: 'empty', 404: 'empty' } })
+  createQuote(@CurrentUser() user: AuthUser, @ZodParams(orgParam) p: z.infer<typeof orgParam>, @ZodBody(b2bQuoteCreateSchema) body: B2BQuoteCreateInput) {
+    return this.quotes.adminCreate(user, p.orgId, body);
+  }
+
+  @Post('quotes/:quoteId/send')
+  @HttpCode(200)
+  @ApiZod({ responses: { 200: b2bQuoteSchema, 403: 'empty', 404: 'empty', 409: 'empty' } })
+  sendQuote(@CurrentUser() user: AuthUser, @ZodParams(quoteParam) p: z.infer<typeof quoteParam>) {
+    return this.quotes.adminSend(user, p.quoteId);
+  }
+
+  @Post('quotes/:quoteId/cancel')
+  @HttpCode(200)
+  @ApiZod({ responses: { 200: b2bQuoteSchema, 403: 'empty', 404: 'empty', 409: 'empty' } })
+  cancelQuote(@CurrentUser() user: AuthUser, @ZodParams(quoteParam) p: z.infer<typeof quoteParam>) {
+    return this.quotes.adminCancel(user, p.quoteId);
+  }
+
+  @Post('orders/:orderId/confirm-transfer')
+  @HttpCode(200)
+  @ApiZod({ body: adminConfirmTransferSchema, responses: { 200: adminConfirmTransferResultSchema, 400: 'empty', 403: 'empty', 404: 'empty', 409: 'empty' } })
+  confirmTransfer(@CurrentUser() user: AuthUser, @ZodParams(orderParam) p: z.infer<typeof orderParam>, @ZodBody(adminConfirmTransferSchema) body: AdminConfirmTransferInput, @Req() req: FastifyRequest) {
+    return this.quotes.confirmTransfer(user, p.orderId, body, meta(req));
   }
 }

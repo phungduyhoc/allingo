@@ -2069,6 +2069,47 @@ paths:
         '402': { $ref: '#/components/responses/Error' }
         '403': { $ref: '#/components/responses/Error' }
         '404': { $ref: '#/components/responses/Error' }
+  /orgs/{orgId}/quotes:
+    get:
+      tags: [B2B]
+      summary: Báo giá ghế của tổ chức (org_admin – v1.1 – Đợt 6)
+      description: 'Báo giá đã gửi, đã chấp thuận/thanh toán, hết hạn, huỷ (bản nháp của nhân viên không hiện). Mới nhất trước.'
+      parameters: [ { $ref: '#/components/parameters/OrgId' }, { $ref: '#/components/parameters/Cursor' }, { $ref: '#/components/parameters/Limit' } ]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: object, required: [data, next_cursor], properties: { data: { type: array, items: { $ref: '#/components/schemas/B2BQuote' } }, next_cursor: { type: [string, 'null'] } } } } } }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+  /orgs/{orgId}/quotes/{quoteId}:
+    get:
+      tags: [B2B]
+      summary: Chi tiết báo giá (+ hướng dẫn chuyển khoản khi đã chấp thuận, chưa thanh toán) – v1.1 – Đợt 6
+      parameters: [ { $ref: '#/components/parameters/OrgId' }, { name: quoteId, in: path, required: true, schema: { type: string, format: uuid } } ]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/B2BQuote' } } } }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+  /orgs/{orgId}/quotes/{quoteId}/accept:
+    post:
+      tags: [B2B]
+      summary: Chấp thuận báo giá = ký hợp đồng điện tử (org_admin – v1.1 – Đợt 6, S204)
+      description: 'Chỉ báo giá `sent` còn hạn. Lưu thông tin xuất hoá đơn (tên đơn vị, MST 10 hoặc 10-3 số, địa chỉ, email nhận) + phiên bản điều khoản B2B + người chấp thuận; tạo đơn hàng của người chấp thuận (gói `b2b_seat`, số ghế = quantity, tổng = báo giá, hạn thanh toán = hạn báo giá). Thanh toán: cổng (`POST /orders/{orderId}/pay`) hoặc chuyển khoản theo `payment`; đã thanh toán → ghế + hoá đơn theo MST. Idempotent: chấp thuận lại cùng báo giá → 200 trả đơn cũ. Phiên bản điều khoản cũ → 409 `terms_outdated`; hết hạn → 409 `quote_expired`.'
+      parameters: [ { $ref: '#/components/parameters/OrgId' }, { name: quoteId, in: path, required: true, schema: { type: string, format: uuid } } ]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/B2BQuoteAcceptInput' } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/B2BQuote' } } } }
+        '400': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+  /orgs/{orgId}/quotes/{quoteId}/pdf:
+    get:
+      tags: [B2B]
+      summary: Báo giá / xác nhận hợp đồng dạng PDF (v1.1 – Đợt 6)
+      parameters: [ { $ref: '#/components/parameters/OrgId' }, { name: quoteId, in: path, required: true, schema: { type: string, format: uuid } } ]
+      responses:
+        '200': { description: PDF, content: { application/pdf: { schema: { type: string, format: binary } } } }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
   /admin/orgs:
     get:
       tags: [Admin]
@@ -2089,6 +2130,61 @@ paths:
         '400': { $ref: '#/components/responses/Error' }
         '403': { $ref: '#/components/responses/Error' }
         '404': { $ref: '#/components/responses/Error' }
+
+  /admin/orgs/{orgId}/quotes:
+    get:
+      tags: [Admin]
+      summary: Báo giá ghế của một tổ chức (admin – v1.1 – Đợt 6)
+      parameters: [ { $ref: '#/components/parameters/OrgId' }, { $ref: '#/components/parameters/Cursor' }, { $ref: '#/components/parameters/Limit' } ]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: object, required: [data, next_cursor], properties: { data: { type: array, items: { $ref: '#/components/schemas/B2BQuote' } }, next_cursor: { type: [string, 'null'] } } } } } }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+    post:
+      tags: [Admin]
+      summary: Lập báo giá ghế cho tổ chức (admin – v1.1 – Đợt 6, S204)
+      description: 'Đơn giá mặc định = giá niêm yết gói `b2b_seat` (VND/ghế/tháng); chiết khấu mặc định theo bậc (≥ 50 ghế 10 %, ≥ 200 ghế 15 %, ≥ 12 tháng +5 %, tối đa 30 %) – nhân viên ghi đè được. Tổng = ghế × tháng × đơn giá − chiết khấu (làm tròn đồng). `send = true` → gửi ngay (thông báo quản trị tổ chức). Audit.'
+      parameters: [ { $ref: '#/components/parameters/OrgId' } ]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/B2BQuoteCreateInput' } } } }
+      responses:
+        '201': { description: Đã lập, content: { application/json: { schema: { $ref: '#/components/schemas/B2BQuote' } } } }
+        '400': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+  /admin/quotes/{quoteId}/send:
+    post:
+      tags: [Admin]
+      summary: Gửi báo giá nháp cho tổ chức (admin – v1.1 – Đợt 6)
+      parameters: [ { name: quoteId, in: path, required: true, schema: { type: string, format: uuid } } ]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/B2BQuote' } } } }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+  /admin/quotes/{quoteId}/cancel:
+    post:
+      tags: [Admin]
+      summary: Huỷ báo giá chưa thanh toán (admin – v1.1 – Đợt 6)
+      description: 'Báo giá `draft`/`sent`/`accepted` → `cancelled`; đơn hàng chưa trả của báo giá bị huỷ theo. Đã thanh toán → 409.'
+      parameters: [ { name: quoteId, in: path, required: true, schema: { type: string, format: uuid } } ]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/B2BQuote' } } } }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+  /admin/orders/{orderId}/confirm-transfer:
+    post:
+      tags: [Admin]
+      summary: Xác nhận đã nhận chuyển khoản cho đơn hàng (admin – v1.1 – Đợt 6)
+      description: 'Đơn `pending`/`failed` của báo giá B2B; số tiền phải đúng tổng đơn (lệch → 409 `amount_mismatch`). Ghi payment `manual` thành công → đơn `paid` → cấp ghế, hoá đơn theo MST, thông báo (như thanh toán qua cổng). Idempotent theo `reference`. Audit.'
+      parameters: [ { name: orderId, in: path, required: true, schema: { type: string, format: uuid } } ]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/AdminConfirmTransferInput' } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: object, required: [order_id, status, already_confirmed], properties: { order_id: { type: string, format: uuid }, status: { type: string }, already_confirmed: { type: boolean } } } } } }
+        '400': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
 
   # ---------------------------------------------------------------- Admin
   /admin/questions:
@@ -4732,6 +4828,73 @@ components:
         keys: { type: object, required: [p256dh, auth], properties: { p256dh: { type: string }, auth: { type: string } } }
         user_agent: { type: string, maxLength: 300 }
         locale: { type: string, enum: [vi, en, ja, ko, th] }
+    B2BBuyer:
+      type: object
+      description: 'Thông tin xuất hoá đơn của tổ chức (v1.1 – Đợt 6)'
+      required: [company, tax_code, address, email]
+      properties:
+        company: { type: string, minLength: 2, maxLength: 200 }
+        tax_code: { type: string, pattern: '^\d{10}(-\d{3})?$' }
+        address: { type: string, minLength: 5, maxLength: 300 }
+        email: { type: string, format: email }
+        name: { type: string, maxLength: 120, description: 'Người liên hệ' }
+    B2BQuoteCreateInput:
+      type: object
+      required: [seats, months]
+      properties:
+        seats: { type: integer, minimum: 1, maximum: 100000 }
+        months: { type: integer, minimum: 1, maximum: 36 }
+        unit_price: { type: integer, minimum: 1000, description: 'VND/ghế/tháng – mặc định giá niêm yết b2b_seat' }
+        discount_pct: { type: number, minimum: 0, maximum: 50, description: 'Mặc định theo bậc ghế/tháng' }
+        valid_days: { type: integer, minimum: 1, maximum: 60, default: 14 }
+        notes: { type: string, maxLength: 1000 }
+        send: { type: boolean, default: false }
+    B2BQuoteAcceptInput:
+      type: object
+      required: [buyer, accept_terms, terms_version]
+      properties:
+        buyer: { $ref: '#/components/schemas/B2BBuyer' }
+        accept_terms: { type: boolean, enum: [true] }
+        terms_version: { type: string }
+    AdminConfirmTransferInput:
+      type: object
+      required: [reference, amount]
+      properties:
+        reference: { type: string, minLength: 3, maxLength: 100, description: 'Mã giao dịch ngân hàng' }
+        amount: { type: integer, minimum: 1 }
+        paid_at: { type: string, format: date-time }
+        note: { type: string, maxLength: 500 }
+    B2BQuote:
+      type: object
+      description: 'Báo giá ghế B2B (v1.1 – Đợt 6). Tiền VND.'
+      required: [id, org_id, number, status, seats, months, unit_price, discount_pct, subtotal, discount, total, currency, valid_until, is_renewal, terms_version_current, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        org_id: { type: string, format: uuid }
+        org_name: { type: [string, 'null'] }
+        number: { type: string }
+        status: { type: string, enum: [draft, sent, accepted, paid, expired, cancelled] }
+        seats: { type: integer }
+        months: { type: integer }
+        unit_price: { type: integer }
+        discount_pct: { type: number }
+        subtotal: { type: integer }
+        discount: { type: integer }
+        total: { type: integer }
+        currency: { type: string }
+        valid_until: { type: string, format: date-time }
+        notes: { type: [string, 'null'] }
+        is_renewal: { type: boolean }
+        terms_version: { type: [string, 'null'], description: 'Phiên bản điều khoản đã chấp thuận' }
+        terms_version_current: { type: string, description: 'Phiên bản điều khoản B2B hiện hành (gửi lại khi chấp thuận)' }
+        buyer: { oneOf: [ { $ref: '#/components/schemas/B2BBuyer' }, { type: 'null' } ] }
+        accepted_at: { type: [string, 'null'], format: date-time }
+        accepted_by_name: { type: [string, 'null'] }
+        sent_at: { type: [string, 'null'], format: date-time }
+        paid_at: { type: [string, 'null'], format: date-time }
+        order: { type: [object, 'null'], properties: { id: { type: string, format: uuid }, status: { type: string }, total: { type: integer }, expires_at: { type: [string, 'null'], format: date-time } } }
+        payment: { type: [object, 'null'], description: 'Hướng dẫn chuyển khoản – chỉ khi đã chấp thuận, chưa thanh toán', properties: { bank_name: { type: string }, account_no: { type: string }, account_name: { type: string }, transfer_content: { type: string }, amount: { type: integer } } }
+        created_at: { type: string, format: date-time }
     MobilePushTokenInput:
       type: object
       description: 'Token Expo push của app (v1.1 – Đợt 6) – `Notifications.getExpoPushTokenAsync({ projectId })`'

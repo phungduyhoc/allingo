@@ -1400,6 +1400,14 @@
         "assignment_new": {
           "title": "新しい課題: {title}",
           "body": "クラス {class} から新しい課題が出ました。"
+        },
+        "quote_sent": {
+          "title": "{renewal, select, yes {席の更新見積} other {新しい席の見積}} {number}",
+          "body": "合計 {total} – 開いて確認・承認してください。"
+        },
+        "quote_paid": {
+          "title": "{number} の支払いを受領しました",
+          "body": "{seats} 席が {date} まで有効です。"
         }
       }
     },
@@ -3808,7 +3816,8 @@
     "tabs": {
       "classes": "クラス",
       "members": "メンバー",
-      "seats": "シートとクレジット"
+      "seats": "シートとクレジット",
+      "billing": "見積と支払い"
     },
     "classTabs": {
       "learners": "学習者",
@@ -3964,7 +3973,101 @@
       "already_member": "すでにメンバーです。",
       "already_invited": "すでに招待済みです。",
       "not_found": "見つかりません。",
-      "forbidden": "権限がありません。"
+      "forbidden": "権限がありません。",
+      "terms_outdated": "規約が更新されました。ページを再読み込みしてもう一度承認してください。",
+      "quote_expired": "この見積は期限切れです。",
+      "quote_not_open": "この見積はすでに受け付けていません。",
+      "quote_not_draft": "送信できるのは下書きの見積のみです。",
+      "amount_mismatch": "金額が注文の合計と一致しません。",
+      "reference_used": "この取引 ID は別の注文で使われています。",
+      "already_paid": "注文は支払い済みです。",
+      "not_b2b_order": "これは B2B 席の注文ではありません。",
+      "order_not_payable": "この注文はもう支払えません。"
+    },
+    "quotes": {
+      "title": "席の見積",
+      "empty": "見積はまだありません。",
+      "emptyHint": "組織向けの学習者席の見積は Allingo にお問い合わせください。",
+      "renewal": "更新",
+      "summary": "{seats} 席 × {months} か月",
+      "detailTitle": "見積 {number}",
+      "pdf": "PDF をダウンロード",
+      "pdfFailed": "PDF をダウンロードできませんでした。もう一度お試しください。",
+      "seatsMonths": "席数 × 期間",
+      "unitPrice": "単価",
+      "perSeatMonth": "{price} / 席 / 月",
+      "subtotal": "小計",
+      "discount": "割引 ({pct}%)",
+      "total": "合計",
+      "validUntil": "有効期限",
+      "status": {
+        "draft": "下書き",
+        "sent": "承認待ち",
+        "accepted": "支払い待ち",
+        "paid": "支払い済み",
+        "expired": "期限切れ",
+        "cancelled": "キャンセル"
+      },
+      "acceptTitle": "見積を承認",
+      "acceptDesc": "以下の情報は、支払い後に組織の税番号で電子請求書を発行するために使います。",
+      "buyer": {
+        "company": "組織名",
+        "tax_code": "税番号",
+        "address": "請求書の住所",
+        "email": "請求書送付先メール",
+        "name": "担当者（任意）"
+      },
+      "buyerErrors": {
+        "company": "組織名を入力してください（2 文字以上）。",
+        "tax_code": "税番号は 10 桁、または 10 桁 + \"-\" + 3 桁です。",
+        "address": "住所をすべて入力してください。",
+        "email": "メールアドレスが無効です。",
+        "name": "120 文字以内です。"
+      },
+      "terms": {
+        "seats": "クラスの学習者 1 人につき 1 席を使い、席の期間中 Pro を利用できます。",
+        "data": "組織の管理者と教師は、組織内での学習者の進捗・課題・推定スコアを閲覧できます。",
+        "invoice": "Allingo が全額を受領した時点で席が有効になり、上記の税番号で電子請求書を発行します。",
+        "refund": "有効化された席は、双方の別途合意がない限り未使用日数分の返金はありません。"
+      },
+      "agree": "組織を代表して Allingo の B2B 学習者席の利用規約（バージョン {version}）に同意します。",
+      "accept": "承認して注文を作成",
+      "accepted": "見積を承認しました。案内に従ってお支払いください。",
+      "payTitle": "銀行振込で支払う",
+      "bank": "銀行",
+      "accountNo": "口座番号",
+      "accountName": "口座名義",
+      "amount": "金額",
+      "content": "振込内容",
+      "payHint": "Allingo が入金を確認すると席が有効になります（通常 1 営業日以内）。照合のため振込内容を正確に記入してください。",
+      "payOnline": "またはオンライン決済（VNPay/MoMo/ZaloPay）",
+      "paidNote": "{date} にお支払いを受領しました。席は有効になり、電子請求書は請求書送付先メールに送られます。",
+      "expiredNote": "この見積は期限切れです。新しい見積は Allingo にお問い合わせください。"
+    },
+    "adminQuotes": {
+      "open": "見積",
+      "title": "席の見積 – {name}",
+      "desc": "単価が空欄 = 席プランの定価。割引が空欄 = 段階（50 席以上 10%、200 席以上 15%、12 か月以上 +5%）。",
+      "fields": {
+        "seats": "席数",
+        "months": "月数",
+        "valid_days": "有効期間（日）",
+        "unit_price": "単価（VND/席/月）",
+        "discount_pct": "割引（%）",
+        "notes": "見積に表示するメモ",
+        "send": "今すぐ組織の管理者に送信"
+      },
+      "preview": "プレビュー: 割引 {pct}% – 合計 {total}",
+      "create": "見積を作成",
+      "created": "見積 {number} を作成しました",
+      "listTitle": "作成した見積",
+      "empty": "見積はまだありません。",
+      "buyer": "購入者: {company} – 税番号 {tax}",
+      "send": "送信",
+      "cancel": "見積をキャンセル",
+      "reference": "銀行取引 ID",
+      "confirm": "入金を確認",
+      "confirmed": "支払いを確認しました – 席が有効になりました。"
     }
   },
   "integrations": {

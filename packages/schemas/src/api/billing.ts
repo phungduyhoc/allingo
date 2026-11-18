@@ -457,7 +457,7 @@ export const reconciliationRunSchema = z.object({
 });
 export type ReconciliationRun = z.infer<typeof reconciliationRunSchema>;
 
-export const BILLING_JOBS = ['order.expire', 'payment.reconcile', 'subscription.expire', 'credit.grant_monthly', 'credit.expire', 'billing.reconcile', 'credit.grant_free_monthly', 'invoice.retry'] as const;
+export const BILLING_JOBS = ['order.expire', 'payment.reconcile', 'subscription.expire', 'credit.grant_monthly', 'credit.expire', 'billing.reconcile', 'credit.grant_free_monthly', 'invoice.retry', 'b2b.quotes'] as const;
 export type BillingJob = (typeof BILLING_JOBS)[number];
 
 export const adminOrdersQuerySchema = z.object({

@@ -283,6 +283,13 @@ export const envSchema = z.object({
   VIETTEL_SINVOICE_TEMPLATE_CODE: z.string().default('1/001'),
   VIETTEL_SINVOICE_INV_SERIES: z.string().default('C26TAA'),
   S3_BUCKET_INVOICES: z.string().default('allingo-invoices'),
+  // Đợt 6 (S204) – bán gói B2B: phiên bản điều khoản B2B (chấp thuận báo giá phải gửi đúng), tài khoản nhận chuyển khoản, số ngày
+  // trước khi ghế hết hạn thì job tạo báo giá gia hạn
+  B2B_TERMS_VERSION: z.string().default('2026-11'),
+  B2B_BANK_NAME: z.string().default('Ngân hàng (chưa cấu hình)'),
+  B2B_BANK_ACCOUNT_NO: z.string().default('0000000000'),
+  B2B_BANK_ACCOUNT_NAME: z.string().default('CONG TY TNHH ALLINGO'),
+  B2B_RENEWAL_DAYS: z.coerce.number().int().min(7).max(90).default(30),
 
   // Sprint 8 – email đa kênh: auto (test → memory, còn lại smtp) | smtp (Mailpit dev) | resend | ses (SMTP của Amazon SES) | memory
   EMAIL_PROVIDER: z.enum(['auto', 'smtp', 'resend', 'ses', 'memory']).default('auto'),

@@ -1,4 +1,6 @@
 import { OrgBillingService } from './org-billing.service.js';
+import { B2BQuotesService } from './b2b-quotes.service.js';
+import { B2BQuotesListener } from './b2b-quotes.listener.js';
 import { BetaGrantService } from './beta-grant.service.js';
 import { Module } from '@nestjs/common';
 import { BillingAdminController } from './billing-admin.controller.js';
@@ -36,6 +38,9 @@ import { WebhooksController } from './webhooks.controller.js';
   controllers: [BillingController, OrdersController, WebhooksController, BillingAdminController, FlagsController],
   providers: [
     OrgBillingService,
+    // Đợt 6 (S204): báo giá ghế B2B
+    B2BQuotesService,
+    B2BQuotesListener,
     BetaGrantService,
     EntitlementService,
     QuotaService,
@@ -58,6 +63,6 @@ import { WebhooksController } from './webhooks.controller.js';
     InvoicesService,
     FreeCreditsService,
   ],
-  exports: [OrgBillingService, PlanAdminService, BetaGrantService, EntitlementService, QuotaService, CreditService, FeatureGateService, FeatureFlagService, KillSwitchGuard, BillingJobsService, PaymentProviderRegistry, PaymentsService, SubscriptionsService, OrdersService, ReconciliationService, PromotionsService, InvoicesService, InvoiceProviderRegistry, FreeCreditsService],
+  exports: [OrgBillingService, B2BQuotesService, PlanAdminService, BetaGrantService, EntitlementService, QuotaService, CreditService, FeatureGateService, FeatureFlagService, KillSwitchGuard, BillingJobsService, PaymentProviderRegistry, PaymentsService, SubscriptionsService, OrdersService, ReconciliationService, PromotionsService, InvoicesService, InvoiceProviderRegistry, FreeCreditsService],
 })
 export class BillingModule {}

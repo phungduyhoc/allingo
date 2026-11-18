@@ -49,6 +49,9 @@ export const TEMPLATE_REQUIRED_PARAMS: Record<NotificationTemplateCode, readonly
   // Đợt 3 (B2B)
   'b2b.org_invite': ['org', 'role', 'class'],
   'b2b.assignment_new': ['title', 'class'],
+  // Đợt 6 (bán gói B2B)
+  'b2b.quote_sent': ['number', 'total', 'renewal'],
+  'b2b.quote_paid': ['number', 'seats', 'date'],
   // Đợt 5
   'growth.calendar_disconnected': [],
 };
@@ -75,7 +78,7 @@ export function templateParams(item: Pick<NotificationItem, 'payload'> & Partial
   else if (str(plan)) out.plan = str(plan)!;
   const total = num(src.total);
   if (total !== null) out.total = formatVnd(total, locale);
-  const date = formatDate(src.period_end ?? src.trial_ends_at ?? src.ends_at, locale);
+  const date = formatDate(src.period_end ?? src.trial_ends_at ?? src.ends_at ?? src.valid_to, locale);
   if (date) out.date = date;
   const days = num(src.days_before ?? src.days_left);
   if (days !== null) out.days = days;
@@ -114,6 +117,14 @@ export function templateParams(item: Pick<NotificationItem, 'payload'> & Partial
       if (v) out[k] = v;
     }
     out.class = str(src.class_name) ?? 'none';
+  }
+  // Đợt 6: báo giá ghế B2B
+  if (item.template_code === 'b2b.quote_sent' || item.template_code === 'b2b.quote_paid') {
+    const n = str(src.number);
+    if (n) out.number = n;
+    if (typeof src.renewal === 'boolean') out.renewal = src.renewal ? 'yes' : 'no';
+    const seats = num(src.seats);
+    if (seats !== null) out.seats = seats;
   }
   if (typeof src.is_referrer === 'boolean') out.referrer = src.is_referrer ? 'yes' : 'no';
   if (typeof src.fixed === 'boolean') out.fixed = src.fixed ? 'yes' : 'no';

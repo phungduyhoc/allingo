@@ -36,3 +36,5 @@ export { reconciliationEmail, type DailyReconDetail } from './reconciliation.ser
 export { PlanAdminService, type PlanChange, type QuotaChange } from './plan-admin.service.js';
 // Đợt 3 – B2B
 export { OrgBillingService, B2B_SEAT_PLAN_CODE, type SeatSummary } from './org-billing.service.js';
+// Đợt 6 – bán gói B2B (báo giá ghế)
+export { B2BQuotesService, B2B_QUOTE_EVENTS, type QuoteRow } from './b2b-quotes.service.js';

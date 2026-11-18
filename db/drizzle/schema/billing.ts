@@ -495,6 +495,65 @@ export const billingInvoices = billing.table(
   ],
 );
 
+export const billingB2BQuotes = billing.table(
+  'b2b_quotes',
+  {
+    id: uuid().defaultRandom().primaryKey().notNull(),
+    orgId: uuid('org_id').notNull(),
+    number: text().notNull(),
+    status: text().default('draft').notNull(),
+    seats: integer().notNull(),
+    months: integer().notNull(),
+    unitPrice: numeric('unit_price', { precision: 14, scale: 2 }).notNull(),
+    discountPct: numeric('discount_pct', { precision: 5, scale: 2 }).default('0').notNull(),
+    subtotal: numeric({ precision: 14, scale: 2 }).notNull(),
+    discount: numeric({ precision: 14, scale: 2 }).default('0').notNull(),
+    total: numeric({ precision: 14, scale: 2 }).notNull(),
+    currency: char({ length: 3 }).default('VND').notNull(),
+    validUntil: timestamp('valid_until', { withTimezone: true, mode: 'date' }).notNull(),
+    notes: text(),
+    renewalOf: uuid('renewal_of'),
+    termsVersion: text('terms_version'),
+    buyer: jsonb(),
+    createdBy: uuid('created_by'),
+    sentAt: timestamp('sent_at', { withTimezone: true, mode: 'date' }),
+    acceptedBy: uuid('accepted_by'),
+    acceptedAt: timestamp('accepted_at', { withTimezone: true, mode: 'date' }),
+    orderId: uuid('order_id'),
+    subscriptionId: uuid('subscription_id'),
+    paidAt: timestamp('paid_at', { withTimezone: true, mode: 'date' }),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'date' }).defaultNow().notNull(),
+  },
+  (table) => [
+    index('ix_b2b_quotes_org').using('btree', table.orgId.asc().nullsLast().op('uuid_ops'), table.createdAt.desc().nullsFirst().op('timestamptz_ops')),
+    index('ix_b2b_quotes_open')
+      .using('btree', table.validUntil.asc().nullsLast().op('timestamptz_ops'))
+      .where(sql`(status = ANY (ARRAY['sent'::text, 'accepted'::text]))`),
+    uniqueIndex('ux_b2b_quotes_renewal')
+      .using('btree', table.renewalOf.asc().nullsLast().op('uuid_ops'))
+      .where(sql`((renewal_of IS NOT NULL) AND (status = ANY (ARRAY['draft'::text, 'sent'::text, 'accepted'::text])))`),
+    foreignKey({ columns: [table.orgId], foreignColumns: [iamOrganizations.id], name: 'b2b_quotes_org_id_fkey' }).onDelete('cascade'),
+    foreignKey({ columns: [table.renewalOf], foreignColumns: [billingSubscriptions.id], name: 'b2b_quotes_renewal_of_fkey' }).onDelete('set null'),
+    foreignKey({ columns: [table.createdBy], foreignColumns: [iamUsers.id], name: 'b2b_quotes_created_by_fkey' }).onDelete('set null'),
+    foreignKey({ columns: [table.acceptedBy], foreignColumns: [iamUsers.id], name: 'b2b_quotes_accepted_by_fkey' }).onDelete('set null'),
+    foreignKey({ columns: [table.orderId], foreignColumns: [billingOrders.id], name: 'b2b_quotes_order_id_fkey' }),
+    foreignKey({ columns: [table.subscriptionId], foreignColumns: [billingSubscriptions.id], name: 'b2b_quotes_subscription_id_fkey' }).onDelete('set null'),
+    unique('b2b_quotes_number_key').on(table.number),
+    unique('b2b_quotes_order_id_key').on(table.orderId),
+    check('b2b_quotes_status_check', sql`status = ANY (ARRAY['draft'::text, 'sent'::text, 'accepted'::text, 'paid'::text, 'expired'::text, 'cancelled'::text])`),
+    check('b2b_quotes_seats_check', sql`(seats >= 1) AND (seats <= 100000)`),
+    check('b2b_quotes_months_check', sql`(months >= 1) AND (months <= 36)`),
+    pgPolicy('org_scope_b2b_quotes', {
+      as: 'permissive',
+      for: 'all',
+      to: ['public'],
+      using: sql`((current_setting('app.role'::text, true) = ANY (ARRAY['admin'::text, 'superadmin'::text, 'service'::text])) OR ((org_id)::text = current_setting('app.org_id'::text, true)))`,
+      withCheck: sql`((current_setting('app.role'::text, true) = ANY (ARRAY['admin'::text, 'superadmin'::text, 'service'::text])) OR ((org_id)::text = current_setting('app.org_id'::text, true)))`,
+    }),
+  ],
+);
+
 export const billingReconciliationRuns = billing.table(
   'reconciliation_runs',
   {

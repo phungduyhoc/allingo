@@ -41,13 +41,13 @@ export class OrgBillingService {
     return { seats: r?.seats ?? 0, valid_to: validTo ? validTo.toISOString() : null };
   }
 
-  /** Ghế theo hợp đồng (admin): một subscription mới của tổ chức (kỳ now → validTo) */
-  async grantSeats(tx: DbOrTx, orgId: string, input: { seats: number; validTo: Date }): Promise<string> {
+  /** Ghế theo hợp đồng (admin) / báo giá đã thanh toán (Đợt 6): một subscription mới của tổ chức (kỳ startAt|now → validTo) */
+  async grantSeats(tx: DbOrTx, orgId: string, input: { seats: number; validTo: Date; startAt?: Date; sourceOrderId?: string }): Promise<string> {
     const [plan] = await tx.select({ id: billingPlans.id }).from(billingPlans).where(eq(billingPlans.code, B2B_SEAT_PLAN_CODE)).limit(1);
     if (!plan) throw new NotFound('plan', B2B_SEAT_PLAN_CODE);
     const [row] = await tx
       .insert(billingSubscriptions)
-      .values({ orgId, userId: null, planId: plan.id, programCode: null, status: 'active', currentPeriodStart: sql`now()`, currentPeriodEnd: input.validTo, seats: input.seats })
+      .values({ orgId, userId: null, planId: plan.id, programCode: null, status: 'active', currentPeriodStart: input.startAt ?? sql`now()`, currentPeriodEnd: input.validTo, seats: input.seats, sourceOrderId: input.sourceOrderId ?? null })
       .returning({ id: billingSubscriptions.id });
     return row!.id;
   }
@@ -80,12 +80,17 @@ export class OrgBillingService {
   }
 
   /** Gia hạn quyền theo ghế của mọi học viên khi cấp ghế mới (hạn = hạn ghế mới) */
-  async extendLearners(tx: DbOrTx, orgId: string): Promise<number> {
+  /**
+   * Gia hạn quyền học viên đang có tới hạn ghế hiện hành – hoặc tới `until` (Đợt 6: báo giá đã trả, gồm kỳ gia hạn nối tiếp chưa
+   * bắt đầu – học viên không bị gián đoạn ở mốc chuyển kỳ). Không rút ngắn quyền đang dài hơn.
+   */
+  async extendLearners(tx: DbOrTx, orgId: string, until?: Date): Promise<number> {
     const seats = await this.seatSummary(tx, orgId);
-    if (!seats.valid_to) return 0;
+    const target = until ?? (seats.valid_to ? new Date(seats.valid_to) : null);
+    if (!target) return 0;
     const rows = await tx
       .update(billingEntitlements)
-      .set({ validTo: new Date(seats.valid_to) })
+      .set({ validTo: sql`greatest(${billingEntitlements.validTo}, ${target.toISOString()}::timestamptz)` })
       .where(and(eq(billingEntitlements.source, 'org'), eq(billingEntitlements.sourceId, orgId), isNotNull(billingEntitlements.validTo), sql`${billingEntitlements.validTo} > now()`))
       .returning({ userId: billingEntitlements.userId });
     for (const u of new Set(rows.map((r) => r.userId))) await this.entitlements.invalidate(u);
