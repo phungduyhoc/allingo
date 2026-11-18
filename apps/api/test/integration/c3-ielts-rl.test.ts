@@ -181,9 +181,16 @@ describe('C3 – IELTS Reading & Listening (integration)', () => {
       expect(r.status).toBe(200);
       expect(r.body.question_count).toBe(40);
     }
-    const list = await me.call('GET', '/programs/ielts/test-sets?kind=full&limit=50');
-    expect(list.status).toBe(200);
-    const mine = (list.body.data as Array<{ id: string; question_count: number }>).filter((t) => t.id === ids.reading || t.id === ids.listening);
+    // DB test dùng chung giữa các lượt chạy tích luỹ đề IELTS (sắp theo id ngẫu nhiên) → đọc hết các trang theo next_cursor
+    const mine: Array<{ id: string; question_count: number }> = [];
+    let cursor: string | null = null;
+    do {
+      const list = await me.call('GET', `/programs/ielts/test-sets?kind=full&limit=50${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`);
+      expect(list.status).toBe(200);
+      const body = list.body as { data: Array<{ id: string; question_count: number }>; next_cursor: string | null };
+      mine.push(...body.data.filter((t) => t.id === ids.reading || t.id === ids.listening));
+      cursor = body.next_cursor;
+    } while (cursor);
     expect(mine.map((t) => t.question_count)).toEqual([40, 40]);
   });
 

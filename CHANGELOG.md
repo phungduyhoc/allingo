@@ -1,0 +1,31 @@
+# Changelog
+
+Định dạng theo [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/); phiên bản theo SemVer. Chi tiết từng gói: `git log`,
+`docs/HANDOFF.md`, ADR trong `docs/adr/`.
+
+## [0.9.0-beta] – chưa phát hành
+
+Bản beta đầu tiên: đủ tính năng học/luyện thi 4 chương trình, B2B, thanh toán, vận hành. Chưa chạy với hạ tầng và nhà cung cấp
+thật (xem "Đã biết").
+
+### Thêm
+- **Luyện thi**: TOEIC L&R + S&W đầy đủ; IELTS 4 kỹ năng trong một đề (computer-delivered, band ước tính); JLPT N3 và HSK 3 (quy đổi
+  điểm theo cấp, chú âm furigana/pinyin); 14 dạng câu IELTS; Exam Mode khoá gia sư AI.
+- **AI**: giải thích song ngữ, gia sư, chấm Writing/Speaking theo rubric, chấm phát âm (Azure Speech), hội thoại giọng nói thời gian
+  thực (LiveKit + Gemini Live) với hạn mức phút; mọi lời gọi qua AI Gateway, prompt có phiên bản + eval.
+- **Học**: lộ trình thích ứng tới ngày thi, bài học từng bước, từ vựng FSRS + bộ từ của tôi, shadowing YouTube, chép chính tả, sổ
+  lỗi, đồng bộ lộ trình sang Google Calendar.
+- **B2B**: tổ chức, lớp, lời mời, ghế học viên (RLS theo tổ chức), giao bài + báo cáo lớp; **bán gói B2B** bằng báo giá – chấp
+  thuận kèm MST (hợp đồng điện tử), chuyển khoản/cổng online, ghế + hoá đơn theo MST tự động, báo giá gia hạn trước khi hết hạn.
+- **Thanh toán**: VNPay/MoMo/ZaloPay (webhook-first), subscription + credit, khuyến mãi, referral, hoá đơn điện tử MISA.
+- **Nền tảng**: giao diện vi/en (+ ja/ko/th bản nháp, tắt mặc định), PWA, app mobile Expo (đăng nhập, luyện tập, ôn từ, Speaking,
+  ngoại tuyến, **thông báo đẩy**), OTP qua email/**SMS eSMS**/**Zalo ZNS** (dự phòng SMS).
+- **Vận hành**: Terraform dev/staging/**production** (Azure Container Apps), deploy staging + **production canary** (2 lần duyệt,
+  rollback tự động), `pnpm ops:check` kiểm credential/kết nối 28 nhà cung cấp + luật cấu hình, OpenTelemetry/Prometheus/Grafana,
+  Lighthouse CI, ngân sách JS theo route, xếp hạng tìm kiếm Meilisearch, k6 "ngày thi".
+
+### Đã biết (trước GA)
+- Chưa chạy với Azure/Cloudflare và credential thật; `terraform plan/apply` chưa chạy (chỉ `validate`).
+- Nội dung đề và bản dịch ja/ko/th cần người biên soạn/duyệt; văn bản pháp lý (điều khoản, riêng tư, hoàn tiền, giọng nói, B2B) chờ
+  luật sư; thang điểm là ước tính.
+- E2E chưa là check bắt buộc; danh sách đầy đủ: `docs/SPEC-ISSUES.md`, `docs/HANDOFF.md` §5–6.

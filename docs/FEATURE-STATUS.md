@@ -1,6 +1,6 @@
 # Danh mục chức năng Allingo – trạng thái
 
-Cập nhật 18/11/2026, theo mã trên nhánh `feat/mobile-d5-expo-app` (sau Đợt 5). Bản Excel lọc được theo nhóm / trạng thái: [`FEATURE-STATUS.xlsx`](./FEATURE-STATUS.xlsx) (cùng dữ liệu).
+Cập nhật 18/11/2026, theo mã trên nhánh `chore/release-d6-beta` (sau Đợt 6). Bản Excel lọc được theo nhóm / trạng thái: [`FEATURE-STATUS.xlsx`](./FEATURE-STATUS.xlsx) (cùng dữ liệu).
 
 - **Đã làm xong**: có mã + kiểm thử trong repo. Cột ghi chú nêu điều kiện còn thiếu để chạy thật (credential, dữ liệu, kiểm chứng) nếu có.
 - **Chưa làm**: chưa có mã (hoặc mới có khung). Cột ghi chú nêu nội dung cần có để làm.
@@ -18,11 +18,11 @@ Cập nhật 18/11/2026, theo mã trên nhánh `feat/mobile-d5-expo-app` (sau Đ
 | F. Học tập cá nhân hoá | 8 | 0 | 8 |
 | G. Gói, thanh toán & credit | 7 | 0 | 7 |
 | H. Tăng trưởng, thông báo & beta | 4 | 0 | 4 |
-| I. Quản trị, vận hành & hạ tầng | 9 | 3 | 12 |
-| J. B2B – trường / trung tâm | 4 | 1 | 5 |
+| I. Quản trị, vận hành & hạ tầng | 10 | 3 | 13 |
+| J. B2B – trường / trung tâm | 5 | 0 | 5 |
 | K. Mở rộng chương trình & nền tảng | 5 | 0 | 5 |
 | L. Phát hành (GATE-2) | 0 | 4 | 4 |
-| **Tổng** | **86** | **10** | **96** |
+| **Tổng** | **88** | **9** | **97** |
 
 ## A. Tài khoản, đăng nhập & bảo mật
 
@@ -30,7 +30,7 @@ Cập nhật 18/11/2026, theo mã trên nhánh `feat/mobile-d5-expo-app` (sau Đ
 | ---: | --- | --- | --- | --- | --- |
 | 1 | Đăng ký / đăng nhập email + mật khẩu (Argon2id, ≥ 12 ký tự, chặn mật khẩu đã lộ) | Mọi chương trình | ✅ Đã làm xong | S1, S12 |  |
 | 2 | Đăng nhập Google / Apple / Facebook (jose + JWKS), liên kết tài khoản | Mọi chương trình | ✅ Đã làm xong | S1, ADR-0022 | Chạy thật cần: client ID/secret OAuth của 3 nhà cung cấp, redirect URI theo domain staging/production (T2). |
-| 3 | OTP email / SMS / Zalo (6 số, 5 phút, sai 5 lần khoá 30 phút) | Mọi chương trình | ✅ Đã làm xong | S1 | Chạy thật cần: SMTP, eSMS (SMS) và Zalo ZNS (mẫu tin đã duyệt) – hiện dùng provider giả lập (T2). |
+| 3 | OTP email / SMS / Zalo (6 số, 5 phút, sai 5 lần khoá 30 phút) | Mọi chương trình | ✅ Đã làm xong | S1 | Đã có (Đợt 6): gửi thật qua eSMS (SMS brandname, mẫu không dấu) và Zalo ZNS (token OA tự làm mới, lưu mã hoá ops.provider_tokens); Zalo lỗi → gửi lại qua SMS; kênh chưa cấu hình → 503 otp_delivery_failed. Chạy thật cần: tài khoản eSMS + brandname/mẫu đã duyệt, Zalo OA + mẫu ZNS (T2, runbook credentials). |
 | 4 | Khách (guest) làm bài ngay + ghép tiến độ khi đăng ký | Mọi chương trình | ✅ Đã làm xong | S1 |  |
 | 5 | Phiên JWT 15 phút + refresh xoay vòng, thu hồi tức thời, phát hiện dùng lại refresh | Web + API | ✅ Đã làm xong | S1 |  |
 | 6 | MFA TOTP + mã khôi phục, step-up cho khu vực admin | Admin | ✅ Đã làm xong | S12 |  |
@@ -49,7 +49,7 @@ Cập nhật 18/11/2026, theo mã trên nhánh `feat/mobile-d5-expo-app` (sau Đ
 | 14 | CMS Payload: câu hỏi, đề, passage nhiều văn bản, trình dựng đề kéo thả, xem trước, kiểm tra đề | CMS | ✅ Đã làm xong | S2, B5, C2, C3 | Chạy thật cần: chạy Payload migration trên staging/production (T11). |
 | 15 | 12 dạng câu TOEIC + 14 dạng câu IELTS Reading/Listening, chấm partial credit | TOEIC, IELTS | ✅ Đã làm xong | S1, C2 |  |
 | 16 | Media: presign upload, ffmpeg mp3/webp, waveform, URL ký 10 phút, TTS có cache | Mọi chương trình | ✅ Đã làm xong | S2, ADR-0025 | Chạy thật cần: S3/R2/MinIO thật + Azure TTS (T2, T3); `seed:media` cho audio/ảnh đề mẫu. |
-| 17 | Tìm kiếm câu hỏi (Meilisearch, dự phòng PostgreSQL) | Luyện tập, admin | ✅ Đã làm xong | S2 | Chạy thật cần: Meilisearch thật (mới kiểm với PG); xếp hạng kết quả tìm kiếm chưa làm (S140, T10). |
+| 17 | Tìm kiếm câu hỏi (Meilisearch, dự phòng PostgreSQL) | Luyện tập, admin | ✅ Đã làm xong | S2 | Đợt 6 (S140): xếp hạng words → exactness → typo → … → published_at:desc, PG dự phòng xếp theo bậc + trigram, bộ truy vấn chuẩn chạy trên Meilisearch thật (CI có service riêng). Chạy thật cần: Meilisearch trên staging + reindex. |
 | 18 | Công cụ sản xuất nội dung: kiểm tra tự động, lọc trùng (pg_trgm + embedding), nhập Excel, AI soạn nháp cả đề theo blueprint, hàng chờ duyệt | CMS + admin | ✅ Đã làm xong | B2, ADR-0037 | Còn hạn chế: nhập Excel mới hỗ trợ mcq_single; đề Listening do AI soạn chưa có audio; ngưỡng lọc trùng đặt theo mock; chưa đồng bộ ngược catalog → CMS. |
 | 19 | AI sinh câu hỏi trong CMS (draft, source = ai) | CMS | ✅ Đã làm xong | S5 | Chạy thật cần: khoá model AI thật. |
 | 20 | Bài học (lessons): xem nội dung từng bước | Mọi chương trình | ✅ Đã làm xong | S0, Đợt 1 (1.2) | Kho bài học mới là dữ liệu mẫu. |
@@ -129,7 +129,7 @@ Cập nhật 18/11/2026, theo mã trên nhánh `feat/mobile-d5-expo-app` (sau Đ
 
 | # | Chức năng | Phạm vi | Trạng thái | Nguồn | Ghi chú – việc cần làm / điều kiện chạy thật |
 | ---: | --- | --- | --- | --- | --- |
-| 67 | Thông báo đa kênh (in-app, email, Web Push, SMS/Zalo) + tuỳ chọn nhận | Mọi chương trình | ✅ Đã làm xong | S8 | Chạy thật cần: SMTP, Zalo ZNS, eSMS, VAPID (T2). |
+| 67 | Thông báo đa kênh (in-app, email, Web Push, SMS/Zalo) + tuỳ chọn nhận | Mọi chương trình | ✅ Đã làm xong | S8 | Đợt 6: SMS/Zalo gửi thật (OTP), push app mobile qua Expo. Chạy thật cần: SMTP, Zalo ZNS, eSMS, VAPID, EAS projectId + APNs/FCM (T2). |
 | 68 | Beta gate, mời theo lô, Pro trial cho tester | Web | ✅ Đã làm xong | S12 |  |
 | 69 | Khảo sát onboarding / NPS, góp ý, báo lỗi câu (đồng bộ CMS), ticket hỗ trợ SLA 24 giờ | Web + admin | ✅ Đã làm xong | S12 |  |
 | 70 | Analytics sau đồng ý cookie (PostHog), phễu, `pnpm report:beta` | Web + API | ✅ Đã làm xong | S10, S12 | Chạy thật cần: key PostHog; đối chiếu số liệu ±2 % với dữ liệu thật. |
@@ -145,37 +145,38 @@ Cập nhật 18/11/2026, theo mã trên nhánh `feat/mobile-d5-expo-app` (sau Đ
 | 75 | Realtime Socket.IO từ worker và nhiều replica API (bus Redis pub/sub) | API + worker | ✅ Đã làm xong | S177, Đợt 1 (1.9), ADR-0043 | Web giữ polling dự phòng khi mất kết nối. |
 | 76 | Bảo mật CI (gitleaks, Semgrep), pentest-1, migration guard | CI | ✅ Đã làm xong | S11 |  |
 | 77 | Lưu giữ & xoá dữ liệu (90/365 ngày, ghi âm bucket riêng), runbook PITR | Vận hành | ✅ Đã làm xong | S11, S12, C4–C6 |  |
-| 78 | CI GitHub 5 job | CI | ✅ Đã làm xong | S11 | Còn lại: E2E bắt buộc, branch protection, tag v0.9.0-beta (T1). |
-| 79 | Staging / production trên cloud (Terraform theo ADR-0023) | Hạ tầng | ⬜ Chưa làm | T3 | Cần có: tài khoản cloud + ngân sách, Terraform apply, secrets manager, domain + TLS, PostgreSQL/Redis/S3/Meilisearch được quản lý, pipeline deploy, Payload migrate. |
-| 80 | Kiểm thử tải 5.000 người đồng thời / 30 phút trên staging | Hạ tầng | ⬜ Chưa làm | S11, T3 | Cần có: staging thật; script k6 đã có (`tests/load/exam-day.js`). |
-| 81 | Hiệu năng mobile: Lighthouse Performance ≥ 85 (dashboard) | Web | ⬜ Chưa làm | S6, T9 | Đã xong: tách entry @allingo/schemas, `sideEffects: false` (S141). Cần có: giảm JS client của dashboard (giới hạn messages next-intl theo trang, chuyển phần tĩnh sang RSC), đo lại Lighthouse mobile trên staging (hiện 74–77). |
-| 82 | Bật RLS cho 3 bảng billing có org_id | API + DB | ✅ Đã làm xong | Đợt 3, S124, ADR-0045 | Chạy thật cần: API staging/production chạy bằng vai trò `allingo_app` (NOBYPASSRLS) – integration test B2B đã chạy bằng vai trò này. |
+| 78 | CI GitHub 5 job | CI | ✅ Đã làm xong | S11 | Đợt 6: ngân sách JS theo route trong job Integration, service Meilisearch cho test xếp hạng, actionlint sạch; script branch protection + environments (`infra/scripts/github-protect.sh`, dry-run), runbook release. Còn lại: push các nhánh, E2E bắt buộc sau ≥ 3 lượt xanh, tag v0.9.0-beta (T1). |
+| 79 | Kiểm credential & kết nối nhà cung cấp (`pnpm ops:check`) + luật cấu hình staging/production | Vận hành | ✅ Đã làm xong | Đợt 6 (T2) | 28 mục chỉ đọc (DB vai trò NOBYPASSRLS, Redis noeviction, R2, Meilisearch, OAuth, SMTP/eSMS/ZNS/Expo, AI, Speech, LiveKit, VNPay/MoMo/ZaloPay, MISA, PostHog, Sentry, OTel, YouTube) + ~28 luật cấu hình; job opscheck chạy trước migration production. Chạy thật cần: credential (runbook credentials). |
+| 80 | Staging / production trên cloud (Terraform theo ADR-0023) | Hạ tầng | ⬜ Chưa làm | T3 | Đã có (Đợt 6): Terraform dev/staging/production (main.tf chung) – fmt + validate đạt; production HA Postgres, Redis Standard, ≥ 2 replica; deploy-production (đẩy image đã chạy staging, preflight ops:check, canary 10–50 %, 2 lần duyệt, rollback tự động); job opscheck. Cần có: ADR-0023 chấp thuận, tài khoản Azure + ngân sách (staging ≈ 115–200, production ≈ 700–1.100 USD/tháng), domain, terraform apply. |
+| 81 | Kiểm thử tải 5.000 người đồng thời / 30 phút trên staging | Hạ tầng | ⬜ Chưa làm | S11, T3 | Cần có: staging thật; script k6 đã có (`tests/load/exam-day.js`), runbook load-test (VM tạm trong VNet staging + seed-big). |
+| 82 | Hiệu năng mobile: Lighthouse Performance ≥ 85 (dashboard) | Web | ⬜ Chưa làm | S6, T9 | Đã có (Đợt 6): ngân sách JS theo route chặn ở CI (`route-js.mjs`; dashboard 312,7 → 305,6 KB gzip), Lighthouse CI trang công khai staging. Cần có: staging thật để đo Lighthouse; giảm Zod ở client (~60 KB gzip), precompile ICU (S225). |
+| 83 | Bật RLS cho 3 bảng billing có org_id | API + DB | ✅ Đã làm xong | Đợt 3, S124, ADR-0045 | Chạy thật cần: API staging/production chạy bằng vai trò `allingo_app` (NOBYPASSRLS) – integration test B2B đã chạy bằng vai trò này. |
 
 ## J. B2B – trường / trung tâm
 
 | # | Chức năng | Phạm vi | Trạng thái | Nguồn | Ghi chú – việc cần làm / điều kiện chạy thật |
 | ---: | --- | --- | --- | --- | --- |
-| 83 | Tổ chức (trường / trung tâm / doanh nghiệp) | B2B | ✅ Đã làm xong | Đợt 3, ADR-0045 | Chạy thật cần: SMTP thật để gửi email lời mời; API chạy bằng `allingo_app` (RLS). |
-| 84 | Lớp học + thêm học viên / cấp seat | B2B | ✅ Đã làm xong | Đợt 3, ADR-0045 | Seat do admin Allingo cấp tay (`POST /admin/orgs/{id}/seats`); chưa có chuyển lớp / xoá khỏi lớp (S202); hợp đồng/hoá đơn B2B ở Đợt 6 (S204). |
-| 85 | Giao bài (đề / bài học / Writing / Speaking) kèm hạn | B2B | ✅ Đã làm xong | Đợt 3, ADR-0045 | Chưa có: sửa/xoá bài giao, giao cho nhóm học viên (S202); chấm AI dùng credit cá nhân (quỹ tổ chức chia cho thành viên – S203). |
-| 86 | Báo cáo lớp (tiến độ, điểm ước tính, hoàn thành bài giao) | B2B | ✅ Đã làm xong | Đợt 3, ADR-0045 | Đọc DB chính theo lớp (≤ 366 ngày); báo cáo cấp tổ chức + replica khi có tổ chức lớn (S205). |
-| 87 | Bán gói B2B (hợp đồng, seat, hoá đơn tổ chức) | B2B | ⬜ Chưa làm | PRD (B2B), S204 | Đã có (Đợt 3): seat = subscription `b2b_seat`, quỹ credit tổ chức, RLS billing. Cần có: bảng giá B2B, báo giá / hợp đồng, đơn hàng + hoá đơn điện tử theo MST tổ chức, tự gia hạn seat (Đợt 6). |
+| 84 | Tổ chức (trường / trung tâm / doanh nghiệp) | B2B | ✅ Đã làm xong | Đợt 3, ADR-0045 | Chạy thật cần: SMTP thật để gửi email lời mời; API chạy bằng `allingo_app` (RLS). |
+| 85 | Lớp học + thêm học viên / cấp seat | B2B | ✅ Đã làm xong | Đợt 3, ADR-0045 | Seat do admin Allingo cấp tay (`POST /admin/orgs/{id}/seats`); chưa có chuyển lớp / xoá khỏi lớp (S202); hợp đồng/hoá đơn B2B ở Đợt 6 (S204). |
+| 86 | Giao bài (đề / bài học / Writing / Speaking) kèm hạn | B2B | ✅ Đã làm xong | Đợt 3, ADR-0045 | Chưa có: sửa/xoá bài giao, giao cho nhóm học viên (S202); chấm AI dùng credit cá nhân (quỹ tổ chức chia cho thành viên – S203). |
+| 87 | Báo cáo lớp (tiến độ, điểm ước tính, hoàn thành bài giao) | B2B | ✅ Đã làm xong | Đợt 3, ADR-0045 | Đọc DB chính theo lớp (≤ 366 ngày); báo cáo cấp tổ chức + replica khi có tổ chức lớn (S205). |
+| 88 | Bán gói B2B (hợp đồng, seat, hoá đơn tổ chức) | B2B | ✅ Đã làm xong | Đợt 6, ADR-0052, S204 | Đã có: báo giá ghế (bậc chiết khấu) → quản trị tổ chức chấp thuận kèm MST + phiên bản điều khoản (hợp đồng điện tử, PDF) → chuyển khoản do nhân viên xác nhận hoặc cổng online → ghế + gia hạn quyền học viên + hoá đơn theo MST; job báo giá gia hạn 30 ngày trước hạn. Chạy thật cần: bảng giá B2B chính thức (A396), tài khoản nhận chuyển khoản, văn bản điều khoản B2B đã duyệt (T6), MISA thật. |
 
 ## K. Mở rộng chương trình & nền tảng
 
 | # | Chức năng | Phạm vi | Trạng thái | Nguồn | Ghi chú – việc cần làm / điều kiện chạy thật |
 | ---: | --- | --- | --- | --- | --- |
-| 88 | JLPT (N5–N1): đề, dạng câu, thang điểm | JLPT | ✅ Đã làm xong | Đợt 4, ADR-0046 | Chạy thật cần: người duyệt bản ngữ tiếng Nhật cho đề N3 trước khi bật cờ production (A360); đề các cấp N5/N4/N2/N1 chưa có (S210); TTS ja-JP cần khoá Azure; điểm quy đổi tuyến tính là ước tính (S206). |
-| 89 | HSK (1–9): đề, dạng câu, thang điểm | HSK | ✅ Đã làm xong | Đợt 4, ADR-0046 | Chạy thật cần: người duyệt bản ngữ tiếng Trung (A360); đề HSK 1–2, 4–6 chưa có (S210); HSK 7–9 / HSK 3.0 chưa quy đổi (S207); viết chữ bằng bộ gõ, chưa có bảng viết tay (S209). |
-| 90 | Giao diện tiếng Nhật / Hàn / Thái | Web, Mobile | ✅ Đã làm xong | Đợt 5, ADR-0048 | Đã có: 3.270 chuỗi/ngôn ngữ (bản dịch nháp AI, kiểm cấu trúc ICU), gộp fallback en → vi, Intl theo locale, font hệ thống theo ngôn ngữ, noindex + công tắc `NEXT_PUBLIC_UI_LOCALES`. Chạy thật cần: người duyệt bản ngữ 3 ngôn ngữ; email/push/in-app và nội dung CMS vẫn vi/en (S219). |
-| 91 | PWA: cài đặt, offline (đề đã xem), Web Push | Web | ✅ Đã làm xong | S6 | Push thật cần thiết bị + VAPID. |
-| 92 | Ứng dụng mobile (iOS / Android) | Mobile | ✅ Đã làm xong | Đợt 5, ADR-0018, ADR-0050 | Đã có (MVP): `apps/mobile` Expo SDK 58 – đăng nhập bearer (refresh trong kho an toàn), Hôm nay, Luyện tập (mcq_single + audio, kết quả, xem lại), Ôn từ FSRS, Speaking (ghi âm → chấm AI), Tài khoản, hàng đợi ngoại tuyến cho ôn từ/đáp án; Jest + `expo export` Android. Chưa có: push (S216), cache đọc ngoại tuyến, dạng câu khác. Chạy thật cần: tài khoản Expo/EAS, Apple Developer, Google Play, thiết bị thử (Đợt 6). |
+| 89 | JLPT (N5–N1): đề, dạng câu, thang điểm | JLPT | ✅ Đã làm xong | Đợt 4, ADR-0046 | Chạy thật cần: người duyệt bản ngữ tiếng Nhật cho đề N3 trước khi bật cờ production (A360); đề các cấp N5/N4/N2/N1 chưa có (S210); TTS ja-JP cần khoá Azure; điểm quy đổi tuyến tính là ước tính (S206). |
+| 90 | HSK (1–9): đề, dạng câu, thang điểm | HSK | ✅ Đã làm xong | Đợt 4, ADR-0046 | Chạy thật cần: người duyệt bản ngữ tiếng Trung (A360); đề HSK 1–2, 4–6 chưa có (S210); HSK 7–9 / HSK 3.0 chưa quy đổi (S207); viết chữ bằng bộ gõ, chưa có bảng viết tay (S209). |
+| 91 | Giao diện tiếng Nhật / Hàn / Thái | Web, Mobile | ✅ Đã làm xong | Đợt 5, ADR-0048 | Đã có: 3.270 chuỗi/ngôn ngữ (bản dịch nháp AI, kiểm cấu trúc ICU), gộp fallback en → vi, Intl theo locale, font hệ thống theo ngôn ngữ, noindex + công tắc `NEXT_PUBLIC_UI_LOCALES`. Chạy thật cần: người duyệt bản ngữ 3 ngôn ngữ; email/push/in-app và nội dung CMS vẫn vi/en (S219). |
+| 92 | PWA: cài đặt, offline (đề đã xem), Web Push | Web | ✅ Đã làm xong | S6 | Push thật cần thiết bị + VAPID; app mobile dùng Expo push (Đợt 6). |
+| 93 | Ứng dụng mobile (iOS / Android) | Mobile | ✅ Đã làm xong | Đợt 5–6, ADR-0018, ADR-0050, S216 | Đã có (MVP): `apps/mobile` Expo SDK 58 – đăng nhập bearer (refresh trong kho an toàn), Hôm nay, Luyện tập (mcq_single + audio, kết quả, xem lại), Ôn từ FSRS, Speaking (ghi âm → chấm AI), Tài khoản, hàng đợi ngoại tuyến cho ôn từ/đáp án; Đợt 6: thông báo đẩy qua Expo (`/me/push-tokens`, mở đúng màn khi chạm, gỡ token khi đăng xuất); Jest + `expo export` Android. Chưa có: cache đọc ngoại tuyến, dạng câu khác. Chạy thật cần: tài khoản Expo/EAS (projectId, APNs/FCM), Apple Developer, Google Play, thiết bị thử. |
 
 ## L. Phát hành (GATE-2)
 
 | # | Chức năng | Phạm vi | Trạng thái | Nguồn | Ghi chú – việc cần làm / điều kiện chạy thật |
 | ---: | --- | --- | --- | --- | --- |
-| 93 | Eval AI thật + báo cáo GATE-1 số liệu thật | AI | ⬜ Chưa làm | S2, S5, T5 | Cần có: khoá model thật, 30–50 bài Writing có band giáo viên, 20–30 ghi âm có điểm, LLM giám khảo. |
-| 94 | Pháp lý: điều khoản, riêng tư, hoàn tiền, xử lý giọng nói | Toàn hệ thống | ⬜ Chưa làm | T6 | Cần có: luật sư duyệt các văn bản `/legal/*` (đang gắn nhãn bản nháp). |
-| 95 | Beta kín 300 người / 2 tuần + GATE-2 số liệu thật | Toàn hệ thống | ⬜ Chưa làm | S12, T7 | Cần có: staging/production (T3), credential thật (T2), nội dung đủ (T4), đo SLO / crash-free ≥ 99,5 %. |
-| 96 | Chốt backlog (#25): kiểm thử tổng, cập nhật danh mục, sửa số liệu CLAUDE.md, bộ cài Windows, tag v0.9.0-beta | Repo | ⬜ Chưa làm | HANDOFF §5a | Cần có: merge các nhánh C4 → C5/C6 → C7 → Đợt 0 → Đợt 1, CI xanh liên tiếp, chủ dự án duyệt sửa số liệu CLAUDE.md. |
+| 94 | Eval AI thật + báo cáo GATE-1 số liệu thật | AI | ⬜ Chưa làm | S2, S5, T5 | Cần có: khoá model thật, 30–50 bài Writing có band giáo viên, 20–30 ghi âm có điểm, LLM giám khảo. |
+| 95 | Pháp lý: điều khoản, riêng tư, hoàn tiền, xử lý giọng nói | Toàn hệ thống | ⬜ Chưa làm | T6 | Cần có: luật sư duyệt các văn bản `/legal/*` (đang gắn nhãn bản nháp). |
+| 96 | Beta kín 300 người / 2 tuần + GATE-2 số liệu thật | Toàn hệ thống | ⬜ Chưa làm | S12, T7 | Cần có: staging/production (T3), credential thật (T2), nội dung đủ (T4), đo SLO / crash-free ≥ 99,5 %. |
+| 97 | Chốt backlog (#25): kiểm thử tổng, cập nhật danh mục, sửa số liệu CLAUDE.md, bộ cài Windows, tag v0.9.0-beta | Repo | ⬜ Chưa làm | HANDOFF §5a | Đã có (Đợt 6): CHANGELOG 0.9.0-beta, runbook release (PR xếp chồng, cấu hình repo, staging → beta → production), script branch protection. Cần có: đồng ý push/merge các nhánh xếp chồng C4 → Đợt 6, CI xanh, sửa số liệu CLAUDE.md (cần duyệt), bộ cài Windows, tag v0.9.0-beta. |
