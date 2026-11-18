@@ -34,8 +34,9 @@ output "app_names" {
 
 output "job_names" {
   value = {
-    migrate = local.names.migrate
-    dbtools = local.names.dbtools
+    migrate  = local.names.migrate
+    dbtools  = local.names.dbtools
+    opscheck = local.names.opscheck
   }
 }
 

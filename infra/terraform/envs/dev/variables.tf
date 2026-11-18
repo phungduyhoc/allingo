@@ -460,3 +460,23 @@ variable "webhook_ip_allowlist" {
   type        = map(list(string))
   default     = {}
 }
+
+# --- Đợt 6: khác biệt production (dev/staging giữ giá trị an toàn để thử) --------------------
+
+variable "postgres_high_availability" {
+  description = "HA zone-redundant (cần SKU General Purpose/Memory Optimized – Burstable không hỗ trợ)"
+  type        = bool
+  default     = false
+}
+
+variable "payment_providers" {
+  description = "PAYMENT_PROVIDERS: mock (dev/staging) | vnpay,momo,zalopay – cổng thiếu credential tự unavailable"
+  type        = string
+  default     = "mock"
+}
+
+variable "einvoice_provider" {
+  description = "EINVOICE_PROVIDER: mock | misa (production bắt buộc misa – API từ chối khởi động với mock)"
+  type        = string
+  default     = "mock"
+}

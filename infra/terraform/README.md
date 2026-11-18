@@ -4,12 +4,13 @@ IaC cho **phương án B** ([ADR-0023](../../docs/adr/0023-infra-azure-container
 Azure Container Apps (Southeast Asia) + PostgreSQL Flexible Server + Azure Cache for Redis + Key Vault, Cloudflare R2/DNS/WAF.
 Khung theo ADR-0014: mỗi môi trường một thư mục `envs/<env>` với state riêng.
 
-Liên quan: [deploy staging](../../docs/runbooks/deploy-staging.md) · [secret](../../docs/runbooks/secrets.md) ·
-`.github/workflows/deploy-staging.yml` · `infra/scripts/aca.sh` · `infra/docker/compose.staging-like.yml` (chạy thử image cục bộ).
+Liên quan: [deploy staging](../../docs/runbooks/deploy-staging.md) · [deploy production](../../docs/runbooks/deploy-production.md) ·
+[secret](../../docs/runbooks/secrets.md) · [credential](../../docs/runbooks/credentials.md) · `.github/workflows/deploy-{staging,production}.yml` ·
+`infra/scripts/aca.sh` · `infra/docker/compose.staging-like.yml` (chạy thử image cục bộ) · [ADR-0051](../../docs/adr/0051-production-env-canary-opscheck.md).
 
-> Trạng thái kiểm chứng: HCL đã parse và kiểm tra chéo tham chiếu (biến/output/module) bằng công cụ ngoài terraform;
-> **chưa chạy `terraform validate`/`plan`** (phiên viết mã không có terraform). Lần chạy đầu: `scripts/validate.sh`
-> hoặc job `terraform-validate` trong `.github/workflows/preview.yml`, rồi commit `.terraform.lock.hcl`.
+> Trạng thái kiểm chứng (18/11/2026 – Đợt 6): `terraform fmt -check` + `init -backend=false` + `validate` (Terraform 1.13.5, image
+> `hashicorp/terraform:1.13`) **đạt cho dev, staging, production**; `.terraform.lock.hcl` của ba môi trường đã commit.
+> **Chưa chạy `plan`/`apply`** với Azure thật (chưa có subscription) – lần đầu có thể lộ lỗi quota/tên/region.
 
 ## Kiến trúc
 
@@ -86,7 +87,7 @@ flowchart LR
 
 Quy ước: tên tài nguyên `allingo-<env>-<thành phần>`; tên duy nhất toàn cầu (Key Vault, storage account) thêm hậu tố ngẫu nhiên
 4 ký tự cố định trong state. Secret Key Vault đặt tên theo ENV viết thường, gạch ngang (`DATABASE_URL` → `database-url`).
-`envs/dev/main.tf` và `envs/staging/main.tf` **giống hệt nhau** (khác ở `variables.tf` và `terraform.tfvars`); `scripts/validate.sh` cảnh báo nếu lệch.
+`envs/dev/main.tf`, `envs/staging/main.tf` và `envs/production/main.tf` **giống hệt nhau** (khác ở `variables.tf` và `terraform.tfvars`); `scripts/validate.sh` báo lỗi nếu lệch.
 
 **Phân vai Terraform ↔ pipeline:** Terraform tạo hạ tầng và cấu hình app (env, secret, probe, scale, ingress). Image và traffic giữa các
 revision do `deploy-staging.yml`/`infra/scripts/aca.sh` quản lý (`lifecycle.ignore_changes` trên image, revision suffix, traffic) –
@@ -172,16 +173,18 @@ Biến hay chỉnh: `image_tag` (CI truyền `sha-<commit>`), `ghcr_username`/`g
 `dns_name_suffix`, `cloudflare_proxied`, `cloudflare_manage_zone_settings`/`cloudflare_manage_waf` (một state mỗi zone),
 `restrict_ingress_to_cloudflare`, `admin_allowed_ips`.
 
-| Khác biệt | dev | staging |
-| --- | --- | --- |
-| api / web / cms | 0.25–0.5 vCPU, **min 0** (scale-to-zero) | 0.5 vCPU / 1 GiB, **min 1** |
-| worker | 0.25 vCPU / 0.5 GiB, min 1 | như dev |
-| Postgres / Redis | B1ms, HA tắt / Basic C0 | như dev (HA tắt) |
-| Meilisearch | 0.25 vCPU / 0.5 GiB | 0.5 vCPU / 1 GiB |
-| OTel collector | tắt | bật (App Insights, lấy mẫu 50%) |
-| Log Analytics | 30 ngày, trần 1 GB/ngày | 90 ngày, trần 2 GB/ngày |
-| Cloudflare edge | tắt (FQDN `*.azurecontainerapps.io`) | bật, ingress chỉ nhận IP Cloudflare |
-| Key Vault purge protection | tắt | bật |
+| Khác biệt | dev | staging | production (Đợt 6) |
+| --- | --- | --- | --- |
+| api / web / cms | 0.25–0.5 vCPU, **min 0** (scale-to-zero) | 0.5 vCPU / 1 GiB, **min 1** | api 1 vCPU / 2 GiB **min 2–max 10**; web min 2–6; cms 1–2 |
+| worker | 0.25 vCPU / 0.5 GiB, min 1 | như dev | 0.5 vCPU / 1 GiB, **min 2**–4 |
+| Postgres / Redis | B1ms, HA tắt / Basic C0 | như dev (HA tắt) | **GP D2ds_v5 HA zone-redundant**, PITR 35 ngày geo / **Standard C1** |
+| Meilisearch | 0.25 vCPU / 0.5 GiB | 0.5 vCPU / 1 GiB | 1 vCPU / 2 GiB |
+| OTel collector | tắt | bật (App Insights, lấy mẫu 50%) | bật (lấy mẫu 25 %) |
+| Log Analytics | 30 ngày, trần 1 GB/ngày | 90 ngày, trần 2 GB/ngày | 90 ngày, trần 5 GB/ngày |
+| Cloudflare edge | tắt (FQDN `*.azurecontainerapps.io`) | bật, ingress chỉ nhận IP Cloudflare | bật; **quản lý zone settings + WAF** (staging đặt `false`) |
+| Key Vault purge protection | tắt | bật | bật |
+| Thanh toán / hoá đơn / AI / Speech | mock | mock (tuỳ chọn thật) | vnpay,momo,zalopay / misa / live / azure |
+| Job | migrate, dbtools, opscheck | như dev | như dev (opscheck chạy trước migration) |
 
 ## Chi phí ước tính / tháng
 
@@ -200,6 +203,11 @@ Biến hay chỉnh: `image_tag` (CI truyền `sha-<commit>`), `ghcr_username`/`g
 | Cloudflare (Free) + R2 | 0 | 0 (Pro: +20) | R2 miễn phí 10 GB + 1M/10M thao tác; gói Pro nếu cần thêm rule WAF/rate limit |
 | GHCR | 0 | 0 | Hiện miễn phí lưu trữ/băng thông container registry (chính sách GitHub có thể đổi) |
 | **Tổng ước tính** | **≈ 60–85** | **≈ 115–200** | |
+
+Production (Đợt 6 – cùng cơ sở tính, **ước tính**): Container Apps ≈ 5,25 vCPU / 10,5 GiB luôn chạy **200–450**; Postgres GP
+D2ds_v5 HA (2 node) + 64 GB + backup geo **280–330**; Redis Standard C1 **≈ 100**; Log Analytics/App Insights (1–2 GB/ngày, trần 5)
+**75–150**; private endpoint/DNS, Files, Key Vault, IP/egress **30–60**; Cloudflare Pro **20** → **≈ 700–1.100 USD/tháng**.
+Giảm: reserved instance 1 năm cho Postgres (~ −35 %), hạ min replica ngoài giờ cao điểm, Redis C0 Standard nếu bộ nhớ đủ.
 
 Đòn bẩy giảm chi phí: dev thay Redis + private endpoint (~25 USD) bằng Valkey chạy trên Container Apps; tắt dev ngoài giờ
 (`az containerapp update --min-replicas 0` cho worker/meili); reserved capacity cho Postgres khi lên production.

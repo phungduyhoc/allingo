@@ -5,7 +5,7 @@ secret: [secrets.md](./secrets.md).
 
 ```
 build (api, web, cms → GHCR, tag sha-<commit>) ─┐
-terraform-plan (environment staging-plan) ──────┴─► terraform-apply* ─► migrate ─► deploy ─► smoke
+terraform-plan (environment staging-plan) ──────┴─► terraform-apply* ─► migrate ─► deploy ─► smoke ─► opscheck (Đợt 6, chưa chặn)
                                                      * chỉ khi chạy tay với apply_infra = true
 Phê duyệt (environment staging): terraform-apply*, migrate, deploy
 ```

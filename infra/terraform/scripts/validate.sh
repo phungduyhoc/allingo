@@ -2,7 +2,7 @@
 # Kiểm tra IaC không cần credentials/state:
 #   1) terraform fmt -check -recursive  (toàn bộ infra/terraform)
 #   2) với mỗi envs/<env>: terraform init -backend=false + terraform validate
-#   3) cảnh báo nếu envs/dev/main.tf và envs/staging/main.tf lệch nhau (quy ước: giống hệt, khác ở variables/tfvars)
+#   3) lỗi nếu envs/{dev,staging,production}/main.tf lệch nhau (quy ước: giống hệt, khác ở variables/tfvars)
 #
 # Dùng:  infra/terraform/scripts/validate.sh           # kiểm tra
 #        FMT_FIX=1 infra/terraform/scripts/validate.sh # tự định dạng trước khi kiểm tra
@@ -48,11 +48,15 @@ for env_dir in "$TF_ROOT"/envs/*/; do
   fi
 done
 
-if [[ -f "$TF_ROOT/envs/dev/main.tf" && -f "$TF_ROOT/envs/staging/main.tf" ]]; then
-  if ! diff -q "$TF_ROOT/envs/dev/main.tf" "$TF_ROOT/envs/staging/main.tf" > /dev/null; then
-    echo "⚠ envs/dev/main.tf khác envs/staging/main.tf – kiểm tra lại (khác biệt nên nằm ở variables.tf/tfvars)" >&2
+# Quy ước: main.tf giống hệt nhau ở mọi môi trường (Đợt 6: thêm production) – khác biệt chỉ ở variables.tf/tfvars
+for other in staging production; do
+  if [[ -f "$TF_ROOT/envs/dev/main.tf" && -f "$TF_ROOT/envs/$other/main.tf" ]]; then
+    if ! diff -q "$TF_ROOT/envs/dev/main.tf" "$TF_ROOT/envs/$other/main.tf" > /dev/null; then
+      echo "✗ envs/dev/main.tf khác envs/$other/main.tf (khác biệt phải nằm ở variables.tf/tfvars)" >&2
+      status=1
+    fi
   fi
-fi
+done
 
 if [[ $status -eq 0 ]]; then
   echo "✓ Terraform hợp lệ"

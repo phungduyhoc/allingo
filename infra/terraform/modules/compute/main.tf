@@ -4,7 +4,7 @@
 #   - web     : Next.js standalone, ingress external :3000, scale HTTP
 #   - cms     : Payload CMS, ingress external :3001, media trên Azure Files
 #   - otel    : OpenTelemetry Collector nội bộ (tuỳ chọn) → Application Insights
-#   - jobs    : migrate (node migrate.mjs) và dbtools (psql tạo vai trò app) – chạy thủ công/CI
+#   - jobs    : migrate (node migrate.mjs), dbtools (psql tạo vai trò app), opscheck (Đợt 6: node dist/provider-check.js) – chạy thủ công/CI
 # Meilisearch nằm ở module search (dùng environment_id của module này).
 #
 # Secret: mọi giá trị nhạy cảm là tham chiếu Key Vault (versionless) đọc bằng user-assigned identity
@@ -26,6 +26,7 @@ locals {
     otel        = "${var.name_prefix}-otel"
     migrate     = "${var.name_prefix}-migrate"
     dbtools     = "${var.name_prefix}-dbtools"
+    opscheck    = "${var.name_prefix}-opscheck"
   }
 
   registry_enabled      = var.registry.username != null
@@ -796,6 +797,78 @@ resource "azurerm_container_app_job" "dbtools" {
         }
       }
     }
+  }
+}
+
+# Đợt 6 (T2/T3): kiểm cấu hình + kết nối nhà cung cấp bằng image api – CÙNG env/secret với api (thấy đúng cấu hình đang chạy).
+# Chỉ đọc (docs/runbooks/credentials.md); deploy-*.yml chạy sau mỗi lần cập nhật revision, vận hành chạy tay sau khi xoay secret.
+resource "azurerm_container_app_job" "opscheck" {
+  name                         = local.names.opscheck
+  location                     = var.location
+  resource_group_name          = var.resource_group_name
+  container_app_environment_id = azurerm_container_app_environment.this.id
+  workload_profile_name        = "Consumption"
+  replica_timeout_in_seconds   = 300
+  replica_retry_limit          = 0
+  tags                         = var.tags
+
+  manual_trigger_config {
+    parallelism              = 1
+    replica_completion_count = 1
+  }
+
+  identity {
+    type         = "UserAssigned"
+    identity_ids = [var.identity_id]
+  }
+
+  dynamic "secret" {
+    for_each = local.api_secret_names
+    content {
+      name                = secret.value
+      key_vault_secret_id = var.secret_refs[secret.value]
+      identity            = var.identity_id
+    }
+  }
+
+  dynamic "registry" {
+    for_each = local.registry_enabled ? [var.registry] : []
+    content {
+      server               = registry.value.server
+      username             = registry.value.username
+      password_secret_name = registry.value.password_secret_name
+    }
+  }
+
+  template {
+    container {
+      name   = "opscheck"
+      image  = var.api.image
+      cpu    = 0.25
+      memory = "0.5Gi"
+      # Mã thoát 1 khi có mục LỖI → job Failed (deploy-*.yml đọc trạng thái + log JSON)
+      args = ["node", "dist/provider-check.js", "--json"]
+
+      dynamic "env" {
+        for_each = var.api.env
+        content {
+          name  = env.key
+          value = env.value
+        }
+      }
+
+      dynamic "env" {
+        for_each = var.api.secret_env
+        content {
+          name        = env.key
+          secret_name = env.value
+        }
+      }
+    }
+  }
+
+  lifecycle {
+    ignore_changes = [template[0].container[0].image]
   }
 }
 

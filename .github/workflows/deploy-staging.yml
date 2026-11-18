@@ -435,3 +435,30 @@ jobs:
           set -euo pipefail
           curl -fsS -o /dev/null -w "web /vi → %{http_code}\n" --max-time 20 --retry 5 --retry-all-errors --retry-delay 5 "${APP_ORIGIN%/}/vi"
           curl -fsS -o /dev/null -w "cms /admin/login → %{http_code}\n" --max-time 30 --retry 5 --retry-all-errors --retry-delay 5 "${CMS_ORIGIN%/}/admin/login"
+
+  # ---------------------------------------------------------------------------
+  # (f) Đợt 6: ops:check với cấu hình staging đang chạy (job opscheck, image commit này). Chưa chặn: staging còn nhiều
+  #     nhà cung cấp chưa cấu hình – xem log JSON của job, chuyển thành bắt buộc khi credential T2 đủ (runbook credentials)
+  # ---------------------------------------------------------------------------
+  opscheck:
+    name: ops:check
+    needs: [smoke]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    continue-on-error: true
+    environment: staging-plan
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - run: az extension add --name containerapp --upgrade --yes --only-show-errors
+      - name: Job opscheck
+        run: |
+          image="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/allingo-api:sha-${GITHUB_SHA}"
+          bash infra/scripts/aca.sh job-run "$RESOURCE_GROUP" "${NAME_PREFIX}-opscheck" "$image"
