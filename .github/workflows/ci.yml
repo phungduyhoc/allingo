@@ -83,12 +83,20 @@ jobs:
       - run: pnpm api:openapi && pnpm api:diff
       # Build web/cms/api (CMS build cần DATABASE_URL vì Payload đọc schema cms)
       - run: pnpm build
+      # Đợt 6 (T9): ngân sách JS tải lần đầu theo route (gzip) – vượt ngân sách trong apps/web/perf-budget.json → đỏ
+      - name: Ngân sách JS web
+        run: |
+          node apps/web/scripts/route-js.mjs | tee -a "$GITHUB_STEP_SUMMARY"
+          node apps/web/scripts/route-js.mjs --json > apps/web/.next/route-js.json
+          node apps/web/scripts/route-js.mjs --check
       - name: Upload web build stats
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: build-stats
-          path: apps/web/.next/build-manifest.json
+          path: |
+            apps/web/.next/build-manifest.json
+            apps/web/.next/route-js.json
           if-no-files-found: ignore
 
   e2e:

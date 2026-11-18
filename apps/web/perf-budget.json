@@ -1,0 +1,41 @@
+{
+  "$comment": "Đợt 6 (T9): ngân sách JS tải lần đầu (gzip, KB) theo route – `node scripts/route-js.mjs --check` sau `pnpm build`. Số đo khởi điểm trong docs/perf/report-D6.md; chỉ nâng ngân sách khi có lý do ghi trong báo cáo.",
+  "routes": {
+    "/[locale]/(marketing)/page": {
+      "label": "Trang chủ",
+      "gzipKb": 268
+    },
+    "/[locale]/(marketing)/pricing/page": {
+      "label": "Bảng giá",
+      "gzipKb": 277
+    },
+    "/[locale]/(marketing)/login/page": {
+      "label": "Đăng nhập",
+      "gzipKb": 274
+    },
+    "/[locale]/(app)/(shell)/[program]/dashboard/page": {
+      "label": "Dashboard",
+      "gzipKb": 312
+    },
+    "/[locale]/(app)/(shell)/[program]/today/page": {
+      "label": "Hôm nay",
+      "gzipKb": 314
+    },
+    "/[locale]/(app)/(shell)/[program]/test-sets/page": {
+      "label": "Danh sách đề",
+      "gzipKb": 301
+    },
+    "/[locale]/(app)/(shell)/[program]/stats/page": {
+      "label": "Thống kê",
+      "gzipKb": 305
+    },
+    "/[locale]/(app)/(exam)/attempts/[id]/page": {
+      "label": "Làm bài (Exam)",
+      "gzipKb": 335
+    },
+    "/[locale]/(app)/(shell)/attempts/[id]/review/page": {
+      "label": "Xem lại bài",
+      "gzipKb": 327
+    }
+  }
+}

@@ -1,5 +1,6 @@
 'use client';
 
+import dynamic from 'next/dynamic';
 import { ArrowRight, BarChart3 } from 'lucide-react';
 import { useFormatter, useTranslations } from 'next-intl';
 import { Badge, buttonVariants, Card, CardContent, Progress } from '@allingo/ui';
@@ -10,13 +11,11 @@ import { CardSkeleton, EmptyState, ErrorState } from '@/components/states';
 import { Deferred } from '@/components/deferred';
 import { PageHeader } from '@/components/page-header';
 import { TestSetCard } from '@/features/test-sets/test-set-card';
-import { StartAttemptDialog } from '@/features/test-sets/start-attempt-dialog';
 import { useStartTestSet } from '@/features/test-sets/use-start-test-set';
 import { QuotaLeft, ResetHint } from '@/features/quota/quota-ui';
 import { quotaOf } from '@/lib/quota';
 import { DashboardTutorCard } from '@/features/tutor/tutor-entry';
 import { TodayCard } from '@/features/plan/today-card';
-import { SurveyPrompts } from '@/features/surveys/survey-prompts';
 import {
   AccuracyCard,
   CommunityCard,
@@ -31,6 +30,15 @@ import {
 import { useProgram, useProgramHref } from '@/features/program/program-context';
 
 const SHOWN_QUOTAS = ['mini_test', 'part_drill', 'ai_explain', 'full_test'] as const;
+
+/** Đợt 6 (T9): khảo sát (dựng khi rảnh) và hộp thoại bắt đầu đề (chỉ khi bấm) không cần trong JS tải lần đầu của dashboard */
+const SurveyPrompts = dynamic(() => import('@/features/surveys/survey-prompts').then((m) => m.SurveyPrompts), {
+  ssr: false,
+});
+const StartAttemptDialog = dynamic(
+  () => import('@/features/test-sets/start-attempt-dialog').then((m) => m.StartAttemptDialog),
+  { ssr: false },
+);
 
 /**
  * Dashboard (S10) – S11 (hiệu năng mobile): mỗi khối tự đăng ký query của mình (kết quả về chỉ dựng lại khối đó, không cả
