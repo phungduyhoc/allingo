@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from 'next/server';
-import { DEFAULT_LOCALE, isAppLocale } from '@allingo/i18n';
+import { DEFAULT_LOCALE, isAppLocale } from '@allingo/i18n/locales';
 
 /**
  * GET /api/integrations/google-calendar/callback – URI chuyển hướng OAuth DUY NHẤT đăng ký ở Google Cloud Console (không theo

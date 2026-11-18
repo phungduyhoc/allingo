@@ -6,6 +6,7 @@ import { absoluteMediaUrl } from '@/lib/cms/client';
 import { lexicalPlainText, renderLexical } from '@/lib/cms/lexical';
 import { asMedia, pickText, type CmsAuthor, type CmsPost } from '@/lib/cms/types';
 import { localePath } from '@/lib/seo/site';
+import { viOrEn } from '@allingo/i18n/locales';
 
 /**
  * Blog (S10) – server component, không JS client. Danh sách thẻ bài + trang bài: tiêu đề, chuyên mục, tác giả, ngày, phút đọc,
@@ -19,7 +20,7 @@ function authorsOf(post: CmsPost): CmsAuthor[] {
 
 function readingMinutes(post: CmsPost, locale: string): number {
   if (post.readingMinutes) return post.readingMinutes;
-  const words = lexicalPlainText(post.content?.[locale === 'en' ? 'en' : 'vi'] ?? post.content?.vi).split(' ').filter(Boolean).length;
+  const words = lexicalPlainText(post.content?.[viOrEn(locale)] ?? post.content?.vi).split(' ').filter(Boolean).length;
   return Math.max(1, Math.round(words / 200));
 }
 
@@ -76,8 +77,9 @@ export async function BlogIndex({ locale, posts }: { locale: string; posts: CmsP
 export async function PostView({ locale, post }: { locale: string; post: CmsPost }) {
   const t = await getTranslations({ locale, namespace: 'marketing.blog' });
   const fmt = await getFormatter({ locale });
-  const content = post.content?.[locale === 'en' ? 'en' : 'vi'] ?? post.content?.vi ?? post.content?.en ?? null;
-  const fellBack = locale === 'en' && !post.content?.en && !!post.content?.vi;
+  const content = post.content?.[viOrEn(locale)] ?? post.content?.vi ?? post.content?.en ?? null;
+  // Đợt 5: ja/ko/th đọc bản en (CMS chỉ có vi/en) – báo đang xem bản ngôn ngữ khác
+  const fellBack = locale !== 'vi' && (locale !== 'en' || (!post.content?.en && !!post.content?.vi));
   const cat = typeof post.category === 'object' && post.category ? post.category : null;
   const authors = authorsOf(post);
   const date = post.publishedAt ?? post.updatedAt;
@@ -116,7 +118,7 @@ export async function PostView({ locale, post }: { locale: string; post: CmsPost
       </header>
       <Cover post={post} locale={locale} priority className="mt-8" />
       {fellBack ? <p className="mt-6 rounded-lg bg-muted px-3 py-2 text-sm text-muted-foreground">{t('fallbackNotice')}</p> : null}
-      <div className="prose-blog mt-8" lang={fellBack ? 'vi' : locale} data-testid="blog-post-content">
+      <div className="prose-blog mt-8" lang={fellBack ? (post.content?.en && locale !== 'en' ? 'en' : 'vi') : locale} data-testid="blog-post-content">
         {renderLexical(content, { locale })}
       </div>
       {faq.length ? (

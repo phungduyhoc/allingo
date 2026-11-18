@@ -20,7 +20,7 @@ export async function ProgramsSection({ locale }: { locale: string }) {
             return (
               <li key={code} data-testid={`program-${code}`}>
                 <a
-                  href={`/${locale === 'en' ? 'en' : 'vi'}/${code}`}
+                  href={`/${locale}/${code}`}
                   className={cn('flex h-full min-h-40 flex-col justify-between rounded-2xl border p-5 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/40', active ? 'border-navy bg-navy text-navy-foreground' : 'border-border bg-background text-muted-foreground hover:border-navy/40')}
                 >
                   <span className="flex items-start justify-between gap-2">

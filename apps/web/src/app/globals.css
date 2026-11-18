@@ -56,6 +56,17 @@
     scroll-behavior: smooth;
     -webkit-tap-highlight-color: transparent;
   }
+  /* Đợt 5: giao diện ja/ko/th – font hệ thống có đủ chữ (vẫn không tải web font); Thái cần dòng cao hơn cho dấu trên/dưới */
+  html:lang(ja) {
+    --font-sans: ui-sans-serif, system-ui, -apple-system, 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Yu Gothic UI', Meiryo, 'Noto Sans JP', 'Noto Sans CJK JP', sans-serif;
+  }
+  html:lang(ko) {
+    --font-sans: ui-sans-serif, system-ui, -apple-system, 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', 'Noto Sans CJK KR', sans-serif;
+  }
+  html:lang(th) {
+    --font-sans: ui-sans-serif, system-ui, -apple-system, Thonburi, 'Leelawadee UI', 'Noto Sans Thai', 'Noto Sans', sans-serif;
+    line-height: 1.65;
+  }
   /* Đợt 4: chú âm furigana/pinyin – ẩn theo tuỳ chọn người học (giữ chỗ để dòng không nhảy) */
   rt {
     font-size: 0.55em;

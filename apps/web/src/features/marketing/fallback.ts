@@ -8,7 +8,9 @@ import type { CmsPage, CmsText } from '@/lib/cms/types';
 type T = ((key: string) => string) & { raw: (key: string) => unknown };
 
 export function fallbackPage(slug: 'home' | 'toeic', t: T, locale: string): CmsPage {
-  const L = (s: string): CmsText => ({ [locale === 'en' ? 'en' : 'vi']: s });
+  // Chuỗi đã dịch theo locale hiện tại (getTranslations) – gán cho cả vi/en để pickText trả đúng với mọi ngôn ngữ giao diện
+  void locale;
+  const L = (s: string): CmsText => ({ vi: s, en: s });
   const k = (key: string) => L(t(`${slug}.${key}`));
   const list = <X>(key: string) => (t.raw(`${slug}.${key}`) as X[] | undefined) ?? [];
   return {

@@ -39,9 +39,10 @@ export function SampleQuestionDemo() {
                 data-selected={selected === k}
                 data-state={state}
                 aria-pressed={selected === k}
-                aria-label={ta('optionLabel', { key: k })}
                 onClick={() => setSelected(k)}
               >
+                {/* Đợt 5 (WCAG 2.5.3): tên truy cập phải chứa chữ hiển thị – tiền tố ẩn thay cho aria-label đè nội dung đáp án */}
+                <span className="sr-only">{ta('optionLabel', { key: k })}: </span>
                 <span className="omr-bubble" aria-hidden>
                   {k}
                 </span>

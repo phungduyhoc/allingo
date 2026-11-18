@@ -4,6 +4,7 @@ import { pickLocalized, type LocalizedText } from '@allingo/schemas/common';
 import { formatVnd } from '@/lib/billing';
 import { VN_TIME_ZONE } from '@/lib/quota';
 import { DEFAULT_PROGRAM } from '@allingo/schemas/program/registry';
+import { intlLocaleOf } from '@/lib/intl-locale';
 
 /**
  * Nội dung hiển thị của thông báo in-app (S8): dịch theo `template_code` (khoá i18n `notifications.templates.<code>.title|body`)
@@ -60,7 +61,7 @@ function formatDate(iso: unknown, locale: string): string | null {
   if (!s) return null;
   const d = new Date(s);
   if (Number.isNaN(d.getTime())) return null;
-  return new Intl.DateTimeFormat(locale === 'vi' ? 'vi-VN' : 'en-GB', { dateStyle: 'medium', timeZone: VN_TIME_ZONE }).format(d);
+  return new Intl.DateTimeFormat(intlLocaleOf(locale), { dateStyle: 'medium', timeZone: VN_TIME_ZONE }).format(d);
 }
 
 /** Tham số ICU từ payload (dữ liệu mẫu của NotificationService) */

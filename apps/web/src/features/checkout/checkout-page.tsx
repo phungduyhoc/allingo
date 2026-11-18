@@ -51,6 +51,7 @@ import { CardSkeleton, ErrorState } from '@/components/states';
 import { PageHeader } from '@/components/page-header';
 import { checkoutKey, rotateCheckoutKey } from './checkout-session';
 import { PaymentQr } from './payment-qr';
+import { viOrEn } from '@allingo/i18n/locales';
 
 /**
  * Checkout `/checkout?price_id=&promo=` (S7/S8): chọn cổng (chỉ cổng server liệt kê; `checkout_enabled=false` → ẩn), mã khuyến mãi
@@ -125,9 +126,9 @@ export function CheckoutPage() {
       if (order.status === 'paid') return { kind: 'paid' as const, orderId: order.id };
       if (!order.payable) {
         const fresh = await createOrder(body, rotateCheckoutKey(priceId));
-        return { kind: 'pay' as const, orderId: fresh.order.id, pay: await payOrder(fresh.order.id, { provider: selectedProvider!, return_url: returnUrl(locale), locale: locale === 'en' ? 'en' : 'vi' }) };
+        return { kind: 'pay' as const, orderId: fresh.order.id, pay: await payOrder(fresh.order.id, { provider: selectedProvider!, return_url: returnUrl(locale), locale: viOrEn(locale) }) };
       }
-      return { kind: 'pay' as const, orderId: order.id, pay: await payOrder(order.id, { provider: selectedProvider!, return_url: returnUrl(locale), locale: locale === 'en' ? 'en' : 'vi' }) };
+      return { kind: 'pay' as const, orderId: order.id, pay: await payOrder(order.id, { provider: selectedProvider!, return_url: returnUrl(locale), locale: viOrEn(locale) }) };
     },
     onSuccess: (r) => {
       if (r.kind === 'paid') {

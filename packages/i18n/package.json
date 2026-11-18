@@ -2,8 +2,9 @@
   "name": "@allingo/i18n",
   "version": "0.1.0",
   "private": true,
-  "description": "Thông điệp next-intl vi/en (+ja/ko/th sau) và tiện ích đa ngôn ngữ JSONB",
+  "description": "Thông điệp next-intl vi/en/ja/ko/th (ja/ko/th: bản nháp chờ người duyệt bản ngữ) và hằng số locale",
   "type": "module",
+  "sideEffects": false,
   "main": "./dist/index.cjs",
   "module": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -12,6 +13,11 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js",
       "require": "./dist/index.cjs"
+    },
+    "./locales": {
+      "types": "./dist/locales.d.ts",
+      "import": "./dist/locales.js",
+      "require": "./dist/locales.cjs"
     }
   },
   "files": [

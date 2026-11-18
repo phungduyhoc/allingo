@@ -1,15 +1,17 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { z } from 'zod';
+import { LOCALES as ALL_LOCALES } from '@allingo/i18n/locales';
 
 /**
  * Webhook revalidate từ CMS (S10, ADR-0033): chữ ký `x-allingo-signature: sha256=HMAC_SHA256(WEB_REVALIDATE_SECRET,
  * "<x-allingo-timestamp>.<body>")`, timestamp (giây) lệch ≤ ±5 phút (chống phát lại) – cùng thuật toán `verifyRevalidate` của
  * apps/cms/src/lib/marketing.ts. Payload `{event, collection, id, slug, paths, tags, locales, at}`; `paths` không có tiền tố
- * locale (`/`, `/<slug>`, `/blog`, `/blog/<slug>`, `/sitemap.xml`) → web làm mới `/vi…` và `/en…`. Thuần (trừ crypto), có test.
+ * locale (`/`, `/<slug>`, `/blog`, `/blog/<slug>`, `/sitemap.xml`) → web làm mới `/vi…`, `/en…` (+ `/ja…`, `/ko…`, `/th…` khi bản en đổi – Đợt 5). Thuần (trừ crypto), có test.
  */
 
 export const REVALIDATE_SKEW_MS = 5 * 60_000;
-const LOCALES = ['vi', 'en'] as const;
+// Đợt 5: trang ja/ko/th hiển thị bản en của CMS → làm mới mọi locale giao diện
+const LOCALES = ALL_LOCALES;
 
 export function signRevalidate(secret: string, timestamp: string, body: string): string {
   return `sha256=${createHmac('sha256', secret).update(`${timestamp}.${body}`).digest('hex')}`;
@@ -55,7 +57,9 @@ export interface RevalidationPlan {
 /** Đường dẫn CMS → đường dẫn web theo locale (`/` → `/vi`, `/en`; `/sitemap.xml` giữ nguyên; slug trang `home` = `/`) */
 export function revalidationPlan(p: RevalidatePayload): RevalidationPlan {
   const locales = (p.locales ?? LOCALES).filter((l): l is (typeof LOCALES)[number] => (LOCALES as readonly string[]).includes(l));
-  const useLocales = locales.length ? locales : [...LOCALES];
+  // Đợt 5: CMS chỉ có vi/en – trang ja/ko/th hiển thị bản en → bản en đổi thì làm mới cả các locale đó
+  const expanded = locales.includes('en') ? [...new Set([...locales, ...LOCALES.filter((l) => l !== 'vi')])] : locales;
+  const useLocales = expanded.length ? expanded : [...LOCALES];
   const paths = new Set<string>();
   for (const raw of p.paths) {
     if (raw === '/sitemap.xml' || raw === '/robots.txt') {

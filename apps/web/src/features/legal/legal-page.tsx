@@ -3,6 +3,7 @@ import { FileText, Scale } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle, Badge } from '@allingo/ui';
 import { Link } from '@/i18n/navigation';
 import { fetchPoliciesServer, type Policy } from '@/lib/s12-api';
+import { intlLocaleOf } from '@/lib/intl-locale';
 
 /**
  * Văn bản pháp lý (RSC). S12: phiên bản/ngày hiệu lực/trạng thái duyệt đọc từ `GET /legal/policies` (cache 300 s; lỗi → phiên bản
@@ -31,11 +32,11 @@ export async function LegalPage({ locale, kind }: { locale: string; kind: LegalD
   const policy = policies?.find((p) => p.type === TYPE_OF[kind]) ?? null;
   const body = t.raw(KEYS[kind].body) as string[];
   // Tiêu đề theo API khi có (đa ngôn ngữ), không thì bản dịch web
-  const title = (policy?.title && (locale === 'en' ? policy.title.en : policy.title.vi)) || t(KEYS[kind].title);
+  const title = (policy?.title && (locale === 'vi' ? policy.title.vi : policy.title.en || policy.title.vi)) || t(KEYS[kind].title);
   const version = policy?.version ?? process.env.NEXT_PUBLIC_POLICY_VERSION ?? '2026-11';
   const effective = policy?.effective_date ?? `${version}-01`.slice(0, 10);
   const draft = !policy || policy.status === 'draft_pending_legal_review';
-  const date = new Intl.DateTimeFormat(locale === 'en' ? 'en-GB' : 'vi-VN', { dateStyle: 'long', timeZone: 'Asia/Ho_Chi_Minh' }).format(new Date(`${effective}T00:00:00+07:00`));
+  const date = new Intl.DateTimeFormat(intlLocaleOf(locale), { dateStyle: 'long', timeZone: 'Asia/Ho_Chi_Minh' }).format(new Date(`${effective}T00:00:00+07:00`));
 
   return (
     <article className="mx-auto max-w-3xl space-y-6 px-4 py-12 sm:px-6 sm:py-16" data-testid="legal-page" data-doc={kind} data-status={policy?.status ?? 'fallback'}>

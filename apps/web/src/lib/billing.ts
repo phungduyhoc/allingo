@@ -2,6 +2,7 @@ import { ApiError } from '@allingo/api-client';
 import { buyerInfoSchema, normalizeVnTaxCode, type BuyerInfo, type OrderStatus, type PromotionValidateResult } from '@allingo/schemas/api/billing';
 import { type planSchema } from '@allingo/schemas/api/core';
 import type { z } from 'zod';
+import { intlLocaleOf } from './intl-locale';
 
 /**
  * Hàm thuần cho billing ở web (S7/S8): định dạng VND, giá hiển thị (compare_at, mã khuyến mãi), nhóm gói theo program,
@@ -17,9 +18,9 @@ export const TRIAL_PROMO_CODE = 'PRO7DAY';
 
 export { normalizeVnTaxCode };
 
-/** 199000 → "199.000 ₫" (vi) / "₫199,000" (en). VND là số nguyên đồng. */
+/** 199000 → "199.000 ₫" (vi) / "₫199,000" (en, ja…). VND là số nguyên đồng. */
 export function formatVnd(amount: number, locale: string): string {
-  return new Intl.NumberFormat(locale === 'vi' ? 'vi-VN' : 'en-US', { style: 'currency', currency: 'VND', maximumFractionDigits: 0 }).format(Math.round(amount));
+  return new Intl.NumberFormat(locale === 'en' ? 'en-US' : intlLocaleOf(locale), { style: 'currency', currency: 'VND', maximumFractionDigits: 0 }).format(Math.round(amount));
 }
 
 /** % tiết kiệm so với giá gốc (`compare_at`); không có/không rẻ hơn → null */

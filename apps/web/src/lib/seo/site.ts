@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { isAppLocale } from '@allingo/i18n/locales';
 
 /**
  * URL công khai & metadata đa ngôn ngữ cho marketing (S10): canonical theo locale + hreflang (vi, en, x-default = vi). Đường dẫn
@@ -13,7 +14,7 @@ export function siteUrl(): string {
 }
 
 export function localePath(locale: string, path: string): string {
-  const l = locale === 'en' ? 'en' : 'vi';
+  const l = isAppLocale(locale) ? locale : 'vi';
   const p = path === '/' || path === '' ? '' : path.startsWith('/') ? path : `/${path}`;
   return `/${l}${p}`;
 }

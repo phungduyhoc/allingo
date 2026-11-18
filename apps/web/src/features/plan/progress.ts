@@ -1,5 +1,6 @@
 import { WEEKDAY_CODES, type PlanWeek, type StudyPlan } from '@allingo/schemas/api/learning-plan';
 import { levelForXp } from '@allingo/schemas/product/xp';
+import { intlLocaleOf } from '@/lib/intl-locale';
 
 /**
  * Định dạng tiến độ / dự báo / ngày của lộ trình (thuần, có test). Ngày lộ trình là ngày LỊCH của người học (YYYY-MM-DD) – luôn
@@ -44,7 +45,7 @@ export function xpLevelView(total: number, apiLevel?: number, apiNextAt?: number
 }
 
 const dateOf = (iso: string) => new Date(`${iso}T00:00:00Z`);
-const intlLocale = (locale: string) => (locale === 'vi' ? 'vi-VN' : 'en-GB');
+const intlLocale = (locale: string) => intlLocaleOf(locale);
 
 /** "Th 2, 03/11" / "Mon 03 Nov" – ngày lịch (UTC) */
 export function formatDay(iso: string, locale: string, opts: Intl.DateTimeFormatOptions = { weekday: 'short', day: '2-digit', month: '2-digit' }): string {

@@ -1,6 +1,7 @@
 import { defineConfig } from 'tsup';
 export default defineConfig({
-  entry: ['src/index.ts'],
+  // Đợt 5: entry `locales` riêng (không JSON) cho code client
+  entry: ['src/index.ts', 'src/locales.ts'],
   format: ['esm', 'cjs'],
   dts: true,
   sourcemap: true,

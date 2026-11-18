@@ -18,6 +18,7 @@ import { getErrorCode } from '@/lib/errors';
 import { useLocalized } from '@/lib/localized';
 import { queryKeys, useEntitlements, useMe } from '@/lib/queries';
 import { ErrorState } from '@/components/states';
+import { intlLocaleOf } from '@/lib/intl-locale';
 
 type Period = 'monthly' | 'yearly' | 'lifetime';
 const PERIODS: Period[] = ['monthly', 'yearly', 'lifetime'];
@@ -77,7 +78,7 @@ export function PricingClient() {
   const redeem = useMutation({
     mutationFn: (c: string) => redeemPromotion({ code: c, program }),
     onSuccess: (r) => {
-      if (r.kind === 'trial_days') toast.success(tb('trial.started', { date: r.trial_ends_at ? new Date(r.trial_ends_at).toLocaleDateString(locale === 'vi' ? 'vi-VN' : 'en-GB') : '' }));
+      if (r.kind === 'trial_days') toast.success(tb('trial.started', { date: r.trial_ends_at ? new Date(r.trial_ends_at).toLocaleDateString(intlLocaleOf(locale)) : '' }));
       else toast.success(tb('promo.creditsGranted', { credits: r.credits_granted }));
       void qc.invalidateQueries({ queryKey: queryKeys.entitlements });
       void qc.invalidateQueries({ queryKey: billingKeys.subscriptions });
