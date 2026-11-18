@@ -5137,6 +5137,18 @@
       "plans": "See plans on the web",
       "logout": "Sign out",
       "version": "Version {version}"
+    },
+    "push": {
+      "title": "Phone notifications",
+      "enable": "Turn on notifications",
+      "status": {
+        "on": "On – study reminders, grading results and account updates.",
+        "off": "Off.",
+        "denied": "Your phone is blocking Allingo notifications – turn them back on in your phone Settings.",
+        "unsupported": "This device cannot receive push notifications (emulator).",
+        "no_project": "Push notifications are not configured in this app build.",
+        "failed": "Could not turn on notifications. Check your connection and try again."
+      }
     }
   }
 }

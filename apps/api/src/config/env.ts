@@ -197,6 +197,11 @@ export const envSchema = z.object({
   // auto: web-push khi có khoá VAPID; memory: sender giả trong process (test/dev không có trình duyệt nhận)
   PUSH_SENDER: z.enum(['auto', 'webpush', 'memory']).default('auto'),
   PUSH_TTL_SECONDS: z.coerce.number().int().min(0).max(2_419_200).default(3600),
+  // Đợt 6 (S216) – push app mobile qua Expo: auto (test → memory, còn lại Expo thật) | expo | memory | off. EXPO_ACCESS_TOKEN khi bật
+  // "Enhanced push security" trong dự án EAS (khuyến nghị production)
+  EXPO_PUSH_MODE: z.enum(['auto', 'expo', 'memory', 'off']).default('auto'),
+  EXPO_PUSH_URL: z.string().url().default('https://exp.host/--/api/v2/push/send'),
+  EXPO_ACCESS_TOKEN: z.string().optional(),
 
   SPEECH_PROVIDER: z.enum(['mock', 'azure']).default('mock'),
   AZURE_SPEECH_KEY: z.string().optional(),

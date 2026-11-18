@@ -1,6 +1,8 @@
-export { GrowthModule, createPushSender } from './growth.module.js';
+export { GrowthModule, createPushSender, createExpoPushSender } from './growth.module.js';
 export { NotificationsService, DEFAULT_PREFERENCES, DEFAULT_CATEGORIES } from './notifications.service.js';
 export { MemoryPushSender, WebPushSender, PUSH_SENDER, generateVapidKeys, type PushSender, type PushSendResult, type PushTarget } from './push/push-sender.js';
+// Đợt 6 – push app mobile (Expo)
+export { EXPO_PUSH_SENDER, ExpoHttpPushSender, MemoryExpoPushSender, type ExpoMessage, type ExpoPushSender, type ExpoTicketResult } from './push/expo-push-sender.js';
 export { BillingNotificationsListener, BILLING_TEMPLATES } from './billing-notifications.listener.js';
 // S8
 export { NotificationService, type SendOptions, type ChannelResult } from './notify/notification.service.js';

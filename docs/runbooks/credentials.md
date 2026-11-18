@@ -37,6 +37,7 @@ model sinh nội dung. Riêng Zalo: lấy access token có thể làm mới toke
 | `email` | SMTP / Resend / Amazon SES | `EMAIL_PROVIDER`, `SMTP_*` / `RESEND_API_KEY` / `SES_*` | Mailpit (dev) | Xác minh tên miền gửi (SPF/DKIM/DMARC) trước beta |
 | `esms` | eSMS.vn → Quản lý API + đăng ký brandname | `ESMS_API_KEY/SECRET_KEY/BRANDNAME`, `ESMS_OTP_TEMPLATE` | `ESMS_SANDBOX=true` | Brandname + mẫu OTP phải được nhà mạng duyệt (vài ngày); kiểm brandname chỉ có khi gửi thật |
 | `zalo_zns` | Zalo for Developers (app) + Zalo OA + ZNS | `ZALO_APP_ID/APP_SECRET`, `ZALO_ZNS_REFRESH_TOKEN`, `ZALO_ZNS_OTP_TEMPLATE_ID` | `ZALO_ZNS_MODE=development` | Xem §3 |
+| `expo_push` | Expo (EAS) → Project → Credentials → *Enhanced push security* | `EXPO_PUSH_MODE`, `EXPO_ACCESS_TOKEN` | – | App cần `extra.eas.projectId` (EAS) + APNs key / FCM v1 cấu hình trong EAS; token thiết bị đăng ký qua `POST /me/push-tokens` |
 | `web_push` | Tự sinh | `VAPID_PUBLIC_KEY/PRIVATE_KEY`, `NEXT_PUBLIC_VAPID_PUBLIC_KEY` | – | `pnpm --filter @allingo/api push:vapid`; đổi khoá = mọi trình duyệt đăng ký lại |
 | `gemini` | Google AI Studio / Vertex | `GOOGLE_GENERATIVE_AI_API_KEY` | – | Kiểm có model `GEMINI_*` (cả Live khi bật voice) |
 | `anthropic` | Anthropic Console | `ANTHROPIC_API_KEY` | – | |

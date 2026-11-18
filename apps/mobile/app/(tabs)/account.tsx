@@ -5,6 +5,7 @@ import { useTranslations } from 'use-intl';
 import { LOCALES, type AppLocale } from '@allingo/i18n';
 import { PROGRAM_CODES, type ProgramCode } from '@allingo/schemas';
 import { WEB_URL } from '@/config';
+import { isPushRegistered, pushPermission } from '@/push';
 import { useSession } from '@/session';
 import { Body, Button, Card, Screen, Title } from '@/ui';
 
@@ -12,8 +13,23 @@ import { Body, Button, Card, Screen, Title } from '@/ui';
 export default function AccountScreen() {
   const t = useTranslations('mobile.account');
   const tl = useTranslations('settings.locales');
-  const { user, program, setProgram, locale, setLocale, logout, pending, queue, refreshPending, api } = useSession();
+  const { user, program, setProgram, locale, setLocale, logout, pending, queue, refreshPending, api, enablePush } =
+    useSession();
   const [busy, setBusy] = React.useState(false);
+  const tp = useTranslations('mobile.push');
+  const [push, setPush] = React.useState<'on' | 'off' | 'denied' | 'unsupported' | 'no_project' | 'failed'>('off');
+  const [pushBusy, setPushBusy] = React.useState(false);
+  React.useEffect(() => {
+    void (async () => {
+      if (await isPushRegistered()) setPush('on');
+      else if ((await pushPermission()) === 'denied') setPush('denied');
+    })();
+  }, []);
+  const turnOnPush = async () => {
+    setPushBusy(true);
+    const r = await enablePush().finally(() => setPushBusy(false));
+    setPush(r === 'registered' ? 'on' : r);
+  };
 
   const chooseLocale = async (l: AppLocale) => {
     setLocale(l);
@@ -54,6 +70,19 @@ export default function AccountScreen() {
             />
           ))}
         </View>
+      </Card>
+      <Card>
+        <Body style={{ fontWeight: '600' }}>{tp('title')}</Body>
+        <Body muted>{tp(`status.${push}`)}</Body>
+        {push === 'off' || push === 'failed' ? (
+          <Button
+            variant="outline"
+            label={tp('enable')}
+            busy={pushBusy}
+            onPress={() => void turnOnPush()}
+            testID="push-enable"
+          />
+        ) : null}
       </Card>
       <Card>
         <Body>{pending > 0 ? t('pending', { count: pending }) : t('synced')}</Body>

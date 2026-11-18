@@ -5137,6 +5137,18 @@
       "plans": "Xem gói trên web",
       "logout": "Đăng xuất",
       "version": "Phiên bản {version}"
+    },
+    "push": {
+      "title": "Thông báo trên điện thoại",
+      "enable": "Bật thông báo",
+      "status": {
+        "on": "Đang bật – nhắc học, kết quả chấm bài và tin tài khoản.",
+        "off": "Đang tắt.",
+        "denied": "Máy đang chặn thông báo của Allingo – bật lại trong Cài đặt của điện thoại.",
+        "unsupported": "Thiết bị này không nhận được thông báo đẩy (máy ảo).",
+        "no_project": "Bản app này chưa cấu hình thông báo đẩy.",
+        "failed": "Chưa bật được thông báo. Kiểm tra mạng rồi thử lại."
+      }
     }
   }
 }

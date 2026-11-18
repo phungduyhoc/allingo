@@ -19,6 +19,13 @@ Câu hỏi: hỗ trợ `mcq_single` (TOEIC Part 1–7 và câu một đáp án c
 `src/offline/queue.ts`: lượt ôn SRS (idempotent theo `reviewed_at`) và đáp án bài làm (PUT ghi đè, gộp theo attempt) vào hàng đợi
 AsyncStorage khi mất mạng; gửi lại khi có mạng (NetInfo) hoặc app về foreground. Dữ liệu đọc (danh sách đề, thẻ) chưa cache ngoại tuyến.
 
+## Thông báo đẩy (Đợt 6 – S216)
+`src/push.ts`: Tài khoản → *Bật thông báo* hỏi quyền hệ thống → `getExpoPushTokenAsync({ projectId })` → `POST /me/push-tokens`;
+mở app khi đã có quyền → đăng ký lại (không hỏi); đăng xuất → `DELETE /me/push-tokens/{id}`. Bấm thông báo → `pushTargetRoute(data.url)`
+(đường dẫn web → tab Hôm nay / Ôn từ / Luyện tập / Nói / Tài khoản, kết quả bài) – không có màn tương ứng thì mở web.
+Cần **EAS projectId** trong `app.json` → `extra.eas.projectId` (trống → trạng thái "chưa cấu hình") và khoá APNs / FCM v1 trong
+dự án EAS; máy ảo không nhận push (`expo-device`). Server: `EXPO_PUSH_MODE`, `EXPO_ACCESS_TOKEN` (runbook credentials).
+
 ## Chạy
 ```bash
 pnpm --filter './packages/*' build          # gói dùng chung (dist)
@@ -30,6 +37,6 @@ pnpm --filter @allingo/mobile export:check  # Metro đóng gói JS Android (khô
 Android emulator gọi API máy chủ qua `10.0.2.2` (mặc định `app.json` → `extra.apiUrl`). Build phát hành (EAS) cần tài khoản Expo,
 Apple Developer, Google Play – Đợt 6.
 
-## Chưa làm (SPEC-ISSUES S216–S218)
-Push notification (cần EAS projectId + endpoint lưu Expo push token + sender ở growth), cache đọc ngoại tuyến, các dạng câu ngoài
+## Chưa làm (SPEC-ISSUES S217–S218, S226)
+Biên nhận giao push (`getReceipts`) và thử trên máy thật (S226), cache đọc ngoại tuyến, các dạng câu ngoài
 mcq_single, IELTS/TOEIC Writing, voice realtime trên app, đăng nhập Google/Apple.

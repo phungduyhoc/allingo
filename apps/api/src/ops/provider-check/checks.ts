@@ -337,6 +337,23 @@ const webPush: ProviderCheck = {
   },
 };
 
+const expoPush: ProviderCheck = {
+  id: 'expo_push',
+  group: 'messaging',
+  label: 'Expo push (app mobile)',
+  configured: (e) => e.EXPO_PUSH_MODE === 'expo' || (e.EXPO_PUSH_MODE === 'auto' && e.APP_ENV !== 'test'),
+  async run(ctx) {
+    // getReceipts với danh sách rỗng: kiểm kết nối + access token, không gửi tin
+    const headers: Record<string, string> = { accept: 'application/json', 'content-type': 'application/json' };
+    if (ctx.env.EXPO_ACCESS_TOKEN) headers.authorization = `Bearer ${ctx.env.EXPO_ACCESS_TOKEN}`;
+    const res = await ctx.fetch(ctx.env.EXPO_PUSH_URL.replace(/\/send$/, '/getReceipts'), { method: 'POST', headers, body: JSON.stringify({ ids: [] }), timeoutMs: ctx.timeoutMs });
+    if (res.status === 401 || res.status === 403) return fail('EXPO_ACCESS_TOKEN bị từ chối');
+    if (res.status !== 200) return fail(`HTTP ${res.status}`);
+    if (!ctx.env.EXPO_ACCESS_TOKEN) return isDeployed(ctx.env) ? warn('kết nối OK · chưa có EXPO_ACCESS_TOKEN – nên bật Enhanced push security') : ok('kết nối OK (không access token)');
+    return ok('kết nối OK · access token hợp lệ');
+  },
+};
+
 // ------------------------------------------------------------------------------------------------ AI
 async function listModels(ctx: CheckContext, url: string, headers: Record<string, string>, pick: (r: Record<string, unknown>) => string[]): Promise<{ status: number; ids: string[] }> {
   const res = await ctx.fetch(url, { method: 'GET', headers, timeoutMs: ctx.timeoutMs });
@@ -595,6 +612,7 @@ export const PROVIDER_CHECKS: ProviderCheck[] = [
   esms,
   zaloZns,
   webPush,
+  expoPush,
   gemini,
   anthropic,
   openai,

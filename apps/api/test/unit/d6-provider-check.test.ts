@@ -226,6 +226,14 @@ describe('Đợt 6 – ops:check probe nhà cung cấp (HTTP giả)', () => {
     expect((await run1('turnstile', t, [verify(['invalid-input-secret'])])).status).toBe('fail');
   });
 
+  it('Expo push: getReceipts rỗng – token bị từ chối → lỗi; staging thiếu access token → cảnh báo', async () => {
+    const receipts = (status: number): Route => (u, i) => (u === 'https://exp.host/--/api/v2/push/getReceipts' && i.body === '{"ids":[]}' ? { status, body: { data: {} } } : null);
+    expect((await run1('expo_push', env(), [receipts(200)])).status).toBe('ok');
+    expect((await run1('expo_push', env({ EXPO_ACCESS_TOKEN: 'bad-token' }), [receipts(401)])).status).toBe('fail');
+    expect((await run1('expo_push', cleanStaging(), [receipts(200)])).status).toBe('warn');
+    expect((await runProviderChecks(only('expo_push'), ctx(env({ EXPO_PUSH_MODE: 'off' }), router([]).fetch)))[0]!.status).toBe('skip');
+  });
+
   it('Zalo ZNS: mẫu chưa duyệt → lỗi; refresh token sắp hết hạn → cảnh báo', async () => {
     const e = env({ ZALO_ZNS_OTP_TEMPLATE_ID: '123', ZALO_APP_ID: 'app', ZALO_APP_SECRET: 'sec', ZALO_ZNS_REFRESH_TOKEN: 'rt' });
     const info = (status: string): Route => (u, i) => (u.includes('/template/info/v2?template_id=123') && i.headers?.access_token === 'at-1' ? { status: 200, body: { error: 0, data: { status } } } : null);

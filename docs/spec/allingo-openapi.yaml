@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Allingo API
-  version: 1.1.0-d5
+  version: 1.1.0-d6
   summary: API nền tảng luyện thi AI Allingo (TOEIC · IELTS · JLPT · HSK)
   description: |
     Đặc tả REST API v1 cho web/PWA, mobile và Payload CMS.
@@ -1676,6 +1676,34 @@ paths:
       tags: [Growth]
       summary: Huỷ đăng ký Web Push của một thiết bị (v1.1 – S6)
       parameters: [ { name: subscriptionId, in: path, required: true, schema: { type: string, format: uuid } } ]
+      responses:
+        '204': { description: Đã huỷ }
+        '404': { $ref: '#/components/responses/Error' }
+  /me/push-tokens:
+    get:
+      tags: [Growth]
+      summary: Thiết bị app mobile đã đăng ký Expo push (v1.1 – Đợt 6)
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: object, properties: { data: { type: array, items: { $ref: '#/components/schemas/MobilePushToken' } }, next_cursor: { type: [string, 'null'] } } } } } }
+    post:
+      tags: [Growth]
+      summary: Đăng ký token Expo push của app mobile (v1.1 – Đợt 6, S216)
+      description: 'Idempotent theo `token`: đã có → 200 `created: false` (cập nhật nền tảng/phiên bản, chuyển sang người dùng hiện tại – máy đổi người đăng nhập); mới → 201. Lưu `ops.mobile_push_tokens`; token không bao giờ trả ra API. Server tắt Expo push (`EXPO_PUSH_MODE=off`) → 503 `feature_disabled`.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MobilePushTokenInput' }
+      responses:
+        '200': { description: Đã có, content: { application/json: { schema: { $ref: '#/components/schemas/MobilePushToken' } } } }
+        '201': { description: Đã đăng ký, content: { application/json: { schema: { $ref: '#/components/schemas/MobilePushToken' } } } }
+        '400': { $ref: '#/components/responses/Error' }
+        '503': { $ref: '#/components/responses/Error' }
+  /me/push-tokens/{tokenId}:
+    delete:
+      tags: [Growth]
+      summary: Huỷ đăng ký Expo push của một thiết bị (đăng xuất / tắt thông báo trong app – v1.1 – Đợt 6)
+      parameters: [ { name: tokenId, in: path, required: true, schema: { type: string, format: uuid } } ]
       responses:
         '204': { description: Đã huỷ }
         '404': { $ref: '#/components/responses/Error' }
@@ -4704,6 +4732,26 @@ components:
         keys: { type: object, required: [p256dh, auth], properties: { p256dh: { type: string }, auth: { type: string } } }
         user_agent: { type: string, maxLength: 300 }
         locale: { type: string, enum: [vi, en, ja, ko, th] }
+    MobilePushTokenInput:
+      type: object
+      description: 'Token Expo push của app (v1.1 – Đợt 6) – `Notifications.getExpoPushTokenAsync({ projectId })`'
+      required: [token, platform]
+      properties:
+        token: { type: string, pattern: '^Expo(nent)?PushToken\[[A-Za-z0-9_-]{10,}\]$', maxLength: 200 }
+        platform: { type: string, enum: [ios, android] }
+        app_version: { type: string, maxLength: 40 }
+        locale: { type: string, enum: [vi, en, ja, ko, th] }
+    MobilePushToken:
+      type: object
+      description: v1.1 – Đợt 6 (không trả token)
+      properties:
+        id: { type: string, format: uuid }
+        platform: { type: string, enum: [ios, android] }
+        app_version: { type: [string, 'null'] }
+        locale: { type: [string, 'null'] }
+        created_at: { type: string, format: date-time }
+        last_success_at: { type: [string, 'null'], format: date-time }
+        created: { type: boolean }
     RealtimeTokenInput:
       type: object
       required: [program, scenario]

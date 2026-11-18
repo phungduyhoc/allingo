@@ -12,6 +12,7 @@ import type { ProgramCode } from '@allingo/schemas';
 import { API_URL } from './config';
 import { MobileTokenStore, type SecureKV } from './auth/token-store';
 import { classifyStatus, OfflineQueue, type OfflineJob } from './offline/queue';
+import { registerPush, unregisterPush, type PushApi, type PushRegisterResult } from './push';
 
 export type Api = ReturnType<typeof createApiClient>;
 
@@ -37,6 +38,8 @@ interface SessionValue {
   queue: OfflineQueue;
   pending: number;
   refreshPending: () => Promise<void>;
+  /** Đợt 6: bật thông báo đẩy (hỏi quyền hệ thống) */
+  enablePush: () => Promise<PushRegisterResult>;
 }
 
 const SessionContext = React.createContext<SessionValue | null>(null);
@@ -107,6 +110,21 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
   );
   const refreshPending = React.useCallback(async () => setPending(await queue.size()), [queue]);
 
+  // Đợt 6 (S216): API token Expo push (POST /me/push-tokens · DELETE /me/push-tokens/{id})
+  const pushApi = React.useMemo<PushApi>(
+    () => ({
+      register: async (body) => {
+        const r = await api.POST('/me/push-tokens', { body });
+        return r.response.ok ? (unwrap(r) as unknown as { id: string }) : null;
+      },
+      unregister: async (id) => {
+        await api.DELETE('/me/push-tokens/{tokenId}', { params: { path: { tokenId: id } } });
+      },
+    }),
+    [api],
+  );
+  const enablePush = React.useCallback(() => registerPush(pushApi, { ask: true, locale }), [pushApi, locale]);
+
   const loadMe = React.useCallback(async () => {
     const me = unwrap(await api.GET('/me')) as unknown as MeUser;
     setUser(me);
@@ -154,6 +172,12 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     };
   }, [status, queue, refreshPending]);
 
+  // Đã đăng nhập + máy đã cho phép thông báo → đăng ký lại token (không hỏi quyền ở đây – nút trong Tài khoản mới hỏi)
+  React.useEffect(() => {
+    if (status !== 'signedIn') return;
+    void registerPush(pushApi, { ask: false, locale });
+  }, [status, pushApi, locale]);
+
   const login = React.useCallback(
     async (email: string, password: string) => {
       const body = unwrap(await api.POST('/auth/login', { body: { email, password } })) as unknown as {
@@ -168,13 +192,15 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
   );
 
   const logout = React.useCallback(async () => {
+    // Đợt 6: thiết bị không nhận thông báo của tài khoản đã đăng xuất
+    await unregisterPush(pushApi);
     const refresh_token = (await store.getRefreshToken()) ?? undefined;
     await api.POST('/auth/logout', { body: { refresh_token } as never }).catch(() => undefined);
     await store.setTokens(null);
     queryClient.clear();
     setUser(null);
     setStatus('signedOut');
-  }, [api, store]);
+  }, [api, store, pushApi]);
 
   const value: SessionValue = {
     status,
@@ -189,6 +215,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     queue,
     pending,
     refreshPending,
+    enablePush,
   };
   return (
     <SessionContext.Provider value={value}>

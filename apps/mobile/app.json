@@ -20,13 +20,27 @@
     "plugins": [
       "expo-router",
       "expo-secure-store",
-      ["expo-audio", { "microphonePermission": "Allingo dùng micro để ghi âm bài Speaking và luyện phát âm khi bạn bấm ghi âm." }],
-      "expo-notifications",
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "Allingo dùng micro để ghi âm bài Speaking và luyện phát âm khi bạn bấm ghi âm."
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "color": "#0B1F4B",
+          "defaultChannel": "default"
+        }
+      ],
       "expo-status-bar"
     ],
     "extra": {
       "apiUrl": "http://10.0.2.2:4000/v1",
-      "webUrl": "https://allingo.vn"
+      "webUrl": "https://allingo.vn",
+      "eas": {
+        "projectId": ""
+      }
     }
   }
 }

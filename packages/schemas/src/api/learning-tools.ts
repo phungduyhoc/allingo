@@ -313,6 +313,31 @@ export const pushSubscriptionSchema = z.object({
 export type PushSubscriptionView = z.infer<typeof pushSubscriptionSchema>;
 export const vapidPublicKeySchema = z.object({ public_key: z.string().nullable(), enabled: z.boolean() });
 
+/** Đợt 6 (S216): token Expo push của app mobile – `Notifications.getExpoPushTokenAsync({ projectId })` */
+export const MOBILE_PUSH_PLATFORMS = ['ios', 'android'] as const;
+export const mobilePushTokenInputSchema = z.object({
+  token: z
+    .string()
+    .max(200)
+    .regex(/^Expo(nent)?PushToken\[[A-Za-z0-9_-]{10,}\]$/, 'expo push token'),
+  platform: z.enum(MOBILE_PUSH_PLATFORMS),
+  app_version: z.string().max(40).optional(),
+  locale: localeSchema.optional(),
+});
+export type MobilePushTokenInput = z.infer<typeof mobilePushTokenInputSchema>;
+/** Không trả token (định danh thiết bị) */
+export const mobilePushTokenSchema = z.object({
+  id: uuidSchema,
+  platform: z.enum(MOBILE_PUSH_PLATFORMS),
+  app_version: z.string().nullable(),
+  locale: z.string().nullable(),
+  created_at: z.string(),
+  last_success_at: z.string().nullable(),
+  /** POST: false khi token đã đăng ký (cập nhật, chuyển chủ) */
+  created: z.boolean().optional(),
+});
+export type MobilePushTokenView = z.infer<typeof mobilePushTokenSchema>;
+
 /** Mẫu thông báo đẩy – web/service worker dịch theo i18n `push.<template_code>.title|body` khi title/body = null */
 export const PUSH_TEMPLATES = ['study_reminder', 'test'] as const;
 export const pushPayloadSchema = z.object({

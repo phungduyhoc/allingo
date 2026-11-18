@@ -104,6 +104,32 @@ export const opsProviderTokens = ops.table('provider_tokens', {
   updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'date' }).defaultNow().notNull(),
 });
 
+export const opsMobilePushTokens = ops.table(
+  'mobile_push_tokens',
+  {
+    id: uuid().defaultRandom().primaryKey().notNull(),
+    userId: uuid('user_id').notNull(),
+    token: text().notNull(),
+    platform: text().notNull(),
+    appVersion: text('app_version'),
+    locale: text(),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'date' }).defaultNow().notNull(),
+    lastSuccessAt: timestamp('last_success_at', { withTimezone: true, mode: 'date' }),
+    failureCount: smallint('failure_count').default(0).notNull(),
+  },
+  (table) => [
+    index('ix_mobile_push_tokens_user').using('btree', table.userId.asc().nullsLast().op('uuid_ops')),
+    foreignKey({
+      columns: [table.userId],
+      foreignColumns: [iamUsers.id],
+      name: 'mobile_push_tokens_user_id_fkey',
+    }).onDelete('cascade'),
+    unique('mobile_push_tokens_token_key').on(table.token),
+    check('mobile_push_tokens_platform_check', sql`platform = ANY (ARRAY['ios'::text, 'android'::text])`),
+  ],
+);
+
 export const opsFeedback = ops.table(
   'feedback',
   {

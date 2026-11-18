@@ -12,6 +12,7 @@ import { LearningNotificationsListener } from './learning-notifications.listener
 import { StudyRemindersService } from './study-reminders.service.js';
 import { NotificationService } from './notify/notification.service.js';
 import { MemoryPushSender, PUSH_SENDER, WebPushSender, type PushSender } from './push/push-sender.js';
+import { EXPO_PUSH_SENDER, ExpoHttpPushSender, MemoryExpoPushSender, type ExpoPushSender } from './push/expo-push-sender.js';
 import { ReferralController } from './referral/referral.controller.js';
 import { ReferralListener } from './referral/referral.listener.js';
 import { ReferralService } from './referral/referral.service.js';
@@ -44,6 +45,14 @@ export function createPushSender(env: Env): PushSender | null {
   return null;
 }
 
+/** Đợt 6 (S216): sender Expo cho app mobile – off → null (POST /me/push-tokens 503); test → bộ nhớ */
+export function createExpoPushSender(env: Env): ExpoPushSender | null {
+  const mode = env.EXPO_PUSH_MODE === 'auto' ? (env.APP_ENV === 'test' ? 'memory' : 'expo') : env.EXPO_PUSH_MODE;
+  if (mode === 'off') return null;
+  if (mode === 'memory') return new MemoryExpoPushSender();
+  return new ExpoHttpPushSender({ url: env.EXPO_PUSH_URL, accessToken: env.EXPO_ACCESS_TOKEN || undefined, timeoutMs: 10_000 });
+}
+
 /**
  * growth (tầng 4): thông báo & Web Push (S6), NotificationService đa kênh + mẫu vi/en + tuỳ chọn theo loại + huỷ đăng ký ký HMAC,
  * thông báo billing/hoá đơn/dùng thử (S7→S8), referral (S8 – ADR-0030); S9: thông báo huy hiệu/đề xuất lộ trình, nhắc học
@@ -52,7 +61,7 @@ export function createPushSender(env: Env): PushSender | null {
 @Module({
   imports: [IamModule, BillingModule, LearningModule, CatalogModule, SpeechModule, TestEngineModule],
   controllers: [MeNotificationsController, PushPublicController, AdminNotificationsController, NotificationLinksController, ReferralController, BetaController, SupportController, AdminGrowthController, CalendarIntegrationController],
-  providers: [NotificationsService, NotificationService, BillingNotificationsListener, ReferralService, ReferralListener, GrowthJobsService, LearningNotificationsListener, StudyRemindersService, BetaService, BetaGateGuard, FeedbackService, SupportService, SurveysService, S12NotificationsListener, { provide: PUSH_SENDER, inject: [ENV], useFactory: createPushSender }, CalendarIntegrationService, CalendarPlanListener, { provide: GOOGLE_CALENDAR_CLIENT, inject: [ENV], useFactory: createGoogleCalendarClient }],
+  providers: [NotificationsService, NotificationService, BillingNotificationsListener, ReferralService, ReferralListener, GrowthJobsService, LearningNotificationsListener, StudyRemindersService, BetaService, BetaGateGuard, FeedbackService, SupportService, SurveysService, S12NotificationsListener, { provide: PUSH_SENDER, inject: [ENV], useFactory: createPushSender }, { provide: EXPO_PUSH_SENDER, inject: [ENV], useFactory: createExpoPushSender }, CalendarIntegrationService, CalendarPlanListener, { provide: GOOGLE_CALENDAR_CLIENT, inject: [ENV], useFactory: createGoogleCalendarClient }],
   exports: [NotificationsService, NotificationService, ReferralService, StudyRemindersService, PUSH_SENDER, BetaService, BetaGateGuard, FeedbackService, SupportService, SurveysService, CalendarIntegrationService, GOOGLE_CALENDAR_CLIENT],
 })
 export class GrowthModule {}

@@ -134,6 +134,13 @@
       "when": 1795003200000,
       "tag": "0019_d6_provider_tokens",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1795089600000,
+      "tag": "0020_d6_mobile_push_tokens",
+      "breakpoints": true
     }
   ]
 }
