@@ -1,0 +1,12 @@
+node_modules/
+.expo/
+.expo-export/
+dist/
+# expo prebuild (dự án native sinh tự động – không commit)
+android/
+ios/
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision

@@ -1,0 +1,32 @@
+{
+  "expo": {
+    "name": "Allingo",
+    "slug": "allingo",
+    "scheme": "allingo",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "ios": {
+      "bundleIdentifier": "vn.allingo.app",
+      "supportsTablet": true,
+      "infoPlist": {
+        "NSMicrophoneUsageDescription": "Allingo dùng micro để ghi âm bài Speaking và luyện phát âm khi bạn bấm ghi âm."
+      }
+    },
+    "android": {
+      "package": "vn.allingo.app",
+      "permissions": ["RECORD_AUDIO"]
+    },
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      ["expo-audio", { "microphonePermission": "Allingo dùng micro để ghi âm bài Speaking và luyện phát âm khi bạn bấm ghi âm." }],
+      "expo-notifications",
+      "expo-status-bar"
+    ],
+    "extra": {
+      "apiUrl": "http://10.0.2.2:4000/v1",
+      "webUrl": "https://allingo.vn"
+    }
+  }
+}

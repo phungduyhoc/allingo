@@ -5032,5 +5032,109 @@
         "desc": "Đủ 3 Part với giám khảo AI, nhận xét và band tham khảo ở cuối."
       }
     }
+  },
+  "mobile": {
+    "tabs": {
+      "today": "Hôm nay",
+      "practice": "Luyện tập",
+      "review": "Ôn từ",
+      "speaking": "Nói",
+      "account": "Tài khoản"
+    },
+    "login": {
+      "title": "Đăng nhập Allingo",
+      "subtitle": "Dùng tài khoản đã đăng ký trên web.",
+      "email": "Email",
+      "password": "Mật khẩu",
+      "submit": "Đăng nhập",
+      "failed": "Email hoặc mật khẩu không đúng.",
+      "network": "Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.",
+      "noAccount": "Chưa có tài khoản? Đăng ký và chọn gói trên web Allingo.",
+      "register": "Đăng ký trên web"
+    },
+    "today": {
+      "title": "Chào {name}",
+      "error": "Không tải được lộ trình hôm nay.",
+      "streak": "Chuỗi {days} ngày học",
+      "minutesLeft": "Còn {minutes} phút học hôm nay",
+      "noPlan": "Chưa có lộ trình – tạo lộ trình trên web để nhận việc mỗi ngày.",
+      "task": "{minutes} phút · {status, select, done {đã xong} skipped {đã bỏ qua} expired {hết hạn} other {chưa làm}}"
+    },
+    "practice": {
+      "title": "Luyện tập",
+      "subtitle": "Đề luyện theo Part và đề mini – có đáp án ngay sau mỗi câu.",
+      "error": "Không tải được danh sách đề.",
+      "locked": "Đề này cần gói Pro hoặc đã hết lượt hôm nay.",
+      "empty": "Chưa có đề luyện cho chương trình này.",
+      "meta": "{count} câu · {minutes} phút",
+      "start": "Bắt đầu"
+    },
+    "attempt": {
+      "play": "Nghe audio",
+      "unsupported": "Dạng câu này chưa có trên app – hãy làm trên web.",
+      "correct": "Chính xác!",
+      "wrong": "Chưa đúng.",
+      "question": "Câu {n}/{total}",
+      "savedOffline": "Đang ngoại tuyến – đáp án được lưu trên máy và sẽ gửi khi có mạng.",
+      "submitFailed": "Không nộp được bài. Kiểm tra mạng rồi thử lại.",
+      "loadFailed": "Không tải được bài làm.",
+      "prev": "Câu trước",
+      "next": "Câu sau",
+      "submit": "Nộp bài"
+    },
+    "result": {
+      "title": "Kết quả",
+      "error": "Không tải được kết quả.",
+      "score": "{correct}/{total} câu đúng",
+      "scaled": "Điểm ước tính: {score}",
+      "xp": "+{xp} XP",
+      "item": "Câu {n}: bạn chọn {yours} · đáp án {right}",
+      "back": "Về luyện tập"
+    },
+    "review": {
+      "title": "Ôn từ vựng",
+      "queued": "{count} lượt ôn đang chờ gửi",
+      "error": "Không tải được thẻ ôn.",
+      "done": "Bạn đã ôn hết thẻ đến hạn hôm nay.",
+      "reload": "Tải lại",
+      "progress": "Thẻ {n}/{total}",
+      "show": "Xem nghĩa",
+      "rating1": "Quên",
+      "rating2": "Khó",
+      "rating3": "Nhớ",
+      "rating4": "Dễ"
+    },
+    "speaking": {
+      "title": "Luyện nói",
+      "subtitle": "Ghi âm câu trả lời – AI chấm theo tiêu chí giám khảo.",
+      "consentTitle": "Đồng ý xử lý giọng nói",
+      "consentBody": "Allingo cần xử lý bản ghi âm để chấm điểm. Bản ghi được lưu tối đa theo chính sách và có thể xoá bất cứ lúc nào.",
+      "consentDecline": "Không đồng ý",
+      "consentAccept": "Đồng ý",
+      "micDenied": "Chưa cấp quyền micro cho Allingo.",
+      "failed": "Không gửi được bài nói. Thử lại sau.",
+      "quota": "Bạn đã hết lượt chấm Speaking hôm nay.",
+      "pro": "Chấm Speaking cần gói Pro.",
+      "record": "Bắt đầu ghi âm",
+      "stop": "Dừng và nộp ({seconds} giây)",
+      "uploading": "Đang tải bản ghi…",
+      "grading": "AI đang chấm…",
+      "score": "Điểm: {score}",
+      "back": "Chọn đề khác",
+      "loadFailed": "Không tải được đề Speaking.",
+      "empty": "Chưa có đề Speaking cho chương trình này.",
+      "choose": "Làm đề này"
+    },
+    "account": {
+      "title": "Tài khoản",
+      "program": "Chương trình đang học",
+      "language": "Ngôn ngữ giao diện",
+      "pending": "{count} thao tác chờ đồng bộ",
+      "synced": "Đã đồng bộ",
+      "syncNow": "Đồng bộ ngay",
+      "plans": "Xem gói trên web",
+      "logout": "Đăng xuất",
+      "version": "Phiên bản {version}"
+    }
   }
 }

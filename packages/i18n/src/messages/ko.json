@@ -4086,5 +4086,109 @@
         "desc": "AI 시험관과 3개 파트를 모두 진행하고, 마지막에 피드백과 참고 밴드를 받아요."
       }
     }
+  },
+  "mobile": {
+    "tabs": {
+      "today": "오늘",
+      "practice": "연습",
+      "review": "단어 복습",
+      "speaking": "말하기",
+      "account": "계정"
+    },
+    "login": {
+      "title": "Allingo 로그인",
+      "subtitle": "웹에서 가입한 계정을 사용해 주세요.",
+      "email": "이메일",
+      "password": "비밀번호",
+      "submit": "로그인",
+      "failed": "이메일 또는 비밀번호가 올바르지 않아요.",
+      "network": "서버에 연결할 수 없어요. 네트워크를 확인하고 다시 시도해 주세요.",
+      "noAccount": "계정이 없나요? Allingo 웹에서 가입하고 요금제를 선택해 주세요.",
+      "register": "웹에서 가입"
+    },
+    "today": {
+      "title": "안녕하세요, {name}님",
+      "error": "오늘의 학습 계획을 불러오지 못했어요.",
+      "streak": "{days}일 연속 학습 중",
+      "minutesLeft": "오늘 남은 학습 시간 {minutes}분",
+      "noPlan": "아직 학습 계획이 없어요. 웹에서 계획을 만들면 매일 할 일을 받을 수 있어요.",
+      "task": "{minutes}분 · {status, select, done {완료} skipped {건너뜀} expired {만료} other {할 일}}"
+    },
+    "practice": {
+      "title": "연습",
+      "subtitle": "파트별 연습과 미니 테스트 – 문제마다 바로 정답을 확인해요.",
+      "error": "테스트 목록을 불러오지 못했어요.",
+      "locked": "이 테스트는 Pro가 필요하거나 오늘 한도에 도달했어요.",
+      "empty": "이 프로그램에는 아직 연습 테스트가 없어요.",
+      "meta": "{count}문제 · {minutes}분",
+      "start": "시작"
+    },
+    "attempt": {
+      "play": "오디오 재생",
+      "unsupported": "이 문제 유형은 아직 앱에서 지원하지 않아요. 웹에서 풀어 주세요.",
+      "correct": "정답이에요!",
+      "wrong": "오답이에요.",
+      "question": "문제 {n}/{total}",
+      "savedOffline": "오프라인 상태예요. 답안은 기기에 저장되고 온라인이 되면 전송돼요.",
+      "submitFailed": "제출하지 못했어요. 네트워크를 확인하고 다시 시도해 주세요.",
+      "loadFailed": "응시 정보를 불러오지 못했어요.",
+      "prev": "이전",
+      "next": "다음",
+      "submit": "제출"
+    },
+    "result": {
+      "title": "결과",
+      "error": "결과를 불러오지 못했어요.",
+      "score": "{correct}/{total}문제 정답",
+      "scaled": "예상 점수: {score}",
+      "xp": "+{xp} XP",
+      "item": "{n}번: 내 답 {yours} · 정답 {right}",
+      "back": "연습으로 돌아가기"
+    },
+    "review": {
+      "title": "단어 복습",
+      "queued": "전송 대기 중인 복습 {count}개",
+      "error": "복습 카드를 불러오지 못했어요.",
+      "done": "오늘 복습할 카드를 모두 끝냈어요.",
+      "reload": "새로고침",
+      "progress": "카드 {n}/{total}",
+      "show": "뜻 보기",
+      "rating1": "다시",
+      "rating2": "어려움",
+      "rating3": "기억함",
+      "rating4": "쉬움"
+    },
+    "speaking": {
+      "title": "말하기 연습",
+      "subtitle": "답변을 녹음하면 AI가 시험관 기준으로 채점해요.",
+      "consentTitle": "음성 처리 동의",
+      "consentBody": "채점을 위해 Allingo가 녹음을 처리해야 해요. 녹음은 정책에서 정한 기간 동안만 보관되며 언제든지 삭제할 수 있어요.",
+      "consentDecline": "동의 안 함",
+      "consentAccept": "동의",
+      "micDenied": "Allingo에 마이크 권한이 허용되지 않았어요.",
+      "failed": "답변을 보내지 못했어요. 잠시 후 다시 시도해 주세요.",
+      "quota": "오늘 말하기 채점 횟수를 모두 사용했어요.",
+      "pro": "말하기 채점은 Pro가 필요해요.",
+      "record": "녹음 시작",
+      "stop": "멈추고 제출 ({seconds}초)",
+      "uploading": "녹음을 업로드하는 중…",
+      "grading": "AI가 채점하는 중…",
+      "score": "점수: {score}",
+      "back": "다른 과제 선택",
+      "loadFailed": "말하기 과제를 불러오지 못했어요.",
+      "empty": "이 프로그램에는 아직 말하기 과제가 없어요.",
+      "choose": "이 과제 풀기"
+    },
+    "account": {
+      "title": "계정",
+      "program": "학습 중인 프로그램",
+      "language": "화면 언어",
+      "pending": "동기화 대기 중인 작업 {count}개",
+      "synced": "모두 동기화됐어요",
+      "syncNow": "지금 동기화",
+      "plans": "웹에서 요금제 보기",
+      "logout": "로그아웃",
+      "version": "버전 {version}"
+    }
   }
 }

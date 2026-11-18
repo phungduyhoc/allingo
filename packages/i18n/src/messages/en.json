@@ -5032,5 +5032,109 @@
         "desc": "All 3 parts with an AI examiner, feedback and a practice band at the end."
       }
     }
+  },
+  "mobile": {
+    "tabs": {
+      "today": "Today",
+      "practice": "Practice",
+      "review": "Review",
+      "speaking": "Speaking",
+      "account": "Account"
+    },
+    "login": {
+      "title": "Sign in to Allingo",
+      "subtitle": "Use the account you registered on the web.",
+      "email": "Email",
+      "password": "Password",
+      "submit": "Sign in",
+      "failed": "Incorrect email or password.",
+      "network": "Could not reach the server. Check your connection and try again.",
+      "noAccount": "No account yet? Sign up and choose a plan on the Allingo website.",
+      "register": "Sign up on the web"
+    },
+    "today": {
+      "title": "Hi {name}",
+      "error": "Could not load today's plan.",
+      "streak": "{days}-day study streak",
+      "minutesLeft": "{minutes} min left today",
+      "noPlan": "No study plan yet – create one on the web to get daily tasks.",
+      "task": "{minutes} min · {status, select, done {done} skipped {skipped} expired {expired} other {to do}}"
+    },
+    "practice": {
+      "title": "Practice",
+      "subtitle": "Part drills and mini tests – instant answers after each question.",
+      "error": "Could not load the tests.",
+      "locked": "This test needs Pro or you have reached today’s limit.",
+      "empty": "No practice tests for this programme yet.",
+      "meta": "{count} questions · {minutes} min",
+      "start": "Start"
+    },
+    "attempt": {
+      "play": "Play audio",
+      "unsupported": "This question type is not in the app yet – please use the web.",
+      "correct": "Correct!",
+      "wrong": "Not quite.",
+      "question": "Question {n}/{total}",
+      "savedOffline": "Offline – your answers are saved on this device and will be sent when you are back online.",
+      "submitFailed": "Could not submit. Check your connection and try again.",
+      "loadFailed": "Could not load the attempt.",
+      "prev": "Previous",
+      "next": "Next",
+      "submit": "Submit"
+    },
+    "result": {
+      "title": "Result",
+      "error": "Could not load the result.",
+      "score": "{correct}/{total} correct",
+      "scaled": "Estimated score: {score}",
+      "xp": "+{xp} XP",
+      "item": "Q{n}: you chose {yours} · answer {right}",
+      "back": "Back to practice"
+    },
+    "review": {
+      "title": "Vocabulary review",
+      "queued": "{count} reviews waiting to sync",
+      "error": "Could not load review cards.",
+      "done": "You have reviewed all cards due today.",
+      "reload": "Reload",
+      "progress": "Card {n}/{total}",
+      "show": "Show meaning",
+      "rating1": "Again",
+      "rating2": "Hard",
+      "rating3": "Good",
+      "rating4": "Easy"
+    },
+    "speaking": {
+      "title": "Speaking practice",
+      "subtitle": "Record your answer – the AI grades it against examiner criteria.",
+      "consentTitle": "Voice processing consent",
+      "consentBody": "Allingo needs to process your recording to grade it. Recordings are kept only as long as the policy allows and can be deleted at any time.",
+      "consentDecline": "Decline",
+      "consentAccept": "Agree",
+      "micDenied": "Microphone access has not been granted to Allingo.",
+      "failed": "Could not send your answer. Please try again later.",
+      "quota": "You have used all Speaking grading for today.",
+      "pro": "Speaking grading needs Pro.",
+      "record": "Start recording",
+      "stop": "Stop and submit ({seconds} s)",
+      "uploading": "Uploading recording…",
+      "grading": "The AI is grading…",
+      "score": "Score: {score}",
+      "back": "Choose another task",
+      "loadFailed": "Could not load Speaking tasks.",
+      "empty": "No Speaking tasks for this programme yet.",
+      "choose": "Do this task"
+    },
+    "account": {
+      "title": "Account",
+      "program": "Current programme",
+      "language": "Interface language",
+      "pending": "{count} actions waiting to sync",
+      "synced": "Everything is synced",
+      "syncNow": "Sync now",
+      "plans": "See plans on the web",
+      "logout": "Sign out",
+      "version": "Version {version}"
+    }
   }
 }

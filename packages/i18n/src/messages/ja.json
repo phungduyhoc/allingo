@@ -4086,5 +4086,109 @@
         "desc": "AI試験官と3パートすべてを実施。最後にフィードバックと参考バンド。"
       }
     }
+  },
+  "mobile": {
+    "tabs": {
+      "today": "今日",
+      "practice": "練習",
+      "review": "単語復習",
+      "speaking": "スピーキング",
+      "account": "アカウント"
+    },
+    "login": {
+      "title": "Allingoにログイン",
+      "subtitle": "Webで登録したアカウントを使ってください。",
+      "email": "メールアドレス",
+      "password": "パスワード",
+      "submit": "ログイン",
+      "failed": "メールアドレスまたはパスワードが正しくありません。",
+      "network": "サーバーに接続できません。ネットワークを確認して、もう一度お試しください。",
+      "noAccount": "アカウントをお持ちでない方は、AllingoのWebで登録してプランを選んでください。",
+      "register": "Webで登録"
+    },
+    "today": {
+      "title": "こんにちは、{name}さん",
+      "error": "今日のプランを読み込めませんでした。",
+      "streak": "{days}日連続で学習中",
+      "minutesLeft": "今日の残り学習時間：{minutes}分",
+      "noPlan": "学習プランがまだありません。Webでプランを作成すると、毎日のタスクが届きます。",
+      "task": "{minutes}分 · {status, select, done {完了} skipped {スキップ} expired {期限切れ} other {未着手}}"
+    },
+    "practice": {
+      "title": "練習",
+      "subtitle": "Part別の演習とミニテスト。各問題のあとすぐに答えを確認できます。",
+      "error": "テスト一覧を読み込めませんでした。",
+      "locked": "このテストはProが必要か、今日の上限に達しています。",
+      "empty": "このプログラムの練習テストはまだありません。",
+      "meta": "{count}問 · {minutes}分",
+      "start": "開始"
+    },
+    "attempt": {
+      "play": "音声を再生",
+      "unsupported": "この問題形式はアプリ未対応です。Webでお取り組みください。",
+      "correct": "正解です！",
+      "wrong": "不正解です。",
+      "question": "問題 {n}/{total}",
+      "savedOffline": "オフラインです。解答は端末に保存され、オンラインに戻ると送信されます。",
+      "submitFailed": "提出できませんでした。ネットワークを確認して、もう一度お試しください。",
+      "loadFailed": "解答データを読み込めませんでした。",
+      "prev": "前へ",
+      "next": "次へ",
+      "submit": "提出"
+    },
+    "result": {
+      "title": "結果",
+      "error": "結果を読み込めませんでした。",
+      "score": "{correct}/{total}問正解",
+      "scaled": "推定スコア：{score}",
+      "xp": "+{xp} XP",
+      "item": "問{n}：あなたの解答 {yours} · 正解 {right}",
+      "back": "練習に戻る"
+    },
+    "review": {
+      "title": "単語復習",
+      "queued": "送信待ちの復習：{count}件",
+      "error": "復習カードを読み込めませんでした。",
+      "done": "今日の復習カードはすべて完了しました。",
+      "reload": "再読み込み",
+      "progress": "カード {n}/{total}",
+      "show": "意味を表示",
+      "rating1": "もう一度",
+      "rating2": "難しい",
+      "rating3": "覚えた",
+      "rating4": "簡単"
+    },
+    "speaking": {
+      "title": "スピーキング練習",
+      "subtitle": "解答を録音すると、AIが試験官の基準で採点します。",
+      "consentTitle": "音声処理への同意",
+      "consentBody": "採点のため、Allingoは録音を処理する必要があります。録音はポリシーで定めた期間のみ保存され、いつでも削除できます。",
+      "consentDecline": "同意しない",
+      "consentAccept": "同意する",
+      "micDenied": "Allingoにマイクへのアクセスが許可されていません。",
+      "failed": "解答を送信できませんでした。しばらくしてからお試しください。",
+      "quota": "今日のスピーキング採点回数を使い切りました。",
+      "pro": "スピーキング採点にはProが必要です。",
+      "record": "録音を開始",
+      "stop": "停止して提出（{seconds}秒）",
+      "uploading": "録音をアップロード中…",
+      "grading": "AIが採点中…",
+      "score": "スコア：{score}",
+      "back": "別の課題を選ぶ",
+      "loadFailed": "スピーキング課題を読み込めませんでした。",
+      "empty": "このプログラムのスピーキング課題はまだありません。",
+      "choose": "この課題に取り組む"
+    },
+    "account": {
+      "title": "アカウント",
+      "program": "学習中のプログラム",
+      "language": "表示言語",
+      "pending": "同期待ちの操作：{count}件",
+      "synced": "すべて同期済みです",
+      "syncNow": "今すぐ同期",
+      "plans": "Webでプランを見る",
+      "logout": "ログアウト",
+      "version": "バージョン {version}"
+    }
   }
 }

@@ -1,0 +1,49 @@
+{
+  "name": "@allingo/mobile",
+  "version": "0.1.0",
+  "private": true,
+  "description": "App Allingo iOS/Android (Expo, ADR-0018) – dùng chung @allingo/schemas, api-client, i18n, fsrs; đăng nhập bearer, không IAP",
+  "main": "expo-router/entry",
+  "scripts": {
+    "start": "expo start",
+    "android": "expo start --android",
+    "ios": "expo start --ios",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "lint": "eslint .",
+    "test": "jest --ci",
+    "export:check": "expo export --platform android --output-dir .expo-export --clear"
+  },
+  "dependencies": {
+    "@allingo/api-client": "workspace:*",
+    "@allingo/fsrs": "workspace:*",
+    "@allingo/i18n": "workspace:*",
+    "@allingo/schemas": "workspace:*",
+    "@react-native-async-storage/async-storage": "2.2.0",
+    "@react-native-community/netinfo": "12.0.1",
+    "@tanstack/react-query": "5.105.2",
+    "expo": "58.0.23",
+    "expo-audio": "~58.0.12",
+    "expo-constants": "~58.0.16",
+    "expo-device": "~58.0.5",
+    "expo-linking": "~58.0.17",
+    "expo-notifications": "~58.1.9",
+    "expo-router": "~58.0.32",
+    "expo-secure-store": "~58.0.3",
+    "expo-status-bar": "~58.0.5",
+    "react": "19.3.0",
+    "react-native": "0.88.1",
+    "react-native-safe-area-context": "~5.11.1",
+    "react-native-screens": "~4.30.1",
+    "use-intl": "4.14.9"
+  },
+  "devDependencies": {
+    "@allingo/config": "workspace:*",
+    "@testing-library/react-native": "^14.1.0",
+    "@types/jest": "30.0.0",
+    "@types/react": "~19.3.0",
+    "eslint": "^9.39.5",
+    "jest": "~30.5.2",
+    "jest-expo": "~58.0.15",
+    "typescript": "~5.9.3"
+  }
+}
