@@ -30,7 +30,8 @@ export type GateFeatureCode =
   | 'srs_new_cards'
   | 'streak_freeze'
   | 'phrasing_fix'
-  | 'video_translate';
+  | 'video_translate'
+  | 'voice_minutes';
 
 /** Mã tác vụ AI tính credit (ai.prompt_templates.code / ai.model_routes.task_code) */
 export type GateCreditTask =
@@ -172,6 +173,12 @@ export const FEATURE_GATES = {
     creditTask: 'segment_translate',
     endpoints: ['POST /videos/{videoId}/translate'],
     note: 'Đợt 1 – dịch phụ đề video shadowing YouTube (bản dịch lưu theo câu, dùng chung) – Free 3/ngày, Pro 30/ngày; video đã có bản dịch ngôn ngữ đó không tiêu lượt',
+  },
+  voice_realtime: {
+    entitlement: null,
+    quota: 'voice_minutes',
+    endpoints: ['POST /ai/realtime/token', 'POST /ai/realtime/sessions/{sessionId}/end', 'POST /webhooks/livekit'],
+    note: 'Đợt 5 – hội thoại giọng nói thời gian thực: cấp token cần còn ≥ 1 phút; phút tiêu khi phiên kết thúc (làm tròn lên, ≤ max_seconds) – Free 5/tháng, Pro 60/tháng (A371)',
   },
   notes: {
     entitlement: null,

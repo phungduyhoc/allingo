@@ -15,6 +15,7 @@ export const APP_PAGE_MESSAGES = {
   "(shell)/[program]/shadowing": ["common","errors","examLock","marketing.comingSoon","marketing.waitlist","programArea","programs","quota","shadowing","speechCommon","writing"],
   "(shell)/[program]/speaking/[questionId]": ["common","errors","examLock","marketing.comingSoon","marketing.waitlist","programArea","programs","quota","speaking","speechCommon","writing"],
   "(shell)/[program]/speaking/impromptu": ["common","errors","examLock","marketing.comingSoon","marketing.waitlist","programArea","programs","quota","speaking","speechCommon","writing"],
+  "(shell)/[program]/speaking/live": ["common","errors","marketing.comingSoon","marketing.waitlist","programArea","programs","voiceLive"],
   "(shell)/[program]/speaking": ["common","errors","examLock","marketing.comingSoon","marketing.waitlist","programArea","programs","quota","speaking","speechCommon","writing"],
   "(shell)/[program]/stats": ["common","dashboard","errorLog","errors","forecast","marketing.comingSoon","marketing.waitlist","programArea","programs","result.subskills","sections","stats"],
   "(shell)/[program]/test-sets": ["common","errors","marketing.comingSoon","marketing.waitlist","programArea","programs","quota","testSets"],

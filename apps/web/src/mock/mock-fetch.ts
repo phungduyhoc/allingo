@@ -24,6 +24,7 @@ import { contentToolsMock } from './content-tools';
 import { MOCK_WRITING_TASKS, writingMock } from './writing';
 import { b2bRoutes } from './b2b';
 import { integrationRoutes } from './integrations';
+import { voiceRoutes } from './voice';
 import { MOCK_SPEAKING_TASKS, speechMock } from './speech';
 import { isRegradableItem, TOEIC_SW_MAX_REGRADES } from '@allingo/schemas/api/toeic-sw';
 import { isSwTestSet, MOCK_SW_TEST_SETS, mockSwDraft, mockSwFormat, mockSwLockedStep, mockSwResult, mockSwStartStep } from './toeic-sw';
@@ -1380,6 +1381,26 @@ export function createMockFetch(): typeof fetch {
 
     // --------------------------------------------------------------------- Đợt 5: Google Calendar (giả lập OAuth + đồng bộ)
     ...integrationRoutes({ state, persist, route, json, error, uuid, nowIso, requireUser, currentUser }),
+    // Đợt 5: voice realtime (phòng giả lập)
+    ...voiceRoutes({
+      state,
+      persist,
+      route,
+      json,
+      error,
+      uuid,
+      nowIso,
+      requireUser,
+      currentUser,
+      voiceConsentVersion: VOICE_CONSENT_VERSION,
+      isPro: (userId) => {
+        const u = state.users[userId];
+        return !!u && isPro(u);
+      },
+      hasVoiceConsent: (userId) => (state.consents?.[userId] ?? []).some((c) => c.type === 'voice_processing' && !c.revoked_at && c.version === VOICE_CONSENT_VERSION),
+      usedMinutes: (userId) => usageOf(userId, 'voice_minutes', 'month'),
+      addMinutes: (userId, minutes) => bumpUsage(userId, 'voice_minutes', 'month', minutes),
+    }),
 
     // --------------------------------------------------------------------- Đợt 3: B2B (tổ chức, lớp, lời mời, giao bài, báo cáo)
     ...b2bRoutes({

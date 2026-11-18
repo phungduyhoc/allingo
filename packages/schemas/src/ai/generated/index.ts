@@ -15,6 +15,7 @@ export * from './check_question.js';
 export * from './segment_translate.js';
 export * from './plan_adjust.js';
 export * from './guard_classify.js';
+export * from './realtime_tutor.js';
 
 import type { z } from 'zod';
 import { explainMcqOutputSchema } from './explain_mcq.js';
@@ -33,6 +34,7 @@ import { checkQuestionOutputSchema } from './check_question.js';
 import { segmentTranslateOutputSchema } from './segment_translate.js';
 import { planAdjustOutputSchema } from './plan_adjust.js';
 import { guardClassifyOutputSchema } from './guard_classify.js';
+import { realtimeTutorOutputSchema } from './realtime_tutor.js';
 
 /** Bản đồ task_code → Zod schema đầu ra */
 export const AI_OUTPUT_SCHEMAS = {
@@ -52,6 +54,7 @@ export const AI_OUTPUT_SCHEMAS = {
   segment_translate: segmentTranslateOutputSchema,
   plan_adjust: planAdjustOutputSchema,
   guard_classify: guardClassifyOutputSchema,
+  realtime_tutor: realtimeTutorOutputSchema,
 } as const satisfies Record<string, z.ZodTypeAny>;
 export type AiOutputSchemas = typeof AI_OUTPUT_SCHEMAS;
 export type AiOutputOf<K extends keyof AiOutputSchemas> = z.infer<AiOutputSchemas[K]>;
@@ -286,6 +289,18 @@ export const AI_PROMPT_META = {
       "temperature": 0,
       "top_p": 1,
       "max_tokens": 200
+    }
+  },
+  "realtime_tutor": {
+    "credits_cost": 0,
+    "program": null,
+    "cache_key": null,
+    "model_policy": {
+      "primary": "google:gemini-live",
+      "fallbacks": [],
+      "temperature": 0.7,
+      "top_p": 0.95,
+      "max_tokens": 1024
     }
   }
 } as const;

@@ -125,6 +125,17 @@ export const envSchema = z.object({
   OPENAI_API_KEY: z.string().optional(),
   GEMINI_FLASH_MODEL: z.string().default('gemini-2.5-flash'),
   GEMINI_PRO_MODEL: z.string().default('gemini-2.5-pro'),
+  /**
+   * Đợt 5 (ADR-0049) – voice realtime: model Live API (alias google:gemini-live) + giọng; phòng WebRTC LiveKit. auto: LiveKit thật khi
+   * đủ LIVEKIT_URL + KEY + SECRET, thiếu → giả lập (dev/test – web dùng phòng giả, không gọi model) hoặc tắt (production).
+   */
+  GEMINI_LIVE_MODEL: z.string().default('gemini-live-2.5-flash-native-audio'),
+  GEMINI_LIVE_VOICE: z.string().default('Kore'),
+  VOICE_REALTIME_MODE: z.enum(['auto', 'livekit', 'mock', 'off']).default('auto'),
+  /** wss://<project>.livekit.cloud hoặc ws://localhost:7880 (livekit-server --dev) */
+  LIVEKIT_URL: z.string().optional(),
+  LIVEKIT_API_KEY: z.string().optional(),
+  LIVEKIT_API_SECRET: z.string().optional(),
   CLAUDE_SONNET_MODEL: z.string().default('claude-sonnet-4-5'),
   CLAUDE_HAIKU_MODEL: z.string().default('claude-haiku-4-5'),
   OPENAI_GPT_MODEL: z.string().default('gpt-5'),

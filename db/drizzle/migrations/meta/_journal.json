@@ -120,6 +120,13 @@
       "when": 1794830400000,
       "tag": "0017_d5_user_integrations",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1794916800000,
+      "tag": "0018_d5_voice_sessions",
+      "breakpoints": true
     }
   ]
 }

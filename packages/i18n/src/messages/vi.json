@@ -4461,6 +4461,11 @@
       "connectors": "Từ nối",
       "history": "Bài nói ngẫu hứng đã nộp",
       "historyEmpty": "Bạn chưa nộp bài nói ngẫu hứng nào."
+    },
+    "live": {
+      "entry": "Hội thoại với AI (thời gian thực)",
+      "entryDesc": "Nói chuyện trực tiếp bằng giọng nói: trò chuyện tự do, IELTS Part 1/2/3, TOEIC Q11 hoặc thi thử.",
+      "start": "Bắt đầu nói"
     }
   },
   "shadowing": {
@@ -4952,6 +4957,79 @@
         "reconnect_required": "Cần kết nối lại Google Calendar.",
         "feature_disabled": "Máy chủ chưa bật kết nối Google Calendar.",
         "generic": "Không kết nối được Google Calendar. Thử lại sau."
+      }
+    }
+  },
+  "voiceLive": {
+    "back": "Speaking",
+    "title": "Hội thoại với AI",
+    "subtitle": "Luyện nói thời gian thực: AI lắng nghe, trả lời bằng giọng nói và sửa lỗi ngay trong cuộc trò chuyện.",
+    "disabled": "Hội thoại với AI tạm thời tắt. Vui lòng quay lại sau.",
+    "guest": "Đăng ký tài khoản để luyện hội thoại với AI.",
+    "setupTitle": "Chọn kịch bản",
+    "minutesUnlimited": "Không giới hạn phút trong tháng này.",
+    "minutesLeft": "Còn {minutes} phút hội thoại trong tháng này.",
+    "scenarioLabel": "Kịch bản",
+    "upTo": "Tối đa {minutes} phút",
+    "topicLabel": "Chủ đề gợi ý (tuỳ chọn)",
+    "topicPlaceholder": "Ví dụ: du lịch, công việc, phim ảnh",
+    "privacy": "Cần micro và đồng ý xử lý giọng nói. Allingo không ghi âm và không lưu bản ghi cuộc trò chuyện; phút được tính khi kết thúc (làm tròn lên).",
+    "start": "Bắt đầu hội thoại",
+    "mock": "Chế độ thử: không có âm thanh thật.",
+    "privacyLive": "Không ghi âm – chỉ tính thời lượng phiên.",
+    "mute": "Tắt micro",
+    "unmute": "Bật micro",
+    "end": "Kết thúc",
+    "timeLeft": "Còn lại {time}",
+    "summary": "Phiên đã kết thúc: đã dùng {minutes} phút ({seconds} giây).",
+    "historyTitle": "Phiên gần đây",
+    "billed": "{minutes} phút",
+    "statusExpired": "Chưa bắt đầu",
+    "endOld": "Kết thúc phiên cũ",
+    "oldEnded": "Đã kết thúc phiên cũ – bạn có thể bắt đầu phiên mới.",
+    "status": {
+      "connecting": "Đang kết nối…",
+      "waitingAgent": "Đang chờ AI vào phòng…",
+      "agentSpeaking": "AI đang nói",
+      "listening": "AI đang nghe bạn"
+    },
+    "errors": {
+      "consent_required": "Cần đồng ý xử lý giọng nói trước khi hội thoại.",
+      "quota_exceeded": "Bạn đã dùng hết phút hội thoại của tháng này. Nâng cấp Pro để có thêm phút.",
+      "session_open": "Bạn đang có một phiên hội thoại chưa kết thúc.",
+      "scenario_unavailable": "Kịch bản này không dùng được cho chương trình hiện tại.",
+      "exam_mode_locked": "Đang làm bài ở Exam Mode – hội thoại AI tạm khoá tới khi nộp bài.",
+      "feature_disabled": "Hội thoại với AI tạm thời tắt. Vui lòng quay lại sau.",
+      "guest_not_allowed": "Đăng ký tài khoản để luyện hội thoại với AI.",
+      "mic_denied": "Trình duyệt chưa cho phép dùng micro. Hãy cấp quyền micro rồi thử lại.",
+      "connect_failed": "Không kết nối được phòng hội thoại. Kiểm tra mạng rồi thử lại.",
+      "endFailed": "Không kết thúc được phiên – hệ thống sẽ tự đóng sau ít phút.",
+      "generic": "Không bắt đầu được hội thoại. Thử lại sau."
+    },
+    "scenarios": {
+      "free_talk": {
+        "name": "Trò chuyện tự do",
+        "desc": "Nói về chủ đề bạn chọn, AI hỏi tiếp và sửa lỗi nhẹ nhàng."
+      },
+      "ielts_part1": {
+        "name": "IELTS Part 1",
+        "desc": "Phỏng vấn ngắn về chủ đề quen thuộc, như giám khảo thật."
+      },
+      "ielts_part2": {
+        "name": "IELTS Part 2",
+        "desc": "Nhận cue card, 1 phút chuẩn bị, nói tối đa 2 phút."
+      },
+      "ielts_part3": {
+        "name": "IELTS Part 3",
+        "desc": "Thảo luận câu hỏi trừu tượng – lý do, ví dụ, so sánh."
+      },
+      "toeic_q11": {
+        "name": "TOEIC Q11",
+        "desc": "Nêu ý kiến: 45 giây chuẩn bị, 60 giây trả lời, nhận xét cấu trúc."
+      },
+      "mock_examiner": {
+        "name": "Thi thử IELTS Speaking",
+        "desc": "Đủ 3 Part với giám khảo AI, nhận xét và band tham khảo ở cuối."
       }
     }
   }

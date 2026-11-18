@@ -3515,6 +3515,11 @@
       "connectors": "接続表現",
       "history": "即興スピーキングの回答",
       "historyEmpty": "まだ即興スピーキングの回答を提出していません。"
+    },
+    "live": {
+      "entry": "AIと会話（リアルタイム）",
+      "entryDesc": "音声でライブ会話：フリートーク、IELTS Part 1/2/3、TOEIC Q11、模試。",
+      "start": "話し始める"
     }
   },
   "shadowing": {
@@ -4006,6 +4011,79 @@
         "reconnect_required": "Google カレンダーを再連携してください。",
         "feature_disabled": "Google カレンダー連携はサーバーで有効になっていません。",
         "generic": "Google カレンダーと連携できませんでした。しばらくしてからもう一度お試しください。"
+      }
+    }
+  },
+  "voiceLive": {
+    "back": "スピーキング",
+    "title": "AIと会話",
+    "subtitle": "リアルタイムのスピーキング練習：AIが聞き取り、音声で答え、会話の中で間違いを直します。",
+    "disabled": "AIとの会話は一時的に利用できません。しばらくしてからお試しください。",
+    "guest": "AIとの会話練習にはアカウント登録が必要です。",
+    "setupTitle": "シナリオを選択",
+    "minutesUnlimited": "今月は時間無制限です。",
+    "minutesLeft": "今月の会話時間は残り{minutes}分です。",
+    "scenarioLabel": "シナリオ",
+    "upTo": "最大{minutes}分",
+    "topicLabel": "話したいテーマ（任意）",
+    "topicPlaceholder": "例：旅行、仕事、映画",
+    "privacy": "マイクと音声処理への同意が必要です。Allingoは録音も会話の記録も保存しません。時間はセッション終了時に計算されます（切り上げ）。",
+    "start": "会話を始める",
+    "mock": "テストモード：実際の音声はありません。",
+    "privacyLive": "録音しません – セッション時間のみ計算します。",
+    "mute": "ミュート",
+    "unmute": "ミュート解除",
+    "end": "終了",
+    "timeLeft": "残り{time}",
+    "summary": "セッションが終了しました：{minutes}分使用（{seconds}秒）。",
+    "historyTitle": "最近のセッション",
+    "billed": "{minutes}分",
+    "statusExpired": "未開始",
+    "endOld": "前のセッションを終了",
+    "oldEnded": "前のセッションを終了しました。新しいセッションを始められます。",
+    "status": {
+      "connecting": "接続中…",
+      "waitingAgent": "AIの参加を待っています…",
+      "agentSpeaking": "AIが話しています",
+      "listening": "AIが聞いています"
+    },
+    "errors": {
+      "consent_required": "会話の前に音声処理への同意が必要です。",
+      "quota_exceeded": "今月の会話時間を使い切りました。Proにアップグレードすると時間が増えます。",
+      "session_open": "終了していない会話セッションがあります。",
+      "scenario_unavailable": "このシナリオは現在のプログラムでは利用できません。",
+      "exam_mode_locked": "本番モードの試験中です。提出するまでAIとの会話はロックされます。",
+      "feature_disabled": "AIとの会話は一時的に利用できません。しばらくしてからお試しください。",
+      "guest_not_allowed": "AIとの会話練習にはアカウント登録が必要です。",
+      "mic_denied": "ブラウザでマイクが許可されていません。マイクへのアクセスを許可して、もう一度お試しください。",
+      "connect_failed": "会話ルームに接続できませんでした。ネットワークを確認して、もう一度お試しください。",
+      "endFailed": "セッションを終了できませんでした。数分後に自動的に終了します。",
+      "generic": "会話を開始できませんでした。しばらくしてからお試しください。"
+    },
+    "scenarios": {
+      "free_talk": {
+        "name": "フリートーク",
+        "desc": "好きなテーマで話すと、AIが質問を続け、やさしく訂正します。"
+      },
+      "ielts_part1": {
+        "name": "IELTS Part 1",
+        "desc": "身近なテーマについての短いインタビュー。本番の試験官のように進みます。"
+      },
+      "ielts_part2": {
+        "name": "IELTS Part 2",
+        "desc": "キューカードを受け取り、1分準備して最大2分話します。"
+      },
+      "ielts_part3": {
+        "name": "IELTS Part 3",
+        "desc": "抽象的な質問についてディスカッション。理由・例・比較を求められます。"
+      },
+      "toeic_q11": {
+        "name": "TOEIC Q11",
+        "desc": "意見を述べる問題：準備45秒、解答60秒、構成についてフィードバック。"
+      },
+      "mock_examiner": {
+        "name": "IELTS Speaking 模試",
+        "desc": "AI試験官と3パートすべてを実施。最後にフィードバックと参考バンド。"
       }
     }
   }

@@ -4461,6 +4461,11 @@
       "connectors": "Connectors",
       "history": "Your impromptu answers",
       "historyEmpty": "You have not submitted any impromptu answers yet."
+    },
+    "live": {
+      "entry": "Talk with AI (real time)",
+      "entryDesc": "A live voice conversation: free talk, IELTS Part 1/2/3, TOEIC Q11 or a mock test.",
+      "start": "Start talking"
     }
   },
   "shadowing": {
@@ -4952,6 +4957,79 @@
         "reconnect_required": "Please reconnect Google Calendar.",
         "feature_disabled": "Google Calendar integration is not enabled on the server.",
         "generic": "Could not connect Google Calendar. Please try again later."
+      }
+    }
+  },
+  "voiceLive": {
+    "back": "Speaking",
+    "title": "Talk with AI",
+    "subtitle": "Real-time speaking practice: the AI listens, answers out loud and corrects you during the conversation.",
+    "disabled": "Talking with AI is temporarily unavailable. Please come back later.",
+    "guest": "Create an account to practise conversations with AI.",
+    "setupTitle": "Choose a scenario",
+    "minutesUnlimited": "Unlimited minutes this month.",
+    "minutesLeft": "Conversation minutes left this month: {minutes}.",
+    "scenarioLabel": "Scenario",
+    "upTo": "Up to {minutes} min",
+    "topicLabel": "Suggested topic (optional)",
+    "topicPlaceholder": "e.g. travel, work, films",
+    "privacy": "Needs a microphone and voice-processing consent. Allingo does not record audio or keep a transcript; minutes are counted when the session ends (rounded up).",
+    "start": "Start conversation",
+    "mock": "Test mode: no real audio.",
+    "privacyLive": "Not recorded – only the session length is counted.",
+    "mute": "Mute",
+    "unmute": "Unmute",
+    "end": "End",
+    "timeLeft": "{time} left",
+    "summary": "Session ended: {minutes} min used ({seconds} s).",
+    "historyTitle": "Recent sessions",
+    "billed": "{minutes} min",
+    "statusExpired": "Not started",
+    "endOld": "End the previous session",
+    "oldEnded": "Previous session ended – you can start a new one.",
+    "status": {
+      "connecting": "Connecting…",
+      "waitingAgent": "Waiting for the AI to join…",
+      "agentSpeaking": "AI is speaking",
+      "listening": "AI is listening"
+    },
+    "errors": {
+      "consent_required": "Voice-processing consent is required before the conversation.",
+      "quota_exceeded": "You have used all conversation minutes for this month. Upgrade to Pro for more.",
+      "session_open": "You still have a conversation session open.",
+      "scenario_unavailable": "This scenario is not available for the current programme.",
+      "exam_mode_locked": "An Exam Mode test is in progress – AI conversations are locked until you submit.",
+      "feature_disabled": "Talking with AI is temporarily unavailable. Please come back later.",
+      "guest_not_allowed": "Create an account to practise conversations with AI.",
+      "mic_denied": "The browser has not allowed the microphone. Grant microphone access and try again.",
+      "connect_failed": "Could not connect to the conversation room. Check your connection and try again.",
+      "endFailed": "Could not end the session – it will close automatically in a few minutes.",
+      "generic": "Could not start the conversation. Please try again later."
+    },
+    "scenarios": {
+      "free_talk": {
+        "name": "Free conversation",
+        "desc": "Talk about a topic you choose; the AI follows up and gently corrects."
+      },
+      "ielts_part1": {
+        "name": "IELTS Part 1",
+        "desc": "A short interview on familiar topics, like a real examiner."
+      },
+      "ielts_part2": {
+        "name": "IELTS Part 2",
+        "desc": "Get a cue card, 1 minute to prepare, speak for up to 2 minutes."
+      },
+      "ielts_part3": {
+        "name": "IELTS Part 3",
+        "desc": "Discuss abstract questions – reasons, examples, comparisons."
+      },
+      "toeic_q11": {
+        "name": "TOEIC Q11",
+        "desc": "Give your opinion: 45 s to prepare, 60 s to answer, feedback on structure."
+      },
+      "mock_examiner": {
+        "name": "IELTS Speaking mock test",
+        "desc": "All 3 parts with an AI examiner, feedback and a practice band at the end."
       }
     }
   }

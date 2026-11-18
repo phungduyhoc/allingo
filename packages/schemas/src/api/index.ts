@@ -20,3 +20,4 @@ export * from './ielts-ws.js';
 export * from './lessons.js';
 export * from './admin-plans.js';
 export * from './b2b.js';
+export * from './voice.js';

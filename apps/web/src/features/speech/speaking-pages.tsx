@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, Clock, Dices, Mic } from 'lucide-react';
+import { ArrowLeft, Clock, Dices, Mic, AudioLines } from 'lucide-react';
 import { useFormatter, useTranslations } from 'next-intl';
 import { useSearchParams } from 'next/navigation';
 import { impromptuPartsOf, speakingTasksOf, type SpeakingTask } from '@allingo/schemas/api/speech';
@@ -34,6 +34,7 @@ export function SpeakingListPage() {
   const program = useProgram();
   const label = useSpeakingLabel();
   const enabled = useFlag('ff.grading.speaking');
+  const voiceEnabled = useFlag('ff.ai.voice_realtime');
   const tasks = useQuery({ queryKey: speechKeys.speakingTasks(program), queryFn: () => getSpeakingTasks(program) });
   const history = useQuery({ queryKey: writingKeys.history({ program, kind: 'speaking' }), queryFn: () => getMySubmissions({ program, kind: 'speaking' }) });
   const groups = speakingTasksOf(program).map((d) => ({ type: d.type, items: (tasks.data?.data ?? []).filter((x) => x.task_type === d.type) }));
@@ -44,6 +45,21 @@ export function SpeakingListPage() {
         <p className="text-sm text-muted-foreground">{t('subtitle')}</p>
         {!enabled ? <p className="text-sm text-destructive">{t('disabled')}</p> : null}
       </header>
+      {/* Đợt 5: hội thoại giọng nói thời gian thực với AI */}
+      {voiceEnabled ? (
+        <Card className="border-navy/30 bg-navy/5">
+          <CardContent className="flex flex-wrap items-center justify-between gap-3 p-5">
+            <div className="min-w-0 space-y-1">
+              <p className="font-semibold">{t('live.entry')}</p>
+              <p className="text-sm text-muted-foreground">{t('live.entryDesc')}</p>
+            </div>
+            <Link href={`/${program}/speaking/live`} className={cn(buttonVariants({ variant: 'navy', size: 'sm' }), 'gap-1.5')} data-testid="speaking-live">
+              <AudioLines className="size-4" aria-hidden />
+              {t('live.start')}
+            </Link>
+          </CardContent>
+        </Card>
+      ) : null}
       {impromptuPartsOf(program).length ? (
         <Card className="border-accent/50 bg-accent/5">
           <CardContent className="flex flex-wrap items-center justify-between gap-3 p-5">

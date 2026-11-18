@@ -20,6 +20,8 @@ export const PUBLIC_FLAG_KEYS = [
   'ff.grading.speaking',
   /** C6: kill-switch shadowing + chấm phát âm */
   'ff.speech.shadowing',
+  /** Đợt 5: kill-switch voice realtime */
+  'ff.ai.voice_realtime',
   'ff.catalog.program.ielts',
   'ff.catalog.program.jlpt',
   'ff.catalog.program.hsk',
@@ -40,6 +42,7 @@ export const FLAG_DEFAULTS: Record<FlagKey, boolean> = {
   'ff.grading.writing': true,
   'ff.grading.speaking': true,
   'ff.speech.shadowing': true,
+  'ff.ai.voice_realtime': true,
   'ff.catalog.program.ielts': false,
   'ff.catalog.program.jlpt': false,
   'ff.catalog.program.hsk': false,

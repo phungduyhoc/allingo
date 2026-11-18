@@ -32,8 +32,8 @@ const RULES: ReadonlyArray<{ re: RegExp; ok: (m: RegExpExecArray) => boolean }> 
   { re: /^\/support\/tickets\/([^/]+)$/, ok: (m) => UUID.test(m[1]!) },
   // C4: /submissions/<uuid> (kết quả Writing); /[program]/writing/<uuid> (trình soạn)
   { re: /^\/submissions\/([^/]+)$/, ok: (m) => UUID.test(m[1]!) },
-  // C5/C6: /[program]/speaking/<uuid> (làm bài nói), /[program]/shadowing/<uuid> (bộ câu); Đợt 1: /[program]/speaking/impromptu
-  { re: /^\/([^/]+)\/(writing|speaking|shadowing)\/([^/]+)$/, ok: (m) => isProgramCode(m[1]) && (UUID.test(m[3]!) || (m[2] === 'speaking' && m[3] === 'impromptu')) },
+  // C5/C6: /[program]/speaking/<uuid> (làm bài nói), /[program]/shadowing/<uuid> (bộ câu); Đợt 1: /[program]/speaking/impromptu; Đợt 5: /[program]/speaking/live
+  { re: /^\/([^/]+)\/(writing|speaking|shadowing)\/([^/]+)$/, ok: (m) => isProgramCode(m[1]) && (UUID.test(m[3]!) || (m[2] === 'speaking' && (m[3] === 'impromptu' || m[3] === 'live'))) },
   { re: /^\/account\/orders\/([^/]+)$/, ok: (m) => UUID.test(m[1]!) },
   // Đợt 3 (B2B): /org/<uuid>, /org/<uuid>/classes/<uuid>; /org-invites/<token> (base64url 32 byte)
   { re: /^\/org\/([^/]+)(\/.*)?$/, ok: (m) => UUID.test(m[1]!) && (!m[2] || /^\/classes\/[0-9a-f-]{36}$/i.test(m[2]) && UUID.test(m[2].slice(9))) },

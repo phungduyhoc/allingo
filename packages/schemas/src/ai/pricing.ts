@@ -20,6 +20,8 @@ export const DEFAULT_MODEL_PRICING: Readonly<Record<string, ModelPrice>> = {
   'anthropic:claude-sonnet': { model: 'claude-sonnet-4-5', in: 3, out: 15 },
   'openai:gpt-mini': { model: 'gpt-5-mini', in: 0.25, out: 2 },
   'openai:gpt': { model: 'gpt-5', in: 1.25, out: 10 },
+  // Đợt 5: Live API (âm thanh ~25 token/giây) – giá audio của model native-audio, ước tính (A374)
+  'google:gemini-live': { model: 'gemini-2.5-flash-native-audio', in: 3, out: 12 },
   'mock:mock-1': { model: 'mock-1', in: 0, out: 0 },
 };
 

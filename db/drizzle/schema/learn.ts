@@ -833,6 +833,57 @@ export const learnChatMessages = learn.table(
   ],
 );
 
+/** v1.1 – Đợt 5 (ADR-0049): phiên hội thoại giọng nói thời gian thực – learning sở hữu; không lưu ghi âm/bản ghi lời nói */
+export const learnVoiceSessions = learn.table(
+  'voice_sessions',
+  {
+    id: uuid().defaultRandom().primaryKey().notNull(),
+    userId: uuid('user_id').notNull(),
+    programCode: text('program_code').notNull(),
+    scenario: text().notNull(),
+    status: text().default('created').notNull(),
+    provider: text().notNull(),
+    room: text().notNull(),
+    maxSeconds: integer('max_seconds').notNull(),
+    startedAt: timestamp('started_at', { withTimezone: true, mode: 'date' }),
+    endedAt: timestamp('ended_at', { withTimezone: true, mode: 'date' }),
+    billedSeconds: integer('billed_seconds'),
+    billedMinutes: integer('billed_minutes'),
+    endReason: text('end_reason'),
+    usage: jsonb()
+      .$type<Record<string, number | string>>()
+      .default({})
+      .notNull(),
+    aiTaskId: uuid('ai_task_id'),
+    expiresAt: timestamp('expires_at', { withTimezone: true, mode: 'date' }).notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).defaultNow().notNull(),
+  },
+  (table) => [
+    index('ix_voice_sessions_user').using(
+      'btree',
+      table.userId.asc().nullsLast().op('uuid_ops'),
+      table.createdAt.desc().nullsFirst().op('timestamptz_ops'),
+    ),
+    index('ix_voice_sessions_open')
+      .using('btree', table.expiresAt.asc().nullsLast().op('timestamptz_ops'))
+      .where(sql`(status = ANY (ARRAY['created'::text, 'active'::text]))`),
+    foreignKey({
+      columns: [table.userId],
+      foreignColumns: [iamUsers.id],
+      name: 'voice_sessions_user_id_fkey',
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [table.programCode],
+      foreignColumns: [catalogPrograms.code],
+      name: 'voice_sessions_program_code_fkey',
+    }),
+    unique('voice_sessions_room_key').on(table.room),
+    check('voice_sessions_status_check', sql`status = ANY (ARRAY['created'::text, 'active'::text, 'ended'::text, 'expired'::text, 'failed'::text])`),
+    check('voice_sessions_provider_check', sql`provider = ANY (ARRAY['livekit'::text, 'mock'::text])`),
+    check('voice_sessions_scenario_check', sql`scenario = ANY (ARRAY['free_talk'::text, 'ielts_part1'::text, 'ielts_part2'::text, 'ielts_part3'::text, 'toeic_q11'::text, 'mock_examiner'::text])`),
+  ],
+);
+
 export const learnAssignments = learn.table(
   'assignments',
   {

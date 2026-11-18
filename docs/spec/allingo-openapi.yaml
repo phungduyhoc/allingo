@@ -848,17 +848,49 @@ paths:
         '403': { $ref: '#/components/responses/Error' }
         '404': { $ref: '#/components/responses/Error' }
         '429': { description: 'quota_exceeded – ai_tutor (ngày) hoặc ai_tutor_thread_turns (scope thread)', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+  # v1.1 – Đợt 5 (ADR-0049): hội thoại giọng nói thời gian thực – phòng WebRTC LiveKit, agent Allingo (worker `voice-agent`) nói
+  # chuyện bằng Gemini Live; prompt `realtime_tutor` lấy từ registry. Hạn mức `voice_minutes` (phút/tháng theo gói) tính khi phiên kết
+  # thúc (làm tròn lên phút, không quá max_seconds); chưa vào phòng trước expires_at → expired, không tính phút. Không lưu ghi âm/bản
+  # ghi lời nói.
   /ai/realtime/token:
     post:
       tags: [AI]
       summary: Cấp token phiên voice realtime (LiveKit) kèm kịch bản & hạn mức phút
+      description: 'v1.1 – Đợt 5: kiểm ở server theo thứ tự – tài khoản đã đăng ký (khách 403), kill-switch `ff.ai.voice_realtime` (503), Exam Mode (403 `exam_mode_locked`), đồng ý xử lý giọng nói `voice_processing` đúng phiên bản (403 `consent_required` – như POST /uploads/presign), quyền gate `voice_realtime`, còn ≥ 1 phút `voice_minutes` (429 `quota_exceeded`), kịch bản hợp với chương trình (400 `scenario_unavailable`), không có phiên khác đang mở (409 `session_open` + `details.session_id`). `max_seconds` = min(trần kịch bản, phút còn lại × 60). Token LiveKit (JWT HS256, danh tính băm – không chứa email/user_id) chỉ cho vào đúng phòng `room`, hết hạn `expires_at`; phòng tự gọi agent `allingo-voice`. `provider = mock` (dev/test không cấu hình LiveKit) → web dùng phòng giả lập.'
       requestBody:
+        required: true
         content:
           application/json:
-            schema: { type: object, properties: { program: { type: string }, scenario: { type: string, enum: [free_talk, ielts_part1, ielts_part2, ielts_part3, toeic_q11, mock_examiner] } } }
+            schema: { $ref: '#/components/schemas/RealtimeTokenInput' }
       responses:
-        '201': { description: OK, content: { application/json: { schema: { type: object, properties: { room: { type: string }, token: { type: string }, max_seconds: { type: integer }, expires_at: { type: string, format: date-time } } } } } }
+        '201': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/RealtimeToken' } } } }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
         '402': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+        '503': { $ref: '#/components/responses/Error' }
+  /ai/realtime/sessions/{sessionId}/end:
+    post:
+      tags: [AI]
+      summary: Kết thúc phiên voice realtime của tôi (v1.1 – Đợt 5)
+      description: 'Người học bấm kết thúc: tính phút đã dùng (từ lúc agent bắt đầu phiên, làm tròn lên, ≤ max_seconds), ghi `voice_minutes`, đóng phòng. Idempotent – phiên đã kết thúc trả lại kết quả cũ. Phiên của người khác → 404.'
+      parameters: [ { name: sessionId, in: path, required: true, schema: { type: string, format: uuid } } ]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/VoiceSession' } } } }
+        '401': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+  /me/voice-sessions:
+    get:
+      tags: [AI]
+      summary: Lịch sử phiên hội thoại giọng nói của tôi (mới nhất trước, v1.1 – Đợt 5)
+      parameters:
+        - { $ref: '#/components/parameters/Cursor' }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 50, default: 20 } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: object, required: [data, next_cursor], properties: { data: { type: array, items: { $ref: '#/components/schemas/VoiceSession' } }, next_cursor: { type: [string, 'null'] } } } } } }
+        '401': { $ref: '#/components/responses/Error' }
   /ai/feedback:
     post:
       tags: [AI]
@@ -1525,6 +1557,16 @@ paths:
         '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/PaymentReturn' } } } }
         '302': { description: Chuyển về trang kết quả của web }
         '404': { $ref: '#/components/responses/Error' }
+  /webhooks/livekit:
+    post:
+      tags: [Webhooks]
+      security: []
+      summary: Webhook LiveKit – người học rời phòng / phòng đóng → kết thúc phiên voice, tính phút (v1.1 – Đợt 5)
+      description: 'Header `Authorization` = JWT HS256 ký bằng LIVEKIT_API_SECRET, claim `sha256` = base64(SHA-256(thân)) – sai/thiếu → 401. Sự kiện `participant_joined` (người học) → phiên active; `participant_left` (người học) / `room_finished` → kết thúc (idempotent theo phiên). Sự kiện khác/phòng lạ → 200 bỏ qua. Thân `application/webhook+json` hoặc `application/json`.'
+      requestBody: { required: true, content: { application/webhook+json: { schema: { type: object } }, application/json: { schema: { type: object } } } }
+      responses:
+        '200': { description: Đã nhận, content: { application/json: { schema: { type: object, required: [ok], properties: { ok: { type: boolean }, handled: { type: boolean } } } } } }
+        '401': { $ref: '#/components/responses/Error' }
   /webhooks/payments/{provider}:
     post:
       tags: [Webhooks]
@@ -4659,6 +4701,43 @@ components:
         keys: { type: object, required: [p256dh, auth], properties: { p256dh: { type: string }, auth: { type: string } } }
         user_agent: { type: string, maxLength: 300 }
         locale: { type: string, enum: [vi, en, ja, ko, th] }
+    RealtimeTokenInput:
+      type: object
+      required: [program, scenario]
+      properties:
+        program: { type: string, enum: [toeic, ielts, jlpt, hsk] }
+        scenario: { type: string, enum: [free_talk, ielts_part1, ielts_part2, ielts_part3, toeic_q11, mock_examiner], description: 'ielts_* và mock_examiner chỉ cho ielts; toeic_q11 chỉ cho toeic; free_talk mọi chương trình' }
+        topic: { type: [string, 'null'], maxLength: 80, description: Chủ đề gợi ý (tuỳ chọn) – bọc <user_input> trong prompt }
+    RealtimeToken:
+      type: object
+      description: 'v1.1 – Đợt 5: token vào phòng (không chứa email/user_id).'
+      required: [session_id, room, token, url, provider, max_seconds, expires_at, scenario, minutes_remaining]
+      properties:
+        session_id: { type: string, format: uuid }
+        room: { type: string }
+        token: { type: string, description: JWT LiveKit (mock – chuỗi giả lập) }
+        url: { type: string, description: 'wss://… máy chủ LiveKit (mock – rỗng)' }
+        provider: { type: string, enum: [livekit, mock] }
+        max_seconds: { type: integer }
+        expires_at: { type: string, format: date-time, description: Hạn vào phòng (token) }
+        scenario: { type: string }
+        minutes_remaining: { type: [integer, 'null'], description: Phút voice còn lại trong kỳ TRƯỚC phiên này (null = không giới hạn) }
+    VoiceSession:
+      type: object
+      required: [id, program, scenario, status, provider, max_seconds, started_at, ended_at, billed_seconds, billed_minutes, end_reason, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        program: { type: string }
+        scenario: { type: string }
+        status: { type: string, enum: [created, active, ended, expired, failed] }
+        provider: { type: string, enum: [livekit, mock] }
+        max_seconds: { type: integer }
+        started_at: { type: [string, 'null'], format: date-time }
+        ended_at: { type: [string, 'null'], format: date-time }
+        billed_seconds: { type: [integer, 'null'] }
+        billed_minutes: { type: [integer, 'null'] }
+        end_reason: { type: [string, 'null'], enum: [client, participant_left, room_finished, time_limit, agent_error, expired, null] }
+        created_at: { type: string, format: date-time }
     CalendarIntegration:
       type: object
       description: 'v1.1 – Đợt 5: trạng thái tích hợp Google Calendar (không bao giờ chứa token). `available = false` khi server chưa cấu hình OAuth (nút kết nối ẩn). `status`: active – đang đồng bộ; error – lần đồng bộ cuối lỗi tạm (thử lại tự động); revoked – người dùng thu hồi quyền ở Google, cần kết nối lại.'

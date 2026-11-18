@@ -16,3 +16,6 @@ export { ErrorLogService, ERROR_RESOLVED_EVENT, type ErrorResolvedEvent } from '
 export { classifyError, timeoutThreshold, kindFromCode, SUBSKILL_KIND, TIMEOUT_THRESHOLD_MS, type ClassifyInput, type Classification } from './errors/classify.js';
 export { ForecastService, FORECAST_WINDOW_DAYS } from './forecast/forecast.service.js';
 export { forecastLinear, roundToScale, recommendationText, FORECAST_MODEL_VERSION, type ForecastInput, type ForecastOutput } from './forecast/forecast.js';
+// Đợt 5 – voice realtime
+export { VoiceSessionsService, VOICE_STALE_GRACE_MS, type VoiceAgentContext } from './voice/voice-sessions.service.js';
+export { VOICE_ROOM_PROVIDER, LivekitRoomProvider, MockRoomProvider, createVoiceRoomProvider, learnerIdentity, voiceModeOf, type VoiceRoomProvider } from './voice/livekit.js';

@@ -3515,6 +3515,11 @@
       "connectors": "연결어",
       "history": "내 즉석 스피킹 답변",
       "historyEmpty": "아직 제출한 즉석 스피킹 답변이 없어요."
+    },
+    "live": {
+      "entry": "AI와 대화 (실시간)",
+      "entryDesc": "음성으로 실시간 대화: 자유 대화, IELTS Part 1/2/3, TOEIC Q11 또는 모의고사.",
+      "start": "말하기 시작"
     }
   },
   "shadowing": {
@@ -4006,6 +4011,79 @@
         "reconnect_required": "Google 캘린더를 다시 연결해 주세요.",
         "feature_disabled": "서버에서 Google 캘린더 연동이 활성화되어 있지 않아요.",
         "generic": "Google 캘린더를 연결하지 못했어요. 나중에 다시 시도해 주세요."
+      }
+    }
+  },
+  "voiceLive": {
+    "back": "스피킹",
+    "title": "AI와 대화",
+    "subtitle": "실시간 말하기 연습: AI가 듣고 음성으로 답하며 대화 중에 바로 고쳐 줘요.",
+    "disabled": "AI와의 대화를 일시적으로 사용할 수 없어요. 잠시 후 다시 이용해 주세요.",
+    "guest": "AI와 대화 연습을 하려면 계정을 만들어 주세요.",
+    "setupTitle": "시나리오 선택",
+    "minutesUnlimited": "이번 달은 시간 제한이 없어요.",
+    "minutesLeft": "이번 달 대화 시간이 {minutes}분 남았어요.",
+    "scenarioLabel": "시나리오",
+    "upTo": "최대 {minutes}분",
+    "topicLabel": "추천 주제 (선택)",
+    "topicPlaceholder": "예: 여행, 일, 영화",
+    "privacy": "마이크와 음성 처리 동의가 필요해요. Allingo는 녹음하거나 대화 기록을 저장하지 않아요. 시간은 세션이 끝날 때 계산돼요(올림).",
+    "start": "대화 시작",
+    "mock": "테스트 모드: 실제 음성이 없어요.",
+    "privacyLive": "녹음하지 않아요 – 세션 시간만 계산해요.",
+    "mute": "마이크 끄기",
+    "unmute": "마이크 켜기",
+    "end": "종료",
+    "timeLeft": "{time} 남음",
+    "summary": "세션이 끝났어요: {minutes}분 사용 ({seconds}초).",
+    "historyTitle": "최근 세션",
+    "billed": "{minutes}분",
+    "statusExpired": "시작 안 함",
+    "endOld": "이전 세션 종료",
+    "oldEnded": "이전 세션을 종료했어요. 새 세션을 시작할 수 있어요.",
+    "status": {
+      "connecting": "연결 중…",
+      "waitingAgent": "AI가 들어오기를 기다리는 중…",
+      "agentSpeaking": "AI가 말하는 중",
+      "listening": "AI가 듣는 중"
+    },
+    "errors": {
+      "consent_required": "대화 전에 음성 처리 동의가 필요해요.",
+      "quota_exceeded": "이번 달 대화 시간을 모두 사용했어요. Pro로 업그레이드하면 더 쓸 수 있어요.",
+      "session_open": "아직 끝나지 않은 대화 세션이 있어요.",
+      "scenario_unavailable": "이 시나리오는 현재 프로그램에서 사용할 수 없어요.",
+      "exam_mode_locked": "시험 모드로 응시 중이에요. 제출할 때까지 AI 대화가 잠겨 있어요.",
+      "feature_disabled": "AI와의 대화를 일시적으로 사용할 수 없어요. 잠시 후 다시 이용해 주세요.",
+      "guest_not_allowed": "AI와 대화 연습을 하려면 계정을 만들어 주세요.",
+      "mic_denied": "브라우저에서 마이크가 허용되지 않았어요. 마이크 권한을 허용한 뒤 다시 시도해 주세요.",
+      "connect_failed": "대화방에 연결하지 못했어요. 네트워크를 확인하고 다시 시도해 주세요.",
+      "endFailed": "세션을 종료하지 못했어요. 몇 분 후 자동으로 종료돼요.",
+      "generic": "대화를 시작하지 못했어요. 잠시 후 다시 시도해 주세요."
+    },
+    "scenarios": {
+      "free_talk": {
+        "name": "자유 대화",
+        "desc": "원하는 주제로 이야기하면 AI가 이어서 질문하고 부드럽게 고쳐 줘요."
+      },
+      "ielts_part1": {
+        "name": "IELTS Part 1",
+        "desc": "익숙한 주제에 대한 짧은 인터뷰를 실제 시험관처럼 진행해요."
+      },
+      "ielts_part2": {
+        "name": "IELTS Part 2",
+        "desc": "큐카드를 받고 1분 준비한 뒤 최대 2분 동안 말해요."
+      },
+      "ielts_part3": {
+        "name": "IELTS Part 3",
+        "desc": "추상적인 질문을 토론해요 – 이유, 예시, 비교."
+      },
+      "toeic_q11": {
+        "name": "TOEIC Q11",
+        "desc": "의견 말하기: 준비 45초, 답변 60초, 구성에 대한 피드백."
+      },
+      "mock_examiner": {
+        "name": "IELTS 스피킹 모의고사",
+        "desc": "AI 시험관과 3개 파트를 모두 진행하고, 마지막에 피드백과 참고 밴드를 받아요."
       }
     }
   }

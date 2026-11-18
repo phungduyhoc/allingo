@@ -203,6 +203,8 @@ const REFERRAL_FLAG_RULES = {
 
 const FLAGS: Array<{ key: string; enabled: boolean; rules?: Record<string, unknown> }> = [
   { key: 'ff.ai.explain', enabled: true },
+  // Đợt 5: kill-switch voice realtime (tắt nhanh khi chi phí/sự cố nhà cung cấp – ADR-0049)
+  { key: 'ff.ai.voice_realtime', enabled: true },
   { key: 'ff.ai.tutor', enabled: true },
   // S12: chẩn đoán AI chạy từ S5 (gating ai_diagnose = Pro) – bật mặc định cho DB mới; kill-switch qua PUT /admin/flags
   { key: 'ff.ai.diagnose', enabled: true },

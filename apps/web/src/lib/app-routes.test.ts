@@ -26,6 +26,8 @@ describe('B6/S152 – route (app) sai dạng → 404 thật ở proxy', () => {
     for (const p of ['/ielts/speaking/abc', '/toeic/shadowing/1', `/klingon/speaking/${ID}`, '/klingon/dictation']) expect(isMissingAppRoute(p), p).toBe(true);
     // Đợt 1: Speaking ngẫu hứng – chỉ dưới /speaking
     expect(isMissingAppRoute('/ielts/speaking/impromptu')).toBe(false);
+    expect(isMissingAppRoute('/toeic/speaking/live')).toBe(false);
+    expect(isMissingAppRoute('/toeic/writing/live')).toBe(true);
     for (const p of ['/ielts/shadowing/impromptu', '/toeic/writing/impromptu', '/klingon/speaking/impromptu']) expect(isMissingAppRoute(p), p).toBe(true);
   });
 

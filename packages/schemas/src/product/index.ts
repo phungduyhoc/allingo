@@ -27,6 +27,8 @@ export const FEATURE_CODES = {
   PHRASING_FIX: 'phrasing_fix',
   /** Đợt 1: dịch phụ đề video shadowing YouTube sang ngôn ngữ người học (bản dịch dùng chung – quota ngày) */
   VIDEO_TRANSLATE: 'video_translate',
+  /** Đợt 5: phút hội thoại giọng nói thời gian thực (quota tháng – tính khi phiên kết thúc, làm tròn lên phút) */
+  VOICE_MINUTES: 'voice_minutes',
 } as const;
 export type FeatureCode = (typeof FEATURE_CODES)[keyof typeof FEATURE_CODES];
 
@@ -56,6 +58,12 @@ export const DEFAULT_QUOTAS: ReadonlyArray<{ plan_kind: 'free' | 'monthly' | 'ye
   { plan_kind: 'yearly', feature: 'video_translate', period: 'day', limit: 30 },
   { plan_kind: 'lifetime', feature: 'video_translate', period: 'day', limit: 30 },
   { plan_kind: 'combo', feature: 'video_translate', period: 'day', limit: 30 },
+  // Đợt 5: voice realtime – Free 5 phút/tháng để thử, Pro 60 phút/tháng (A371 – chi phí model theo phút)
+  { plan_kind: 'free', feature: 'voice_minutes', period: 'month', limit: 5 },
+  { plan_kind: 'monthly', feature: 'voice_minutes', period: 'month', limit: 60 },
+  { plan_kind: 'yearly', feature: 'voice_minutes', period: 'month', limit: 60 },
+  { plan_kind: 'lifetime', feature: 'voice_minutes', period: 'month', limit: 60 },
+  { plan_kind: 'combo', feature: 'voice_minutes', period: 'month', limit: 60 },
   { plan_kind: 'free', feature: 'dictionary_ai', period: 'day', limit: 30 },
   { plan_kind: 'free', feature: 'srs_new_cards', period: 'day', limit: 10 },
   { plan_kind: 'monthly', feature: 'ai_explain', period: 'day', limit: 300 },
@@ -123,6 +131,8 @@ export const AI_TASK_CODES = [
   'guard_classify',
   /** B2: AI soạn nháp cả đề – một nhóm passage (Part 3/4/6/7) + các câu của nhóm */
   'generate_item_set',
+  /** Đợt 5: hội thoại giọng nói thời gian thực (agent LiveKit + Gemini Live – không structured output; ADR-0049) */
+  'realtime_tutor',
 ] as const;
 export type AiTaskCode = (typeof AI_TASK_CODES)[number];
 
@@ -186,6 +196,8 @@ export const DOMAIN_EVENTS = {
   /** S12: admin khoá/mở tài khoản */
   USER_LOCKED: 'user.locked',
   USER_UNLOCKED: 'user.unlocked',
+  /** Đợt 5: phiên voice realtime kết thúc (phút đã tính) – analytics/growth có thể nghe */
+  VOICE_SESSION_ENDED: 'voice_session.ended',
 } as const;
 export type DomainEvent = (typeof DOMAIN_EVENTS)[keyof typeof DOMAIN_EVENTS];
 
@@ -252,6 +264,8 @@ export const JOB_NAMES = {
   CALENDAR_SYNC: 'calendar.sync',
   /** Đợt 5 – hằng đêm (giờ VN) cuộn cửa sổ 21 ngày cho mọi kết nối còn hiệu lực */
   CALENDAR_SYNC_ALL: 'calendar.sync_all',
+  /** Đợt 5 – phiên voice quá hạn vào phòng → expired; phiên active quá max_seconds + 2′ (mất webhook) → kết thúc theo trần */
+  VOICE_SESSIONS_SWEEP: 'voice.sessions_sweep',
 } as const;
 export type JobName = (typeof JOB_NAMES)[keyof typeof JOB_NAMES];
 
