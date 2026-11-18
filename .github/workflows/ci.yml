@@ -61,6 +61,19 @@ jobs:
         ports: ['6379:6379']
         options: >-
           --health-cmd "valkey-cli ping" --health-interval 5s --health-timeout 3s --health-retries 20
+      # Đợt 6 (T10): chỉ cho test xếp hạng d6-search-ranking – cổng 7711 để API trong test (MEILISEARCH_HOST mặc định :7700)
+      # vẫn dùng nhà cung cấp PostgreSQL như trước
+      meilisearch:
+        image: getmeili/meilisearch:v1.15
+        env:
+          MEILI_MASTER_KEY: ci-meili-test-key
+          MEILI_NO_ANALYTICS: 'true'
+          MEILI_ENV: development
+        ports: ['7711:7700']
+    env:
+      MEILISEARCH_TEST_HOST: http://localhost:7711
+      MEILISEARCH_TEST_KEY: ci-meili-test-key
+      MEILISEARCH_TEST_REQUIRED: '1'
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4 # phiên bản lấy từ package.json "packageManager" (khai báo cả hai → lỗi "Multiple versions")
