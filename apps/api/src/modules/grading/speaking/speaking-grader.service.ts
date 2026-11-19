@@ -86,11 +86,12 @@ export class SpeakingGraderService implements OnModuleInit {
       // D8: locale STT/PA theo ngôn ngữ đích của chương trình (registry target_language)
       const speechLocale = speechLocaleOf(def.program);
       // D8: đọc to tiếng Nhật – văn bản mẫu là đoạn đọc BỎ chú âm {漢字|かな}
-      const analysis = await this.speech.analyze({ data, mime: rec.mimeType, locale: speechLocale, referenceText: pronunciationReference(def, prompt), maxMs });
+      const reference = pronunciationReference(def, prompt);
+      const analysis = await this.speech.analyze({ data, mime: rec.mimeType, locale: speechLocale, referenceText: reference, maxMs });
       await this.uploads.saveTranscript(rec.id, { segments: analysis.transcript.segments, confidence: analysis.transcript.confidence, durationMs: analysis.durationMs });
       await this.dbs.db.update(learnSubmissions).set({ durationMs: analysis.durationMs, wordCount: unitCount(analysis.transcript.text) }).where(eq(learnSubmissions.id, row.id));
       if (!analysis.transcript.text.trim() || !analysis.assessment) throw new NoSpeechError();
-      const facts: SpeechFacts = { durationMs: analysis.durationMs, transcript: analysis.transcript.text, sttConfidence: analysis.transcript.confidence, assessment: analysis.assessment, provider: analysis.provider, locale: speechLocale };
+      const facts: SpeechFacts = { durationMs: analysis.durationMs, transcript: analysis.transcript.text, sttConfidence: analysis.transcript.confidence, assessment: analysis.assessment, provider: analysis.provider, locale: speechLocale, scripted: reference !== null };
       const pronBand = def.ai_task === 'grade_speaking_ielts' ? pronunciationBandFromPa({ accuracy: analysis.assessment.accuracy, fluency: analysis.assessment.fluency, prosody: analysis.assessment.prosody }).band : null;
       const locale = (await this.users.findById(row.userId))?.explainLocale ?? 'vi';
       // IELTS: band mục tiêu; D8 JLPT: cấp mục tiêu (dự phòng khi đề không gắn cấp N5–N1)

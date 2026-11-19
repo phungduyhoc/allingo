@@ -54,6 +54,12 @@ export interface SpeechFacts {
   provider: string;
   /** D8: locale đã phân tích (en-US | ja-JP | zh-CN …); thiếu → en-US. zh-CN: có thanh điệu (tones, tone_issues) */
   locale?: string;
+  /**
+   * D8: true khi chấm phát âm theo văn bản mẫu có sẵn (đọc to, nhắc lại, shadowing, chấm phát âm có câu mẫu). Nói tự do (văn bản
+   * mẫu = bản STT) → KHÔNG báo thanh điệu: chạy thật 19/11/2026 với audio TTS chuẩn, bài nhìn tranh vẫn bị gắn 14 âm tiết "nghi sai
+   * thanh" (điểm âm tiết của câu dài nói tự do nhiễu) – A440
+   */
+  scripted?: boolean;
 }
 
 /** D8: ngôn ngữ bài nói theo locale – từ đệm và đơn vị tốc độ nói */
@@ -76,7 +82,7 @@ const TONE_ISSUES_MAX = 8;
 /** pa_summary của prompt chấm nói; D8: zh-CN thêm `tone_issues` (âm tiết nghi sai thanh) – ngôn ngữ khác giữ nguyên các trường cũ */
 export function paSummary(facts: SpeechFacts, pronunciationBand: number | null): Record<string, unknown> {
   const a = facts.assessment;
-  const issues = a ? toneIssues(a.words, facts.locale) : null;
+  const issues = a && facts.scripted ? toneIssues(a.words, facts.locale) : null;
   return {
     accuracy: a?.accuracy ?? 0,
     fluency: a?.fluency ?? 0,
@@ -350,7 +356,7 @@ export function pronunciationRow(facts: SpeechFacts): { accuracy: string; fluenc
     completeness: String(a.completeness),
     overall: String(a.pronScore),
     words: a.words.map((w) => ({ word: w.word, score: w.accuracy, error_type: w.errorType === 'None' ? null : w.errorType, offset_ms: w.offsetMs, duration_ms: w.durationMs, phonemes: (w.phonemes ?? []).map((p) => ({ p: p.phoneme, score: p.accuracy })) })),
-    tones: toneScores(a.words, facts.locale),
+    tones: facts.scripted ? toneScores(a.words, facts.locale) : null,
     provider: facts.provider,
   };
 }

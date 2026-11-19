@@ -36,6 +36,8 @@ const facts = (over: Partial<SpeechFacts> = {}): SpeechFacts => ({
   assessment: { accuracy: 84, fluency: 80, prosody: null, completeness: 92, pronScore: 82, words: [{ word: '越', accuracy: 58, errorType: 'Mispronunciation', offsetMs: 0, durationMs: 300, phonemes: [{ phoneme: 'yue 4', accuracy: 58 }] }] },
   provider: 'mock',
   locale: 'zh-CN',
+  // Câu nhắc lại = có văn bản mẫu → báo nghi sai thanh (A440)
+  scripted: true,
   ...over,
 });
 const out = (over: Partial<GradeSpeakingHskkOutput> = {}, type = 'hskk_repeat'): GradeSpeakingHskkOutput =>

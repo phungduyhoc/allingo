@@ -362,12 +362,13 @@ export function hskWritingDemoItems(): Array<{ key: string; level: string; conte
 /**
  * Demo: learner_pro (Pro TOEIC) nhận thêm quyền Pro IELTS (entitlement `promo`, không hết hạn) để thử chấm Writing IELTS.
  * Cấp ĐỦ tính năng của gói ielts_pro_monthly – EntitlementService coi người có entitlement là Pro và không gộp tính năng Free.
+ * D8: cùng cách cho JLPT (jlpt_pro_yearly) và HSK (hsk_pro_yearly) – thử luyện nói JLPT, HSKK, shadowing/phát âm CJK (A439).
  */
-async function grantDemoIeltsPro(db: Db, userId: string): Promise<void> {
+async function grantDemoPro(db: Db, userId: string, programCode: string, planCode: string): Promise<void> {
   const [plan] = await db
     .select({ features: billingPlans.features })
     .from(billingPlans)
-    .where(eq(billingPlans.code, 'ielts_pro_monthly'))
+    .where(eq(billingPlans.code, planCode))
     .limit(1);
   const features = Object.entries((plan?.features ?? {}) as Record<string, unknown>)
     .filter(([, v]) => !!v)
@@ -378,7 +379,7 @@ async function grantDemoIeltsPro(db: Db, userId: string): Promise<void> {
     .values(
       features.map((featureCode) => ({
         userId,
-        programCode: 'ielts',
+        programCode,
         featureCode,
         source: 'promo',
         sourceId: null,
@@ -390,7 +391,11 @@ async function grantDemoIeltsPro(db: Db, userId: string): Promise<void> {
 }
 
 export async function seedWritingDemo(db: Db, adminId: string, proUserId?: string): Promise<{ questions: number }> {
-  if (proUserId) await grantDemoIeltsPro(db, proUserId);
+  if (proUserId) {
+    await grantDemoPro(db, proUserId, 'ielts', 'ielts_pro_monthly');
+    await grantDemoPro(db, proUserId, 'jlpt', 'jlpt_pro_yearly');
+    await grantDemoPro(db, proUserId, 'hsk', 'hsk_pro_yearly');
+  }
   const svg = (key: string, body: string, alt: { vi: string; en: string }) =>
     ensureSeedMedia(db, {
       key,

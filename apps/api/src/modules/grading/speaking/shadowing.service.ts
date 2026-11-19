@@ -108,7 +108,8 @@ export class ShadowingService {
     const a = await this.speech.analyze({ data: await this.uploads.recordingBuffer(rec), mime: rec.mimeType, locale, referenceText: reference });
     await this.uploads.saveTranscript(rec.id, { segments: a.transcript.segments, confidence: a.transcript.confidence, durationMs: a.durationMs });
     if (!a.assessment) throw new ValidationFailed({ reason: 'no_speech', issues: [{ path: 'recording_id', message: 'No speech recognised – try recording again closer to the microphone' }] });
-    return { durationMs: a.durationMs, transcript: a.transcript.text, sttConfidence: a.transcript.confidence, assessment: a.assessment, provider: a.provider, locale };
+    // Shadowing / chấm phát âm luôn có câu mẫu → báo được thanh điệu (zh-CN)
+    return { durationMs: a.durationMs, transcript: a.transcript.text, sttConfidence: a.transcript.confidence, assessment: a.assessment, provider: a.provider, locale, scripted: true };
   }
 
   private async persist(user: AuthUser, input: { program: string; kind: 'shadowing_sentence' | 'pronunciation'; refType: 'video_sentence' | 'exercise'; refId: string | null; rec: RecordingRow; facts: SpeechFacts }, extra?: (tx: Parameters<Parameters<DbService['db']['transaction']>[0]>[0], submissionId: string) => Promise<void>): Promise<string> {

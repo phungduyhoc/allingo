@@ -235,6 +235,8 @@ const zhFacts = (caseId: string, over: Partial<SpeechFacts> = {}): SpeechFacts =
     sttConfidence: null,
     provider: 'azure',
     locale: 'zh-CN',
+    // Fixture spike = đọc theo câu mẫu 我想买一本书 (A440: chỉ báo thanh khi có văn bản mẫu)
+    scripted: true,
     assessment: {
       accuracy: c.scores.acc,
       fluency: c.scores.flu,
@@ -248,6 +250,12 @@ const zhFacts = (caseId: string, over: Partial<SpeechFacts> = {}): SpeechFacts =
 };
 
 describe('D8 – lưu/trả thanh điệu và pa_summary.tone_issues', () => {
+  it('A440: nói tự do (không văn bản mẫu) → không tones, không tone_issues dù âm tiết điểm thấp', () => {
+    const facts = zhFacts('tone_only_mai4', { scripted: false });
+    expect(pronunciationRow(facts)!.tones).toBeNull();
+    expect(paSummary(facts, null)).not.toHaveProperty('tone_issues');
+  });
+
   it('zh-CN: hàng pronunciation_scores có tones, DTO trả lại; pa_summary có tone_issues gọn', () => {
     const facts = zhFacts('tone_only_mai4');
     const row = pronunciationRow(facts)!;
