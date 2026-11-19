@@ -44,6 +44,8 @@ export type GateCreditTask =
   | 'grade_writing_hsk'
   | 'grade_speaking_ielts'
   | 'grade_speaking_toeic'
+  | 'grade_speaking_jlpt'
+  | 'grade_speaking_hskk'
   | 'plan_adjust'
   | 'upgrade_phrasing';
 

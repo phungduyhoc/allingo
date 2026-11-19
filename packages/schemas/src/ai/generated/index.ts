@@ -8,6 +8,8 @@ export * from './grade_writing_toeic.js';
 export * from './grade_writing_hsk.js';
 export * from './grade_speaking_ielts.js';
 export * from './grade_speaking_toeic.js';
+export * from './grade_speaking_jlpt.js';
+export * from './grade_speaking_hskk.js';
 export * from './upgrade_phrasing.js';
 export * from './generate_questions.js';
 export * from './generate_item_set.js';
@@ -27,6 +29,8 @@ import { gradeWritingToeicOutputSchema } from './grade_writing_toeic.js';
 import { gradeWritingHskOutputSchema } from './grade_writing_hsk.js';
 import { gradeSpeakingIeltsOutputSchema } from './grade_speaking_ielts.js';
 import { gradeSpeakingToeicOutputSchema } from './grade_speaking_toeic.js';
+import { gradeSpeakingJlptOutputSchema } from './grade_speaking_jlpt.js';
+import { gradeSpeakingHskkOutputSchema } from './grade_speaking_hskk.js';
 import { upgradePhrasingOutputSchema } from './upgrade_phrasing.js';
 import { generateQuestionsOutputSchema } from './generate_questions.js';
 import { generateItemSetOutputSchema } from './generate_item_set.js';
@@ -47,6 +51,8 @@ export const AI_OUTPUT_SCHEMAS = {
   grade_writing_hsk: gradeWritingHskOutputSchema,
   grade_speaking_ielts: gradeSpeakingIeltsOutputSchema,
   grade_speaking_toeic: gradeSpeakingToeicOutputSchema,
+  grade_speaking_jlpt: gradeSpeakingJlptOutputSchema,
+  grade_speaking_hskk: gradeSpeakingHskkOutputSchema,
   upgrade_phrasing: upgradePhrasingOutputSchema,
   generate_questions: generateQuestionsOutputSchema,
   generate_item_set: generateItemSetOutputSchema,
@@ -187,6 +193,36 @@ export const AI_PROMPT_META = {
     "model_policy": {
       "primary": "anthropic:claude-sonnet",
       "fallbacks": [
+        "openai:gpt"
+      ],
+      "temperature": 0.1,
+      "top_p": 0.9,
+      "max_tokens": 3000
+    }
+  },
+  "grade_speaking_jlpt": {
+    "credits_cost": 5,
+    "program": "jlpt",
+    "cache_key": null,
+    "model_policy": {
+      "primary": "anthropic:claude-sonnet",
+      "fallbacks": [
+        "anthropic:claude-haiku",
+        "openai:gpt"
+      ],
+      "temperature": 0.1,
+      "top_p": 0.9,
+      "max_tokens": 3000
+    }
+  },
+  "grade_speaking_hskk": {
+    "credits_cost": 7,
+    "program": "hsk",
+    "cache_key": null,
+    "model_policy": {
+      "primary": "anthropic:claude-sonnet",
+      "fallbacks": [
+        "anthropic:claude-haiku",
         "openai:gpt"
       ],
       "temperature": 0.1,

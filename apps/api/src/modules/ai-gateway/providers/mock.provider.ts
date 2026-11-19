@@ -311,6 +311,41 @@ export function buildMock(taskCode: AiTaskCode, user: string): unknown {
         confidence: 'normal',
       };
     }
+    case 'grade_speaking_jlpt': {
+      // D8 – luyện nói JLPT (0–5): tất định – đọc to 4, còn lại 3; lỗi mẫu trích câu đầu của bài nói
+      const type = (['jlpt_read_aloud', 'jlpt_self_intro', 'jlpt_situational', 'jlpt_retell'].includes(v.question_type ?? '') ? v.question_type : 'jlpt_self_intro') as string;
+      const score = type === 'jlpt_read_aloud' ? 4 : 3;
+      const first = userInputOf(user).trim().split(/[。！？\n]/u)[0]?.slice(0, 40) ?? '';
+      return {
+        question_type: type,
+        score,
+        max_score: 5,
+        dimension_notes: { pronunciation: 'Phần lớn từ rõ, vài từ điểm thấp (mock)', grammar: 'Dùng đúng thể ます, còn lỗi trợ từ nhỏ (mock)' },
+        rationale: `Điểm ${score}/5 cho ${type} – bài luyện tập, không phải điểm JLPT (mock).`,
+        errors: first ? [{ quote: first, occurrence: 1, type: 'particle', correction: first, explanation: 'Kiểm tra lại trợ từ は/が (mock)' }] : [],
+        improved_response: 'はじめまして。毎日少しずつ日本語を勉強しています。どうぞよろしくお願いします。',
+        improved_response_ruby: 'はじめまして。{毎日|まいにち}{少|すこ}しずつ{日本語|にほんご}を{勉強|べんきょう}しています。どうぞよろしくお{願|ねが}いします。',
+        confidence: 'normal',
+      };
+    }
+    case 'grade_speaking_hskk': {
+      // D8 – HSKK: câu ngắn (nhắc lại / nghe trả lời) 0–4 → 3; câu dài (trả lời câu hỏi / nhìn tranh) 0–10 → 7; tất định
+      const type = (['hskk_repeat', 'hskk_listen_answer', 'hskk_answer_question', 'hskk_describe_picture'].includes(v.question_type ?? '') ? v.question_type : 'hskk_answer_question') as string;
+      const max = type === 'hskk_repeat' || type === 'hskk_listen_answer' ? 4 : 10;
+      const score = max === 4 ? 3 : 7;
+      const first = userInputOf(user).trim().split(/[。！？\n]/u)[0]?.slice(0, 40) ?? '';
+      return {
+        question_type: type,
+        score,
+        max_score: max,
+        dimension_notes: { completeness: 'Nói đủ ý chính (mock)', pronunciation_tones: 'Có thể sai thanh ở 1–2 âm tiết (mock)' },
+        rationale: `Điểm ${score}/${max} cho ${type} – ước tính của Allingo (mock).`,
+        errors: first ? [{ quote: first, occurrence: 1, type: 'word_order', correction: first, explanation: 'Chú ý trật tự trạng ngữ thời gian (mock)' }] : [],
+        improved_response: '我每天早上七点起床，然后去学校上课。',
+        improved_response_pinyin: 'Wǒ měitiān zǎoshang qī diǎn qǐchuáng, ránhòu qù xuéxiào shàngkè.',
+        confidence: 'normal',
+      };
+    }
     case 'upgrade_phrasing': {
       // fixed: câu viết lại chứa bản sửa ẩn; partly: có thay đổi nhưng chưa khớp; not_yet: giữ nguyên câu gốc
       const rewrite = foldText(userInputOf(user).trim());

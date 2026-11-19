@@ -37,6 +37,10 @@ prompts:
     raw: file://eval/prompts/grade_speaking_toeic.txt
   - id: grade_writing_hsk
     raw: file://eval/prompts/grade_writing_hsk.txt
+  - id: grade_speaking_jlpt
+    raw: file://eval/prompts/grade_speaking_jlpt.txt
+  - id: grade_speaking_hskk
+    raw: file://eval/prompts/grade_speaking_hskk.txt
   - id: explain_mcq
     raw: file://eval/prompts/explain_mcq.txt
   - id: check_question
@@ -126,6 +130,40 @@ tests:
     assert:
       - type: is-json
         value: file://eval/schemas/grade_writing_hsk.json
+      - type: javascript
+        value: output.score === context.vars.gold.score
+        metric: exact_match
+      - type: javascript
+        value: Math.abs(output.score - context.vars.gold.score) <= 1
+        metric: within_1
+      - type: javascript
+        value: output.max_score === context.vars.gold.max_score
+        metric: scale_match
+  # ---------------------------------------------------------------- Luyện nói JLPT (D8 – bộ kiểm khói 12 bài tự viết, nhãn tham chiếu Allingo)
+  - description: Luyện nói JLPT – khớp điểm nguyên (kiểm khói; thay bằng bài có điểm giáo viên trước khi bán)
+    vars: file://eval/data/jlpt_speaking_v1.jsonl
+    prompts: [grade_speaking_jlpt]
+    providers: [claude-sonnet, gpt]
+    assert:
+      - type: is-json
+        value: file://eval/schemas/grade_speaking_jlpt.json
+      - type: javascript
+        value: output.score === context.vars.gold.score
+        metric: exact_match
+      - type: javascript
+        value: Math.abs(output.score - context.vars.gold.score) <= 1
+        metric: within_1
+      - type: javascript
+        value: output.max_score === context.vars.gold.max_score
+        metric: scale_match
+  # ---------------------------------------------------------------- HSKK (D8 – bộ kiểm khói 12 bài tự viết, nhãn tham chiếu Allingo)
+  - description: HSKK – khớp điểm nguyên (kiểm khói; thay bằng bài có điểm giáo viên trước khi bán)
+    vars: file://eval/data/hskk_speaking_v1.jsonl
+    prompts: [grade_speaking_hskk]
+    providers: [claude-sonnet, gpt]
+    assert:
+      - type: is-json
+        value: file://eval/schemas/grade_speaking_hskk.json
       - type: javascript
         value: output.score === context.vars.gold.score
         metric: exact_match

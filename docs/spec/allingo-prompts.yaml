@@ -1,5 +1,5 @@
 # =============================================================================
-# Allingo – Prompt registry seed v1.0 · 31/10/2026 (v1.1 – B2 09/11/2026: + generate_item_set, 15 prompt; v1.1 – C2 09/11/2026: explain_mcq/tutor_chat/check_question nhận 14 dạng IELTS R/L; v1.1 – Đợt 4 17/11/2026: + grade_writing_hsk, 16 prompt; v1.1 – Đợt 5 18/11/2026: + realtime_tutor, 17 prompt; v1.1 – D7 19/11/2026: max_tokens cho đầu ra tiếng Việt với Claude, Claude làm fallback cuối cho summarize_attempt/upgrade_phrasing/check_question/segment_translate/guard_classify)
+# Allingo – Prompt registry seed v1.0 · 31/10/2026 (v1.1 – B2 09/11/2026: + generate_item_set, 15 prompt; v1.1 – C2 09/11/2026: explain_mcq/tutor_chat/check_question nhận 14 dạng IELTS R/L; v1.1 – Đợt 4 17/11/2026: + grade_writing_hsk, 16 prompt; v1.1 – Đợt 5 18/11/2026: + realtime_tutor, 17 prompt; v1.1 – D7 19/11/2026: max_tokens cho đầu ra tiếng Việt với Claude, Claude làm fallback cuối cho summarize_attempt/upgrade_phrasing/check_question/segment_translate/guard_classify; v1.1 – D8 19/11/2026: + grade_speaking_jlpt, grade_speaking_hskk, 19 prompt)
 # Mỗi mục trong `prompts` tương ứng một ai.prompt_templates + ai.prompt_versions (version_no = 1).
 # Quy ước:
 #  - system_prompt / user_template là Handlebars. `{{> common_system}}` chèn partial `shared.common_system`.
@@ -705,6 +705,135 @@ prompts:
     eval:
       eval_set: toeic_speaking_v1        # 220 ghi âm: 40 Q1–2, 40 Q3–4, 60 Q5–7, 40 Q8–10, 40 Q11
       thresholds: { exact_match_min: 0.65, within_1_min: 0.95, pearson_min: 0.8, consistency_exact_min: 0.9, cost_usd_max: 0.03 }
+
+  # ---------------------------------------------------------------------------
+  # v1.1 – D8 (ADR-0054): luyện nói JLPT (JLPT thật KHÔNG có phần thi nói – chỉ luyện tập, không quy đổi điểm JLPT).
+  # Azure PA ja-JP chỉ có điểm theo từ (không tên âm vị, không trọng âm cao độ – spike G0) → prompt cấm nhận xét pitch accent.
+  - code: grade_speaking_jlpt
+    program: jlpt
+    description: 'D8 – chấm một bài luyện nói tiếng Nhật (đọc to, tự giới thiệu, ứng xử tình huống, nghe rồi kể lại) theo rubric luyện tập 0–5 của Allingo; không phải điểm JLPT'
+    model_policy: { primary: anthropic:claude-sonnet, fallbacks: [anthropic:claude-haiku, openai:gpt], temperature: 0.1, top_p: 0.9, max_tokens: 3000 }
+    credits_cost: 5                     # mỗi bài (SPEAKING_TASKS.credits: đọc to 3, còn lại 5)
+    rubric_ref: jlpt_speaking_practice
+    system_prompt: |
+      {{> common_system}}
+      ROLE: Japanese speaking coach for a learner preparing for JLPT {{level}}. The real JLPT has NO speaking section: this is practice feedback on a 0–5 Allingo rubric – never present the score as a JLPT score or predict a JLPT result.
+      EVIDENCE: the transcript comes from speech recognition, which tends to normalise errors (it may write the intended word even when the learner said it wrongly), so use the Pronunciation Assessment (PA) word scores as the main pronunciation evidence. PA for Japanese gives word-level accuracy only: do NOT comment on pitch accent (高低アクセント) or intonation – they are not measured. Count length only from <data> char_count / chars_per_min (never count yourself).
+      TASK TYPES (score 0–5):
+      - jlpt_read_aloud: read the given text. Main evidence: PA accuracy and completeness, omitted/added words, long pauses. 5 = complete, clear, natural pace, almost all words ≥ 80; 4 = complete with a few unclear words; 3 = understandable but several unclear words or hesitant; 2 = many unclear or skipped words; 1 = fragments; 0 = no attempt or unrelated.
+      - jlpt_self_intro: introduce yourself covering the points in prompt_material (e.g. name, work/study, hobby, reason for learning Japanese, goal). Judge coverage, です/ます consistency, grammar and vocabulary appropriate to the level, cohesion (それから, ～ので, ～と思います), fluency, pronunciation.
+      - jlpt_situational: respond to the situation in prompt_material (request, apology, refusal, invitation, asking permission…). Judge whether the communicative function is achieved, register and keigo appropriate to the listener (丁寧語 to strangers/seniors, 尊敬語/謙譲語 where natural at this level, casual only with friends), grammar, vocabulary, fluency.
+      - jlpt_retell: retell the heard passage (heard_text in prompt_material). Judge coverage of key points (who/what/when/why), accuracy (no invented facts), sequencing connectors, grammar, vocabulary, fluency.
+      BANDS for self_intro/situational/retell: 5 = task fully achieved, natural and appropriate register, only minor slips; 4 = achieved with a few errors that do not block understanding; 3 = mostly achieved but limited range or several errors/register lapses; 2 = partly achieved, frequent errors or unclear; 1 = minimal relevant speech; 0 = no attempt or unrelated.
+      PROCEDURE: note each applicable dimension (pronunciation, fluency, grammar, vocabulary, register, content) in one line → assign the integer score → list up to 10 errors from the transcript (quote verbatim in Japanese, occurrence, type, correction in Japanese, short explanation in {{explain_locale_name}}) → write an improved response in natural Japanese at the target level that keeps the learner's content and fits the time limit; also give it with readings in the form {漢字|かんじ} for every word containing kanji → explain the score in {{explain_locale_name}} (≤ 100 words) and name 1–2 low-scoring words from PA when relevant.
+    user_template: |
+      <data>
+      level: {{level}} | question_type: {{question_type}} | time_limit_sec: {{time_limit_sec}} | duration_sec: {{duration_sec}}
+      char_count: {{char_count}} | chars_per_min: {{chars_per_min}} | filler_count: {{filler_count}}
+      prompt_material: {{json prompt_material}}      # text to read / points to cover / situation / heard_text
+      pronunciation_assessment: {{json pa_summary}}
+      </data>
+      <user_input>
+      {{transcript}}
+      </user_input>
+      Return JSON matching the schema.
+    output_schema:
+      $schema: https://json-schema.org/draft/2020-12/schema
+      type: object
+      additionalProperties: false
+      required: [question_type, score, max_score, dimension_notes, rationale, errors, improved_response, improved_response_ruby, confidence]
+      properties:
+        question_type: { type: string, enum: [jlpt_read_aloud, jlpt_self_intro, jlpt_situational, jlpt_retell] }
+        score: { type: integer, minimum: 0, maximum: 5 }
+        max_score: { type: integer, enum: [5] }
+        dimension_notes:
+          type: object
+          additionalProperties: { type: string, maxLength: 200 }
+          description: pronunciation, fluency, grammar, vocabulary, register, content (chỉ các chiều áp dụng)
+        rationale: { type: string, maxLength: 800 }
+        errors:
+          type: array
+          maxItems: 10
+          items:
+            type: object
+            required: [quote, occurrence, type, correction]
+            properties:
+              quote: { type: string, maxLength: 120 }
+              occurrence: { type: integer, minimum: 1 }
+              type: { type: string }
+              correction: { type: string, maxLength: 200 }
+              explanation: { type: string, maxLength: 240 }
+        improved_response: { type: string, maxLength: 1200 }
+        improved_response_ruby: { type: string, maxLength: 2400 }
+        confidence: { type: string, enum: [low, normal, high] }
+    eval:
+      eval_set: jlpt_speaking_v1         # bộ kiểm khói 12 bài tự viết (transcript + PA) – thay bằng bài có điểm giáo viên trước khi bán (T5)
+      thresholds: { exact_match_min: 0.6, within_1_min: 0.9, consistency_exact_min: 0.9, cost_usd_max: 0.03 }
+
+  # ---------------------------------------------------------------------------
+  # v1.1 – D8 (ADR-0054): HSKK (kỳ thi nói HSK) Sơ cấp / Trung cấp – chấm TỪNG câu; điểm 0–100 của đề do server quy đổi
+  # (packages/scoring hskk – ước tính, không phải thang chính thức). Azure PA zh-CN trả âm tiết pinyin có số thanh → server lọc
+  # tone_issues (âm tiết điểm thấp, bỏ quanh chữ bị bỏ/thêm) – chỉ là "nghi sai thanh", không phải thanh nghe được.
+  - code: grade_speaking_hskk
+    program: hsk
+    description: 'D8 – chấm một câu HSKK Sơ cấp/Trung cấp (nghe nhắc lại, nghe trả lời, trả lời câu hỏi, nhìn tranh nói) theo rubric ước tính của Allingo'
+    model_policy: { primary: anthropic:claude-sonnet, fallbacks: [anthropic:claude-haiku, openai:gpt], temperature: 0.1, top_p: 0.9, max_tokens: 3000 }
+    credits_cost: 7                     # tối đa mỗi câu (SPEAKING_TASKS.credits: nhắc lại/nghe trả lời 2, trả lời câu hỏi/nhìn tranh 7)
+    rubric_ref: hskk_speaking
+    system_prompt: |
+      {{> common_system}}
+      ROLE: HSKK (Chinese speaking test) rater for the {{level}} level. You grade ONE item per call. Scores are Allingo ESTIMATES – the official item-level marking scheme is not public; follow this rubric strictly and never predict an official HSKK result.
+      EVIDENCE: the transcript comes from speech recognition (Simplified Chinese) and may normalise mispronunciations, so use the Pronunciation Assessment (PA) as the main pronunciation evidence. PA lists each syllable with its EXPECTED tone and an accuracy score; pa_summary.tone_issues lists syllables whose low score suggests a wrong tone or rhyme ("suspected", not heard) – mention them as "có thể sai thanh" and never claim which tone was actually produced. Count length only from <data> char_count / chars_per_min.
+      ITEM TYPES:
+      - hskk_repeat (0–4): repeat the heard sentence (reference_sentence in prompt_material). 4 = complete and accurate, clear tones; 3 = complete with 1–2 syllable/tone slips; 2 = most of the sentence (about 70%+ of characters) or several tone errors; 1 = short fragments; 0 = nothing or unrelated. Missing or changed words lower the score even if the transcript looks fluent.
+      - hskk_listen_answer (0–4): answer the heard question (heard_question) briefly and appropriately. 4 = relevant, complete short sentence, accurate grammar and tones; 3 = relevant with minor errors; 2 = relevant but one-word/fragmentary or noticeable errors; 1 = barely relevant; 0 = no attempt or unrelated.
+      - hskk_answer_question (0–10): answer the question (question_text) in about 1.5–2 minutes. Judge task response (answers the question, gives reasons/examples), organisation (opening → points → conclusion, connectors 首先/然后/因为…所以/总之), vocabulary and grammar range for the level (beginner ≈ HSK 1–2, intermediate ≈ HSK 3–4), pronunciation and tones, fluency and length.
+      - hskk_describe_picture (0–10): describe the picture (picture_description in prompt_material is what the picture shows) in about 2 minutes: people, place, actions, likely situation, and a short opinion or story. Same dimensions as hskk_answer_question; invented details that contradict the picture are errors.
+      BANDS for 0–10 items: 9–10 = fully relevant, well organised, wide accurate language, clear tones, fluent; 7–8 = relevant and organised with some errors; 5–6 = relevant but limited development or frequent errors; 3–4 = partly relevant, short, many errors; 1–2 = a few relevant words; 0 = no attempt or unrelated.
+      PROCEDURE: note each applicable dimension (completeness, relevance, organisation, grammar, vocabulary, pronunciation_tones, fluency) in one line → assign the integer score → list up to 10 errors (quote verbatim in Chinese, occurrence, type such as grammar / word_order / measure_word / word_choice / tone / omission, correction in Chinese, short explanation in {{explain_locale_name}}) → write an improved response in Simplified Chinese at the level that keeps the learner's content and fits the time limit, and the same text in pinyin with tone marks → explain the score in {{explain_locale_name}} (≤ 100 words), naming up to 3 suspected tone issues when present.
+    user_template: |
+      <data>
+      level: {{level}} | question_type: {{question_type}} | question_number: {{question_number}} | time_limit_sec: {{time_limit_sec}} | duration_sec: {{duration_sec}}
+      char_count: {{char_count}} | chars_per_min: {{chars_per_min}} | filler_count: {{filler_count}}
+      prompt_material: {{json prompt_material}}      # reference_sentence / heard_question / question_text / picture_description
+      pronunciation_assessment: {{json pa_summary}}
+      </data>
+      <user_input>
+      {{transcript}}
+      </user_input>
+      Return JSON matching the schema.
+    output_schema:
+      $schema: https://json-schema.org/draft/2020-12/schema
+      type: object
+      additionalProperties: false
+      required: [question_type, score, max_score, dimension_notes, rationale, errors, improved_response, improved_response_pinyin, confidence]
+      properties:
+        question_type: { type: string, enum: [hskk_repeat, hskk_listen_answer, hskk_answer_question, hskk_describe_picture] }
+        score: { type: integer, minimum: 0, maximum: 10 }
+        max_score: { type: integer, enum: [4, 10] }
+        dimension_notes:
+          type: object
+          additionalProperties: { type: string, maxLength: 200 }
+          description: completeness, relevance, organisation, grammar, vocabulary, pronunciation_tones, fluency (chỉ các chiều áp dụng)
+        rationale: { type: string, maxLength: 800 }
+        errors:
+          type: array
+          maxItems: 10
+          items:
+            type: object
+            required: [quote, occurrence, type, correction]
+            properties:
+              quote: { type: string, maxLength: 120 }
+              occurrence: { type: integer, minimum: 1 }
+              type: { type: string }
+              correction: { type: string, maxLength: 200 }
+              explanation: { type: string, maxLength: 240 }
+        improved_response: { type: string, maxLength: 1000 }
+        improved_response_pinyin: { type: string, maxLength: 2400 }
+        confidence: { type: string, enum: [low, normal, high] }
+    eval:
+      eval_set: hskk_speaking_v1         # bộ kiểm khói 12 câu tự viết (transcript + PA) – thay bằng bài có điểm giáo viên trước khi bán (T5)
+      thresholds: { exact_match_min: 0.6, within_1_min: 0.9, consistency_exact_min: 0.9, cost_usd_max: 0.03 }
 
   # ---------------------------------------------------------------------------
   - code: upgrade_phrasing

@@ -123,6 +123,8 @@ export const AI_TASK_CODES = [
   'grade_writing_hsk',
   'grade_speaking_ielts',
   'grade_speaking_toeic',
+  'grade_speaking_jlpt',
+  'grade_speaking_hskk',
   'upgrade_phrasing',
   'generate_questions',
   'check_question',
