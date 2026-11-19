@@ -162,8 +162,10 @@ export const envSchema = z.object({
   LIVEKIT_URL: z.string().optional(),
   LIVEKIT_API_KEY: z.string().optional(),
   LIVEKIT_API_SECRET: z.string().optional(),
-  CLAUDE_SONNET_MODEL: z.string().default('claude-sonnet-4-5'),
-  CLAUDE_HAIKU_MODEL: z.string().default('claude-haiku-4-5'),
+  // D7: Claude thế hệ 5.5 (claude-sonnet-4-5 ngừng 30/11/2026). @ai-sdk/anthropic tự bỏ temperature/top_p với model không nhận
+  // tham số sampling; VercelProvider gọi Claude với reasoning 'none' (Sonnet 5.5 → between_tools, Haiku 5.5 → disabled) – A409
+  CLAUDE_SONNET_MODEL: z.string().default('claude-sonnet-5-5'),
+  CLAUDE_HAIKU_MODEL: z.string().default('claude-haiku-5-5'),
   OPENAI_GPT_MODEL: z.string().default('gpt-5'),
   OPENAI_GPT_MINI_MODEL: z.string().default('gpt-5-mini'),
   LANGFUSE_PUBLIC_KEY: z.string().optional(),

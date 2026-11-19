@@ -23,6 +23,20 @@ Mọi kiểm tra dưới đây chạy trong phiên cloud: Postgres 16 + pgvector
 - Còn chờ người duyệt bản ngữ: A407, S229.
 - Sau khi merge: `pnpm db:seed --set core,demo` (cập nhật nội dung tại chỗ theo `seed_key`), `pnpm client:gen`.
 
+**D7 – AI thật với Claude (19/11/2026).** Chủ dự án cấp khoá Anthropic, đặt trong `D:\Allingo\allingo.env`; khoá không vào chat hay log.
+- Nhánh `fix/ai-gateway-d7-claude-5-5` (nối tiếp nhánh D7 nội dung).
+- Đã sửa:
+  - model Claude mặc định → `claude-sonnet-5-5` / `claude-haiku-5-5`; gọi `reasoning: 'none'`; bảng giá mới (A409);
+  - **JSON Schema đầu ra tới model qua system prompt.** Trước đây không model nào nhận schema, lỗi chỉ lộ khi chạy AI thật;
+  - `max_tokens` của 9 task trong `allingo-prompts.yaml` (A410).
+- Chạy thật trên API dev (`AI_PROVIDER=live`, chỉ khoá Claude):
+  - giải thích câu TOEIC: Haiku 5.5, 7,2 s, $0,0014, phải repair 1 lần vì quá `maxLength`;
+  - chấm IELTS Writing Task 2: Sonnet 5.5, 22,6 s, band 6.5 + nhận xét tiếng Việt + 6 lỗi + bài mẫu, $0,043.
+- Còn lại (S230):
+  - eval với bài có điểm giáo viên (T5);
+  - 6 task chỉ có Gemini/OpenAI vẫn mock khi chỉ có khoá Claude.
+- Sau khi merge: `pnpm schemas:gen-ai` (đã chạy), `pnpm db:seed --set core` (route `max_tokens`, giá).
+
 **Bộ cài dùng thử Windows (19/11/2026).** Chủ dự án yêu cầu "bản setup app trên Windows để cài và dùng thử".
 - Nhánh `feat/infra-windows-demo-installer`, nối tiếp `chore/release-d6-beta`, chưa push. ADR-0053, A401–A405, S228.
 - `bash infra/windows/build.sh` dựng `dist/windows/Allingo-Setup-0.9.0-beta.exe` (278 MB, gitignore; bản chép ra Windows ở `D:\Projects\Claude\Projects\Allingo\dist\windows\`). Bộ cài này:

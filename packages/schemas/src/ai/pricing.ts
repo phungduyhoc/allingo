@@ -16,8 +16,9 @@ export interface ModelPrice {
 export const DEFAULT_MODEL_PRICING: Readonly<Record<string, ModelPrice>> = {
   'google:gemini-flash': { model: 'gemini-2.5-flash', in: 0.3, out: 2.5 },
   'google:gemini-pro': { model: 'gemini-2.5-pro', in: 1.25, out: 10 },
-  'anthropic:claude-haiku': { model: 'claude-haiku-4-5', in: 1, out: 5 },
-  'anthropic:claude-sonnet': { model: 'claude-sonnet-4-5', in: 3, out: 15 },
+  // D7: thế hệ 5.5 (Haiku 5.5: giá cho prompt ≤ 100k token; 0,50/2,50 khi dài hơn – A409)
+  'anthropic:claude-haiku': { model: 'claude-haiku-5-5', in: 0.1, out: 0.5 },
+  'anthropic:claude-sonnet': { model: 'claude-sonnet-5-5', in: 2, out: 10 },
   'openai:gpt-mini': { model: 'gpt-5-mini', in: 0.25, out: 2 },
   'openai:gpt': { model: 'gpt-5', in: 1.25, out: 10 },
   // Đợt 5: Live API (âm thanh ~25 token/giây) – giá audio của model native-audio, ước tính (A374)

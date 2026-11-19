@@ -32,6 +32,10 @@ thật (xem "Đã biết").
   W/S, HSK viết); hiện ở luyện tập, **Review** (`ReviewItem.author_explanation`) và trang kết quả bài viết/nói
   (`Submission.author_explanation` / `author_model_answer`, ẩn khi đang thi); test chặn `db/test/content-explanations.test.ts`.
 
+- **AI thật với Claude** (D7): model mặc định Claude Sonnet 5.5 / Haiku 5.5 (Sonnet 4.5 ngừng 30/11/2026), gọi không thinking; JSON Schema
+  đầu ra của task gửi tới model (trước đây thiếu – model tự đặt tên khoá); nâng `max_tokens` cho đầu ra tiếng Việt; chạy thử thật
+  giải thích câu + chấm IELTS Writing thành công.
+
 ### Đã biết (trước GA)
 - Chưa chạy với Azure/Cloudflare và credential thật; `terraform plan/apply` chưa chạy (chỉ `validate`).
 - Nội dung đề và bản dịch ja/ko/th cần người biên soạn/duyệt; văn bản pháp lý (điều khoản, riêng tư, hoàn tiền, giọng nói, B2B) chờ

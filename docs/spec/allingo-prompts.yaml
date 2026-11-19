@@ -34,7 +34,7 @@ prompts:
   - code: explain_mcq
     program: null                     # dùng chung; biến program trong input
     description: Giải thích câu hỏi trắc nghiệm/điền từ/nhiều mục (TFNG, nối, hoàn thành, gán nhãn – C2) – vì sao đúng, vì sao sai, cách nhận diện bẫy
-    model_policy: { primary: google:gemini-flash, fallbacks: [openai:gpt-mini, anthropic:claude-haiku], temperature: 0.3, top_p: 0.9, max_tokens: 700 }
+    model_policy: { primary: google:gemini-flash, fallbacks: [openai:gpt-mini, anthropic:claude-haiku], temperature: 0.3, top_p: 0.9, max_tokens: 1600 }
     cache_key: [question_version_id, chosen_option, explain_locale]
     credits_cost: 1
     system_prompt: |
@@ -117,7 +117,7 @@ prompts:
   - code: tutor_chat
     program: null
     description: Gia sư AI đa lượt có ngữ cảnh bài làm, hành động mở trang, nhắc chủ động
-    model_policy: { primary: google:gemini-flash, fallbacks: [anthropic:claude-haiku], temperature: 0.5, top_p: 0.9, max_tokens: 600 }
+    model_policy: { primary: google:gemini-flash, fallbacks: [anthropic:claude-haiku], temperature: 0.5, top_p: 0.9, max_tokens: 1200 }
     credits_cost: 2
     system_prompt: |
       {{> common_system}}
@@ -180,7 +180,7 @@ prompts:
   - code: diagnose_rl
     program: null
     description: Ask AI trên trang kết quả Reading/Listening – dạng câu sai nhiều nhất, vì sao, 3 bước kỹ thuật, câu kiểm tra
-    model_policy: { primary: google:gemini-flash, fallbacks: [anthropic:claude-sonnet], temperature: 0.3, top_p: 0.9, max_tokens: 900 }
+    model_policy: { primary: google:gemini-flash, fallbacks: [anthropic:claude-sonnet], temperature: 0.3, top_p: 0.9, max_tokens: 1800 }
     credits_cost: 10
     system_prompt: |
       {{> common_system}}
@@ -268,7 +268,7 @@ prompts:
   - code: grade_writing_ielts
     program: ielts
     description: Chấm IELTS Writing Task 1 (Academic/General) & Task 2 theo 4 tiêu chí, lỗi có trích dẫn, bài mẫu từ ý người học
-    model_policy: { primary: anthropic:claude-sonnet, fallbacks: [openai:gpt, google:gemini-pro], temperature: 0.1, top_p: 0.9, max_tokens: 3500 }
+    model_policy: { primary: anthropic:claude-sonnet, fallbacks: [openai:gpt, google:gemini-pro], temperature: 0.1, top_p: 0.9, max_tokens: 5000 }
     credits_cost: 60
     rubric_ref: ielts_writing            # xem rubric trong tài liệu Bước 3, mục 3 (descriptor band 4–9)
     system_prompt: |
@@ -404,7 +404,7 @@ prompts:
   - code: grade_writing_toeic
     program: toeic
     description: Chấm một câu TOEIC Writing (Q1–5 câu theo tranh, Q6–7 email, Q8 luận) theo rubric ETS công khai; điểm quy đổi tính ở code
-    model_policy: { primary: anthropic:claude-sonnet, fallbacks: [openai:gpt], temperature: 0.1, top_p: 0.9, max_tokens: 1800 }
+    model_policy: { primary: anthropic:claude-sonnet, fallbacks: [openai:gpt], temperature: 0.1, top_p: 0.9, max_tokens: 3000 }
     credits_cost: 40                    # cho cả bài 8 câu; mỗi câu gọi riêng, code chia đều
     rubric_ref: toeic_writing
     system_prompt: |
@@ -473,7 +473,7 @@ prompts:
   - code: grade_writing_hsk
     program: hsk
     description: 'Đợt 4 – chấm một câu HSK Writing (HSK 4 用词造句 – một câu dùng từ cho sẵn; HSK 5 短文 – đoạn ~80 chữ dùng đủ từ cho sẵn) theo rubric ước tính của Allingo; điểm quy đổi + trần độ dài tính ở code'
-    model_policy: { primary: anthropic:claude-sonnet, fallbacks: [openai:gpt], temperature: 0.1, top_p: 0.9, max_tokens: 1600 }
+    model_policy: { primary: anthropic:claude-sonnet, fallbacks: [openai:gpt], temperature: 0.1, top_p: 0.9, max_tokens: 3000 }
     credits_cost: 5                     # mỗi câu (WRITING_TASKS.credits)
     rubric_ref: hsk_writing
     system_prompt: |
@@ -540,7 +540,7 @@ prompts:
   - code: grade_speaking_ielts
     program: ielts
     description: Chấm IELTS Speaking từ transcript (FC, LR, GRA) + nhận band Pronunciation từ Pronunciation Assessment; bài mẫu & connectors
-    model_policy: { primary: anthropic:claude-sonnet, fallbacks: [openai:gpt], temperature: 0.1, top_p: 0.9, max_tokens: 3000 }
+    model_policy: { primary: anthropic:claude-sonnet, fallbacks: [openai:gpt], temperature: 0.1, top_p: 0.9, max_tokens: 4500 }
     credits_cost: 80
     rubric_ref: ielts_speaking
     system_prompt: |
@@ -652,7 +652,7 @@ prompts:
   - code: grade_speaking_toeic
     program: toeic
     description: Chấm một câu TOEIC Speaking (Q1–11) theo thang ETS 0–3/0–5 từ transcript + PA
-    model_policy: { primary: anthropic:claude-sonnet, fallbacks: [openai:gpt], temperature: 0.1, top_p: 0.9, max_tokens: 1600 }
+    model_policy: { primary: anthropic:claude-sonnet, fallbacks: [openai:gpt], temperature: 0.1, top_p: 0.9, max_tokens: 3000 }
     credits_cost: 80                    # cho cả bài 11 câu; mỗi câu gọi riêng
     rubric_ref: toeic_speaking
     system_prompt: |
@@ -977,7 +977,7 @@ prompts:
   - code: plan_adjust
     program: null
     description: Chuyển câu lệnh tự nhiên về lịch học thành đề xuất thay đổi (ops) để người học Áp dụng/Hoàn tác
-    model_policy: { primary: google:gemini-flash, fallbacks: [anthropic:claude-sonnet], temperature: 0.2, top_p: 0.9, max_tokens: 1200 }
+    model_policy: { primary: google:gemini-flash, fallbacks: [anthropic:claude-sonnet], temperature: 0.2, top_p: 0.9, max_tokens: 2000 }
     credits_cost: 3
     system_prompt: |
       {{> common_system}}

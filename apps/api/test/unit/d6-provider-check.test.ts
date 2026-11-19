@@ -186,7 +186,12 @@ describe('Đợt 6 – ops:check probe nhà cung cấp (HTTP giả)', () => {
   });
 
   it('Anthropic: alias khớp id có hậu tố ngày', async () => {
-    const r = await run1('anthropic', env({ ANTHROPIC_API_KEY: 'k' }), [(u) => (u.startsWith('https://api.anthropic.com/v1/models') ? { status: 200, body: { data: [{ id: 'claude-sonnet-4-5-20250929' }, { id: 'claude-haiku-4-5-20251001' }] } } : null)]);
+    const r = await run1('anthropic', env({ ANTHROPIC_API_KEY: 'k', CLAUDE_SONNET_MODEL: 'claude-sonnet-4-5', CLAUDE_HAIKU_MODEL: 'claude-haiku-4-5' }), [(u) => (u.startsWith('https://api.anthropic.com/v1/models') ? { status: 200, body: { data: [{ id: 'claude-sonnet-4-5-20250929' }, { id: 'claude-haiku-4-5-20251001' }] } } : null)]);
+    expect(r.status).toBe('ok');
+  });
+
+  it('Anthropic: model mặc định thế hệ 5.5 (D7) có trong /v1/models → ok', async () => {
+    const r = await run1('anthropic', env({ ANTHROPIC_API_KEY: 'k' }), [(u) => (u.startsWith('https://api.anthropic.com/v1/models') ? { status: 200, body: { data: [{ id: 'claude-sonnet-5-5' }, { id: 'claude-haiku-5-5' }, { id: 'claude-opus-5-5' }] } } : null)]);
     expect(r.status).toBe('ok');
   });
 

@@ -153,7 +153,7 @@ describe('canary hash ổn định', () => {
 
 describe('ModelRouter – fallback khi thiếu khoá / breaker mở', () => {
   const env = (over: Partial<Env> = {}) =>
-    ({ AI_PROVIDER: 'live', APP_ENV: 'test', AI_BREAKER_FAILURES: 5, AI_BREAKER_WINDOW_MS: 60_000, AI_BREAKER_OPEN_MS: 60_000, GEMINI_FLASH_MODEL: 'gemini-2.5-flash', GEMINI_PRO_MODEL: 'gemini-2.5-pro', CLAUDE_SONNET_MODEL: 'claude-sonnet-4-5', CLAUDE_HAIKU_MODEL: 'claude-haiku-4-5', OPENAI_GPT_MODEL: 'gpt-5', OPENAI_GPT_MINI_MODEL: 'gpt-5-mini', ...over }) as Env;
+    ({ AI_PROVIDER: 'live', APP_ENV: 'test', AI_BREAKER_FAILURES: 5, AI_BREAKER_WINDOW_MS: 60_000, AI_BREAKER_OPEN_MS: 60_000, GEMINI_FLASH_MODEL: 'gemini-2.5-flash', GEMINI_PRO_MODEL: 'gemini-2.5-pro', CLAUDE_SONNET_MODEL: 'claude-sonnet-5-5', CLAUDE_HAIKU_MODEL: 'claude-haiku-5-5', OPENAI_GPT_MODEL: 'gpt-5', OPENAI_GPT_MINI_MODEL: 'gpt-5-mini', ...over }) as Env;
   const task = { taskCode: 'explain_mcq', route: { primaryModel: 'google:gemini-flash', fallbackModels: ['openai:gpt-mini', 'anthropic:claude-haiku'], params: {}, timeoutMs: 1000, creditsCost: 1 } } as unknown as ResolvedTask;
   const adapter = (provider: 'google' | 'openai' | 'anthropic', configured = true): ModelProviderAdapter => ({ provider, isConfigured: () => configured, generate: vi.fn(), stream: vi.fn() as never });
 

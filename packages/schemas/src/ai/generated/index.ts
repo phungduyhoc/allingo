@@ -77,7 +77,7 @@ export const AI_PROMPT_META = {
       ],
       "temperature": 0.3,
       "top_p": 0.9,
-      "max_tokens": 700
+      "max_tokens": 1600
     }
   },
   "tutor_chat": {
@@ -91,7 +91,7 @@ export const AI_PROMPT_META = {
       ],
       "temperature": 0.5,
       "top_p": 0.9,
-      "max_tokens": 600
+      "max_tokens": 1200
     }
   },
   "diagnose_rl": {
@@ -105,7 +105,7 @@ export const AI_PROMPT_META = {
       ],
       "temperature": 0.3,
       "top_p": 0.9,
-      "max_tokens": 900
+      "max_tokens": 1800
     }
   },
   "summarize_attempt": {
@@ -134,7 +134,7 @@ export const AI_PROMPT_META = {
       ],
       "temperature": 0.1,
       "top_p": 0.9,
-      "max_tokens": 3500
+      "max_tokens": 5000
     }
   },
   "grade_writing_toeic": {
@@ -148,7 +148,7 @@ export const AI_PROMPT_META = {
       ],
       "temperature": 0.1,
       "top_p": 0.9,
-      "max_tokens": 1800
+      "max_tokens": 3000
     }
   },
   "grade_writing_hsk": {
@@ -162,7 +162,7 @@ export const AI_PROMPT_META = {
       ],
       "temperature": 0.1,
       "top_p": 0.9,
-      "max_tokens": 1600
+      "max_tokens": 3000
     }
   },
   "grade_speaking_ielts": {
@@ -176,7 +176,7 @@ export const AI_PROMPT_META = {
       ],
       "temperature": 0.1,
       "top_p": 0.9,
-      "max_tokens": 3000
+      "max_tokens": 4500
     }
   },
   "grade_speaking_toeic": {
@@ -190,7 +190,7 @@ export const AI_PROMPT_META = {
       ],
       "temperature": 0.1,
       "top_p": 0.9,
-      "max_tokens": 1600
+      "max_tokens": 3000
     }
   },
   "upgrade_phrasing": {
@@ -274,7 +274,7 @@ export const AI_PROMPT_META = {
       ],
       "temperature": 0.2,
       "top_p": 0.9,
-      "max_tokens": 1200
+      "max_tokens": 2000
     }
   },
   "guard_classify": {

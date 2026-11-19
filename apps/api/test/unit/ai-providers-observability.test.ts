@@ -43,6 +43,46 @@ describe('VercelProvider với MockLanguageModelV4 (không gọi mạng)', () =>
     }
   });
 
+  it('D7: JSON Schema đầu ra của task tới model qua system prompt (mọi provider); json_mode none → không thêm', async () => {
+    const schema = { $schema: 'https://json-schema.org/draft/2020-12/schema', type: 'object', required: ['tested_point'], properties: { tested_point: { type: 'string' } } };
+    for (const provider of ['google', 'openai', 'anthropic'] as const) {
+      const model = new MockLanguageModelV4({ doGenerate: async () => ({ content: [{ type: 'text', text: '{"tested_point":"x"}' }], finishReason: { unified: 'stop', raw: 'stop' }, usage: usage(1, 1), warnings: [] }) });
+      await new VercelProvider(provider, 'k', () => model).generate({ ...opts(provider), outputSchema: schema });
+      const sys = model.doGenerateCalls[0]!.prompt.filter((m) => m.role === 'system');
+      expect(sys, provider).toHaveLength(1);
+      const content = String(sys[0]!.content);
+      expect(content.startsWith('sys')).toBe(true);
+      expect(content).toContain('OUTPUT JSON SCHEMA');
+      expect(content).toContain('"required":["tested_point"]');
+      expect(content).not.toContain('$schema');
+    }
+    const plain = new MockLanguageModelV4({ doGenerate: async () => ({ content: [{ type: 'text', text: 'ok' }], finishReason: { unified: 'stop', raw: 'stop' }, usage: usage(1, 1), warnings: [] }) });
+    await new VercelProvider('anthropic', 'k', () => plain).generate({ ...opts('anthropic'), outputSchema: schema, jsonMode: 'none' });
+    expect(plain.doGenerateCalls[0]!.prompt[0]).toMatchObject({ role: 'system', content: 'sys' });
+  });
+
+  it('D7: Claude gọi với reasoning none (Claude 5.x không thinking – giữ max_tokens cho JSON); google/openai giữ mặc định', async () => {
+    for (const provider of ['google', 'openai', 'anthropic'] as const) {
+      const model = new MockLanguageModelV4({ doGenerate: async () => ({ content: [{ type: 'text', text: '{"a":1}' }], finishReason: { unified: 'stop', raw: 'stop' }, usage: usage(1, 1), warnings: [] }) });
+      await new VercelProvider(provider, 'k', () => model).generate(opts(provider));
+      expect(model.doGenerateCalls[0]!.reasoning, provider).toBe(provider === 'anthropic' ? 'none' : undefined);
+    }
+    const streaming = new MockLanguageModelV4({
+      doStream: async () => ({
+        stream: simulateReadableStream({
+          chunks: [
+            { type: 'text-start', id: 't' },
+            { type: 'text-delta', id: 't', delta: '{}' },
+            { type: 'text-end', id: 't' },
+            { type: 'finish', finishReason: { unified: 'stop', raw: 'stop' }, usage: usage(1, 1) },
+          ],
+        }),
+      }),
+    });
+    for await (const _chunk of new VercelProvider('anthropic', 'k', () => streaming).stream(opts('anthropic'))) void _chunk;
+    expect(streaming.doStreamCalls[0]!.reasoning).toBe('none');
+  });
+
   it('JSON mode trả văn bản không phải JSON → trả text để AiGateway repair (không ném lỗi provider)', async () => {
     const model = new MockLanguageModelV4({ doGenerate: async () => ({ content: [{ type: 'text', text: 'not json at all' }], finishReason: { unified: 'stop', raw: 'stop' }, usage: usage(3, 4), warnings: [] }) });
     const r = await new VercelProvider('google', 'k', () => model).generate(opts('google'));
