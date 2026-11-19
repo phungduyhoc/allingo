@@ -115,11 +115,12 @@ export const AI_PROMPT_META = {
     "model_policy": {
       "primary": "google:gemini-flash",
       "fallbacks": [
-        "openai:gpt-mini"
+        "openai:gpt-mini",
+        "anthropic:claude-haiku"
       ],
       "temperature": 0.2,
       "top_p": 0.9,
-      "max_tokens": 500
+      "max_tokens": 1000
     }
   },
   "grade_writing_ielts": {
@@ -200,11 +201,12 @@ export const AI_PROMPT_META = {
     "model_policy": {
       "primary": "google:gemini-flash",
       "fallbacks": [
-        "openai:gpt-mini"
+        "openai:gpt-mini",
+        "anthropic:claude-haiku"
       ],
       "temperature": 0.1,
       "top_p": 0.9,
-      "max_tokens": 300
+      "max_tokens": 600
     }
   },
   "generate_questions": {
@@ -242,11 +244,12 @@ export const AI_PROMPT_META = {
     "model_policy": {
       "primary": "openai:gpt",
       "fallbacks": [
-        "google:gemini-pro"
+        "google:gemini-pro",
+        "anthropic:claude-sonnet"
       ],
       "temperature": 0.1,
       "top_p": 0.9,
-      "max_tokens": 1200
+      "max_tokens": 2500
     }
   },
   "segment_translate": {
@@ -256,11 +259,13 @@ export const AI_PROMPT_META = {
     "model_policy": {
       "primary": "google:gemini-flash",
       "fallbacks": [
-        "openai:gpt-mini"
+        "openai:gpt-mini",
+        "anthropic:claude-haiku"
       ],
       "temperature": 0.2,
       "top_p": 0.9,
-      "max_tokens": 4000
+      "max_tokens": 6000,
+      "timeout_ms": 30000
     }
   },
   "plan_adjust": {
@@ -284,11 +289,12 @@ export const AI_PROMPT_META = {
     "model_policy": {
       "primary": "google:gemini-flash",
       "fallbacks": [
-        "openai:gpt-mini"
+        "openai:gpt-mini",
+        "anthropic:claude-haiku"
       ],
       "temperature": 0,
       "top_p": 1,
-      "max_tokens": 200
+      "max_tokens": 1200
     }
   },
   "realtime_tutor": {

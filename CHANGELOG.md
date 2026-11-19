@@ -35,6 +35,9 @@ thật (xem "Đã biết").
 - **AI thật với Claude** (D7): model mặc định Claude Sonnet 5.5 / Haiku 5.5 (Sonnet 4.5 ngừng 30/11/2026), gọi không thinking; JSON Schema
   đầu ra của task gửi tới model (trước đây thiếu – model tự đặt tên khoá); nâng `max_tokens` cho đầu ra tiếng Việt; chạy thử thật
   giải thích câu + chấm IELTS Writing thành công.
+- **Chỉ cần khoá Claude cho mọi tính năng AI dạng chữ** (D7): tóm tắt bài làm, gợi ý diễn đạt, dịch, bộ lọc nội dung (Haiku 5.5) và
+  kiểm câu AI sinh (Sonnet 5.5) có Claude làm dự phòng cuối; hội thoại giọng nói vẫn cần Gemini. AI kiểm câu không còn tốn lượt gọi
+  model với câu đã xuất bản.
 
 ### Đã biết (trước GA)
 - Chưa chạy với Azure/Cloudflare và credential thật; `terraform plan/apply` chưa chạy (chỉ `validate`).

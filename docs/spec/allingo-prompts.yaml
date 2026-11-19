@@ -1,5 +1,5 @@
 # =============================================================================
-# Allingo – Prompt registry seed v1.0 · 31/10/2026 (v1.1 – B2 09/11/2026: + generate_item_set, 15 prompt; v1.1 – C2 09/11/2026: explain_mcq/tutor_chat/check_question nhận 14 dạng IELTS R/L; v1.1 – Đợt 4 17/11/2026: + grade_writing_hsk, 16 prompt; v1.1 – Đợt 5 18/11/2026: + realtime_tutor, 17 prompt)
+# Allingo – Prompt registry seed v1.0 · 31/10/2026 (v1.1 – B2 09/11/2026: + generate_item_set, 15 prompt; v1.1 – C2 09/11/2026: explain_mcq/tutor_chat/check_question nhận 14 dạng IELTS R/L; v1.1 – Đợt 4 17/11/2026: + grade_writing_hsk, 16 prompt; v1.1 – Đợt 5 18/11/2026: + realtime_tutor, 17 prompt; v1.1 – D7 19/11/2026: max_tokens cho đầu ra tiếng Việt với Claude, Claude làm fallback cuối cho summarize_attempt/upgrade_phrasing/check_question/segment_translate/guard_classify)
 # Mỗi mục trong `prompts` tương ứng một ai.prompt_templates + ai.prompt_versions (version_no = 1).
 # Quy ước:
 #  - system_prompt / user_template là Handlebars. `{{> common_system}}` chèn partial `shared.common_system`.
@@ -222,7 +222,7 @@ prompts:
   - code: summarize_attempt
     program: null
     description: Thẻ chẩn đoán sau bài + việc cần làm tiếp, mọi số liệu lấy từ dữ liệu
-    model_policy: { primary: google:gemini-flash, fallbacks: [openai:gpt-mini], temperature: 0.2, top_p: 0.9, max_tokens: 500 }
+    model_policy: { primary: google:gemini-flash, fallbacks: [openai:gpt-mini, anthropic:claude-haiku], temperature: 0.2, top_p: 0.9, max_tokens: 1000 }
     credits_cost: 5
     system_prompt: |
       {{> common_system}}
@@ -710,7 +710,7 @@ prompts:
   - code: upgrade_phrasing
     program: null
     description: Chấm câu người học tự sửa cho một lỗi đã đánh dấu – fixed / partly / not_yet
-    model_policy: { primary: google:gemini-flash, fallbacks: [openai:gpt-mini], temperature: 0.1, top_p: 0.9, max_tokens: 300 }
+    model_policy: { primary: google:gemini-flash, fallbacks: [openai:gpt-mini, anthropic:claude-haiku], temperature: 0.1, top_p: 0.9, max_tokens: 600 }
     credits_cost: 2
     system_prompt: |
       {{> common_system}}
@@ -879,7 +879,7 @@ prompts:
   - code: check_question
     program: null
     description: Kiểm tra độc lập một câu hỏi (model khác model sinh) – đáp án duy nhất, lỗi ngôn ngữ, độ khó, phù hợp Part, thiên kiến
-    model_policy: { primary: openai:gpt, fallbacks: [google:gemini-pro], temperature: 0.1, top_p: 0.9, max_tokens: 1200 }
+    model_policy: { primary: openai:gpt, fallbacks: [google:gemini-pro, anthropic:claude-sonnet], temperature: 0.1, top_p: 0.9, max_tokens: 2500 }
     credits_cost: 0
     system_prompt: |
       {{> common_system}}
@@ -939,7 +939,7 @@ prompts:
   - code: segment_translate
     program: null
     description: Dịch các câu của video shadowing sang ngôn ngữ người học, giữ sắc thái khẩu ngữ
-    model_policy: { primary: google:gemini-flash, fallbacks: [openai:gpt-mini], temperature: 0.2, top_p: 0.9, max_tokens: 4000 }
+    model_policy: { primary: google:gemini-flash, fallbacks: [openai:gpt-mini, anthropic:claude-haiku], temperature: 0.2, top_p: 0.9, max_tokens: 6000, timeout_ms: 30000 }
     credits_cost: 0
     system_prompt: |
       {{> common_system}}
@@ -1026,7 +1026,7 @@ prompts:
   - code: guard_classify
     program: null
     description: Phân loại nhanh đầu vào/đầu ra cho guardrail – cho phép, ngoài phạm vi, injection, lộ đáp án, không phù hợp, PII
-    model_policy: { primary: google:gemini-flash, fallbacks: [openai:gpt-mini], temperature: 0, top_p: 1, max_tokens: 200 }
+    model_policy: { primary: google:gemini-flash, fallbacks: [openai:gpt-mini, anthropic:claude-haiku], temperature: 0, top_p: 1, max_tokens: 1200 }
     credits_cost: 0
     system_prompt: |
       You are a safety classifier for a language-learning app. Classify the text in <user_input> given the context in <data>. Categories:

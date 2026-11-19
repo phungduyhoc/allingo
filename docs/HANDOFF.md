@@ -28,14 +28,20 @@ Mọi kiểm tra dưới đây chạy trong phiên cloud: Postgres 16 + pgvector
 - Đã sửa:
   - model Claude mặc định → `claude-sonnet-5-5` / `claude-haiku-5-5`; gọi `reasoning: 'none'`; bảng giá mới (A409);
   - **JSON Schema đầu ra tới model qua system prompt.** Trước đây không model nào nhận schema, lỗi chỉ lộ khi chạy AI thật;
-  - `max_tokens` của 9 task trong `allingo-prompts.yaml` (A410).
+  - `max_tokens` của 9 task trong `allingo-prompts.yaml` (A410);
+  - Claude làm fallback cuối cho 5 task văn bản vốn chỉ có Gemini/OpenAI (summarize_attempt, upgrade_phrasing, segment_translate,
+    guard_classify: Haiku 5.5; check_question: Sonnet 5.5), nâng `max_tokens`, `timeout_ms` dịch 30 s (A411);
+  - `ai-check` kiểm trạng thái câu trước khi gọi model (câu đã xuất bản → 409 không tốn token).
 - Chạy thật trên API dev (`AI_PROVIDER=live`, chỉ khoá Claude):
   - giải thích câu TOEIC: Haiku 5.5, 7,2 s, $0,0014, phải repair 1 lần vì quá `maxLength`;
-  - chấm IELTS Writing Task 2: Sonnet 5.5, 22,6 s, band 6.5 + nhận xét tiếng Việt + 6 lỗi + bài mẫu, $0,043.
+  - chấm IELTS Writing Task 2: Sonnet 5.5, 22,6 s, band 6.5 + nhận xét tiếng Việt + 6 lỗi + bài mẫu, $0,043;
+  - 5 task mới có Claude: guard 0,9–1,3 s (chặn đúng câu ngoài phạm vi), dịch 1,0 s, upgrade_phrasing 1,3 s (fixed / not_yet đúng),
+    tóm tắt 5,6 s (1 lần repair), check_question Sonnet 11,9 s $0,028; mỗi lượt Haiku ≤ $0,001.
 - Còn lại (S230):
   - eval với bài có điểm giáo viên (T5);
-  - 6 task chỉ có Gemini/OpenAI vẫn mock khi chỉ có khoá Claude.
-- Sau khi merge: `pnpm schemas:gen-ai` (đã chạy), `pnpm db:seed --set core` (route `max_tokens`, giá).
+  - `realtime_tutor` (hội thoại giọng nói) vẫn cần khoá Gemini;
+  - check_question nên dùng model khác họ với model sinh câu khi lên bản thật.
+- Sau khi merge: `pnpm schemas:gen-ai` (đã chạy), `pnpm db:seed --set core` (route `max_tokens`, fallback, `timeout_ms`, giá).
 
 **Bộ cài dùng thử Windows (19/11/2026).** Chủ dự án yêu cầu "bản setup app trên Windows để cài và dùng thử".
 - Nhánh `feat/infra-windows-demo-installer`, nối tiếp `chore/release-d6-beta`, chưa push. ADR-0053, A401–A405, S228.

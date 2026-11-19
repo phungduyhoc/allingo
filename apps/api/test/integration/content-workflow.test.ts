@@ -94,6 +94,13 @@ describe('content workflow (integration)', () => {
     const pub = await adminApi.call('POST', `/admin/content/question/${id}/review`, { stage: 'review2', decision: 'approve', notes: 'OK' });
     expect(pub.status).toBe(200);
     expect(pub.body.status).toBe('published');
+    // D7 (A411): câu đã xuất bản → 409 trước khi gọi model (không sinh ai_tasks check_question mới)
+    const countChecks = async () => (await dbs.db.select({ n: sql<number>`count(*)::int` }).from(schema.aiAiTasks).where(eq(schema.aiAiTasks.taskCode, 'check_question')))[0]?.n;
+    const checksBefore = await countChecks();
+    const again = await editorApi.call('POST', `/admin/questions/${id}/ai-check`);
+    expect(again.status).toBe(409);
+    expect(again.body.error.details.status).toBe('published');
+    expect(await countChecks()).toBe(checksBefore);
 
     const reviews = await dbs.db.select().from(schema.catalogContentReviews).where(eq(schema.catalogContentReviews.entityId, id));
     expect(reviews.map((r) => `${r.stage}:${r.decision}`).sort()).toEqual(['ai_check:approve', 'review1:approve', 'review2:approve']);
