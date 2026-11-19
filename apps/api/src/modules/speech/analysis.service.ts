@@ -2,6 +2,7 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { Inject, Injectable } from '@nestjs/common';
+import { isCjk, joinSpoken, kataToHira, spokenUnits } from '@allingo/schemas';
 import { ENV, type Env } from '../../config/env.js';
 import { getLogger } from '../../shared/telemetry/logger.js';
 import { MediaToolError, probeMedia, sniffMedia, splitWav, toAssessmentWav } from './media/ffmpeg.js';
@@ -26,14 +27,19 @@ export interface SpeechAnalysis {
 }
 
 const r1 = (v: number) => Math.round(v * 10) / 10;
-const tokens = (s: string) => s.toLowerCase().normalize('NFKC').match(/[\p{L}\p{N}']+/gu) ?? [];
+/** Token so khớp độ phủ: tiếng Anh theo từ (như trước D8); văn bản mẫu có chữ Hán/kana → mỗi chữ một token, katakana → hiragana (D8) */
+const tokens = (s: string, cjk: boolean): string[] => {
+  const t = s.toLowerCase().normalize('NFKC');
+  return cjk ? spokenUnits(kataToHira(t)) : (t.match(/[\p{L}\p{N}']+/gu) ?? []);
+};
 
-/** Tỷ lệ (0–100) từ của văn bản mẫu xuất hiện trong lời nhận dạng (đa tập) – completeness khi bài đọc to dài > 1 đoạn */
+/** Tỷ lệ (0–100) từ (tiếng Nhật/Trung: chữ) của văn bản mẫu xuất hiện trong lời nhận dạng (đa tập) – completeness khi bài đọc to dài > 1 đoạn */
 export function referenceCoverage(reference: string, recognized: string): number {
-  const ref = tokens(reference);
+  const cjk = isCjk(reference);
+  const ref = tokens(reference, cjk);
   if (ref.length === 0) return 0;
   const pool = new Map<string, number>();
-  for (const t of tokens(recognized)) pool.set(t, (pool.get(t) ?? 0) + 1);
+  for (const t of tokens(recognized, cjk)) pool.set(t, (pool.get(t) ?? 0) + 1);
   let hit = 0;
   for (const t of ref) {
     const c = pool.get(t) ?? 0;
@@ -140,7 +146,8 @@ export class SpeechAnalysisService {
         scored.push({ weight: Math.max(1, c.lengthMs ?? pa.durationMs ?? 1), accuracy: pa.accuracy, fluency: pa.fluency, prosody: pa.prosody, completeness: pa.completeness, pronScore: pa.pronScore });
       }
 
-      const text = texts.join(' ').trim();
+      // D8: tiếng Nhật/Trung ghép đoạn không chèn khoảng trắng (joinSpoken); tiếng Anh nối bằng khoảng trắng như trước
+      const text = joinSpoken(texts).trim();
       let assessment: SpeechAnalysis['assessment'] = null;
       if (scored.length) {
         const total = scored.reduce((s, x) => s + x.weight, 0);

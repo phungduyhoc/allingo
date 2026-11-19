@@ -1,3 +1,4 @@
+import { cjkTokens, isCjk } from '../text/cjk.js';
 import { rubyToPlain } from './ruby.js';
 import { answerInputSchemasByType, type AnswerInput, type AnswerInputOf } from './answer.js';
 import {
@@ -234,17 +235,13 @@ function gradeOrdering(c: QuestionContentOf<'ordering'>, a: AnswerInputOf<'order
   }
 }
 
-/** Đợt 4: chữ Hán / kana – mỗi ký tự một token (tiếng Nhật/Trung không cách từ); cụm Latin/số vẫn theo khoảng trắng */
-const CJK_RE = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u;
-const CJK_TOKEN_RE =
-  /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}ー々]|[^\s\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}ー々]+/gu;
-
+/** Đợt 4: chữ Hán / kana – mỗi ký tự một token (tiếng Nhật/Trung không cách từ); cụm Latin/số vẫn theo khoảng trắng (text/cjk.ts) */
 function gradeDictation(c: QuestionContentOf<'dictation'>, a: AnswerInputOf<'dictation'>): Partial9 {
   const key = c.answer_key;
-  const cjk = CJK_RE.test(key.text);
+  const cjk = isCjk(key.text);
   const tokens = (s: string) => {
     const t = normalizeText(rubyToPlain(s), false, key.ignore_punctuation);
-    return cjk ? (t.match(CJK_TOKEN_RE) ?? []).map((x) => x.trim()).filter(Boolean) : t.split(' ').filter(Boolean);
+    return cjk ? cjkTokens(t) : t.split(' ').filter(Boolean);
   };
   // Token một ký tự (CJK) phải đúng tuyệt đối – dung sai Levenshtein 1 sẽ chấp nhận mọi chữ
   const tolerance = cjk ? 0 : key.max_edit_distance_per_token;

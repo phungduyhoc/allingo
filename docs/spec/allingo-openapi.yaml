@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Allingo API
-  version: 1.1.0-d7
+  version: 1.1.0-d8
   summary: API nền tảng luyện thi AI Allingo (TOEIC · IELTS · JLPT · HSK)
   description: |
     Đặc tả REST API v1 cho web/PWA, mobile và Payload CMS.
@@ -1059,7 +1059,7 @@ paths:
     post:
       tags: [Speech]
       summary: Chấm phát âm từ/câu mẫu trong khoá phát âm (âm vị, thanh điệu, pitch contour)
-      description: 'v1.1 – C6: cùng kiểm tra như /shadowing/score (gate `shadowing`); submission `pronunciation`. Tones/pitch_contour (JLPT/HSK) chưa có – null.'
+      description: 'v1.1 – C6: cùng kiểm tra như /shadowing/score (gate `shadowing`); submission `pronunciation`. v1.1 – D8: `tones` có với zh-CN (âm tiết pinyin + thanh theo văn bản mẫu, `detected` null), ngôn ngữ khác null; ja-JP chỉ điểm theo từ (không âm vị, không trọng âm cao độ); `prosody` chỉ en-US; `band` chỉ tiếng Anh. pitch_contour chưa có – null.'
       requestBody:
         required: true
         content:
@@ -3830,11 +3830,11 @@ components:
       properties:
         accuracy: { type: number }
         fluency: { type: number }
-        prosody: { type: number }
+        prosody: { type: [number, 'null'], description: 'v1.1 – D8: chỉ en-US; ja-JP/zh-CN (và khi dịch vụ không trả) null' }
         completeness: { type: number }
         overall: { type: number }
         words: { type: array, items: { type: object, properties: { word: { type: string }, score: { type: number }, error_type: { type: string, nullable: true }, offset_ms: { type: [integer, 'null'], description: v1.1 – C6 }, duration_ms: { type: [integer, 'null'], description: v1.1 – C6 }, phonemes: { type: array, items: { type: object, properties: { p: { type: string }, score: { type: number } } } } } } }
-        tones: { type: array, nullable: true, items: { type: object, properties: { syllable: { type: string }, expected: { type: integer }, detected: { type: integer }, score: { type: number } } } }
+        tones: { type: array, nullable: true, description: 'v1.1 – D8: chỉ zh-CN (ngôn ngữ khác null) – mỗi âm tiết của văn bản mẫu theo thứ tự', items: { type: object, properties: { syllable: { type: string, description: 'Âm tiết pinyin không dấu, vd mai' }, expected: { type: integer, description: 'Thanh theo văn bản mẫu: 1–4, 5 = thanh nhẹ' }, detected: { type: [integer, 'null'], description: 'v1.1 – D8: thanh người học đọc; Azure không báo → null (nghi sai thanh suy từ score)' }, score: { type: number, description: 'Điểm âm tiết 0–100' } } } }
         pitch_contour: { type: object, nullable: true, properties: { user: { type: array, items: { type: array, items: { type: number } } }, reference: { type: array, items: { type: array, items: { type: number } } } } }
         transcript: { type: string }
         band: { type: [number, 'null'], description: 'v1.1 – C5/C6: band Pronunciation IELTS ước tính từ PA (scoring_rules.ielts_pronunciation_from_pa)' }

@@ -1,7 +1,7 @@
 import { Inject, Injectable, type OnModuleInit } from '@nestjs/common';
 import { and, eq, inArray } from 'drizzle-orm';
 import { schema } from '@allingo/db';
-import { DOMAIN_EVENTS, JOB_NAMES, SPEAKING_RESPONSE_GRACE_MS, SPEECH_LOCALE, type GradeSpeakingIeltsOutput, type GradeSpeakingToeicOutput, type ProgramCode, type SubmissionGradedEvent } from '@allingo/schemas';
+import { DOMAIN_EVENTS, JOB_NAMES, SPEAKING_RESPONSE_GRACE_MS, speechLocaleOf, unitCount, type GradeSpeakingIeltsOutput, type GradeSpeakingToeicOutput, type ProgramCode, type SubmissionGradedEvent } from '@allingo/schemas';
 import { CLOCK, type Clock } from '../../../shared/clock/clock.module.js';
 import { DbService } from '../../../shared/db/db.module.js';
 import { OutboxService } from '../../../shared/events/outbox.service.js';
@@ -67,11 +67,13 @@ export class SpeakingGraderService implements OnModuleInit {
       const data = await this.uploads.recordingBuffer(rec);
       // Đợt 1 (S194): chỉ chấm trong thời gian nói của câu + dung sai (ghi âm dài hơn – phần thừa bỏ qua, như phòng thi)
       const maxMs = (prompt.response_seconds ?? def.response_sec) * 1000 + SPEAKING_RESPONSE_GRACE_MS;
-      const analysis = await this.speech.analyze({ data, mime: rec.mimeType, locale: SPEECH_LOCALE, referenceText: def.scripted ? (prompt.reading_text ?? null) : null, maxMs });
+      // D8: locale STT/PA theo ngôn ngữ đích của chương trình (registry target_language)
+      const speechLocale = speechLocaleOf(def.program);
+      const analysis = await this.speech.analyze({ data, mime: rec.mimeType, locale: speechLocale, referenceText: def.scripted ? (prompt.reading_text ?? null) : null, maxMs });
       await this.uploads.saveTranscript(rec.id, { segments: analysis.transcript.segments, confidence: analysis.transcript.confidence, durationMs: analysis.durationMs });
-      await this.dbs.db.update(learnSubmissions).set({ durationMs: analysis.durationMs, wordCount: analysis.transcript.text.split(/\s+/).filter(Boolean).length }).where(eq(learnSubmissions.id, row.id));
+      await this.dbs.db.update(learnSubmissions).set({ durationMs: analysis.durationMs, wordCount: unitCount(analysis.transcript.text) }).where(eq(learnSubmissions.id, row.id));
       if (!analysis.transcript.text.trim() || !analysis.assessment) throw new NoSpeechError();
-      const facts: SpeechFacts = { durationMs: analysis.durationMs, transcript: analysis.transcript.text, sttConfidence: analysis.transcript.confidence, assessment: analysis.assessment, provider: analysis.provider };
+      const facts: SpeechFacts = { durationMs: analysis.durationMs, transcript: analysis.transcript.text, sttConfidence: analysis.transcript.confidence, assessment: analysis.assessment, provider: analysis.provider, locale: speechLocale };
       const pronBand = def.ai_task === 'grade_speaking_ielts' ? pronunciationBandFromPa({ accuracy: analysis.assessment.accuracy, fluency: analysis.assessment.fluency, prosody: analysis.assessment.prosody }).band : null;
       const locale = (await this.users.findById(row.userId))?.explainLocale ?? 'vi';
       const enrollment = program === 'ielts' ? await this.enrollments.get(row.userId, program).catch(() => null) : null;

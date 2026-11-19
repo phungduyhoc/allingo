@@ -1,14 +1,14 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { NestFastifyApplication } from '@nestjs/platform-fastify';
 import { and, eq, inArray, sql } from 'drizzle-orm';
 import { schema } from '@allingo/db';
 import { questionContentSchema } from '@allingo/schemas';
 import { CreditService } from '../../src/modules/billing/index.js';
 import { SubmissionsService } from '../../src/modules/grading/index.js';
-import { MOCK_TRANSCRIPTS, pronunciationBandFromPa } from '../../src/modules/speech/index.js';
+import { MOCK_TRANSCRIPTS, pronunciationBandFromPa, SPEECH_PROVIDER, type SpeechProvider } from '../../src/modules/speech/index.js';
 import { DbService } from '../../src/shared/db/db.module.js';
 import { bootTestApp, client } from './setup.js';
 
@@ -108,6 +108,8 @@ describe('C5/C6 – Speaking, Shadowing, chép chính tả (integration)', () =>
     process.env.STORAGE_DRIVER = '';
     process.env.STORAGE_FS_DIR = storageDir;
     process.env.SPEECH_PROVIDER = 'mock';
+    // D8: video người dán (POST /videos) – metadata YouTube giả lập, không gọi mạng
+    process.env.YOUTUBE_API_KEY = '';
     app = await bootTestApp();
     dbs = app.get(DbService);
     admin = client(app);
@@ -225,6 +227,7 @@ describe('C5/C6 – Speaking, Shadowing, chép chính tả (integration)', () =>
     expect(p.status).toBe(200);
     expect(p.body.words).toHaveLength(7);
     expect(typeof p.body.band).toBe('number');
+    expect(p.body.tones).toBeNull();
 
     const free = await learner({ pro: false });
     expect((await free.c.call('POST', '/shadowing/score', { video_sentence_id: s0.id, recording_id: await upload(free.c, wav(3, 34), { durationMs: 3000 }) })).status).toBe(403);
@@ -232,6 +235,48 @@ describe('C5/C6 – Speaking, Shadowing, chép chính tả (integration)', () =>
     // Xoá theo yêu cầu: bài + điểm phát âm + tiến độ shadowing
     await app.get(SubmissionsService).purgeUser(userId);
     expect(await dbs.db.select().from(schema.learnShadowingProgress).where(eq(schema.learnShadowingProgress.userId, userId))).toHaveLength(0);
+  });
+
+  it('D8: shadowing video người dán JLPT (language ja) chấm theo ja-JP – không band/prosody/tones, đếm theo chữ; chấm phát âm zh-CN có thanh điệu', async () => {
+    const { c, userId } = await learner({ pro: true });
+    for (const programCode of ['jlpt', 'hsk']) await dbs.db.insert(schema.billingEntitlements).values({ userId, programCode, featureCode: 'shadowing', source: 'promo', validFrom: new Date(Date.now() - 60_000), validTo: null });
+    const ytId = `d8${Math.random().toString(36).slice(2, 11).padEnd(9, 'x')}`.slice(0, 11);
+    const subtitles = 'WEBVTT\n\n00:00:01.000 --> 00:00:03.000\n雨が降っています。\n\n00:00:03.500 --> 00:00:06.000\n傘を持って行きましょう。\n';
+    const v = await c.call('POST', '/videos', { program: 'jlpt', youtube_url: `https://youtu.be/${ytId}`, subtitles, title: 'D8 – 雨' });
+    expect(v.status).toBe(201);
+    expect(v.body).toMatchObject({ language: 'ja', voice: null, source: 'youtube' });
+    const s0 = v.body.sentences[0] as { id: string; text: string };
+    expect(s0.text).toBe('雨が降っています。');
+
+    const provider = app.get<SpeechProvider>(SPEECH_PROVIDER);
+    const spy = vi.spyOn(provider, 'assessPronunciation');
+    try {
+      const r = await c.call('POST', '/shadowing/score', { video_sentence_id: s0.id, recording_id: await upload(c, wav(3, 41), { durationMs: 3000 }) });
+      expect(r.status).toBe(200);
+      expect(spy).toHaveBeenCalledWith(expect.anything(), s0.text, 'ja-JP');
+      // Band IELTS chỉ tiếng Anh; prosody chỉ en-US; tiếng Nhật không có dữ liệu thanh
+      expect(r.body).toMatchObject({ band: null, prosody: null, tones: null, pitch_contour: null });
+      expect(r.body.words.map((w: { word: string }) => w.word)).toEqual(['雨', 'が', '降', 'っ', 'て', 'い', 'ま', 'す']);
+      const [sub] = await dbs.db.select({ wordCount: schema.learnSubmissions.wordCount }).from(schema.learnSubmissions).where(eq(schema.learnSubmissions.id, r.body.submission_id));
+      expect(sub!.wordCount).toBe(8);
+
+      const z = await c.call('POST', '/pronunciation/score', { reference_text: '我想买一本书。', language: 'zh-CN', recording_id: await upload(c, wav(3, 42), { durationMs: 3000 }) });
+      expect(z.status).toBe(200);
+      expect(spy).toHaveBeenLastCalledWith(expect.anything(), '我想买一本书。', 'zh-CN');
+      expect(z.body).toMatchObject({ band: null, prosody: null });
+      const tones = z.body.tones as Array<{ syllable: string; expected: number; detected: number | null; score: number }>;
+      expect(tones.map((t) => `${t.syllable}${t.expected}`)).toEqual(['wo3', 'xiang3', 'mai3', 'yi1', 'ben3', 'shu1']);
+      expect(tones.every((t) => t.detected === null && t.score >= 0 && t.score <= 100)).toBe(true);
+      const [row] = await dbs.db
+        .select({ tones: schema.learnPronunciationScores.tones })
+        .from(schema.learnPronunciationScores)
+        .innerJoin(schema.learnSubmissions, eq(schema.learnSubmissions.id, schema.learnPronunciationScores.submissionId))
+        .where(and(eq(schema.learnSubmissions.userId, userId), eq(schema.learnSubmissions.kind, 'pronunciation')));
+      expect(row!.tones).toEqual(tones);
+    } finally {
+      spy.mockRestore();
+    }
+    await app.get(SubmissionsService).purgeUser(userId);
   });
 
   it('Chép chính tả: câu từ audio Listening có mốc thời gian, so khớp từng từ ở server, không lộ đáp án', async () => {

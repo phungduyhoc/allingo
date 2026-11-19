@@ -33,18 +33,51 @@ export function weakestSpeakingCriterion(c: IeltsSpeakingCriteria): (typeof IELT
   return IELTS_SPEAKING_CRITERIA.reduce((min, k) => (c[k] < c[min] ? k : min), IELTS_SPEAKING_CRITERIA[0]);
 }
 
-const FILLER_RE = /\b(?:um+|uh+|uhm|erm|er|ah+|hmm+|mm+)\b/gi;
+/** D8: ngôn ngữ của bài nói (tiếng Anh, Nhật, Trung) – quyết định từ đệm và đơn vị tốc độ nói */
+export type SpeechLang = 'en' | 'ja' | 'zh';
 
-/** Số từ đệm (um, uh, er, erm, ah, hmm) trong transcript – biến `filler_count` của prompt */
-export function countFillers(transcript: string): number {
-  return transcript.match(FILLER_RE)?.length ?? 0;
+/** Ranh giới "đứng riêng" cho tiếng Nhật/Trung (không có khoảng trắng giữa từ): đầu chuỗi/khoảng trắng/dấu câu */
+const CJK_BEFORE = '(?<=^|[\\s、。，,.!?！？…「」『』])';
+const CJK_AFTER = '(?=$|[\\s、。，,.!?！？…」』])';
+
+/**
+ * Từ đệm theo ngôn ngữ (đếm mỗi lần xuất hiện; một chuỗi lặp liền nhau tính MỘT lần):
+ * - en: um, uh, er, erm, ah, hmm, mm (như trước D8).
+ * - ja: えーと/えっと/えーっと/うーん/あのー luôn là từ đệm; あの, まあ, えー chỉ tính khi ĐỨNG RIÊNG (đầu câu hoặc sau dấu câu/khoảng
+ *   trắng VÀ ngay sau là dấu câu/khoảng trắng/hết câu) – vì あの còn là đại từ chỉ định (あの人 "người kia"), まあまあ là "tạm được".
+ * - zh: 嗯, 呃 luôn là từ đệm (cả chuỗi 嗯嗯 tính một). 那个/就是/然后 là từ thường ("那个人", "然后我们去…") nên chỉ tính khi là dạng
+ *   ngập ngừng rõ ràng: LẶP liền nhau (那个那个, 就是，就是, 然后然后 – cả chuỗi lặp tính một) hoặc kéo dài bằng dấu lửng (那个…, 然后...).
+ *   Một lần 那个/然后 bình thường KHÔNG tính.
+ */
+const FILLER_RE: Readonly<Record<SpeechLang, RegExp>> = {
+  en: /\b(?:um+|uh+|uhm|erm|er|ah+|hmm+|mm+)\b/gi,
+  ja: new RegExp(`えーっと|えっと|えーと|うーん|あのー+|${CJK_BEFORE}(?:あの|まあ|えー+)${CJK_AFTER}`, 'gu'),
+  zh: /(那个|就是|然后)(?:[，,、\s]*\1)+|(?:那个|就是|然后)(?=…|\.{3})|嗯+|呃+/gu,
+};
+
+/** Số từ đệm trong transcript theo ngôn ngữ (mặc định tiếng Anh) – biến `filler_count` của prompt */
+export function countFillers(transcript: string, lang: SpeechLang = 'en'): number {
+  return transcript.match(FILLER_RE[lang])?.length ?? 0;
 }
 
-/** Tốc độ nói (từ/phút) theo transcript và thời lượng ghi âm – biến `speech_rate_wpm`; thiếu thời lượng → 0 */
+/** Đơn vị đếm tốc độ nói tiếng Nhật/Trung: mỗi chữ Hán/kana (kể cả ー, 々) một đơn vị; cụm Latin/số liền nhau một đơn vị (đồng bộ @allingo/schemas text/cjk) */
+const CJK_CHAR = '[\\p{Script=Han}\\p{Script=Hiragana}\\p{Script=Katakana}ー々]';
+const CJK_UNIT_RE = new RegExp(`${CJK_CHAR}|(?:(?!${CJK_CHAR})[\\p{L}\\p{N}'])+`, 'gu');
+
+/**
+ * D8: tốc độ nói theo transcript và thời lượng ghi âm: tiếng Anh từ/phút (`wpm`), tiếng Nhật/Trung ký tự/phút (`cpm` – không có
+ * khoảng trắng giữa từ nên đếm theo chữ); thiếu thời lượng → 0.
+ */
+export function speechRate(transcript: string, durationMs: number | null, lang: SpeechLang = 'en'): { unit: 'wpm' | 'cpm'; value: number } {
+  const unit = lang === 'en' ? 'wpm' : 'cpm';
+  if (!durationMs || durationMs <= 0) return { unit, value: 0 };
+  const n = (lang === 'en' ? transcript.match(/[\p{L}\p{N}']+/gu) : transcript.match(CJK_UNIT_RE))?.length ?? 0;
+  return { unit, value: Math.round((n / (durationMs / 60_000)) * 10) / 10 };
+}
+
+/** Tốc độ nói tiếng Anh (từ/phút) – biến `speech_rate_wpm`; thiếu thời lượng → 0 */
 export function speechRateWpm(transcript: string, durationMs: number | null): number {
-  if (!durationMs || durationMs <= 0) return 0;
-  const words = transcript.match(/[\p{L}\p{N}']+/gu)?.length ?? 0;
-  return Math.round((words / (durationMs / 60_000)) * 10) / 10;
+  return speechRate(transcript, durationMs, 'en').value;
 }
 
 /** confidence_downgrade: cờ too_short/off_topic/language_mismatch hoặc stt_confidence < 0,5 → low */

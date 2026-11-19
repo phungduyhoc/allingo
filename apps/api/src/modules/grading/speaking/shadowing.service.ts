@@ -1,7 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { and, eq } from 'drizzle-orm';
 import { schema } from '@allingo/db';
-import { DOMAIN_EVENTS, type PronunciationScore, type PronunciationScoreInput, type ShadowingScore, type ShadowingScoreInput, type Video, type VideoDetail, type VideosQuery } from '@allingo/schemas';
+import { DOMAIN_EVENTS, speechLocaleOf, speechLocaleOfLanguage, unitCount, type PronunciationScore, type PronunciationScoreInput, type ShadowingScore, type ShadowingScoreInput, type Video, type VideoDetail, type VideosQuery } from '@allingo/schemas';
 import { CLOCK, type Clock } from '../../../shared/clock/clock.module.js';
 import type { AuthUser } from '../../../shared/auth/auth.guard.js';
 import { DbService } from '../../../shared/db/db.module.js';
@@ -104,7 +104,7 @@ export class ShadowingService {
     const a = await this.speech.analyze({ data: await this.uploads.recordingBuffer(rec), mime: rec.mimeType, locale, referenceText: reference });
     await this.uploads.saveTranscript(rec.id, { segments: a.transcript.segments, confidence: a.transcript.confidence, durationMs: a.durationMs });
     if (!a.assessment) throw new ValidationFailed({ reason: 'no_speech', issues: [{ path: 'recording_id', message: 'No speech recognised – try recording again closer to the microphone' }] });
-    return { durationMs: a.durationMs, transcript: a.transcript.text, sttConfidence: a.transcript.confidence, assessment: a.assessment, provider: a.provider };
+    return { durationMs: a.durationMs, transcript: a.transcript.text, sttConfidence: a.transcript.confidence, assessment: a.assessment, provider: a.provider, locale };
   }
 
   private async persist(user: AuthUser, input: { program: string; kind: 'shadowing_sentence' | 'pronunciation'; refType: 'video_sentence' | 'exercise'; refId: string | null; rec: RecordingRow; facts: SpeechFacts }, extra?: (tx: Parameters<Parameters<DbService['db']['transaction']>[0]>[0], submissionId: string) => Promise<void>): Promise<string> {
@@ -113,7 +113,7 @@ export class ShadowingService {
     return this.dbs.db.transaction(async (tx) => {
       const [s] = await tx
         .insert(learnSubmissions)
-        .values({ userId: user.id, programCode: input.program, kind: input.kind, promptRefType: input.refType, promptRefId: input.refId, recordingId: input.rec.id, durationMs: input.facts.durationMs, wordCount: input.facts.transcript.split(/\s+/).filter(Boolean).length, status: 'graded', createdAt: now, gradedAt: now, expiresAt: new Date(now.getTime() + days * 86_400_000) })
+        .values({ userId: user.id, programCode: input.program, kind: input.kind, promptRefType: input.refType, promptRefId: input.refId, recordingId: input.rec.id, durationMs: input.facts.durationMs, wordCount: unitCount(input.facts.transcript), status: 'graded', createdAt: now, gradedAt: now, expiresAt: new Date(now.getTime() + days * 86_400_000) })
         .returning({ id: learnSubmissions.id });
       const pr = pronunciationRow(input.facts);
       if (pr) await tx.insert(learnPronunciationScores).values({ submissionId: s!.id, ...pr });
@@ -123,10 +123,19 @@ export class ShadowingService {
     });
   }
 
+  /** Band Pronunciation IELTS (ước tính từ PA) chỉ có nghĩa với tiếng Anh – D8: ja/zh → null */
   private dto(facts: SpeechFacts, reference: string): PronunciationScore {
     const pr = pronunciationRow(facts)!;
-    const band = pronunciationBandFromPa({ accuracy: facts.assessment!.accuracy, fluency: facts.assessment!.fluency, prosody: facts.assessment!.prosody }).band;
+    const band = (facts.locale ?? 'en-US').startsWith('en') ? pronunciationBandFromPa({ accuracy: facts.assessment!.accuracy, fluency: facts.assessment!.fluency, prosody: facts.assessment!.prosody }).band : null;
     return toPronunciationDto(pr, facts.transcript || reference, band);
+  }
+
+  /**
+   * D8: locale chấm một bộ câu: giọng TTS (vd ja-JP-NanamiNeural → ja-JP) → ngôn ngữ video (`catalog.videos.language`, video người
+   * dán theo chương trình: jlpt → ja) → ngôn ngữ đích của chương trình.
+   */
+  private sentenceLocale(set: { voice: string | null; language: string | null; programCode: string }): string {
+    return set.voice?.match(/^[a-z]{2,3}-[A-Z]{2}/)?.[0] ?? speechLocaleOfLanguage(set.language) ?? speechLocaleOf(set.programCode);
   }
 
   async scoreSentence(user: AuthUser, input: ShadowingScoreInput): Promise<ShadowingScore> {
@@ -136,7 +145,7 @@ export class ShadowingService {
     const { rec, release } = await this.prepare(user, program, input.recording_id);
     let facts: SpeechFacts;
     try {
-      facts = await this.analyse(rec, found.sentence.text, found.set.voice?.slice(0, 5) ?? 'en-US');
+      facts = await this.analyse(rec, found.sentence.text, this.sentenceLocale(found.set));
     } catch (err) {
       await release();
       throw err;

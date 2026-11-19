@@ -41,6 +41,10 @@
       "types": "./dist/program/index.d.ts",
       "import": "./dist/program/index.js"
     },
+    "./text": {
+      "types": "./dist/text/index.d.ts",
+      "import": "./dist/text/index.js"
+    },
     "./*": {
       "types": "./dist/*.d.ts",
       "import": "./dist/*.js"

@@ -62,7 +62,7 @@ describe('C5/C6 – SpeechProvider', () => {
     expect(pa.words[1]!.phonemes!.map((x) => x.phoneme)).toEqual(['m', 'o', 'rn', 'i', 'ng']);
   });
   it('Azure: header Granularity=Phoneme; parse âm vị + STT', () => {
-    expect(JSON.parse(Buffer.from(pronunciationAssessmentHeader('Hi'), 'base64').toString())).toMatchObject({ Granularity: 'Phoneme' });
+    expect(JSON.parse(Buffer.from(pronunciationAssessmentHeader('Hi', 'en-US'), 'base64').toString())).toMatchObject({ Granularity: 'Phoneme', EnableProsodyAssessment: 'True' });
     const pa = parseAssessmentResponse({ RecognitionStatus: 'Success', NBest: [{ PronunciationAssessment: { AccuracyScore: 80, FluencyScore: 70, CompletenessScore: 90 }, Words: [{ Word: 'hi', PronunciationAssessment: { AccuracyScore: 60 }, Phonemes: [{ Phoneme: 'h', PronunciationAssessment: { AccuracyScore: 50 } }, { Phoneme: 'ay', PronunciationAssessment: { AccuracyScore: 70 } }] }] }] });
     expect(pa.words[0]!.phonemes).toEqual([{ phoneme: 'h', accuracy: 50 }, { phoneme: 'ay', accuracy: 70 }]);
     const tr = parseTranscriptionResponse({ RecognitionStatus: 'Success', Offset: 5_000_000, Duration: 20_000_000, NBest: [{ Display: 'Hello there.', Confidence: 0.93 }] });

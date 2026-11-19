@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { isoDateTimeSchema, programCodeSchema, uuidSchema, type ProgramCode } from '../common.js';
+import { programDef } from '../program/registry.js';
 import { IMPROMPTU_TOPIC_GROUPS } from '../question/content.js';
 
 /**
@@ -60,8 +61,19 @@ export function speakingTasksOf(program: string): SpeakingTaskDef[] {
   return SPEAKING_TASK_TYPES.map((t) => SPEAKING_TASKS[t]).filter((d) => d.program === program);
 }
 
-/** Locale STT/đánh giá phát âm mặc định theo chương trình (tiếng Anh) */
-export const SPEECH_LOCALE = 'en-US';
+/** D8: locale STT/đánh giá phát âm (Azure) theo ngôn ngữ đích – en-US, ja-JP, zh-CN */
+export type SpeechLocale = 'en-US' | 'ja-JP' | 'zh-CN';
+const SPEECH_LOCALE_BY_LANGUAGE: Readonly<Record<string, SpeechLocale>> = { en: 'en-US', ja: 'ja-JP', zh: 'zh-CN' };
+
+/** D8: locale theo mã ngôn ngữ (`catalog.videos.language`: en | ja | zh); mã lạ/trống → null */
+export function speechLocaleOfLanguage(language: string | null | undefined): SpeechLocale | null {
+  return language ? (SPEECH_LOCALE_BY_LANGUAGE[language.toLowerCase().slice(0, 2)] ?? null) : null;
+}
+
+/** D8: locale STT/đánh giá phát âm theo mã chương trình (ProgramCode) – registry `target_language` (JLPT → ja-JP, HSK → zh-CN); mã lạ → en-US */
+export function speechLocaleOf(program: string | null | undefined): SpeechLocale {
+  return speechLocaleOfLanguage(programDef(program)?.target_language) ?? 'en-US';
+}
 
 /** Đợt 1 (S194): dung sai sau thời gian nói của câu khi chấm (tải/kết thúc ghi âm trễ); phần sau đó không được chấm */
 export const SPEAKING_RESPONSE_GRACE_MS = 3_000;
@@ -78,15 +90,23 @@ export const pronunciationWordSchema = z.object({
 });
 export type PronunciationWordScore = z.infer<typeof pronunciationWordSchema>;
 
-/** PronunciationScore (OpenAPI) + v1.1: `band` (IELTS ước tính từ PA), `provider` */
+/**
+ * D8: một âm tiết tiếng Trung (zh-CN) – Azure trả âm vị dạng pinyin có số thanh ("mai 3"): `expected` = thanh theo văn bản mẫu
+ * (1–4, 5 = thanh nhẹ), `detected` = null (Azure không báo thanh người học đọc), `score` = điểm âm tiết (0–100).
+ */
+export const toneScoreSchema = z.object({ syllable: z.string(), expected: z.number().int(), detected: z.number().int().nullable(), score: z.number() });
+export type ToneScore = z.infer<typeof toneScoreSchema>;
+
+/** PronunciationScore (OpenAPI) + v1.1: `band` (IELTS ước tính từ PA), `provider`; D8: `tones` (zh-CN, ngôn ngữ khác null) */
 export const pronunciationScoreSchema = z.object({
   accuracy: z.number(),
   fluency: z.number(),
+  /** D8: chỉ en-US có prosody – ja-JP/zh-CN null */
   prosody: z.number().nullable(),
   completeness: z.number(),
   overall: z.number(),
   words: z.array(pronunciationWordSchema),
-  tones: z.null(),
+  tones: z.array(toneScoreSchema).nullable(),
   pitch_contour: z.null(),
   transcript: z.string(),
   band: z.number().nullable(),

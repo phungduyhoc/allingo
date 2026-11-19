@@ -1,5 +1,6 @@
-import { locateQuote, type CriterionFeedback, type GradeSpeakingIeltsOutput, type GradeSpeakingToeicOutput, type PronunciationScore, type SpeakingTaskDef } from '@allingo/schemas';
-import { countFillers, ieltsSpeakingBand, speakingConfidence, speechRateWpm, toeicSpeakingQuestionScore } from '@allingo/scoring';
+import { locateQuote, unitCount, type CriterionFeedback, type GradeSpeakingIeltsOutput, type GradeSpeakingToeicOutput, type PronunciationScore, type SpeakingTaskDef, type ToneScore } from '@allingo/schemas';
+import { countFillers, ieltsSpeakingBand, speakingConfidence, speechRate, toeicSpeakingQuestionScore, type SpeechLang } from '@allingo/scoring';
+import { toneIssues, toneScores } from '../../speech/index.js';
 import type { NormalizedResult, StoredError } from '../writing/writing-result.js';
 
 /**
@@ -28,6 +29,13 @@ export interface SpeechFacts {
   sttConfidence: number | null;
   assessment: { accuracy: number; fluency: number; prosody: number | null; completeness: number; pronScore: number; words: Array<{ word: string; accuracy: number; errorType: string; offsetMs: number | null; durationMs: number | null; phonemes?: Array<{ phoneme: string; accuracy: number }> }> } | null;
   provider: string;
+  /** D8: locale đã phân tích (en-US | ja-JP | zh-CN …); thiếu → en-US. zh-CN: có thanh điệu (tones, tone_issues) */
+  locale?: string;
+}
+
+/** D8: ngôn ngữ bài nói theo locale – từ đệm và đơn vị tốc độ nói */
+export function speechLangOf(locale: string | null | undefined): SpeechLang {
+  return locale?.startsWith('ja') ? 'ja' : locale?.startsWith('zh') ? 'zh' : 'en';
 }
 
 /** 5 từ phát âm kém nhất (biến pa_summary.top_mispronounced) */
@@ -39,9 +47,22 @@ export function topMispronounced(facts: SpeechFacts, n = 5): Array<{ word: strin
     .map((w) => ({ word: w.word, score: w.accuracy }));
 }
 
+/** D8: tối đa số âm tiết nghi sai thanh gửi prompt (gọn) */
+const TONE_ISSUES_MAX = 8;
+
+/** pa_summary của prompt chấm nói; D8: zh-CN thêm `tone_issues` (âm tiết nghi sai thanh) – ngôn ngữ khác giữ nguyên các trường cũ */
 export function paSummary(facts: SpeechFacts, pronunciationBand: number | null): Record<string, unknown> {
   const a = facts.assessment;
-  return { accuracy: a?.accuracy ?? 0, fluency: a?.fluency ?? 0, prosody: a?.prosody ?? null, completeness: a?.completeness ?? 0, top_mispronounced: topMispronounced(facts), given_pronunciation_band: pronunciationBand };
+  const issues = a ? toneIssues(a.words, facts.locale) : null;
+  return {
+    accuracy: a?.accuracy ?? 0,
+    fluency: a?.fluency ?? 0,
+    prosody: a?.prosody ?? null,
+    completeness: a?.completeness ?? 0,
+    top_mispronounced: topMispronounced(facts),
+    given_pronunciation_band: pronunciationBand,
+    ...(issues ? { tone_issues: issues.slice(0, TONE_ISSUES_MAX).map((i) => ({ word: i.word, syllable: i.syllable, expected_tone: i.expected, score: i.score })) } : {}),
+  };
 }
 
 /** Biến Handlebars cho grade_speaking_ielts / grade_speaking_toeic (không PII; transcript trong <user_input>) */
@@ -49,11 +70,14 @@ export function speakingVariables(def: SpeakingTaskDef, prompt: SpeakingPrompt, 
   const durationSec = facts.durationMs !== null ? Math.round(facts.durationMs / 100) / 10 : 0;
   if (def.ai_task === 'grade_speaking_ielts') {
     const questions = prompt.questions?.length ? prompt.questions : [prompt.stem, ...(prompt.cue_points ?? []).map((c) => `You should say: ${c}`)];
+    // D8: từ đệm/tốc độ theo ngôn ngữ bài nói – tiếng Anh: từ/phút (speech_rate_wpm như trước); tiếng Nhật/Trung: chữ/phút
+    const lang = speechLangOf(facts.locale);
+    const rate = speechRate(facts.transcript, facts.durationMs, lang);
     return {
       part: def.prompt_type,
       duration_sec: durationSec,
-      speech_rate_wpm: speechRateWpm(facts.transcript, facts.durationMs),
-      filler_count: countFillers(facts.transcript),
+      ...(rate.unit === 'wpm' ? { speech_rate_wpm: rate.value } : { speech_rate_cpm: rate.value }),
+      filler_count: countFillers(facts.transcript, lang),
       target_band: opts.targetBand ?? 'unknown',
       questions,
       pa_summary: paSummary(facts, opts.pronunciationBand),
@@ -97,7 +121,7 @@ export function normalizeIeltsSpeaking(def: SpeakingTaskDef, out: GradeSpeakingI
     rubric_code: def.rubric_code,
     overall,
     criterion_scores: { ...criteria },
-    feedback: { summary: out.feedback.summary, by_criterion: byCriterion, fix_first: out.feedback.fix_first, requirements_met: [], flags, warnings, scale: 'band', max_score: 9, word_count: facts.transcript.split(/\s+/).filter(Boolean).length, min_words: 0, model_overall: out.overall },
+    feedback: { summary: out.feedback.summary, by_criterion: byCriterion, fix_first: out.feedback.fix_first, requirements_met: [], flags, warnings, scale: 'band', max_score: 9, word_count: unitCount(facts.transcript), min_words: 0, model_overall: out.overall },
     errors: locate(facts.transcript, out.errors),
     model_answer: out.model_answer.text,
     model_answer_meta: { target_band: out.model_answer.target_band, highlights: out.model_answer.highlights },
@@ -126,7 +150,8 @@ export function normalizeToeicSpeaking(def: SpeakingTaskDef, out: GradeSpeakingT
       warnings: [...(tooShort ? ['too_short'] : []), ...(confidence === 'low' ? ['low_confidence'] : [])],
       scale: 'points',
       max_score: def.max_score,
-      word_count: facts.transcript.split(/\s+/).filter(Boolean).length,
+      // D8: tiếng Nhật/Trung đếm theo chữ (unitCount), tiếng Anh theo từ
+      word_count: unitCount(facts.transcript),
       min_words: 0,
       model_overall: out.score,
     },
@@ -138,8 +163,8 @@ export function normalizeToeicSpeaking(def: SpeakingTaskDef, out: GradeSpeakingT
   };
 }
 
-/** Hàng learn.pronunciation_scores từ phân tích (thang 0–100) */
-export function pronunciationRow(facts: SpeechFacts): { accuracy: string; fluency: string; prosody: string | null; completeness: string; overall: string; words: unknown[]; provider: string } | null {
+/** Hàng learn.pronunciation_scores từ phân tích (thang 0–100); D8: `tones` theo âm tiết pinyin khi zh-CN, ngôn ngữ khác null */
+export function pronunciationRow(facts: SpeechFacts): { accuracy: string; fluency: string; prosody: string | null; completeness: string; overall: string; words: unknown[]; tones: ToneScore[] | null; provider: string } | null {
   const a = facts.assessment;
   if (!a) return null;
   return {
@@ -149,14 +174,16 @@ export function pronunciationRow(facts: SpeechFacts): { accuracy: string; fluenc
     completeness: String(a.completeness),
     overall: String(a.pronScore),
     words: a.words.map((w) => ({ word: w.word, score: w.accuracy, error_type: w.errorType === 'None' ? null : w.errorType, offset_ms: w.offsetMs, duration_ms: w.durationMs, phonemes: (w.phonemes ?? []).map((p) => ({ p: p.phoneme, score: p.accuracy })) })),
+    tones: toneScores(a.words, facts.locale),
     provider: facts.provider,
   };
 }
 
 /** Hàng learn.pronunciation_scores → DTO PronunciationScore */
-export function toPronunciationDto(row: { accuracy: string | null; fluency: string | null; prosody: string | null; completeness: string | null; overall: string | null; words: unknown; provider: string }, transcript: string, band: number | null): PronunciationScore {
+export function toPronunciationDto(row: { accuracy: string | null; fluency: string | null; prosody: string | null; completeness: string | null; overall: string | null; words: unknown; tones?: unknown; provider: string }, transcript: string, band: number | null): PronunciationScore {
   const num = (v: string | null) => (v === null ? 0 : Number(v));
   const words = (Array.isArray(row.words) ? row.words : []) as PronunciationScore['words'];
+  const tones = Array.isArray(row.tones) ? (row.tones as Array<Partial<ToneScore>>) : null;
   return {
     accuracy: num(row.accuracy),
     fluency: num(row.fluency),
@@ -164,7 +191,7 @@ export function toPronunciationDto(row: { accuracy: string | null; fluency: stri
     completeness: num(row.completeness),
     overall: num(row.overall),
     words: words.map((w) => ({ word: w.word, score: w.score, error_type: w.error_type ?? null, offset_ms: w.offset_ms ?? null, duration_ms: w.duration_ms ?? null, phonemes: w.phonemes ?? [] })),
-    tones: null,
+    tones: tones ? tones.map((t) => ({ syllable: t.syllable ?? '', expected: t.expected ?? 0, detected: t.detected ?? null, score: t.score ?? 0 })) : null,
     pitch_contour: null,
     transcript,
     band,

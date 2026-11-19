@@ -32,10 +32,13 @@ export function buildSsml(text: string, voice: string, locale: string): string {
   return `<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xml:lang="${escapeXml(locale)}"><voice name="${escapeXml(voice)}">${escapeXml(normalizeScript(text))}</voice></speak>`;
 }
 
+/** Locale có đánh giá prosody: spike D8 (29e78ce) – zh-CN/ja-JP vẫn trả ProsodyScore nhưng không phân biệt đúng/sai (63 vs 62,7) và kéo PronScore xuống */
+const PROSODY_LOCALES = new Set(['en-US']);
+
 /** Header `Pronunciation-Assessment` (base64 JSON) cho REST short-audio */
-export function pronunciationAssessmentHeader(referenceText: string): string {
-  // C6: Granularity=Phoneme → điểm từng âm vị trong mỗi từ (shadowing/phát âm theo âm vị)
-  const cfg = { ReferenceText: normalizeScript(referenceText), GradingSystem: 'HundredMark', Granularity: 'Phoneme', Dimension: 'Comprehensive', EnableMiscue: true, EnableProsodyAssessment: 'True' };
+export function pronunciationAssessmentHeader(referenceText: string, locale: string): string {
+  // C6: Granularity=Phoneme → điểm từng âm vị trong mỗi từ (shadowing/phát âm theo âm vị); D8: prosody chỉ bật cho en-US
+  const cfg = { ReferenceText: normalizeScript(referenceText), GradingSystem: 'HundredMark', Granularity: 'Phoneme', Dimension: 'Comprehensive', EnableMiscue: true, ...(PROSODY_LOCALES.has(locale) ? { EnableProsodyAssessment: 'True' } : {}) };
   return Buffer.from(JSON.stringify(cfg), 'utf8').toString('base64');
 }
 
@@ -168,8 +171,10 @@ export class AzureSpeechProvider implements SpeechProvider {
 
   async assessPronunciation(audio: AudioInput, referenceText: string, locale: string): Promise<PronunciationAssessment> {
     const { url, contentType } = this.sttUrlAndType(audio, locale);
-    const res = await this.call(url, { 'Content-Type': contentType, Accept: 'application/json', 'Pronunciation-Assessment': pronunciationAssessmentHeader(referenceText) }, audio.data);
-    return parseAssessmentResponse(await this.json(res));
+    const res = await this.call(url, { 'Content-Type': contentType, Accept: 'application/json', 'Pronunciation-Assessment': pronunciationAssessmentHeader(referenceText, locale) }, audio.data);
+    const pa = parseAssessmentResponse(await this.json(res));
+    // D8: không bật prosody → Azure không trả ProsodyScore (parse → null); chặn thêm nếu dịch vụ vẫn trả
+    return PROSODY_LOCALES.has(locale) ? pa : { ...pa, prosody: null };
   }
 
   /** C5 – STT REST short-audio (cùng endpoint, không header Pronunciation-Assessment) */

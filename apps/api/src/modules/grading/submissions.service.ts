@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { Inject, Injectable, type OnModuleInit } from '@nestjs/common';
 import { and, asc, desc, eq, inArray, isNotNull, isNull, lt, or, sql } from 'drizzle-orm';
 import { schema } from '@allingo/db';
-import { countEssayWords, DOMAIN_EVENTS, JOB_NAMES, type MySubmissionsQuery, type Submission, type SubmissionCreate, type SubmissionRedo, type WritingOutline } from '@allingo/schemas';
+import { countEssayWords, DOMAIN_EVENTS, JOB_NAMES, joinSpoken, type MySubmissionsQuery, type Submission, type SubmissionCreate, type SubmissionRedo, type WritingOutline } from '@allingo/schemas';
 import { CLOCK, type Clock } from '../../shared/clock/clock.module.js';
 import { DbService, type DbOrTx } from '../../shared/db/db.module.js';
 import type { AuthUser } from '../../shared/auth/auth.guard.js';
@@ -401,9 +401,9 @@ export class SubmissionsService implements OnModuleInit {
   }
 }
 
-/** learn.recordings.transcript ([{start_ms,end_ms,text,confidence}]) → văn bản */
+/** learn.recordings.transcript ([{start_ms,end_ms,text,confidence}]) → văn bản; D8: tiếng Nhật/Trung ghép đoạn không chèn khoảng trắng (khớp transcript đã chấm) */
 export function transcriptText(t: unknown): string {
-  return Array.isArray(t) ? t.map((s) => (s && typeof s === 'object' && typeof (s as { text?: unknown }).text === 'string' ? (s as { text: string }).text : '')).filter(Boolean).join(' ') : '';
+  return Array.isArray(t) ? joinSpoken(t.map((s) => (s && typeof s === 'object' && typeof (s as { text?: unknown }).text === 'string' ? (s as { text: string }).text : ''))) : '';
 }
 
 function unsupported(path: string, message: string): ValidationFailed {
