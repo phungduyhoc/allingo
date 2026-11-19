@@ -3,8 +3,10 @@ import { and, eq, sql } from 'drizzle-orm';
 import {
   CJK_FULL_TESTS,
   CJK_TESTS,
+  hasRuby,
   markCount,
   questionContentSchema,
+  rubyToPlain,
   type CjkGroup,
   type CjkScriptSegment,
   type CjkTest,
@@ -42,12 +44,20 @@ const DIFFICULTY = { jlpt: 'B1', hsk: 'A2' } as const;
 
 const audioKey = (test: CjkTest, group: CjkGroup) => `${test.program}:${group.group_key}:audio`;
 const accentOf = (test: CjkTest): ScriptSegment['accent'] => (test.locale === 'ja-JP' ? 'ja' : 'zh');
+/** D8: bản chú âm của lời thoại (chỉ khi có `{漢字|かな}`) – TTS và thân passage luôn dùng bản thường */
+const rubyOf = (s: CjkScriptSegment): { ruby?: string } => (hasRuby(s.text) ? { ruby: s.text } : {});
 const ttsSource = (
   test: CjkTest,
   segments: readonly CjkScriptSegment[],
 ): Extract<SeedMediaSource, { type: 'tts' }> => ({
   type: 'tts',
-  segments: segments.map((s) => ({ speaker: s.speaker, accent: accentOf(test), text: s.text })),
+  // Văn bản thường như trước D8 → khoá cache TTS không đổi; `ruby` chỉ đi vào transcript có mốc thời gian (seed:media)
+  segments: segments.map((s) => ({
+    speaker: s.speaker,
+    accent: accentOf(test),
+    text: rubyToPlain(s.text),
+    ...rubyOf(s),
+  })),
   gap_ms: GAP_BETWEEN_TURNS_MS,
   locale: test.locale,
 });
@@ -99,9 +109,10 @@ async function seedFullQuestions(db: Db, ctx: SeedContext, test: CjkTest): Promi
           createdBy: ctx.adminId,
           source: JSON.stringify(ttsSource(test, p.segments)),
           metadata: { bucket: 'media', origin: 'tts', locale: test.locale },
-          transcript: p.segments.map((x) => ({ speaker: x.name, text: x.text })),
+          // Transcript hiển thị/chấm: text thường + `ruby` (nếu có); thân passage chỉ văn bản thường – không UI/AI nào nhận `{…|…}`
+          transcript: p.segments.map((x) => ({ speaker: x.name, text: rubyToPlain(x.text), ...rubyOf(x) })),
         });
-        body = p.segments.map((x) => `${x.name}：${x.text}`).join('\n');
+        body = p.segments.map((x) => `${x.name}：${rubyToPlain(x.text)}`).join('\n');
       } else {
         body = p.body;
       }

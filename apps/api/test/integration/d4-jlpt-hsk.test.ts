@@ -1,8 +1,8 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { NestFastifyApplication } from '@nestjs/platform-fastify';
-import { inArray } from 'drizzle-orm';
+import { eq, inArray, like, or } from 'drizzle-orm';
 import { schema } from '@allingo/db';
-import { JLPT_N3_MINI_01, HSK3_MINI_01, keyAnswerOf, type AnswerInput, type QuestionContent } from '@allingo/schemas';
+import { JLPT_N3_MINI_01, HSK3_MINI_01, RUBY_RE, hasRuby, keyAnswerOf, rubyToPlain, type AnswerInput, type QuestionContent } from '@allingo/schemas';
 import { DbService } from '../../src/shared/db/db.module.js';
 import { bootTestApp, client } from './setup.js';
 
@@ -92,6 +92,16 @@ describe('Đợt 4 – đề JLPT N3 / HSK 3 (integration)', () => {
     expect(res.body.scaled_score).toBe(168);
     expect(res.body.by_section).toMatchObject({ vocab: { score: 60 }, grammar: { score: 60 }, reading: { score: 60 }, listening: { score: 48 } });
     expect(res.body.by_skill.listening).toMatchObject({ scaled: 48 });
+    // D8: transcript Xem lại có furigana ở `segments[].ruby`; `text` và thân passage chỉ là văn bản thường (không lộ ngoặc chú âm)
+    const review = await me.call('GET', `/attempts/${a.body.id}/review`);
+    expect(review.status).toBe(200);
+    type ReviewItem = { question: { section_code: string; passage: { body: string | null } | null }; transcript_highlight: { segments?: Array<{ text: string; ruby?: string }> } | null };
+    const listening = (review.body.items as ReviewItem[]).filter((i) => i.question.section_code === 'listening');
+    expect(listening).toHaveLength(5);
+    const segs = listening.flatMap((i) => i.transcript_highlight?.segments ?? []);
+    expect(segs.some((s) => rubyToPlain(s.ruby ?? '') === s.text && hasRuby(s.ruby))).toBe(true);
+    for (const s of segs) expect(hasRuby(s.text), s.text).toBe(false);
+    for (const i of listening) expect(hasRuby(i.question.passage?.body), i.question.passage?.body ?? '').toBe(false);
   });
 
   it('HSK 3 mini: sắp xếp câu + gõ chữ Hán tự chấm, chữ đích ẩn khi làm bài; tổng /300', async () => {
@@ -124,5 +134,70 @@ describe('Đợt 4 – đề JLPT N3 / HSK 3 (integration)', () => {
     const review = await me.call('GET', `/attempts/${a.body.id}/review`);
     expect(review.status).toBe(200);
     expect(JSON.stringify(review.body)).toContain('关');
+  });
+
+  it('D8 – chép chính tả JLPT/HSK: câu theo chữ (4–40), nhóm chú âm nhận cách đọc kana, đáp án không lộ trước khi chấm', async () => {
+    type Seg = { speaker: string | null; text: string; ruby?: string; start_ms?: number; end_ms?: number };
+    const A = schema.catalogMediaAssets;
+    // Lời thoại seed chưa có mốc thời gian (seed:media không chạy trong test) → gắn mốc + URL ngoài như seed:media, khôi phục sau
+    const assets = await dbs.db
+      .select({ id: A.id, status: A.status, externalUrl: A.externalUrl, durationMs: A.durationMs, transcript: A.transcript })
+      .from(A)
+      .where(or(like(A.checksum, 'seed:jlpt:%:audio'), like(A.checksum, 'seed:hsk:%:audio')));
+    expect(assets.length).toBeGreaterThan(28);
+    const timed = new Map<string, Seg[]>();
+    /** Đoạn transcript của câu chép chính tả `<question_version_id>:<chỉ số>` (qua passage audio của câu) */
+    const segmentOf = async (itemId: string): Promise<Seg> => {
+      const [versionId, idx] = itemId.split(':');
+      const [row] = await dbs.db
+        .select({ asset: schema.catalogPassages.mediaAssetId })
+        .from(schema.catalogQuestionVersions)
+        .innerJoin(schema.catalogQuestions, eq(schema.catalogQuestions.id, schema.catalogQuestionVersions.questionId))
+        .innerJoin(schema.catalogPassages, eq(schema.catalogPassages.id, schema.catalogQuestions.passageId))
+        .where(eq(schema.catalogQuestionVersions.id, versionId!));
+      return timed.get(row!.asset!)![Number(idx)]!;
+    };
+    const kanaOf = (ruby: string) => ruby.replace(new RegExp(RUBY_RE.source, 'g'), '$2');
+    try {
+      for (const a of assets) {
+        const segs = (a.transcript as Seg[]).map((s, i) => ({ ...s, start_ms: i * 3000, end_ms: i * 3000 + 2500 }));
+        timed.set(a.id, segs);
+        await dbs.db.update(A).set({ status: 'ready', externalUrl: `https://media.example.test/d8/${a.id}.mp3`, durationMs: segs.length * 3000, transcript: segs }).where(eq(A.id, a.id));
+      }
+      const me = await learner();
+      const jlpt = await me.call('GET', '/programs/jlpt/dictation-items?limit=30');
+      expect(jlpt.status).toBe(200);
+      const items = jlpt.body.data as Array<{ id: string; unit: string; word_count: number }>;
+      expect(items.length).toBeGreaterThan(0);
+      expect(items.every((i) => i.unit === 'char' && i.word_count >= 4 && i.word_count <= 40)).toBe(true);
+      expect(JSON.stringify(items)).not.toContain('ruby');
+      // Câu có chữ Hán: gõ toàn bộ bằng kana → đúng; gõ chữ Hán (bản thường) → đúng
+      let target: { id: string; seg: Seg } | null = null;
+      for (const it of items) {
+        const seg = await segmentOf(it.id);
+        if (hasRuby(seg.ruby)) {
+          target = { id: it.id, seg };
+          break;
+        }
+      }
+      expect(target).not.toBeNull();
+      const { id, seg } = target!;
+      expect(JSON.stringify(items)).not.toContain(seg.text);
+      const kana = await me.call('POST', '/dictation/check', { item_id: id, text: kanaOf(seg.ruby!) });
+      expect(kana.status).toBe(200);
+      expect(kana.body).toMatchObject({ unit: 'char', score: 1, is_correct: true, reference_text: seg.text, extra: [] });
+      expect((kana.body.words as Array<{ ruby?: string }>).some((w) => !!w.ruby)).toBe(true);
+      expect((await me.call('POST', '/dictation/check', { item_id: id, text: seg.text })).body).toMatchObject({ score: 1, is_correct: true });
+
+      // HSK: chữ Hán so khớp chính xác theo chữ
+      const hsk = await me.call('GET', '/programs/hsk/dictation-items?limit=5');
+      expect(hsk.status).toBe(200);
+      const h = (hsk.body.data as Array<{ id: string; unit: string }>)[0]!;
+      expect(h.unit).toBe('char');
+      const hseg = await segmentOf(h.id);
+      expect((await me.call('POST', '/dictation/check', { item_id: h.id, text: hseg.text })).body).toMatchObject({ unit: 'char', score: 1, is_correct: true });
+    } finally {
+      for (const a of assets) await dbs.db.update(A).set({ status: a.status, externalUrl: a.externalUrl, durationMs: a.durationMs, transcript: a.transcript }).where(eq(A.id, a.id));
+    }
   });
 });

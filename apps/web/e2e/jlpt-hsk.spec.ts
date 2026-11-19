@@ -63,6 +63,65 @@ test('JLPT N3 mini: furigana trong đoạn đọc, nút ẩn chú âm, kết qu�
   for (const key of ['language_knowledge', 'reading', 'listening']) await expect(page.getByTestId(`points-section-${key}`)).toHaveAttribute('data-meets-min', 'false');
   await expectNoSeriousViolations(page, 'JLPT – kết quả');
   await expectNoHorizontalOverflow(page, 'JLPT – kết quả');
+
+  // D8 – Xem lại: transcript 聴解 có furigana ({会社|かいしゃ}…), lang=ja, nút ẩn/hiện ngay trên transcript; không lộ ngoặc {…|…}
+  await page.goto(`/vi/attempts/${attemptId}/review`);
+  const transcript = page.getByTestId('review-audio-group').first().getByTestId('transcript');
+  await expect(transcript).toBeVisible();
+  await expect(transcript.locator('ol')).toHaveAttribute('lang', 'ja');
+  await expect(transcript.getByTestId('ruby').filter({ hasText: '会社' }).first().locator('rt')).toHaveText('かいしゃ');
+  await expect(transcript).not.toContainText('{');
+  await expect(transcript.getByTestId('transcript-speaker').first()).toHaveText('ナレーター');
+  await transcript.getByTestId('transcript-ruby-toggle').click();
+  await expect(page.locator('html')).toHaveAttribute('data-ruby', 'off');
+  await transcript.getByTestId('transcript-ruby-toggle').click();
+  await expect(page.locator('html')).toHaveAttribute('data-ruby', 'on');
+  await expectNoSeriousViolations(page, 'JLPT – xem lại transcript');
+});
+
+test('D8 – chép chính tả JLPT: gõ cách đọc kana cho chữ Hán có furigana → đúng; HSK đếm theo chữ', async ({ page }) => {
+  test.setTimeout(120_000);
+  await registerNewUser(page, 'jlpt-dict');
+  await setFlag(page, 'ff.catalog.program.jlpt', true);
+  await page.goto('/vi/jlpt/dictation');
+  await expect(page.getByTestId('dictation-card')).toBeVisible();
+  // Câu mock 1 = lời thoại l01 「田中さん、明日の会議の準備、お願いできる？」 – 18 chữ (dấu câu không tính)
+  await expect(page.getByTestId('dictation-count')).toHaveText('18 chữ');
+  const input = page.getByTestId('dictation-input');
+  await expect(input).toHaveAttribute('lang', 'ja');
+  // Shift+Enter xuống dòng, không kiểm tra
+  await input.fill('たなかさん');
+  await input.press('Shift+Enter');
+  await expect(page.getByTestId('dictation-result')).toHaveCount(0);
+  // Gõ toàn bộ bằng kana (không chuyển chữ Hán), dấu câu khác bản gốc → vẫn đúng; Enter để kiểm tra
+  await input.fill('たなかさん あしたのかいぎのじゅんび おねがいできる');
+  await input.press('Enter');
+  const result = page.getByTestId('dictation-result');
+  await expect(result).toHaveAttribute('data-correct', 'true');
+  await expect(result).toContainText('100%');
+  await expect(page.getByTestId('dictation-diff')).toHaveAttribute('data-unit', 'char');
+  // 14 đơn vị: 4 nhóm chú âm (田中 明日 会議 準備) + お願 tách 願 + kana
+  await expect(result.locator('[data-testid="dictation-word"][data-status="correct"]')).toHaveCount(14);
+  const kaigi = result.getByTestId('ruby').filter({ hasText: '会議' });
+  await expect(kaigi.locator('rt')).toHaveText('かいぎ');
+  await expectNoSeriousViolations(page, 'JLPT – chép chính tả');
+  await expectNoHorizontalOverflow(page, 'JLPT – chép chính tả');
+
+  // Câu tiếp 「はい。資料のコピーと、会議室の予約ですね。」: sai hai chữ kana ngoài nhóm chú âm (と→を, ね→よ) → chưa đạt
+  await page.getByTestId('dictation-next').click();
+  await page.getByTestId('dictation-input').fill('はい。しりょうのコピーを、かいぎしつのよやくですよ');
+  await page.getByTestId('dictation-check').click();
+  await expect(result).toHaveAttribute('data-correct', 'false');
+  await expect(result.locator('[data-testid="dictation-word"][data-status="wrong"]')).toHaveCount(2);
+
+  // HSK: câu tiếng Trung đếm theo chữ, ô nhập lang=zh
+  await setFlag(page, 'ff.catalog.program.hsk', true);
+  await page.goto('/vi/hsk/dictation');
+  await expect(page.getByTestId('dictation-count')).toHaveText('11 chữ');
+  await expect(page.getByTestId('dictation-input')).toHaveAttribute('lang', 'zh');
+  await page.getByTestId('dictation-input').fill('你好，请问去火车站怎么走？');
+  await page.getByTestId('dictation-input').press('Enter');
+  await expect(page.getByTestId('dictation-result')).toHaveAttribute('data-correct', 'true');
 });
 
 test('HSK 3 mini: sắp xếp câu + gõ chữ Hán tự chấm, kết quả Nghe · Đọc · Viết /300', async ({ page }, info) => {

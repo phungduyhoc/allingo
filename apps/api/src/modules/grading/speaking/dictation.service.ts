@@ -1,23 +1,32 @@
 import { Injectable } from '@nestjs/common';
-import { diffDictation, programDef, type DictationCheckInput, type DictationItem, type DictationItemsQuery, type DictationResult, type ProgramCode } from '@allingo/schemas';
+import { diffDictation, dictationUnitOf, programDef, unitCount, type DictationCheckInput, type DictationItem, type DictationItemsQuery, type DictationResult, type DictationUnit, type ProgramCode } from '@allingo/schemas';
 import { NotFound, ValidationFailed } from '../../../shared/http/errors.js';
 import { CatalogQueryService, type LoadedQuestion } from '../../catalog/index.js';
 
-/** Số từ hợp lý của một câu chép chính tả */
-const MIN_WORDS = 3;
-const MAX_WORDS = 30;
+/** Độ dài hợp lý của một câu chép chính tả: tiếng Anh 3–30 từ; tiếng Nhật/Trung (D8) 4–40 chữ */
+const LENGTH: Record<DictationUnit, { min: number; max: number }> = { word: { min: 3, max: 30 }, char: { min: 4, max: 40 } };
 
 interface Segment {
   start_ms: number;
   end_ms: number;
+  /** Văn bản thường */
   text: string;
+  /** D8: bản chú âm `{漢字|かな}` (transcript JLPT) – chấm nhận cả chữ Hán lẫn cách đọc */
+  ruby: string | null;
   speaker: string | null;
+}
+
+/** Đơn vị + số đơn vị của đoạn: có chữ Hán/kana → đếm chữ (`unitCount`), còn lại đếm từ theo khoảng trắng như C6 */
+function measure(text: string): { unit: DictationUnit; count: number } {
+  const unit = dictationUnitOf(text);
+  return { unit, count: unit === 'char' ? unitCount(text) : text.split(/\s+/).filter(Boolean).length };
 }
 
 /**
  * C6 – chép chính tả từ audio Listening ĐÃ PHÁT HÀNH (không tạo nội dung mới): mỗi câu = một đoạn có mốc thời gian trong transcript
  * của audio (seed:media/TTS ghi mốc). Không AI, không credit/quota (luyện nghe miễn phí). Đáp án đọc lại ở server lúc chấm – client
- * chỉ gửi `item_id = <question_version_id>:<chỉ số đoạn>` và bài gõ; so khớp từng từ bằng `diffDictation` (@allingo/schemas).
+ * chỉ gửi `item_id = <question_version_id>:<chỉ số đoạn>` và bài gõ; so khớp bằng `diffDictation` (@allingo/schemas): tiếng Anh
+ * từng từ, tiếng Nhật/Trung từng chữ (D8 – nhóm chú âm của transcript nhận chữ Hán hoặc kana). Bản chú âm không trả trước khi chấm.
  */
 @Injectable()
 export class DictationService {
@@ -34,7 +43,9 @@ export class DictationService {
     for (const q of questions) {
       const t = tr.get(q.question_id);
       if (!t?.asset_id || !t.segments?.length) continue;
-      const segs = t.segments.filter((s): s is Segment => typeof s.start_ms === 'number' && typeof s.end_ms === 'number' && s.end_ms > s.start_ms && !!s.text).map((s) => ({ start_ms: s.start_ms, end_ms: s.end_ms, text: s.text, speaker: s.speaker ?? null }));
+      const segs = t.segments
+        .filter((s): s is typeof s & { start_ms: number; end_ms: number } => typeof s.start_ms === 'number' && typeof s.end_ms === 'number' && s.end_ms > s.start_ms && !!s.text)
+        .map((s): Segment => ({ start_ms: s.start_ms, end_ms: s.end_ms, text: s.text, ruby: s.ruby ?? null, speaker: s.speaker ?? null }));
       if (segs.length) out.set(q.question_version_id, { assetId: t.asset_id, segments: segs });
     }
     return out;
@@ -53,8 +64,8 @@ export class DictationService {
       if (!s || seenAsset.has(s.assetId)) continue;
       seenAsset.add(s.assetId);
       s.segments.forEach((seg, index) => {
-        const n = seg.text.split(/\s+/).filter(Boolean).length;
-        if (n >= MIN_WORDS && n <= MAX_WORDS) candidates.push({ q: qq, assetId: s.assetId, index, seg });
+        const { unit, count } = measure(seg.text);
+        if (count >= LENGTH[unit].min && count <= LENGTH[unit].max) candidates.push({ q: qq, assetId: s.assetId, index, seg });
       });
     }
     // Trộn ngẫu nhiên rồi lấy `limit` câu
@@ -67,7 +78,10 @@ export class DictationService {
     return {
       data: picked
         .filter((p) => !!urls.get(p.assetId)?.url)
-        .map((p) => ({ id: `${p.q.question_version_id}:${p.index}`, program, section_code: p.q.section_code, audio_url: urls.get(p.assetId)!.url, expires_at: urls.get(p.assetId)!.expires_at, start_ms: p.seg.start_ms, end_ms: p.seg.end_ms, word_count: p.seg.text.split(/\s+/).filter(Boolean).length, speaker: p.seg.speaker })),
+        .map((p) => {
+          const { unit, count } = measure(p.seg.text);
+          return { id: `${p.q.question_version_id}:${p.index}`, program, section_code: p.q.section_code, audio_url: urls.get(p.assetId)!.url, expires_at: urls.get(p.assetId)!.expires_at, start_ms: p.seg.start_ms, end_ms: p.seg.end_ms, word_count: count, unit, speaker: p.seg.speaker };
+        }),
     };
   }
 
@@ -82,6 +96,7 @@ export class DictationService {
     const seg = (await this.segmentsOf([q])).get(q.question_version_id)?.segments[index];
     if (!seg) throw new NotFound('dictation_item', input.item_id);
     if (!input.text.trim()) throw new ValidationFailed({ reason: 'empty_text', issues: [{ path: 'text', message: 'Type what you hear' }] });
-    return { item_id: input.item_id, reference_text: seg.text, ...diffDictation(seg.text, input.text) };
+    // D8: chấm theo bản chú âm của transcript (nếu có) – nhóm {漢字|かな} nhận cả chữ Hán lẫn cách đọc; đáp án hiển thị là văn bản thường
+    return { item_id: input.item_id, reference_text: seg.text, ...diffDictation(seg.ruby ?? seg.text, input.text, { unit: measure(seg.text).unit }) };
   }
 }

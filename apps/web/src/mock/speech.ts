@@ -1,5 +1,8 @@
-import { IMPROMPTU_PART_TASK, SPEAKING_TASKS, VIDEO_MAX_SEC, diffDictation, impromptuDrawSchema, parseSubtitles, videoCreateSchema, youtubeIdOf, impromptuPartOfTask, impromptuPartsOf, type DictationItem, type ImpromptuPrompt, type ImpromptuTopicGroup, type PronunciationScore, type SpeakingTask, type SpeakingTaskType, type Video, type VideoDetail } from '@allingo/schemas/api/speech';
+import { IMPROMPTU_PART_TASK, SPEAKING_TASKS, VIDEO_MAX_SEC, diffDictation, dictationUnitOf, impromptuDrawSchema, parseSubtitles, videoCreateSchema, youtubeIdOf, impromptuPartOfTask, impromptuPartsOf, type DictationItem, type ImpromptuPrompt, type ImpromptuTopicGroup, type PronunciationScore, type SpeakingTask, type SpeakingTaskType, type Video, type VideoDetail } from '@allingo/schemas/api/speech';
 import type { GradingResult } from '@allingo/schemas/api/writing';
+import { HSK3_FULL_01, JLPT_N3_FULL_01, type CjkTest } from '@allingo/schemas/content/cjk/index';
+import { hasRuby, rubyToPlain } from '@allingo/schemas/question/ruby';
+import { unitCount } from '@allingo/schemas/text/cjk';
 import type { MockState, MockUserRecord } from './state';
 
 /**
@@ -174,11 +177,45 @@ function silentWavDataUri(seconds: number): string {
   return `data:audio/wav;base64,${btoa(bin)}`;
 }
 
-const DICTATION: Array<{ id: string; program: 'toeic' | 'ielts'; section_code: string; start_ms: number; end_ms: number; text: string; speaker: string | null }> = [
-  { id: '00000000-0000-4000-8000-0000000c7001:0', program: 'toeic', section_code: 'part1', start_ms: 0, end_ms: 1500, text: 'The delivery van is parked outside the warehouse.', speaker: 'W1' },
-  { id: '00000000-0000-4000-8000-0000000c7001:1', program: 'toeic', section_code: 'part1', start_ms: 1500, end_ms: 3000, text: 'Some boxes are being loaded onto a truck.', speaker: 'M1' },
-  { id: '00000000-0000-4000-8000-0000000c7002:0', program: 'ielts', section_code: 'listening_p1', start_ms: 0, end_ms: 1500, text: 'The court costs twelve pounds per hour.', speaker: 'W1' },
+interface MockDictation {
+  id: string;
+  program: 'toeic' | 'ielts' | 'jlpt' | 'hsk';
+  section_code: string;
+  start_ms: number;
+  end_ms: number;
+  /** Văn bản thường */
+  text: string;
+  /** D8: bản chú âm `{漢字|かな}` (JLPT) – chấm nhận chữ Hán hoặc kana */
+  ruby: string | null;
+  speaker: string | null;
+}
+
+/** D8: câu chép chính tả JLPT/HSK lấy đúng lời thoại 聴解/听力 của đề tự biên soạn (cùng nội dung seed) – `group_key` + chỉ số lượt */
+function cjkDictation(program: 'jlpt' | 'hsk', test: CjkTest, picks: ReadonlyArray<readonly [string, number]>, idBase: number): MockDictation[] {
+  return picks.map(([groupKey, index], n) => {
+    const p = test.groups.find((g) => g.group_key === groupKey)?.passage;
+    const seg = p?.kind === 'audio_script' ? p.segments[index] : undefined;
+    if (!seg) throw new Error(`[mock] thiếu lời thoại ${groupKey}#${index}`);
+    const id = `00000000-0000-4000-8000-${(idBase + n).toString(16).padStart(12, '0')}:${index}`;
+    return { id, program, section_code: 'listening', start_ms: index * 1500, end_ms: index * 1500 + 1500, text: rubyToPlain(seg.text), ruby: hasRuby(seg.text) ? seg.text : null, speaker: seg.speaker };
+  });
+}
+
+const DICTATION: MockDictation[] = [
+  { id: '00000000-0000-4000-8000-0000000c7001:0', program: 'toeic', section_code: 'part1', start_ms: 0, end_ms: 1500, text: 'The delivery van is parked outside the warehouse.', ruby: null, speaker: 'W1' },
+  { id: '00000000-0000-4000-8000-0000000c7001:1', program: 'toeic', section_code: 'part1', start_ms: 1500, end_ms: 3000, text: 'Some boxes are being loaded onto a truck.', ruby: null, speaker: 'M1' },
+  { id: '00000000-0000-4000-8000-0000000c7002:0', program: 'ielts', section_code: 'listening_p1', start_ms: 0, end_ms: 1500, text: 'The court costs twelve pounds per hour.', ruby: null, speaker: 'W1' },
+  // JLPT 聴解 問題1 (l01): 「田中さん、明日の会議の準備、お願いできる？」… – có furigana
+  ...cjkDictation('jlpt', JLPT_N3_FULL_01, [['jlpt-n3-01-l01', 1], ['jlpt-n3-01-l01', 2], ['jlpt-n3-01-l03', 4]], 0xc7d01),
+  // HSK 听力 第一部分 (l01): 「你好，请问去火车站怎么走？」…
+  ...cjkDictation('hsk', HSK3_FULL_01, [['hsk3-01-l01', 0], ['hsk3-01-l01', 1]], 0xc7e01),
 ];
+
+/** Đơn vị + số đơn vị như API: có chữ Hán/kana → đếm chữ; tiếng Anh → đếm từ */
+const measure = (text: string) => {
+  const unit = dictationUnitOf(text);
+  return { unit, word_count: unit === 'char' ? unitCount(text) : text.split(/\s+/).length };
+};
 
 export function speechMock<R>(deps: SpeechMockDeps<R>): { routes: R[] } {
   const { state, persist, route, json, error, requireUser, isPro, flagOn } = deps;
@@ -349,7 +386,8 @@ export function speechMock<R>(deps: SpeechMockDeps<R>): { routes: R[] } {
     }),
     route('GET', '/programs/{program}/dictation-items', ({ params, url }) => {
       const section = url.searchParams.get('section');
-      const data: DictationItem[] = DICTATION.filter((d) => d.program === params.program && (!section || d.section_code === section)).map((d) => ({ id: d.id, program: d.program, section_code: d.section_code, audio_url: audioUri(), expires_at: null, start_ms: d.start_ms, end_ms: d.end_ms, word_count: d.text.split(/\s+/).length, speaker: d.speaker }));
+      // Không trả văn bản/bản chú âm (đáp án) – như API
+      const data: DictationItem[] = DICTATION.filter((d) => d.program === params.program && (!section || d.section_code === section)).map((d) => ({ id: d.id, program: d.program, section_code: d.section_code, audio_url: audioUri(), expires_at: null, start_ms: d.start_ms, end_ms: d.end_ms, ...measure(d.text), speaker: d.speaker }));
       return json(200, { data });
     }),
     route('POST', '/dictation/check', ({ body }) => {
@@ -357,7 +395,7 @@ export function speechMock<R>(deps: SpeechMockDeps<R>): { routes: R[] } {
       const d = DICTATION.find((x) => x.id === b.item_id);
       if (!d) return error(404, 'not_found', 'dictation_item not found');
       if (!String(b.text ?? '').trim()) return error(400, 'validation_failed', 'Empty', { reason: 'empty_text' });
-      return json(200, { item_id: d.id, reference_text: d.text, ...diffDictation(d.text, String(b.text)) });
+      return json(200, { item_id: d.id, reference_text: d.text, ...diffDictation(d.ruby ?? d.text, String(b.text), { unit: measure(d.text).unit }) });
     }),
   ];
   return { routes };

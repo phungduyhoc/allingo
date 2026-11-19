@@ -27,7 +27,10 @@ export type Accent = 'us' | 'uk' | 'au' | 'ca' | 'ja' | 'zh';
 export interface ScriptSegment {
   speaker: Speaker;
   accent: Accent;
+  /** Văn bản thường – TTS đọc và khoá cache TTS theo chuỗi này */
   text: string;
+  /** D8: bản có chú âm `{漢字|かな}` (JLPT) – chỉ ghi vào transcript để hiển thị/chấm chép chính tả, không đưa vào TTS */
+  ruby?: string;
 }
 
 export interface ListeningScript {

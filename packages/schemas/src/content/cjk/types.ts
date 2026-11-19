@@ -14,6 +14,10 @@ export interface CjkScriptSegment {
   speaker: CjkSpeaker;
   /** Tên hiển thị trong transcript (男の人 / 女 …) */
   name: string;
+  /**
+   * Lời thoại. D8: JLPT có furigana `{漢字|かな}` (cú pháp question/ruby.ts) – TTS, thân passage và chấm chép chính tả lấy bản
+   * thường bằng `rubyToPlain`; transcript lưu thêm bản chú âm ở `ruby`.
+   */
   text: string;
 }
 

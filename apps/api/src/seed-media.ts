@@ -143,7 +143,7 @@ async function buildTts(
   src: Extract<SeedMediaSource, { type: 'tts' }>,
 ) {
   const parts: string[] = [];
-  const transcript: Array<{ start_ms: number; end_ms: number; speaker: string; text: string }> = [];
+  const transcript: Array<{ start_ms: number; end_ms: number; speaker: string; text: string; ruby?: string }> = [];
   let cursor = 0;
   const gapFile = path.join(tmp, `gap-${src.gap_ms}.mp3`);
   if (src.gap_ms > 0) await fs.writeFile(gapFile, await ffmpeg.silenceMp3(cfg, src.gap_ms));
@@ -157,7 +157,14 @@ async function buildTts(
       cursor += src.gap_ms;
     }
     parts.push(file);
-    transcript.push({ start_ms: cursor, end_ms: cursor + r.durationMs, speaker: seg.speaker, text: seg.text });
+    // D8: TTS đọc `text` (văn bản thường); bản chú âm `ruby` (JLPT) chỉ lưu vào transcript cho Xem lại / chép chính tả
+    transcript.push({
+      start_ms: cursor,
+      end_ms: cursor + r.durationMs,
+      speaker: seg.speaker,
+      text: seg.text,
+      ...(seg.ruby ? { ruby: seg.ruby } : {}),
+    });
     cursor += r.durationMs;
   }
   const list = path.join(tmp, 'list.txt');

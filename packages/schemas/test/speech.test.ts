@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { AI_OUTPUT_SCHEMAS, PROGRAM_REGISTRY, SPEAKING_TASK_TYPES, SPEAKING_TASKS, diffDictation, dictationTokens, speakingContentSchema, speakingTaskOf, speakingTasksOf, submissionSchema } from '../src/index.js';
+import { AI_OUTPUT_SCHEMAS, PROGRAM_REGISTRY, SPEAKING_TASK_TYPES, SPEAKING_TASKS, diffDictation, dictationTokens, dictationUnitOf, speakingContentSchema, speakingTaskOf, speakingTasksOf, submissionSchema } from '../src/index.js';
 
 describe('C5 – cấu hình nhiệm vụ Speaking', () => {
   it('mọi nhiệm vụ trỏ phần thi speaking có trong registry, tác vụ AI có Zod', () => {
@@ -41,5 +41,68 @@ describe('C6 – so khớp chép chính tả', () => {
     expect(r.is_correct).toBe(false);
     expect(diffDictation('Hello there', 'hello there').score).toBe(1);
     expect(diffDictation('Hello there', '').words.every((w) => w.status === 'missing')).toBe(true);
+  });
+  it('tiếng Anh giữ nguyên chế độ từ (unit = word, không có ruby)', () => {
+    const r = diffDictation('The delivery van is parked outside the warehouse.', 'The delivery vans parked outside warehouse');
+    expect(r.unit).toBe('word');
+    expect(dictationUnitOf('The court costs twelve pounds per hour.')).toBe('word');
+    expect(r.words.map((w) => `${w.expected}:${w.status}`)).toEqual(['the:correct', 'delivery:correct', 'van:close', 'is:missing', 'parked:correct', 'outside:correct', 'the:missing', 'warehouse:correct']);
+    expect(r.words.some((w) => 'ruby' in w)).toBe(false);
+  });
+});
+
+describe('D8 – chép chính tả tiếng Nhật/Trung (từng chữ, nhóm chú âm)', () => {
+  const REF = '{今日|きょう}は{会議|かいぎ}がありますか。';
+  const marks = (r: ReturnType<typeof diffDictation>) => r.words.map((w) => `${w.expected}:${w.status}`);
+
+  it('đơn vị chữ: nhóm chú âm là một đơn vị, kana/chữ Hán ngoài nhóm từng chữ; dấu câu không chấm', () => {
+    expect(dictationUnitOf(REF)).toBe('char');
+    const r = diffDictation(REF, '今日は会議がありますか');
+    expect(r.unit).toBe('char');
+    expect(r.words.map((w) => w.expected)).toEqual(['今日', 'は', '会議', 'が', 'あ', 'り', 'ま', 'す', 'か']);
+    expect(r.words.filter((w) => w.ruby).map((w) => w.ruby)).toEqual(['きょう', 'かいぎ']);
+    expect(r).toMatchObject({ score: 1, is_correct: true, extra: [] });
+  });
+
+  it('gõ chữ Hán, gõ cách đọc kana, hoặc trộn – đều đúng', () => {
+    expect(diffDictation(REF, '今日は会議がありますか。').score).toBe(1);
+    expect(diffDictation(REF, 'きょうはかいぎがありますか').score).toBe(1);
+    expect(diffDictation(REF, 'きょうは会議がありますか？').score).toBe(1);
+    expect(diffDictation(REF, '今日はかいぎがありますか').words.find((w) => w.expected === '会議')).toMatchObject({ typed: 'かいぎ', status: 'correct', ruby: 'かいぎ' });
+  });
+
+  it('katakana ≈ hiragana cho cách đọc của nhóm chú âm (kể cả nửa khổ); kana ngoài nhóm so khớp chính xác', () => {
+    expect(diffDictation(REF, 'キョウはカイギがありますか').score).toBe(1);
+    expect(diffDictation(REF, 'ｷｮｳは会議がありますか').score).toBe(1);
+    const strict = diffDictation(REF, '今日ハ会議がありますか');
+    expect(strict.words.find((w) => w.expected === 'は')).toMatchObject({ typed: 'ハ', status: 'wrong' });
+  });
+
+  it('dấu câu và khoảng trắng bị bỏ qua ở cả đáp án lẫn bài gõ; chữ số toàn khổ = nửa khổ', () => {
+    expect(diffDictation('お{客|きゃく}さん、{6時|ろくじ}に{来|く}るんだけど、まだ{準備|じゅんび}が{終|お}わってないの。', 'お客さん ６時に来るんだけど まだ準備が終わってないの').score).toBe(1);
+    expect(diffDictation('{6時|ろくじ}に{来|く}る。', 'ろくじにくる').score).toBe(1);
+  });
+
+  it('sai/thiếu/thừa: cách đọc sai 1 chữ = close, chữ khác = wrong, chữ gõ thừa liền nhau gộp một phần tử', () => {
+    const r = diffDictation(REF, 'きよう会議がありませか');
+    expect(marks(r)).toEqual(['今日:close', 'は:missing', '会議:correct', 'が:correct', 'あ:correct', 'り:correct', 'ま:correct', 'す:wrong', 'か:correct']);
+    expect(r.extra).toEqual([]);
+    // (6 đúng + 0,5 gần đúng) / 9 đơn vị
+    expect(r.score).toBe(0.722);
+    expect(r.is_correct).toBe(false);
+    expect(diffDictation(REF, '今日は会議がありますかですね').extra).toEqual(['ですね']);
+    // Chữ thừa ngay trước nhóm chú âm không bị gộp thành "sai" của nhóm
+    const extraMid = diffDictation(REF, 'きょうはあの会議がありますか');
+    expect(extraMid).toMatchObject({ score: 1, extra: ['あの'] });
+    expect(diffDictation(REF, '').words.every((w) => w.status === 'missing')).toBe(true);
+  });
+
+  it('tiếng Trung: từng chữ Hán so khớp chính xác (không nhận pinyin), dấu câu bỏ qua', () => {
+    const ref = '你好，请问去火车站怎么走？';
+    expect(diffDictation(ref, '你好请问去火车站怎么走').score).toBe(1);
+    const r = diffDictation(ref, '你好请问去火车占怎么走');
+    expect(marks(r)).toContain('站:wrong');
+    expect(r.words).toHaveLength(11);
+    expect(diffDictation(ref, 'nǐ hǎo qǐngwèn qù huǒchēzhàn zěnme zǒu').score).toBe(0);
   });
 });

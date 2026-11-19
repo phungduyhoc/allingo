@@ -2,6 +2,8 @@ import { z } from 'zod';
 import { isoDateTimeSchema, programCodeSchema, uuidSchema, type ProgramCode } from '../common.js';
 import { programDef } from '../program/registry.js';
 import { IMPROMPTU_TOPIC_GROUPS } from '../question/content.js';
+import { parseRuby, rubyToPlain } from '../question/ruby.js';
+import { isCjk, kataToHira, normalizeKana } from '../text/cjk.js';
 
 /**
  * C5/C6 – Speaking (IELTS Part 1–3, TOEIC Q1–11), Shadowing, chấm phát âm và chép chính tả: cấu hình nhiệm vụ, DTO
@@ -342,6 +344,10 @@ export const shadowingScoreSchema = pronunciationScoreSchema.extend({ submission
 export type ShadowingScore = z.infer<typeof shadowingScoreSchema>;
 
 // ----------------------------------------------------------------------------- Chép chính tả
+/** D8: đơn vị chấm/đếm – `word` (tiếng Anh, theo khoảng trắng) | `char` (tiếng Nhật/Trung: mỗi chữ Hán/kana, nhóm chú âm) */
+export const DICTATION_UNITS = ['word', 'char'] as const;
+export type DictationUnit = (typeof DICTATION_UNITS)[number];
+
 /** Một câu chép chính tả = một đoạn có mốc thời gian trong audio Listening đã phát hành (`asset:index`) */
 export const dictationItemSchema = z.object({
   id: z.string().regex(/^[0-9a-f-]{36}:\d{1,4}$/),
@@ -351,7 +357,9 @@ export const dictationItemSchema = z.object({
   expires_at: isoDateTimeSchema.nullable(),
   start_ms: z.number().int(),
   end_ms: z.number().int(),
+  /** Số đơn vị theo `unit` (từ / chữ) */
   word_count: z.number().int(),
+  unit: z.enum(DICTATION_UNITS),
   speaker: z.string().nullable(),
 });
 export type DictationItem = z.infer<typeof dictationItemSchema>;
@@ -367,12 +375,20 @@ export const dictationResultSchema = z.object({
   item_id: z.string(),
   score: z.number(),
   is_correct: z.boolean(),
+  /** Văn bản thường của đáp án (không chú âm) */
   reference_text: z.string(),
-  words: z.array(z.object({ expected: z.string(), typed: z.string().nullable(), status: z.enum(DICTATION_WORD_STATUSES) })),
-  /** Từ người học gõ thừa (không khớp từ nào của đáp án) */
+  /** D8: `char` → `words` là từng chữ / nhóm chú âm (hiển thị liền nhau, không cách) */
+  unit: z.enum(DICTATION_UNITS),
+  /** `ruby` (D8): cách đọc kana khi `expected` là nhóm chú âm `{漢字|かな}` */
+  words: z.array(z.object({ expected: z.string(), typed: z.string().nullable(), status: z.enum(DICTATION_WORD_STATUSES), ruby: z.string().optional() })),
+  /** Từ người học gõ thừa (không khớp từ nào của đáp án); `char`: mỗi cụm chữ thừa liền nhau một phần tử */
   extra: z.array(z.string()),
 });
 export type DictationResult = z.infer<typeof dictationResultSchema>;
+export type DictationDiff = Omit<DictationResult, 'item_id' | 'reference_text'>;
+
+/** Đơn vị của câu chép chính tả: văn bản (bỏ chú âm) có chữ Hán/kana → `char`, còn lại `word` */
+export const dictationUnitOf = (reference: string): DictationUnit => (isCjk(rubyToPlain(reference)) ? 'char' : 'word');
 
 /** Chuẩn hoá để so chép chính tả: chữ thường, nháy cong → thẳng, bỏ dấu câu (giữ nháy/gạch nối trong từ) */
 export function dictationTokens(text: string): string[] {
@@ -400,11 +416,25 @@ function lev(a: string, b: string): number {
   return prev[b.length]!;
 }
 
+export interface DictationDiffOptions {
+  maxEdit?: number;
+  passRatio?: number;
+  /** Mặc định theo văn bản đáp án (`dictationUnitOf`) */
+  unit?: DictationUnit;
+}
+
 /**
- * So khớp chép chính tả từng từ bằng căn chỉnh chuỗi (quy hoạch động): trùng = correct, sai ≤ `maxEdit` ký tự = close (tính
- * nửa điểm), thay bằng từ khác = wrong, thiếu = missing, gõ thừa → `extra`. `score` = (đúng + 0,5 × gần đúng) / số từ đáp án.
+ * So khớp chép chính tả bằng căn chỉnh chuỗi (quy hoạch động): trùng = correct, sai ≤ `maxEdit` ký tự = close (tính nửa điểm),
+ * thay bằng từ khác = wrong, thiếu = missing, gõ thừa → `extra`. `score` = (đúng + 0,5 × gần đúng) / số đơn vị đáp án; đạt khi
+ * ≥ `passRatio` (0,9). Tiếng Anh so từng từ; tiếng Nhật/Trung (D8) so từng chữ – xem `diffDictationChars`. `reference` có thể
+ * chứa chú âm `{漢字|かな}` (transcript JLPT) – chỉ chế độ chữ dùng tới.
  */
-export function diffDictation(reference: string, typed: string, opts: { maxEdit?: number; passRatio?: number } = {}): Omit<DictationResult, 'item_id' | 'reference_text'> {
+export function diffDictation(reference: string, typed: string, opts: DictationDiffOptions = {}): DictationDiff {
+  return (opts.unit ?? dictationUnitOf(reference)) === 'char' ? diffDictationChars(reference, typed, opts) : diffDictationWords(reference, typed, opts);
+}
+
+/** Tiếng Anh: từng từ (`dictationTokens`) – hành vi C6 giữ nguyên */
+function diffDictationWords(reference: string, typed: string, opts: DictationDiffOptions): DictationDiff {
   const maxEdit = opts.maxEdit ?? 1;
   const ref = dictationTokens(reference);
   const got = dictationTokens(typed);
@@ -431,7 +461,114 @@ export function diffDictation(reference: string, typed: string, opts: { maxEdit?
       j--;
     }
   }
+  return scored(words, n, extra, 'word', opts);
+}
+
+function scored(words: DictationResult['words'], n: number, extra: string[], unit: DictationUnit, opts: DictationDiffOptions): DictationDiff {
   const points = words.reduce((s, w) => s + (w.status === 'correct' ? 1 : w.status === 'close' ? 0.5 : 0), 0);
   const score = n === 0 ? 0 : Math.round((points / n) * 1000) / 1000;
-  return { score, is_correct: score >= (opts.passRatio ?? 0.9), words, extra };
+  return { score, is_correct: score >= (opts.passRatio ?? 0.9), unit, words, extra };
+}
+
+/** Dấu câu, ký hiệu, khoảng trắng – không chấm ở chế độ chữ (cả đáp án lẫn bài gõ); trường âm ー và 々 là chữ (Lm) nên vẫn chấm */
+const DICTATION_SKIP_RE = /[\s\p{P}\p{S}]/u;
+/** Chuẩn hoá một ký tự/chuỗi: NFKC (chữ số/Latin toàn khổ, katakana nửa khổ → chuẩn) + chữ thường, bỏ ký tự không chấm */
+const charsOf = (s: string): string[] => [...s.normalize('NFKC').toLowerCase()].filter((ch) => !DICTATION_SKIP_RE.test(ch));
+
+interface CharUnit {
+  /** Hiển thị: một chữ, hoặc chữ gốc của nhóm chú âm */
+  expected: string;
+  ruby?: string;
+  /** Chữ gốc đã chuẩn hoá (so khớp chính xác) */
+  base: string;
+  /** Cách đọc đã chuẩn hoá về hiragana (nhóm chú âm) */
+  reading?: string;
+  /** Độ dài tối đa đoạn gõ được ghép với đơn vị này */
+  span: number;
+}
+
+/** Đơn vị chấm của đáp án: mỗi nhóm `{gốc|đọc}` một đơn vị; chữ ngoài nhóm (Hán/kana/số/Latin) mỗi chữ một đơn vị */
+function charUnits(reference: string): CharUnit[] {
+  const out: CharUnit[] = [];
+  for (const part of parseRuby(reference.normalize('NFC'))) {
+    if ('base' in part) {
+      const base = charsOf(part.base).join('');
+      if (!base) continue;
+      const reading = normalizeKana(part.ruby);
+      out.push({ expected: part.base, ruby: part.ruby, base, ...(reading ? { reading } : {}), span: Math.max(base.length, reading.length) + 1 });
+    } else {
+      for (const ch of part.text) for (const c of charsOf(ch)) out.push({ expected: c === ch.toLowerCase() ? ch : c, base: c, span: 1 });
+    }
+  }
+  return out;
+}
+
+/**
+ * D8 – tiếng Nhật/Trung (không cách từ): căn chỉnh đơn vị đáp án với CHUỖI CHỮ người học gõ (bỏ dấu câu/khoảng trắng hai bên).
+ * Nhóm chú âm `{漢字|かな}` đúng khi gõ chữ gốc HOẶC cách đọc (katakana ≈ hiragana – `normalizeKana`); cách đọc ≥ 3 chữ sai
+ * ≤ `maxEdit` chữ (vd. きよう ↔ きょう) = close. Mọi chữ khác (kana ngoài nhóm, chữ Hán tiếng Trung…) so khớp chính xác – gõ
+ * pinyin/cách đọc cho chữ không chú âm là sai. Chữ gõ thừa liền nhau gộp một phần tử `extra`.
+ */
+function diffDictationChars(reference: string, typed: string, opts: DictationDiffOptions): DictationDiff {
+  const maxEdit = opts.maxEdit ?? 1;
+  const units = charUnits(reference);
+  const got = charsOf(typed.normalize('NFC'));
+  const n = units.length;
+  const m = got.length;
+  // Sai = 1,2 cộng độ lệch số chữ so với chữ gốc/cách đọc gần nhất – không "nuốt" chữ gõ thừa bên cạnh vào một nhóm chú âm
+  const cost = (u: CharUnit, span: string): number => {
+    if (span === u.base) return 0;
+    if (u.reading === undefined) return 1.2 + Math.abs(span.length - u.base.length);
+    const kana = kataToHira(span);
+    if (kana === u.reading) return 0;
+    if (Math.min(kana.length, u.reading.length) > 2 && lev(kana, u.reading) <= maxEdit) return 0.5;
+    return 1.2 + Math.min(Math.abs(span.length - u.base.length), Math.abs(span.length - u.reading.length));
+  };
+  // dp[i][j]: chi phí nhỏ nhất ghép i đơn vị đầu với j chữ gõ đầu; back: k > 0 = ghép k chữ, 0 = thiếu, -1 = gõ thừa
+  const dp: number[][] = Array.from({ length: n + 1 }, (_, i) => Array.from({ length: m + 1 }, (_, j) => (i === 0 ? j : j === 0 ? i : 0)));
+  const back: number[][] = Array.from({ length: n + 1 }, () => new Array<number>(m + 1).fill(0));
+  for (let i = 1; i <= n; i++) {
+    const u = units[i - 1]!;
+    for (let j = 1; j <= m; j++) {
+      let best = Infinity;
+      let pick = 0;
+      for (let k = 1; k <= Math.min(u.span, j); k++) {
+        const c = dp[i - 1]![j - k]! + cost(u, got.slice(j - k, j).join(''));
+        if (c < best) [best, pick] = [c, k];
+      }
+      if (dp[i - 1]![j]! + 1 < best) [best, pick] = [dp[i - 1]![j]! + 1, 0];
+      if (dp[i]![j - 1]! + 1 < best) [best, pick] = [dp[i]![j - 1]! + 1, -1];
+      dp[i]![j] = best;
+      back[i]![j] = pick;
+    }
+  }
+  const words: DictationResult['words'] = [];
+  const extra: string[] = [];
+  let run = '';
+  let i = n;
+  let j = m;
+  while (i > 0 || j > 0) {
+    const pick = i === 0 ? -1 : j === 0 ? 0 : back[i]![j]!;
+    if (pick === -1) {
+      run = got[j - 1]! + run;
+      j--;
+      continue;
+    }
+    if (run) {
+      extra.unshift(run);
+      run = '';
+    }
+    const u = units[i - 1]!;
+    const ruby = u.ruby ? { ruby: u.ruby } : {};
+    if (pick === 0) words.unshift({ expected: u.expected, typed: null, status: 'missing', ...ruby });
+    else {
+      const span = got.slice(j - pick, j).join('');
+      const c = cost(u, span);
+      words.unshift({ expected: u.expected, typed: span, status: c === 0 ? 'correct' : c === 0.5 ? 'close' : 'wrong', ...ruby });
+      j -= pick;
+    }
+    i--;
+  }
+  if (run) extra.unshift(run);
+  return scored(words, n, extra, 'char', opts);
 }

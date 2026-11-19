@@ -188,8 +188,15 @@ export type QuestionPublic = z.infer<typeof questionPublicSchema>;
  * - `text`: passage audio_script (Part 3/4) hoặc transcript audio của câu (Part 1/2, media_assets.transcript);
  * - `segments`: mốc thời gian (nếu có) để tô sáng câu đang phát;
  * - `evidence`: trích đoạn quyết định đáp án (content.evidence của tác giả).
+ * - D8: segment có `ruby` = bản có chú âm `{漢字|かな}` của `text` (furigana JLPT); `text` luôn là văn bản thường.
  */
-export const transcriptSegmentSchema = z.object({ start_ms: z.number().int().nullable(), end_ms: z.number().int().nullable(), text: z.string(), speaker: z.string().nullable() });
+export const transcriptSegmentSchema = z.object({
+  start_ms: z.number().int().nullable(),
+  end_ms: z.number().int().nullable(),
+  text: z.string(),
+  speaker: z.string().nullable(),
+  ruby: z.string().optional(),
+});
 export const transcriptHighlightSchema = z
   .object({
     text: z.string(),

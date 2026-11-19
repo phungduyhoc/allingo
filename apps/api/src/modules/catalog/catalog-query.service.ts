@@ -107,14 +107,14 @@ export function assetIdsOfContent(content: QuestionContent): string[] {
   return ids.filter((x): x is string => typeof x === 'string' && x.length > 0);
 }
 
-/** media_assets.transcript: mảng [{start_ms,end_ms,text,speaker}] (TTS/DDL), {text} (seed Sprint 0) hoặc chuỗi */
+/** media_assets.transcript: mảng [{start_ms,end_ms,text,speaker,ruby?}] (TTS/DDL; D8: `ruby` = bản chú âm của lời thoại JLPT), {text} (seed Sprint 0) hoặc chuỗi */
 export function normalizeTranscript(raw: unknown): { text: string; segments?: TranscriptHighlight['segments'] } | null {
   if (!raw) return null;
   if (typeof raw === 'string') return raw.trim() ? { text: raw.trim() } : null;
   if (Array.isArray(raw)) {
     const segments = raw
       .filter((x): x is Record<string, unknown> => !!x && typeof x === 'object' && typeof (x as { text?: unknown }).text === 'string')
-      .map((x) => ({ start_ms: typeof x.start_ms === 'number' ? Math.round(x.start_ms) : null, end_ms: typeof x.end_ms === 'number' ? Math.round(x.end_ms) : null, text: String(x.text), speaker: typeof x.speaker === 'string' ? x.speaker : null }));
+      .map((x) => ({ start_ms: typeof x.start_ms === 'number' ? Math.round(x.start_ms) : null, end_ms: typeof x.end_ms === 'number' ? Math.round(x.end_ms) : null, text: String(x.text), speaker: typeof x.speaker === 'string' ? x.speaker : null, ...(typeof x.ruby === 'string' && x.ruby ? { ruby: x.ruby } : {}) }));
     const text = segments.map((x) => x.text).join(' ').trim();
     return text ? { text, segments } : null;
   }

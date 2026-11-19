@@ -8,6 +8,8 @@ import { programDef } from '@allingo/schemas/program/registry';
 import type { DictationItem, DictationResult } from '@allingo/schemas/api/speech';
 import { Button, Card, CardContent, cn, Label, NativeSelect, Spinner, Textarea } from '@allingo/ui';
 import { EmptyState, ErrorState } from '@/components/states';
+import { isSubmitEnter } from '@/lib/ime';
+import { applyStoredRubyPref } from '@/lib/ruby-pref';
 import { checkDictation, getDictationItems, speechKeys } from '@/lib/speech-api';
 import { useSectionLabel } from '@/features/attempt/section-label';
 import { useProgram } from '@/features/program/program-context';
@@ -35,7 +37,10 @@ const STATUS_CLASS: Record<DictationResult['words'][number]['status'], string> =
   missing: 'bg-muted text-muted-foreground',
 };
 
-/** C6 – `/[program]/dictation`: nghe từng câu trong audio Listening → gõ lại → so khớp từng từ (server) */
+/**
+ * C6 – `/[program]/dictation`: nghe từng câu trong audio Listening → gõ lại → so khớp từng từ (server).
+ * D8: JLPT/HSK (`unit = char`) – gõ bằng bộ gõ (Enter an toàn với IME), kết quả từng chữ liền nhau, nhóm chú âm hiện furigana.
+ */
 export function DictationPage() {
   const t = useTranslations('dictation');
   const program = useProgram();
@@ -100,12 +105,22 @@ function DictationCard({ item, onNext }: { item: DictationItem; onNext: (() => v
   const audioRef = React.useRef<HTMLAudioElement | null>(null);
   const [text, setText] = React.useState('');
   const check = useMutation({ mutationFn: () => checkDictation(item.id, text) });
+  const lang = programDef(item.program)?.target_language ?? 'en';
+  const charUnit = item.unit === 'char';
+  const hintId = `dict-${item.id}-hint`;
   React.useEffect(() => () => audioRef.current?.pause(), []);
+  // Furigana của kết quả theo tuỳ chọn người học (ẩn/hiện `<rt>` bằng CSS trên <html>)
+  React.useEffect(() => {
+    if (lang === 'ja') applyStoredRubyPref();
+  }, [lang]);
   const play = (rate: number) => {
     audioRef.current ??= new Audio(item.audio_url);
     void playSegment(audioRef.current, item.start_ms, item.end_ms, rate).catch(() => undefined);
   };
   const r = check.data;
+  const submit = () => {
+    if (text.trim() && !check.isPending && !r) check.mutate();
+  };
   return (
     <Card data-testid="dictation-card">
       <CardContent className="space-y-4 p-5">
@@ -118,28 +133,72 @@ function DictationCard({ item, onNext }: { item: DictationItem; onNext: (() => v
             <Play className="size-4" aria-hidden />
             {t('playSlow')}
           </Button>
-          <span className="text-xs text-muted-foreground">{t('words', { count: item.word_count })}</span>
+          <span className="text-xs text-muted-foreground" data-testid="dictation-count">
+            {charUnit ? t('chars', { count: item.word_count }) : t('words', { count: item.word_count })}
+          </span>
         </div>
         <div className="space-y-1.5">
           <Label htmlFor={`dict-${item.id}`}>{t('typeWhatYouHear')}</Label>
-          <Textarea id={`dict-${item.id}`} value={text} onChange={(e) => setText(e.target.value)} rows={3} spellCheck={false} autoComplete="off" disabled={!!r} data-testid="dictation-input" />
+          <Textarea
+            id={`dict-${item.id}`}
+            lang={lang}
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            // Enter kiểm tra, Shift+Enter xuống dòng; KHÔNG kiểm tra khi Enter đang chốt chữ của bộ gõ tiếng Nhật/Trung
+            onKeyDown={(e) => {
+              if (isSubmitEnter(e)) {
+                e.preventDefault();
+                submit();
+              }
+            }}
+            rows={3}
+            spellCheck={false}
+            autoComplete="off"
+            disabled={!!r}
+            aria-describedby={hintId}
+            data-testid="dictation-input"
+          />
+          <p id={hintId} className="text-xs text-muted-foreground">
+            {lang === 'en' ? null : <span className="block">{t('hintCjk')}</span>}
+            <span className="block">{t('enterHint')}</span>
+          </p>
         </div>
         {!r ? (
-          <Button type="button" onClick={() => check.mutate()} disabled={!text.trim() || check.isPending} className="gap-1.5" data-testid="dictation-check">
+          <Button type="button" onClick={submit} disabled={!text.trim() || check.isPending} className="gap-1.5" data-testid="dictation-check">
             {check.isPending ? <Spinner className="size-4" aria-hidden /> : <Check className="size-4" aria-hidden />}
             {t('check')}
           </Button>
         ) : (
           <div className="space-y-3" data-testid="dictation-result" data-correct={r.is_correct}>
             <p className="text-sm font-medium">{r.is_correct ? t('resultCorrect', { score: Math.round(r.score * 100) }) : t('resultScore', { score: Math.round(r.score * 100) })}</p>
-            <p className="flex flex-wrap gap-1 leading-8">
+            {/* Tiếng Anh: từng từ cách nhau; tiếng Nhật/Trung: từng chữ / nhóm chú âm liền nhau, furigana trên chữ Hán */}
+            <p lang={lang} className={cn('flex flex-wrap', charUnit ? 'text-lg leading-10' : 'gap-1 leading-8')} data-testid="dictation-diff" data-unit={item.unit}>
               {r.words.map((w, i) => (
-                <span key={i} className={cn('rounded px-1', STATUS_CLASS[w.status])} title={w.typed && w.status !== 'correct' ? t('youTyped', { typed: w.typed }) : undefined} data-testid="dictation-word" data-status={w.status}>
-                  {w.expected}
+                <span
+                  key={i}
+                  className={cn('rounded', charUnit ? 'px-px' : 'px-1', STATUS_CLASS[w.status])}
+                  title={w.typed && w.status !== 'correct' ? t('youTyped', { typed: w.typed }) : w.ruby ? `${w.expected}（${w.ruby}）` : undefined}
+                  data-testid="dictation-word"
+                  data-status={w.status}
+                >
+                  {w.ruby ? (
+                    <ruby data-testid="ruby">
+                      {w.expected}
+                      <rp>(</rp>
+                      <rt>{w.ruby}</rt>
+                      <rp>)</rp>
+                    </ruby>
+                  ) : (
+                    w.expected
+                  )}
                 </span>
               ))}
             </p>
-            {r.extra.length ? <p className="text-xs text-muted-foreground">{t('extra', { words: r.extra.join(', ') })}</p> : null}
+            {r.extra.length ? (
+              <p className="text-xs text-muted-foreground" lang={charUnit ? lang : undefined}>
+                {charUnit ? t('extraChars', { chars: r.extra.join('、') }) : t('extra', { words: r.extra.join(', ') })}
+              </p>
+            ) : null}
             <p className="text-xs text-muted-foreground">{t('legend')}</p>
             <div className="flex gap-2">
               <Button type="button" size="sm" variant="outline" onClick={() => { setText(''); check.reset(); }} data-testid="dictation-retry">

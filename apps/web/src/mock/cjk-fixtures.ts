@@ -1,5 +1,6 @@
 import { questionContentSchema } from '@allingo/schemas/question/content';
 import { markCount } from '@allingo/schemas/question/marks';
+import { hasRuby, rubyToPlain } from '@allingo/schemas/question/ruby';
 import { CJK_TESTS, type CjkTest } from '@allingo/schemas/content/cjk/index';
 import type { MockQuestion, MockSegment, MockTestSet } from './fixtures';
 
@@ -24,17 +25,19 @@ const SKILL_OF: Record<string, Record<string, string>> = {
   hsk: { listening: 'listening', reading: 'reading', writing: 'writing' },
 };
 
+/** D8: lời thoại JLPT có furigana `{漢字|かな}` – transcript mock giống seed: `text` thường + `ruby` (thân passage chỉ văn bản thường) */
 function segmentsOf(segments: ReadonlyArray<{ name: string; text: string }>): MockSegment[] {
-  const lens = segments.map((s) => Math.max(1, [...s.text].length));
+  const lens = segments.map((s) => Math.max(1, [...rubyToPlain(s.text)].length));
   const sum = lens.reduce((a, b) => a + b, 0);
   let at = 0;
   return segments.map((s, i) => {
     const len = Math.round((lens[i]! / sum) * MOCK_AUDIO_MS);
-    const seg = {
+    const seg: MockSegment = {
       start_ms: at,
       end_ms: i === segments.length - 1 ? MOCK_AUDIO_MS : at + len,
       speaker: s.name,
-      text: s.text,
+      text: rubyToPlain(s.text),
+      ...(hasRuby(s.text) ? { ruby: s.text } : {}),
     };
     at += len;
     return seg;
@@ -54,7 +57,7 @@ function questionsOf(full: CjkTest, prefix: string): Map<string, MockQuestion> {
             id: uid(5000 + gi, prefix),
             kind: 'audio_script',
             title: p.title,
-            body: p.segments.map((s) => `${s.name}：${s.text}`).join('\n'),
+            body: p.segments.map((s) => `${s.name}：${rubyToPlain(s.text)}`).join('\n'),
             media_url: DEMO_AUDIO,
             media_asset_id: uid(7000 + gi, prefix),
             segments: segmentsOf(p.segments),

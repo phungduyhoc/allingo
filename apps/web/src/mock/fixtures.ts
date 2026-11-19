@@ -32,6 +32,8 @@ export interface MockSegment {
   end_ms: number;
   speaker: string;
   text: string;
+  /** D8: bản chú âm `{漢字|かな}` (lời thoại JLPT) */
+  ruby?: string;
 }
 export interface MockTranscript {
   text: string;

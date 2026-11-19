@@ -1096,7 +1096,7 @@ paths:
     get:
       tags: [Speech]
       summary: Câu chép chính tả từ audio Listening đã phát hành (v1.1 – C6)
-      description: 'Mỗi câu = một đoạn có mốc thời gian trong transcript audio (3–30 từ), trộn ngẫu nhiên; client phát [start_ms, end_ms] của `audio_url` (URL ký 10 phút). Không trả văn bản đáp án.'
+      description: 'Mỗi câu = một đoạn có mốc thời gian trong transcript audio (3–30 từ; v1.1 – D8: lời thoại tiếng Nhật/Trung 4–40 chữ, `unit = char`), trộn ngẫu nhiên; client phát [start_ms, end_ms] của `audio_url` (URL ký 10 phút). Không trả văn bản đáp án (kể cả bản chú âm).'
       parameters:
         - { $ref: '#/components/parameters/ProgramPath' }
         - { name: section, in: query, schema: { type: string } }
@@ -1107,7 +1107,7 @@ paths:
     post:
       tags: [Speech]
       summary: Chấm bài chép chính tả – so khớp từng từ (v1.1 – C6)
-      description: 'Đáp án đọc lại ở server theo `item_id`; trùng = correct, sai ≤ 1 ký tự = close (nửa điểm), khác = wrong, thiếu = missing, gõ thừa → extra; `is_correct` khi score ≥ 0,9. Không AI/credit.'
+      description: 'Đáp án đọc lại ở server theo `item_id`; trùng = correct, sai ≤ 1 ký tự = close (nửa điểm), khác = wrong, thiếu = missing, gõ thừa → extra; `is_correct` khi score ≥ 0,9. Không AI/credit. v1.1 – D8: lời thoại tiếng Nhật/Trung chấm theo chữ (`unit = char`) – đơn vị là một chữ (Hán/kana/chữ số/Latin) hoặc một nhóm chú âm `{漢字|かな}` của transcript (gõ chữ Hán HOẶC cách đọc kana đều đúng, katakana ≈ hiragana); bỏ qua dấu câu/khoảng trắng; các chữ khác so khớp chính xác.'
       requestBody:
         required: true
         content:
@@ -3533,7 +3533,7 @@ components:
       required: [text, evidence, source]
       properties:
         text: { type: string }
-        segments: { type: array, items: { type: object, properties: { start_ms: { type: [integer, 'null'] }, end_ms: { type: [integer, 'null'] }, text: { type: string }, speaker: { type: [string, 'null'] } } } }
+        segments: { type: array, items: { type: object, properties: { start_ms: { type: [integer, 'null'] }, end_ms: { type: [integer, 'null'] }, text: { type: string, description: Văn bản thường }, speaker: { type: [string, 'null'] }, ruby: { type: string, description: 'v1.1 – D8: bản có chú âm {漢字|かな} (furigana JLPT) của `text` – client hiển thị ruby dùng bản này; vắng khi không có chú âm' } } } }
         evidence: { type: [string, 'null'], description: Trích đoạn quyết định đáp án (tác giả) }
         source: { type: string, enum: [passage, media, evidence] }
         asset_id: { type: [string, 'null'], format: uuid }
@@ -3881,7 +3881,8 @@ components:
         expires_at: { type: [string, 'null'], format: date-time }
         start_ms: { type: integer }
         end_ms: { type: integer }
-        word_count: { type: integer }
+        word_count: { type: integer, description: 'Số đơn vị theo `unit` (từ / chữ)' }
+        unit: { type: string, enum: [word, char], description: 'v1.1 – D8: word = tiếng Anh (theo khoảng trắng); char = tiếng Nhật/Trung (mỗi chữ Hán/kana một đơn vị)' }
         speaker: { type: [string, 'null'] }
     DictationResult:
       type: object
@@ -3890,9 +3891,10 @@ components:
         item_id: { type: string }
         score: { type: number }
         is_correct: { type: boolean }
-        reference_text: { type: string }
-        words: { type: array, items: { type: object, properties: { expected: { type: string }, typed: { type: [string, 'null'] }, status: { type: string, enum: [correct, close, wrong, missing] } } } }
-        extra: { type: array, items: { type: string } }
+        reference_text: { type: string, description: Văn bản thường (không chú âm) }
+        unit: { type: string, enum: [word, char], description: 'v1.1 – D8: char → `words` là từng chữ / nhóm chú âm, hiển thị liền nhau' }
+        words: { type: array, items: { type: object, properties: { expected: { type: string }, typed: { type: [string, 'null'] }, status: { type: string, enum: [correct, close, wrong, missing] }, ruby: { type: string, description: 'v1.1 – D8: cách đọc kana khi `expected` là nhóm chú âm {漢字|かな} (vắng khi không có)' } } } }
+        extra: { type: array, items: { type: string }, description: 'Phần gõ thừa; unit = char: mỗi cụm chữ thừa liền nhau là một phần tử' }
     ImpromptuPrompt:
       type: object
       properties:
