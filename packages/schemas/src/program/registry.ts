@@ -63,6 +63,12 @@ export interface ProgramDef {
    * điểm/mục tiêu/đề. Phần thi tương ứng đánh dấu `practice_only`. Kỹ năng luyện được = `skills ∪ practice_skills` (`practiceSkillsOf`).
    */
   practice_skills?: readonly string[];
+  /**
+   * D8 – kỹ năng chấm AI theo BƯỚC (đề đầy đủ làm ở Exam Mode như phòng thi, mỗi câu/Task/Part một đồng hồ, chỉ đi tiếp – cơ chế
+   * C7 `sw_format`): đề có câu thuộc các kỹ năng này CHỈ mở ở `mode = exam` (API 400 `exam_only`). TOEIC: Speaking/Writing; IELTS:
+   * Writing/Speaking (đề 4 kỹ năng); HSK: Speaking (HSKK – Viết HSK tự chấm, không theo bước). Thiếu = không có đề theo bước.
+   */
+  step_skills?: readonly string[];
   sections: readonly ProgramSectionDef[];
   scale: ProgramScaleDef;
   target: ProgramTargetDef;
@@ -110,6 +116,17 @@ const toeicSections: ProgramSectionDef[] = [
   ...['writing_q1_5', 'writing_q6_7', 'writing_q8'].map((code) => ({ code, skill: 'writing', auto: false })),
 ];
 
+/**
+ * D8 – mã phần thi HSKK (cùng mã ở cả hai cấp – catalog.sections phân biệt bằng `level`): Sơ cấp = repeat 15 + listen_answer 10 +
+ * answer_question 2; Trung cấp = repeat 10 + describe_picture 2 + answer_question 2.
+ */
+export const HSKK_SECTION_CODES = ['hskk_repeat', 'hskk_listen_answer', 'hskk_describe_picture', 'hskk_answer_question'] as const;
+export type HskkSectionCode = (typeof HSKK_SECTION_CODES)[number];
+/** D8 – cấp HSKK (catalog.test_sets.level / catalog.sections.level) – không thuộc `target.levels` của HSK */
+export const HSKK_LEVELS = ['hskk_beginner', 'hskk_intermediate'] as const;
+export type HskkLevelCode = (typeof HSKK_LEVELS)[number];
+export const isHskkLevel = (v: unknown): v is HskkLevelCode => v === 'hskk_beginner' || v === 'hskk_intermediate';
+
 const ieltsSections: ProgramSectionDef[] = [
   ...['listening_p1', 'listening_p2', 'listening_p3', 'listening_p4'].map((code) => ({ code, skill: 'listening', auto: true })),
   ...['reading_p1', 'reading_p2', 'reading_p3'].map((code) => ({ code, skill: 'reading', auto: true })),
@@ -124,6 +141,7 @@ export const PROGRAM_REGISTRY: Readonly<Record<ProgramCode, ProgramDef>> = {
     launch_flag: null,
     target_language: 'en',
     skills: ['listening', 'reading', 'speaking', 'writing'],
+    step_skills: ['speaking', 'writing'],
     sections: toeicSections,
     scale: { kind: 'toeic_lr', unit: 'points', min: 10, max: 990, step: 5, skill_min: 5, skill_max: 495, implemented: true },
     target: { kind: 'score', min: 10, max: 990, step: 5, default: 650, levels: [] },
@@ -138,6 +156,7 @@ export const PROGRAM_REGISTRY: Readonly<Record<ProgramCode, ProgramDef>> = {
     launch_flag: 'ff.catalog.program.ielts',
     target_language: 'en',
     skills: ['listening', 'reading', 'writing', 'speaking'],
+    step_skills: ['writing', 'speaking'],
     sections: ieltsSections,
     scale: { kind: 'band', unit: 'band', min: 0, max: 9, step: 0.5, skill_min: null, skill_max: null, implemented: true },
     target: { kind: 'score', min: 4, max: 9, step: 0.5, default: 6.5, levels: [] },
@@ -174,18 +193,24 @@ export const PROGRAM_REGISTRY: Readonly<Record<ProgramCode, ProgramDef>> = {
     phase: 3,
     launch_flag: 'ff.catalog.program.hsk',
     target_language: 'zh',
-    skills: ['listening', 'reading', 'writing'],
+    // D8: + speaking (HSKK – kỳ thi nói riêng của HSK, Sơ cấp/Trung cấp): đề HSKK theo bước, thang 0–100 ước tính riêng
+    // (score_breakdown.toeic_sw, kind hskk) – KHÔNG vào thang 0–300/mục tiêu cấp HSK (target.levels giữ 1–9)
+    skills: ['listening', 'reading', 'writing', 'speaking'],
+    step_skills: ['speaking'],
     sections: [
       { code: 'listening', skill: 'listening', auto: true },
       { code: 'reading', skill: 'reading', auto: true },
       { code: 'writing', skill: 'writing', auto: false },
+      // D8 – phần thi HSKK (catalog.sections theo cấp `hskk_beginner` | `hskk_intermediate`, không tự chấm → không vào luyện theo
+      // Part, sổ lỗi, chẩn đoán): 听后重复 · 听后回答 (Sơ cấp) · 看图说话 (Trung cấp) · 回答问题
+      ...HSKK_SECTION_CODES.map((code) => ({ code, skill: 'speaking', auto: false })),
     ],
     // Đợt 4: HSK 2.0 cấp 1–2 tổng 200, cấp 3–6 tổng 300 (mỗi phần 0–100); 7–9 chưa quy đổi
     scale: { kind: 'points', unit: 'points', min: 0, max: 300, step: 1, skill_min: 0, skill_max: 100, implemented: true },
     target: { kind: 'level', min: 0, max: 300, step: 1, default: 180, levels: ['1', '2', '3', '4', '5', '6', '7-9'] },
     spoken_sections: [],
     marking: 'per_item',
-    question_types: ['mcq_single', 'tfng', 'ordering', 'handwriting', 'essay'],
+    question_types: ['mcq_single', 'tfng', 'ordering', 'handwriting', 'essay', 'speaking'],
     diagnostic: 'generic',
   },
 };
@@ -224,6 +249,11 @@ export function autoSectionCodes(program: string): string[] {
 export function practiceSkillsOf(program: string): string[] {
   const def = programDef(program);
   return def ? [...new Set([...def.skills, ...(def.practice_skills ?? [])])] : [];
+}
+
+/** D8: kỹ năng làm theo bước ở Exam Mode (đề chứa kỹ năng này chỉ mở `mode = exam`); mã lạ/không có → [] */
+export function stepSkillsOf(program: string): string[] {
+  return [...(programDef(program)?.step_skills ?? [])];
 }
 
 /** D8: phần thi chỉ luyện tập (không có trong kỳ thi thật) – không được đưa vào đề full/mini/chẩn đoán */

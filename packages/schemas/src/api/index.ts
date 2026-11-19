@@ -17,6 +17,7 @@ export * from './writing.js';
 export * from './speech.js';
 export * from './toeic-sw.js';
 export * from './ielts-ws.js';
+export * from './hskk.js';
 export * from './lessons.js';
 export * from './admin-plans.js';
 export * from './b2b.js';

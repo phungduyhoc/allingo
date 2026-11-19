@@ -345,12 +345,15 @@ export class SubmissionsService implements OnModuleInit {
     // D7: hướng dẫn + bài mẫu của tác giả – ẩn khi người dùng đang có đề Exam Mode chưa nộp (TOEIC S&W chấm từng câu giữa đề, §5.8)
     const inExam = new Set<string>();
     if (!opts.summary) for (const uid of new Set(rows.map((r) => r.userId))) if (await this.exam.activeExamAttempt(uid)) inExam.add(uid);
-    const authorOf = (r: SubmissionRow): { author_explanation: Submission['author_explanation']; author_model_answer: string | null } => {
+    const authorOf = (r: SubmissionRow): { author_explanation: Submission['author_explanation']; author_model_answer: string | null; author_meta: Submission['author_meta'] } => {
       const t = r.promptRefId ? tasks.get(r.promptRefId) : undefined;
-      if (opts.summary || !t || inExam.has(r.userId)) return { author_explanation: null, author_model_answer: null };
-      const c = t.question.content as { explanation?: Submission['author_explanation']; answer_key?: { model_answer?: unknown } };
+      if (opts.summary || !t || inExam.has(r.userId)) return { author_explanation: null, author_model_answer: null, author_meta: null };
+      const c = t.question.content as { explanation?: Submission['author_explanation']; listen_text?: unknown; answer_key?: { model_answer?: unknown; model_answer_pinyin?: unknown; listen_pinyin?: unknown } };
       const model = c.answer_key?.model_answer;
-      return { author_explanation: c.explanation ?? null, author_model_answer: typeof model === 'string' && model.trim() ? model : null };
+      const str = (v: unknown) => (typeof v === 'string' && v.trim() ? v : null);
+      // D8: câu nghe (HSKK nhắc lại/nghe trả lời, JLPT kể lại) + pinyin – bí mật trước khi nộp, mở ở trang kết quả
+      const meta = { listen_text: str(c.listen_text), listen_pinyin: str(c.answer_key?.listen_pinyin), model_answer_pinyin: str(c.answer_key?.model_answer_pinyin) };
+      return { author_explanation: c.explanation ?? null, author_model_answer: str(model), author_meta: meta.listen_text || meta.listen_pinyin || meta.model_answer_pinyin ? meta : null };
     };
     return rows.map((r) => {
       const res = bySub.get(r.id);

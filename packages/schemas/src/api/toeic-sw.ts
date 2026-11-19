@@ -16,9 +16,10 @@ export type ToeicSwSkillCode = z.infer<typeof toeicSwSkillSchema>;
 
 /**
  * Đợt 2 – cơ chế bước dùng chung: `toeic_sw` (đề TOEIC Speaking/Writing, C7) và `ielts_ws` (phần Writing → Speaking của đề IELTS
- * đầy đủ 4 kỹ năng – api/ielts-ws.ts). Mỗi bước mang `skill` riêng (ielts_ws trộn hai kỹ năng).
+ * đầy đủ 4 kỹ năng – api/ielts-ws.ts). Mỗi bước mang `skill` riêng (ielts_ws trộn hai kỹ năng). D8: `hskk` – đề HSKK Sơ cấp/Trung
+ * cấp (api/hskk.ts): bước = nghe (audio của câu, một lần) → chuẩn bị → nói; điểm 0–100 + đạt/chưa đạt (@allingo/scoring hskkScaled).
  */
-export const SW_FORMAT_KINDS = ['toeic_sw', 'ielts_ws'] as const;
+export const SW_FORMAT_KINDS = ['toeic_sw', 'ielts_ws', 'hskk'] as const;
 export type SwFormatKind = (typeof SW_FORMAT_KINDS)[number];
 
 /**
@@ -90,6 +91,13 @@ export const toeicSwDraftSchema = z.object({
   /** Đợt 2: phần bước nằm SAU các kỹ năng tự chấm có đồng hồ (ielts_format) của cùng attempt */
   after_skills: z.boolean().default(false),
   auto: swAutoSummarySchema.nullable().optional(),
+  /** D8 – hskk: cấp của đề (hskk_beginner | hskk_intermediate) – trọng số phần khi quy đổi 0–100 */
+  level: z.string().nullable().optional(),
+  /**
+   * D8 – hskk: audio pha nghe của từng bước (khoá bước → asset id) – KHÔNG trả client (chỉ ở draft): Exam Mode chỉ cấp URL audio của
+   * bước đang trong cửa sổ nghe (nghe một lần – hskkListenWindowOpen).
+   */
+  listen_assets: z.record(z.string(), z.array(z.string())).optional(),
 });
 export type ToeicSwDraft = z.infer<typeof toeicSwDraftSchema>;
 
@@ -125,8 +133,26 @@ export const toeicSwItemSchema = z.object({
 });
 export type ToeicSwItem = z.infer<typeof toeicSwItemSchema>;
 
-/** AttemptResult.toeic_sw – điểm quy đổi 0–200 + mức năng lực (ƯỚC TÍNH Allingo) */
+/**
+ * D8 – điểm một phần thi của đề có trọng số (HSKK): `share` = tổng điểm câu / tổng điểm tối đa của phần (câu bỏ trống / không chấm
+ * được tính 0), `points` = share × weight (0..weight, 2 chữ số thập phân). `ungraded` = số câu bỏ trống hoặc không chấm được.
+ */
+export const swPartScoreSchema = z.object({
+  section_code: z.string(),
+  weight: z.number(),
+  raw: z.number(),
+  raw_max: z.number(),
+  points: z.number(),
+  graded: z.number().int(),
+  ungraded: z.number().int(),
+  total: z.number().int(),
+});
+export type SwPartScore = z.infer<typeof swPartScoreSchema>;
+
+/** AttemptResult.toeic_sw – điểm quy đổi 0–200 + mức năng lực (ƯỚC TÍNH Allingo); D8 – kind hskk: 0–100 + đạt/chưa đạt */
 export const toeicSwResultSchema = z.object({
+  /** D8: loại đề theo bước (thiếu = toeic_sw – kết quả cũ) */
+  kind: z.enum(SW_FORMAT_KINDS).optional(),
   /** grading: còn câu đang chấm (attempt `submitted`); graded: đã hợp nhất (attempt `graded`) */
   status: z.enum(['grading', 'graded']),
   skill: toeicSwSkillSchema,
@@ -141,6 +167,16 @@ export const toeicSwResultSchema = z.object({
   items: z.array(toeicSwItemSchema),
   /** v1.1 – Đợt 1 (S190): số lần đã chấm lại câu lỗi kỹ thuật (tối đa TOEIC_SW_MAX_REGRADES) */
   regrades: z.number().int().min(0).optional(),
+  /** D8: điểm tối đa của `scaled` (TOEIC S&W 200; HSKK 100) – thiếu = 200 */
+  scale_max: z.number().optional(),
+  /** D8 – HSKK: ngưỡng đạt (60/100); TOEIC null/thiếu */
+  pass_mark: z.number().nullable().optional(),
+  /** D8 – HSKK: `scaled ≥ pass_mark` (ước tính) – null khi đang chấm */
+  passed: z.boolean().nullable().optional(),
+  /** D8 – HSKK: điểm từng phần có trọng số (Sơ cấp 30/30/40, Trung cấp 30/35/35) – null khi đang chấm */
+  parts: z.array(swPartScoreSchema).nullable().optional(),
+  /** D8 – HSKK: cấp của đề (hskk_beginner | hskk_intermediate) */
+  level_code: z.string().nullable().optional(),
 });
 export type ToeicSwResult = z.infer<typeof toeicSwResultSchema>;
 

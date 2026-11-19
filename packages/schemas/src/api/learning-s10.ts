@@ -321,9 +321,22 @@ export const statsS10Schema = z.object({
   cached: z.boolean(),
   /**
    * v1.1 – Đợt 1 (S192): điểm đề TOEIC Speaking/Writing đầy đủ (thang 0–200 riêng – KHÔNG trộn vào score_history 10–990), cũ → mới.
-   * Chỉ chương trình toeic; chương trình khác → [].
+   * Chỉ chương trình toeic; chương trình khác → []. D8: + đề HSKK của chương trình hsk (kind `hskk`, thang 0–100, level null).
    */
-  sw_history: z.array(z.object({ date: z.string(), at: z.string(), skill: z.enum(['speaking', 'writing']), scaled: z.number(), level: z.number().int().nullable(), attempt_id: uuidSchema })),
+  sw_history: z.array(
+    z.object({
+      date: z.string(),
+      at: z.string(),
+      skill: z.enum(['speaking', 'writing']),
+      scaled: z.number(),
+      level: z.number().int().nullable(),
+      attempt_id: uuidSchema,
+      /** D8: loại đề theo bước – toeic_sw (0–200) | hskk (HSKK 0–100); server luôn trả */
+      kind: z.enum(['toeic_sw', 'hskk']).optional(),
+      /** D8: điểm tối đa của `scaled` (200 | 100) */
+      scale_max: z.number().optional(),
+    }),
+  ),
   /** Điểm gần nhất + cao nhất theo kỹ năng S&W (null khi chưa làm đề) */
   sw_latest: z.object({
     speaking: z.object({ scaled: z.number(), level: z.number().int().nullable(), best: z.number(), count: z.number().int(), at: z.string() }).nullable(),

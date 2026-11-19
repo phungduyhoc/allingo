@@ -33,12 +33,12 @@ type AttemptRow = {
   by_skill: Record<string, { correct: number; total: number }> | null;
   scaled: { listening?: number | null; reading?: number | null; total?: number | null } | null;
   scale: Record<string, unknown> | null;
-  /** Đợt 1 (S192): đề TOEIC S&W đầy đủ */
-  toeic_sw: { skill: string; scaled: number | null; level: number | null } | null;
+  /** Đợt 1 (S192): đề TOEIC S&W đầy đủ; D8: + đề HSKK (kind hskk, thang 0–100) */
+  toeic_sw: { skill: string; scaled: number | null; level: number | null; kind: string | null; scale_max: number | null } | null;
 };
 
-// Đợt 1: v2 – thêm sw_history/sw_latest (bản cache v1 thiếu trường)
-export const statsCacheKey = (userId: string, program: string) => `stats:v2:${userId}:${program}`;
+// Đợt 1: v2 – thêm sw_history/sw_latest (bản cache v1 thiếu trường); D8: v3 – sw_history có kind/scale_max
+export const statsCacheKey = (userId: string, program: string) => `stats:v3:${userId}:${program}`;
 const cohortKey = (program: string, bucket: string) => `stats:cohort:v1:${program}:${bucket}`;
 
 /**
@@ -147,7 +147,7 @@ export class StatsService {
                  a.score_breakdown -> 'by_question_type' as by_question_type,
                  (select jsonb_object_agg(k, jsonb_build_object('correct', v -> 'correct', 'total', v -> 'total')) from jsonb_each(coalesce(a.score_breakdown -> 'by_skill', '{}'::jsonb)) as s(k, v)) as by_skill,
                  a.score_breakdown -> 'scaled' as scaled, a.score_breakdown -> 'scale' as scale,
-                 case when a.score_breakdown -> 'toeic_sw' is not null then jsonb_build_object('skill', a.score_breakdown -> 'toeic_sw' -> 'skill', 'scaled', a.score_breakdown -> 'toeic_sw' -> 'scaled', 'level', a.score_breakdown -> 'toeic_sw' -> 'level') end as toeic_sw
+                 case when a.score_breakdown -> 'toeic_sw' is not null then jsonb_build_object('skill', a.score_breakdown -> 'toeic_sw' -> 'skill', 'scaled', a.score_breakdown -> 'toeic_sw' -> 'scaled', 'level', a.score_breakdown -> 'toeic_sw' -> 'level', 'kind', a.score_breakdown -> 'toeic_sw' -> 'kind', 'scale_max', a.score_breakdown -> 'toeic_sw' -> 'scale_max') end as toeic_sw
             from learn.attempts a left join catalog.test_sets ts on ts.id = a.test_set_id
            where a.user_id = ${userId}::uuid and a.program_code = ${program} and a.status = 'graded'
              and a.submitted_at >= ${new Date(now - HISTORY_DAYS * DAY_MS).toISOString()}::timestamptz
@@ -222,10 +222,14 @@ export class StatsService {
     // S12 (fix web S10): cùng nguồn với minutes_by_week (tuần hiện tại từ thứ Hai giờ người học, bài làm + ôn thẻ) – trước đây 7 ngày trượt, chỉ bài làm
     const minutesThisWeek = minutesByWeek.at(-1)?.minutes ?? 0;
     // Đợt 1 (S192): đề TOEIC S&W đầy đủ – thang 0–200 riêng (scaled_score null, A301), không vào score_history
+    // D8: + đề HSKK (chương trình hsk) – kind hskk, thang 0–100 (scale_max); kết quả cũ không có kind → toeic_sw / 200
     const swRows = rows
-      .filter((a): a is typeof a & { toeic_sw: { skill: 'speaking' | 'writing'; scaled: number; level: number | null } } => !!a.toeic_sw && typeof a.toeic_sw.scaled === 'number' && (a.toeic_sw.skill === 'speaking' || a.toeic_sw.skill === 'writing'))
+      .filter((a): a is typeof a & { toeic_sw: { skill: 'speaking' | 'writing'; scaled: number; level: number | null; kind: string | null; scale_max: number | null } } => !!a.toeic_sw && typeof a.toeic_sw.scaled === 'number' && (a.toeic_sw.skill === 'speaking' || a.toeic_sw.skill === 'writing'))
       .sort((x, y) => x.at - y.at);
-    const swHistory = swRows.map((a) => ({ date: localDate(a.at, tz), at: new Date(a.at).toISOString(), skill: a.toeic_sw.skill, scaled: Number(a.toeic_sw.scaled), level: a.toeic_sw.level ?? null, attempt_id: a.id }));
+    const swHistory = swRows.map((a) => {
+      const kind = a.toeic_sw.kind === 'hskk' ? ('hskk' as const) : ('toeic_sw' as const);
+      return { date: localDate(a.at, tz), at: new Date(a.at).toISOString(), skill: a.toeic_sw.skill, scaled: Number(a.toeic_sw.scaled), level: a.toeic_sw.level ?? null, attempt_id: a.id, kind, scale_max: a.toeic_sw.scale_max != null ? Number(a.toeic_sw.scale_max) : kind === 'hskk' ? 100 : 200 };
+    });
     const swLatestOf = (skill: 'speaking' | 'writing') => {
       const list = swHistory.filter((h) => h.skill === skill);
       const last = list.at(-1);

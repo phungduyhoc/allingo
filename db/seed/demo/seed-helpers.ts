@@ -126,8 +126,11 @@ export interface SeedQuestionInput {
   number: number;
   section: string;
   passageId: string | null;
-  /** D8: + cấp JLPT (catalog.difficulty có N5–N1) – luyện nói JLPT gắn cấp qua difficulty_target (biến `level` của prompt) */
-  difficulty: Difficulty | 'N5' | 'N4' | 'N3' | 'N2' | 'N1';
+  /**
+   * D8: + cấp JLPT (catalog.difficulty có N5–N1) – luyện nói JLPT gắn cấp qua difficulty_target (biến `level` của prompt);
+   * + HSK2 / HSK4 – độ khó từ vựng của câu HSKK Sơ cấp (≈ HSK 1–2) / Trung cấp (≈ HSK 3–4)
+   */
+  difficulty: Difficulty | 'N5' | 'N4' | 'N3' | 'N2' | 'N1' | 'HSK2' | 'HSK4';
   topic?: string;
   subskill?: string;
   content: QuestionContent;

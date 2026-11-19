@@ -2,11 +2,17 @@ import { Injectable } from '@nestjs/common';
 import { OnEvent } from '@nestjs/event-emitter';
 import { and, desc, eq, gte, sql } from 'drizzle-orm';
 import { schema } from '@allingo/db';
-import { TOEIC_SW_LEVEL_MAX, toeicSwLevel, toeicSwScaled } from '@allingo/scoring';
+import { HSKK_PASS_MARK, HSKK_SCALE_MAX, hskkScaled, isHskkScoringLevel, TOEIC_SW_LEVEL_MAX, toeicSwLevel, toeicSwScaled } from '@allingo/scoring';
 import {
   attemptDraftStateSchema,
   attemptXp,
+  CJK_SPEAKING_FLAG,
   DOMAIN_EVENTS,
+  HSKK_GRACE_SEC,
+  hskkLevelOfItems,
+  hskkListenAssets,
+  hskkPlan,
+  hskkWithheldAudio,
   isAnswered,
   speakingTaskOf,
   TOEIC_SW_GRACE_SEC,
@@ -28,6 +34,8 @@ import {
   type ToeicSwFormat,
   type ToeicSwItem,
   type ToeicSwResult,
+  type ToeicSwStep,
+  type ToeicSwSkillCode,
   isRegradableItem,
   TOEIC_SW_MAX_REGRADES,
   TOEIC_SW_REGRADABLE_ERRORS,
@@ -50,18 +58,63 @@ const SW_GATE = { speaking: 'grade_speaking', writing: 'grade_writing' } as cons
 /** Dư thời gian của hạn chung so với tổng các bước (đọc hướng dẫn, chuyển câu, tải ghi âm câu cuối) */
 const SW_DEADLINE_SLACK_SEC = 180;
 
-/** Cấu hình chấm của câu S&W (thang câu + credit) – null nếu dạng câu không phải nhiệm vụ TOEIC */
-function taskOf(content: QuestionContent): { task_type: string; max_score: number; credits: number } | null {
+/** Cấu hình chấm của câu theo bước (thang câu + credit) – null nếu dạng câu không phải nhiệm vụ của chương trình (D8: TOEIC | HSK) */
+function taskOf(content: QuestionContent, program: string): { task_type: string; max_score: number; credits: number } | null {
   if (content.type === 'speaking') {
     const d = speakingTaskOf(content.task_type);
-    return d && d.program === 'toeic' ? { task_type: d.type, max_score: d.max_score, credits: d.credits ?? 0 } : null;
+    return d && d.program === program ? { task_type: d.type, max_score: d.max_score, credits: d.credits ?? 0 } : null;
   }
   if (content.type === 'essay') {
     const d = writingTaskOf(content.task_type);
-    return d && d.program === 'toeic' ? { task_type: d.type, max_score: d.max_score, credits: d.credits ?? 0 } : null;
+    return d && d.program === program ? { task_type: d.type, max_score: d.max_score, credits: d.credits ?? 0 } : null;
   }
   return null;
 }
+
+/** D8 – loại đề theo bước do dịch vụ này phụ trách (ielts_ws: IeltsFullService) */
+type StepKind = 'toeic_sw' | 'hskk';
+const STEP_KIND_OF_PROGRAM: Partial<Record<ProgramCode, StepKind>> = { toeic: 'toeic_sw', hsk: 'hskk' };
+/** Kết quả cũ (trước D8) không có `kind` → TOEIC S&W */
+const kindOf = (r: Pick<ToeicSwResult, 'kind'>): StepKind => (r.kind === 'hskk' ? 'hskk' : 'toeic_sw');
+
+/**
+ * D8 – chiến lược theo loại đề (C7 TOEIC S&W, D8 HSKK): kế hoạch bước, dung sai, trường kết quả chờ chấm, quy đổi điểm và mô tả
+ * thang. Phần còn lại (mở/khoá bước, nộp, chấm từng câu, hợp nhất, chấm lại, kết quả) dùng chung.
+ */
+interface StepStrategy {
+  examOnlyMessage: string;
+  grace(skill: ToeicSwSkillCode): number;
+  /** Trường riêng của kết quả lúc nộp (đang chấm) */
+  pending(skill: ToeicSwSkillCode, level: string | null): Partial<ToeicSwResult>;
+  /** Quy đổi khi mọi câu đã xong */
+  score(prev: ToeicSwResult, items: ToeicSwItem[], raw: number): Pick<ToeicSwResult, 'scaled' | 'level'> & Partial<ToeicSwResult>;
+  scale(r: ToeicSwResult): Record<string, unknown>;
+}
+
+const STRATEGIES: Readonly<Record<StepKind, StepStrategy>> = {
+  toeic_sw: {
+    examOnlyMessage: 'TOEIC Speaking/Writing tests can only be taken in exam mode',
+    grace: (skill) => TOEIC_SW_GRACE_SEC[skill],
+    pending: (skill) => ({ kind: 'toeic_sw', scale_max: 200, level_max: TOEIC_SW_LEVEL_MAX[skill] }),
+    score: (prev, _items, raw) => {
+      const scaled = toeicSwScaled(prev.skill, raw, prev.raw_max);
+      return { scaled, level: toeicSwLevel(prev.skill, scaled) };
+    },
+    scale: (r) => ({ kind: 'toeic_sw', skill: r.skill, min: 0, max: 200, step: 10, estimated: true }),
+  },
+  hskk: {
+    examOnlyMessage: 'HSKK tests can only be taken in exam mode',
+    grace: () => HSKK_GRACE_SEC,
+    pending: (_skill, level) => ({ kind: 'hskk', scale_max: HSKK_SCALE_MAX, level_max: 0, pass_mark: HSKK_PASS_MARK, passed: null, parts: null, level_code: level }),
+    // D8: 0–100 có trọng số theo phần (@allingo/scoring hskkScaled) – câu bỏ trống/không chấm được = 0 (ungraded); không có mức năng lực
+    score: (prev, items) => {
+      const level = isHskkScoringLevel(prev.level_code) ? prev.level_code : 'hskk_beginner';
+      const r = hskkScaled(level, items.map((i) => ({ section_code: i.section_code, score: i.score, max_score: i.max_score, status: i.status })));
+      return { scaled: r.total, level: null, passed: r.passed, parts: r.parts };
+    },
+    scale: (r) => ({ kind: 'hskk', skill: 'speaking', min: 0, max: HSKK_SCALE_MAX, step: 1, pass_mark: HSKK_PASS_MARK, estimated: true, ...(r.level_code ? { level: r.level_code } : {}) }),
+  },
+};
 
 /**
  * C7 – đề TOEIC Speaking / Writing đầy đủ trong test engine (ADR-0042):
@@ -71,6 +124,8 @@ function taskOf(content: QuestionContent): { task_type: string; max_score: numbe
  * - hợp nhất: khi mọi bài chấm xong (sự kiện submission.graded/failed có attempt_id, hoặc ngay khi nộp nếu không còn bài chờ) →
  *   điểm thô, quy đổi 0–200, mức năng lực, attempt `graded` + outbox `attempt.graded` (XP, lộ trình, thống kê như đề thường).
  * Điểm S&W KHÔNG ghi vào `learn.attempts.scaled_score` (thang 10–990 của L&R dùng cho lịch sử điểm) – nằm ở score_breakdown.toeic_sw.
+ * D8 – đề HSKK (chương trình hsk, `kind = hskk`): cùng cơ chế; bước có pha nghe audio của câu (Exam Mode chỉ cấp URL trong cửa sổ
+ * nghe – `withheldAudio`), cần thêm cờ ra mắt tối `ff.grading.speaking_cjk`; điểm 0–100 + đạt ≥ 60 (không vào thang 0–300 của HSK).
  */
 @Injectable()
 export class ToeicSwService {
@@ -92,17 +147,51 @@ export class ToeicSwService {
    * TRƯỚC khi tiêu quota đề (`full_test`).
    */
   async prepare(userId: string, program: ProgramCode, mode: string, questions: LoadedQuestion[]): Promise<{ draft: ToeicSwDraft; totalSec: number } | null> {
-    if (program !== 'toeic') return null;
-    const plan = toeicSwPlan(questions.map((q) => ({ question_id: q.question_id, section_code: q.section_code, content: q.content })));
+    const kind = STEP_KIND_OF_PROGRAM[program];
+    if (!kind) return null;
+    let plan: { skill: ToeicSwSkillCode; steps: ToeicSwStep[] } | null;
+    let extra: Pick<ToeicSwDraft, 'level' | 'listen_assets'> = {};
+    if (kind === 'toeic_sw') plan = toeicSwPlan(questions.map((q) => ({ question_id: q.question_id, section_code: q.section_code, content: q.content })));
+    else {
+      const h = await this.hskkPlanOf(questions);
+      plan = h;
+      if (h) extra = { level: h.level, listen_assets: h.listen_assets };
+    }
     if (!plan) return null;
-    if (mode !== 'exam') throw new ValidationFailed({ reason: 'exam_only', issues: [{ path: 'mode', message: 'TOEIC Speaking/Writing tests can only be taken in exam mode' }] });
+    const strategy = STRATEGIES[kind];
+    if (mode !== 'exam') throw new ValidationFailed({ reason: 'exam_only', issues: [{ path: 'mode', message: strategy.examOnlyMessage }] });
     const flag = SW_FLAG[plan.skill];
     if (!(await this.flags.isEnabled(flag, { userId, program }))) throw new FeatureDisabled(flag);
+    // D8: HSKK chấm nói tiếng Trung – cùng cờ ra mắt tối với luyện nói CJK (503 trước khi tiêu quota đề)
+    if (kind === 'hskk' && !(await this.flags.isEnabled(CJK_SPEAKING_FLAG, { userId, program }))) throw new FeatureDisabled(CJK_SPEAKING_FLAG);
     await this.gate.check(userId, program, SW_GATE[plan.skill]);
-    const cost = questions.reduce((t, q) => t + (taskOf(q.content)?.credits ?? 0), 0);
+    const cost = questions.reduce((t, q) => t + (taskOf(q.content, program)?.credits ?? 0), 0);
     const balance = await this.credits.balance(userId);
     if (balance < cost) throw new InsufficientCredits({ required: cost, balance });
-    return { draft: { kind: 'toeic_sw', skill: plan.skill, grace_sec: TOEIC_SW_GRACE_SEC[plan.skill], steps: plan.steps, started_at: {}, after_skills: false }, totalSec: toeicSwPlanTotalSec(plan.steps) + SW_DEADLINE_SLACK_SEC };
+    const draft: ToeicSwDraft = { kind, skill: plan.skill, grace_sec: strategy.grace(plan.skill), steps: plan.steps, started_at: {}, after_skills: false, ...extra };
+    return { draft, totalSec: toeicSwPlanTotalSec(plan.steps) + SW_DEADLINE_SLACK_SEC };
+  }
+
+  /**
+   * D8 – kế hoạch bước HSKK: chỉ khi mọi câu là HSKK cùng cấp (đề HSK 1–6 → null, không truy vấn thêm); pha nghe theo thời lượng
+   * audio của câu (catalog.media_assets.duration_ms – chưa sinh → ước tính theo câu nghe).
+   */
+  private async hskkPlanOf(questions: LoadedQuestion[]): Promise<{ skill: ToeicSwSkillCode; steps: ToeicSwStep[]; level: string; listen_assets: Record<string, string[]> } | null> {
+    const audioOf = (q: LoadedQuestion) => (q.content.type === 'speaking' ? (q.content.media?.audio_asset_id ?? null) : null);
+    const base = questions.map((q) => ({ question_id: q.question_id, section_code: q.section_code, content: q.content }));
+    if (!hskkLevelOfItems(base)) return null;
+    const durations = await this.catalog.audioDurations(questions.map(audioOf).filter((x): x is string => !!x));
+    const items = questions.map((q, i) => ({ ...base[i]!, audio_ms: durations.get(audioOf(q) ?? '') ?? null }));
+    const plan = hskkPlan(null, items);
+    return plan ? { skill: plan.skill, steps: plan.steps, level: plan.level, listen_assets: hskkListenAssets(plan.steps, items) } : null;
+  }
+
+  /**
+   * D8 – Exam Mode đề HSKK đang làm: asset audio không được cấp URL (nghe một lần – chỉ bước đang trong cửa sổ nghe); đề khác → rỗng.
+   * Dùng cho GET /attempts/{id} và GET /attempts/{id}/media.
+   */
+  withheldAudio(sw: ToeicSwDraft, firstStart: Date | null, nowMs = Date.now()): Set<string> {
+    return sw.kind === 'hskk' ? hskkWithheldAudio(sw, firstStart, nowMs) : new Set<string>();
   }
 
   /**
@@ -190,7 +279,7 @@ export class ToeicSwService {
     const byQ = new Map(queued.results.map((r) => [r.question_id, r]));
     const items: ToeicSwItem[] = draft.question_order.map((o) => {
       const q = versions.get(o.question_version_id);
-      const t = q ? taskOf(q.content) : null;
+      const t = q ? taskOf(q.content, row.programCode) : null;
       const r = byQ.get(o.question_id);
       const stepIdx = toeicSwStepIndexOf(sw.steps, o.question_id);
       const step = sw.steps[stepIdx];
@@ -200,7 +289,8 @@ export class ToeicSwService {
     });
     const missing = draft.question_order.filter((o) => !answerByQ.has(o.question_id));
     if (missing.length) await tx.insert(learnAttemptAnswers).values(missing.map((o) => ({ attemptId: row.id, questionId: o.question_id, questionVersionId: o.question_version_id, answer: null, isCorrect: null, score: '0', flagged: false })));
-    const pending: ToeicSwResult = { status: 'grading', skill: sw.skill, raw_score: null, raw_max: items.reduce((t, i) => t + i.max_score, 0), scaled: null, level: null, level_max: TOEIC_SW_LEVEL_MAX[sw.skill], estimated: true, graded_count: 0, total: items.length, items };
+    const kind: StepKind = sw.kind === 'hskk' ? 'hskk' : 'toeic_sw';
+    const pending: ToeicSwResult = { status: 'grading', skill: sw.skill, raw_score: null, raw_max: items.reduce((t, i) => t + i.max_score, 0), scaled: null, level: null, level_max: TOEIC_SW_LEVEL_MAX[sw.skill], estimated: true, graded_count: 0, total: items.length, items, ...STRATEGIES[kind].pending(sw.skill, sw.level ?? null) };
     const breakdown: ScoreBreakdown = { ...this.breakdownOf(pending), auto_submitted: opts.auto };
     const timeSpent = Math.max(0, Math.round((Date.now() - row.startedAt.getTime()) / 1000));
     await tx.update(learnAttempts).set({ status: 'submitted', submittedAt: new Date(), timeSpentSec: timeSpent, scoreBreakdown: breakdown, draftState: { ...draft, last_saved_at: new Date().toISOString() } }).where(eq(learnAttempts.id, row.id));
@@ -221,7 +311,8 @@ export class ToeicSwService {
       s.marks = (s.marks ?? 0) + Math.round(it.score ?? 0);
       s.max_marks = (s.max_marks ?? 0) + it.max_score;
       s.score = r.status === 'graded' ? s.marks : null;
-      const type = it.section_code.startsWith('speaking') ? 'speaking' : 'essay';
+      // D8: phần thi HSKK (hskk_*) cũng là speaking – chỉ phần writing_* là essay
+      const type = it.section_code.startsWith('writing') ? 'essay' : 'speaking';
       const bt = (byType[type] ??= { correct: 0, total: 0, marks: 0, max_marks: 0 });
       bt.total++;
       if (full) bt.correct++;
@@ -240,7 +331,7 @@ export class ToeicSwService {
       by_subskill: {},
       by_topic: {},
     };
-    return { by_section: bySection, by_question_type: byType, by_subskill: {}, by_topic: {}, unanswered, scale: { kind: 'toeic_sw', skill: r.skill, min: 0, max: 200, step: 10, estimated: true }, timeout_wrong: 0, diagnosis: null, by_skill: { [r.skill]: skill }, scaled: null, toeic_sw: r };
+    return { by_section: bySection, by_question_type: byType, by_subskill: {}, by_topic: {}, unanswered, scale: STRATEGIES[kindOf(r)].scale(r), timeout_wrong: 0, diagnosis: null, by_skill: { [r.skill]: skill }, scaled: null, toeic_sw: r };
   }
 
   /**
@@ -272,8 +363,10 @@ export class ToeicSwService {
       const items = this.merge(prev.items, await this.grading.rowsOf(attemptId, tx));
       if (items.some((i) => i.status === 'pending')) return null;
       const raw = items.reduce((t, i) => t + (i.score ?? 0), 0);
-      const scaled = toeicSwScaled(prev.skill, raw, prev.raw_max);
-      const result: ToeicSwResult = { ...prev, status: 'graded', raw_score: raw, scaled, level: toeicSwLevel(prev.skill, scaled), graded_count: items.filter((i) => i.status === 'graded').length, items };
+      // C7: 0–200 + mức năng lực; D8 HSKK: 0–100 có trọng số theo phần + đạt/chưa đạt (chiến lược theo loại đề)
+      const kind = kindOf(prev);
+      const result: ToeicSwResult = { ...prev, status: 'graded', raw_score: raw, ...STRATEGIES[kind].score(prev, items, raw), graded_count: items.filter((i) => i.status === 'graded').length, items };
+      const scaled = result.scaled;
       const breakdown: ScoreBreakdown = { ...this.breakdownOf(result), auto_submitted: (row.scoreBreakdown)?.auto_submitted ?? false };
       const scored = items.filter((i) => (i.score ?? 0) > 0).length;
       const xp = attemptXp({ mode: row.mode, questionCount: items.length, correct: scored });
@@ -303,14 +396,14 @@ export class ToeicSwService {
         auto_submitted: breakdown.auto_submitted ?? false,
         time_spent_sec: row.timeSpentSec ?? 0,
         wrong_question_ids: [] as string[],
-        toeic_sw: { skill: result.skill, scaled, level: result.level },
+        toeic_sw: { skill: result.skill, scaled, level: result.level, kind, ...(kind === 'hskk' ? { passed: result.passed ?? null } : {}) },
       };
       await this.outbox.write(tx, { aggregateType: 'attempt', aggregateId: attemptId, eventType: DOMAIN_EVENTS.ATTEMPT_GRADED, payload: p });
       return p;
     });
     if (!payload) return false;
     this.outbox.emitLocal(DOMAIN_EVENTS.ATTEMPT_GRADED, payload);
-    this.logger.info({ attempt_id: attemptId, scaled: payload.toeic_sw.scaled }, 'toeic s&w attempt graded');
+    this.logger.info({ attempt_id: attemptId, kind: payload.toeic_sw.kind, scaled: payload.toeic_sw.scaled }, 'step-format attempt graded');
     return true;
   }
 
@@ -331,7 +424,7 @@ export class ToeicSwService {
     const round = (prev.regrades ?? 0) + 1;
     if (round > TOEIC_SW_MAX_REGRADES) throw new Conflict('Regrade limit reached', { reason: 'regrade_limit', max: TOEIC_SW_MAX_REGRADES });
     const loaded = await this.catalog.loadByVersionIds(candidates.map((c) => c.question_version_id));
-    const required = candidates.reduce((t, c) => t + (taskOf(loaded.get(c.question_version_id)?.content ?? ({} as QuestionContent))?.credits ?? 0), 0);
+    const required = candidates.reduce((t, c) => t + (taskOf(loaded.get(c.question_version_id)?.content ?? ({} as QuestionContent), row.programCode)?.credits ?? 0), 0);
     const balance = await this.credits.balance(userId);
     if (balance < required) throw new InsufficientCredits({ required, balance });
 

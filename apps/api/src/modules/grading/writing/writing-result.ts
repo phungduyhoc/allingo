@@ -71,7 +71,7 @@ export interface StoredFeedback {
   model_overall: number | null;
   /** C5 – Speaking IELTS: từ nối người học đã dùng */
   connectors_used?: string[];
-  /** D8 – luyện nói JLPT: nhận xét theo chiều (pronunciation, fluency, grammar, vocabulary, register, content) */
+  /** D8 – luyện nói JLPT / HSKK: nhận xét theo chiều (JLPT: pronunciation, fluency, grammar, vocabulary, register, content; HSKK: completeness, relevance, organisation, grammar, vocabulary, pronunciation_tones, fluency) */
   dimension_notes?: Record<string, string>;
 }
 
@@ -82,8 +82,8 @@ export interface NormalizedResult {
   feedback: StoredFeedback;
   errors: StoredError[];
   model_answer: string | null;
-  /** D8: `ruby` – bài nói cải thiện có chú âm `{漢字|かな}` (luyện nói JLPT) */
-  model_answer_meta: { target_band: number | null; highlights: Array<{ phrase: string; function: string }>; ruby?: string | null } | null;
+  /** D8: `ruby` – bài nói cải thiện có chú âm `{漢字|かな}` (luyện nói JLPT); `pinyin` – pinyin có dấu thanh của bài nói cải thiện (HSKK) */
+  model_answer_meta: { target_band: number | null; highlights: Array<{ phrase: string; function: string }>; ruby?: string | null; pinyin?: string | null } | null;
   confidence: WritingConfidence;
 }
 

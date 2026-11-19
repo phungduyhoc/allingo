@@ -498,6 +498,8 @@ export const gradingResultSchema = z.object({
       highlights: z.array(z.object({ phrase: z.string(), function: z.string() })),
       /** D8: luyện nói JLPT – bài nói cải thiện có chú âm `{漢字|かな}` (model_answer là bản không chú âm) */
       ruby: z.string().nullable().optional(),
+      /** D8: HSKK – pinyin có dấu thanh của bài nói cải thiện (`model_answer` là chữ Hán giản thể) */
+      pinyin: z.string().nullable().optional(),
     })
     .nullable(),
   /** C5: Speaking – đánh giá phát âm (PA) + transcript; Writing: null */
@@ -533,6 +535,18 @@ export const submissionSchema = z.object({
   author_explanation: localizedTextSchema.nullable().optional(),
   /** D7: bài mẫu của tác giả (answer_key.model_answer) nếu đề có – cùng quy tắc ẩn khi đang thi */
   author_model_answer: z.string().nullable().optional(),
+  /**
+   * D8: phần BÍ MẬT của đề chỉ mở sau khi nộp (cùng quy tắc ẩn khi đang thi): câu nghe (`listen_text` – HSKK nghe nhắc lại/nghe trả
+   * lời, JLPT nghe rồi kể lại – có thể có chú âm) + pinyin của câu nghe và của bài mẫu (HSKK). null khi đề không có trường nào.
+   */
+  author_meta: z
+    .object({
+      listen_text: z.string().nullable(),
+      listen_pinyin: z.string().nullable(),
+      model_answer_pinyin: z.string().nullable(),
+    })
+    .nullable()
+    .optional(),
   created_at: isoDateTimeSchema,
   graded_at: isoDateTimeSchema.nullable(),
 });

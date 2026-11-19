@@ -305,14 +305,31 @@ export const speakingContentSchema = z.object({
    * `media.audio_asset_id` (TTS ja-JP từ bản bỏ chú âm); AI chấm nhận `heard_text` (bỏ chú âm) để đối chiếu nội dung kể lại.
    */
   listen_text: z.string().max(2000).optional(),
+  /**
+   * D8 – HSKK nghe nhắc lại / nghe trả lời: thời gian pha NGHE của bước (giây) khi đề muốn đặt cứng; thiếu → thời lượng audio
+   * `media.audio_asset_id` (+ 1 s), audio chưa sinh → ước tính theo độ dài `listen_text` (hskkPlan).
+   */
+  listen_seconds: z.number().int().min(1).max(120).optional(),
+  /** D8 – HSKK 回答问题: pinyin có dấu thanh của từng câu trong `questions` (cùng thứ tự) – hiển thị được trước khi nộp */
+  questions_pinyin: z.array(z.string().min(1).max(1200)).max(8).optional(),
   /** Đợt 1 – đề Speaking ngẫu hứng (POST /impromptu/draw) */
   impromptu: impromptuMetaSchema.optional(),
-  /** C5 – TOEIC Q3–4: mô tả tranh cho AI chấm (không hiển thị) */
+  /** C5 – TOEIC Q3–4: mô tả tranh cho AI chấm (không hiển thị); D8 – HSKK 看图说话: những gì tranh vẽ (`picture_description` của prompt) */
   image_description: z.string().max(3000).optional(),
-  /** C7 – số câu trong đề TOEIC Speaking/Writing đầy đủ (biến prompt `question_number`; thiếu → theo SPEAKING_TASKS/WRITING_TASKS) */
-  question_number: z.number().int().min(1).max(11).optional(),
+  /**
+   * C7 – số câu trong đề TOEIC Speaking/Writing đầy đủ (biến prompt `question_number`; thiếu → theo SPEAKING_TASKS/WRITING_TASKS).
+   * D8: tối đa 30 (HSKK Sơ cấp 27 câu).
+   */
+  question_number: z.number().int().min(1).max(30).optional(),
   answer_key: z
-    .object({ model_answer: z.string().max(6000).optional(), notes: z.string().max(2000).optional() })
+    .object({
+      model_answer: z.string().max(6000).optional(),
+      notes: z.string().max(2000).optional(),
+      /** D8 – HSKK: pinyin có dấu thanh của bài mẫu (bí mật như answer_key – trả sau khi nộp qua Submission.author_meta) */
+      model_answer_pinyin: z.string().max(8000).optional(),
+      /** D8 – HSKK: pinyin của câu nghe `listen_text` (bí mật trước khi nộp) */
+      listen_pinyin: z.string().max(4000).optional(),
+    })
     .default({}),
 });
 

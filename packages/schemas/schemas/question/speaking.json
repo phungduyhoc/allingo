@@ -163,6 +163,20 @@
       "type": "string",
       "maxLength": 2000
     },
+    "listen_seconds": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 120
+    },
+    "questions_pinyin": {
+      "maxItems": 8,
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 1200
+      }
+    },
     "impromptu": {
       "type": "object",
       "properties": {
@@ -234,7 +248,7 @@
     "question_number": {
       "type": "integer",
       "minimum": 1,
-      "maximum": 11
+      "maximum": 30
     },
     "answer_key": {
       "default": {},
@@ -247,6 +261,14 @@
         "notes": {
           "type": "string",
           "maxLength": 2000
+        },
+        "model_answer_pinyin": {
+          "type": "string",
+          "maxLength": 8000
+        },
+        "listen_pinyin": {
+          "type": "string",
+          "maxLength": 4000
         }
       }
     }

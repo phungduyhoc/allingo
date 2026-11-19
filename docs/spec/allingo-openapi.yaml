@@ -534,6 +534,12 @@ paths:
         v1.1 – Đợt 2: đề IELTS `full` có phần Writing/Speaking (đề 4 kỹ năng) – cùng điều kiện (chỉ `mode = exam`, kill-switch +
         quyền `grade_writing` và `grade_speaking`, đủ credit cho mọi Task/Part theo bảng credit AI); `exam_format` giữ đồng hồ
         Listening → Reading, `sw_format.kind = ielts_ws` (`after_skills = true`) là phần Writing → Speaking theo bước.
+        v1.1 – D8: đề HSKK (chương trình `hsk`, `TestSet.level` = `hskk_beginner` 27 câu | `hskk_intermediate` 14 câu) – chỉ
+        `mode = exam` (400 `exam_only`), kill-switch `ff.grading.speaking` + cờ ra mắt tối `ff.grading.speaking_cjk` (503
+        `feature_disabled`, trước khi tiêu quota đề), quyền `grade_speaking` của hsk (403), đủ credit (402 – nhắc lại/nghe trả lời 2,
+        trả lời câu hỏi/nhìn tranh 7 mỗi câu: Sơ cấp 64, Trung cấp 48). `sw_format.kind = hskk`: mỗi câu một bước NGHE (`listen_sec` –
+        audio của câu phát một lần) → CHUẨN BỊ → NÓI, `grace_sec = 30`. Kỹ năng làm theo bước của chương trình: `Program.step_skills`.
+        Đề HSK 1–6 không đổi (không theo bước, thang 0–300).
       parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
       requestBody:
         required: true
@@ -572,6 +578,7 @@ paths:
         người học đã tải lên (400 `validation_failed`, `details.reason = recording_not_uploaded` | 404 `not_found`).
         v1.1 – Đợt 2: đề IELTS 4 kỹ năng – đáp án Writing/Speaking theo bước như trên (bước đầu chỉ mở sau Listening/Reading); khi
         bước đầu đã bắt đầu, mọi đáp án Listening/Reading → bỏ qua / 409 `section_locked`.
+        v1.1 – D8: đề HSKK (`sw_format.kind = hskk`) – cùng quy tắc bước (dung sai 30 giây).
       responses:
         '204': { description: Đã lưu }
         '409': { $ref: '#/components/responses/Error' }
@@ -596,6 +603,9 @@ paths:
         v1.1 – Đợt 2: đề IELTS 4 kỹ năng – Listening/Reading chấm ngay (`ielts_ws.bands.listening/reading`, by_skill), Writing/
         Speaking xếp hàng chấm từng Task/Part; attempt `submitted` (`ielts_ws.status = grading`) → `graded` khi xong, `scaled_score`
         = band tổng 4 kỹ năng, sự kiện `attempt.graded` một lần lúc hợp nhất.
+        v1.1 – D8: đề HSKK – như TOEIC S&W (chấm từng câu grade_speaking_hskk, credit theo câu); hợp nhất → `toeic_sw.kind = hskk`,
+        `scaled` 0–100 (ước tính, `scale_max = 100`), `passed` (≥ `pass_mark` 60), `parts` (điểm phần có trọng số), `level` null;
+        `scaled_score` của attempt null (không vào thang 0–300 / score_history của HSK).
       parameters: [ { $ref: '#/components/parameters/AttemptId' } ]
       responses:
         '200': { description: Kết quả, content: { application/json: { schema: { $ref: '#/components/schemas/AttemptResult' } } } }
@@ -630,6 +640,9 @@ paths:
         (`media[].id`, `passage.media_asset_id`). Chỉ chủ attempt; attempt của người khác → 404. Mọi trạng thái (Review cần nghe lại).
         v1.1 – C3: Exam Mode đề IELTS đang làm – audio part Listening đã hết cửa sổ phát (lần `audio_started` đầu + thời lượng + 60 giây)
         KHÔNG còn trong danh sách (nghe một lần, ràng buộc phía server); `Attempt` cũng không trả URL của audio đó.
+        v1.1 – D8: Exam Mode đề HSKK đang làm – audio câu nghe CHỈ có (ở đây và trong `Attempt.questions[].media`) khi bước của câu đã
+        bắt đầu, chưa khoá và còn trong cửa sổ nghe (mốc bắt đầu bước → `read_sec + listen_sec` + 10 giây); bước chưa tới / đã qua →
+        không có URL. Client gửi `step_start` rồi gọi endpoint này (hoặc GET /attempts/{id}) để lấy URL audio của bước mới.
       parameters: [ { $ref: '#/components/parameters/AttemptId' } ]
       responses:
         '200': { description: OK, headers: { Cache-Control: { schema: { type: string, example: no-store } } }, content: { application/json: { schema: { $ref: '#/components/schemas/AttemptMediaList' } } } }
@@ -948,7 +961,7 @@ paths:
     post:
       tags: [Grading]
       summary: Nộp bài Writing/Speaking/Impromptu/câu ngữ pháp → hàng đợi chấm (trừ credit khi hoàn tất)
-      description: 'v1.1 – C4: nhận `kind = writing`, `prompt_ref_type = question`, `prompt_ref_id` = question_version_id của đề essay đã phát hành. C5: `kind = speaking` + `recording_id` (ghi âm của chính người học, đã PUT xong – 400 `recording_not_uploaded`, chưa dùng – 409 `recording_in_use`; quá ngắn – 400 `recording_too_short`) → job `grade.speaking` (STT + đánh giá phát âm → grade_speaking_*; không có lời nói → failed `no_speech`); kill-switch `ff.grading.speaking`, quyền `grade_speaking`. Đợt 1: `kind = impromptu` + `prompt_ref_type = impromptu_prompt` + `prompt_ref_id` = `prompt_id` của POST /impromptu/draw (đề phải là đề ngẫu hứng, phiên bản hiện hành) – cùng kiểm tra/chấm như Speaking. Dạng khác → 400. Kiểm ở server theo thứ tự: Exam Mode (403 `exam_mode_locked`) → quyền `grade_writing` (403 `forbidden` + `upgrade`) → đủ credit (402) → quota (429) → số từ tối thiểu nhận chấm (400 `text_too_short`, không tiêu lượt). Job `grade.writing` (jobId = submission id) → AiGateway; credit trừ cùng transaction với grading_results; thất bại → `status = failed`, không trừ credit, hoàn quota. WS `submission.graded` khi xong (cả khi failed). v1.1 – D8: `kind = speaking` với đề luyện nói JLPT (`jlpt_*`) còn cần cờ ra mắt `ff.grading.speaking_cjk` (tắt → 503 `feature_disabled`, không tiêu lượt); chấm grade_speaking_jlpt (thang luyện tập 0–5, không phải điểm JLPT; credit: đọc to 3, còn lại 5) – STT/đánh giá phát âm ja-JP, đọc to dùng đoạn văn bỏ chú âm làm văn bản mẫu.'
+      description: 'v1.1 – C4: nhận `kind = writing`, `prompt_ref_type = question`, `prompt_ref_id` = question_version_id của đề essay đã phát hành. C5: `kind = speaking` + `recording_id` (ghi âm của chính người học, đã PUT xong – 400 `recording_not_uploaded`, chưa dùng – 409 `recording_in_use`; quá ngắn – 400 `recording_too_short`) → job `grade.speaking` (STT + đánh giá phát âm → grade_speaking_*; không có lời nói → failed `no_speech`); kill-switch `ff.grading.speaking`, quyền `grade_speaking`. Đợt 1: `kind = impromptu` + `prompt_ref_type = impromptu_prompt` + `prompt_ref_id` = `prompt_id` của POST /impromptu/draw (đề phải là đề ngẫu hứng, phiên bản hiện hành) – cùng kiểm tra/chấm như Speaking. Dạng khác → 400. Kiểm ở server theo thứ tự: Exam Mode (403 `exam_mode_locked`) → quyền `grade_writing` (403 `forbidden` + `upgrade`) → đủ credit (402) → quota (429) → số từ tối thiểu nhận chấm (400 `text_too_short`, không tiêu lượt). Job `grade.writing` (jobId = submission id) → AiGateway; credit trừ cùng transaction với grading_results; thất bại → `status = failed`, không trừ credit, hoàn quota. WS `submission.graded` khi xong (cả khi failed). v1.1 – D8: `kind = speaking` với đề luyện nói JLPT (`jlpt_*`) còn cần cờ ra mắt `ff.grading.speaking_cjk` (tắt → 503 `feature_disabled`, không tiêu lượt); chấm grade_speaking_jlpt (thang luyện tập 0–5, không phải điểm JLPT; credit: đọc to 3, còn lại 5) – STT/đánh giá phát âm ja-JP, đọc to dùng đoạn văn bỏ chú âm làm văn bản mẫu. v1.1 – D8: đề HSKK luyện lẻ (`hskk_*`, ngân hàng luyện – câu của đề đầy đủ không nộp lẻ) – cùng cờ `ff.grading.speaking_cjk`, quyền `grade_speaking` của hsk; chấm grade_speaking_hskk (ƯỚC TÍNH Allingo: nhắc lại/nghe trả lời thang 0–4 – 2 credit, trả lời câu hỏi/nhìn tranh 0–10 – 7 credit), STT/đánh giá phát âm zh-CN (thanh điệu); nhắc lại dùng câu nghe làm văn bản mẫu và bị trần 2/4 khi độ đầy đủ PA < 50 (`warnings` có `repeat_incomplete`). Sau khi nộp `Submission.author_meta` mở câu nghe + pinyin.'
       parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
       requestBody:
         required: true
@@ -1079,10 +1092,10 @@ paths:
     get:
       tags: [Grading]
       summary: Đề Speaking đã phát hành của chương trình (v1.1 – C5)
-      description: 'IELTS Part 1/2/3; TOEIC Q1–2 (đọc to), Q3–4 (tả tranh), Q5–7, Q8–10 (thông tin), Q11 (ý kiến) – `task_type`. Không trả image_description/answer_key. Chương trình chưa ra mắt → rỗng. v1.1 – D8: JLPT luyện nói (JLPT thật không thi nói – chỉ luyện tập, thang 0–5 của Allingo, không quy đổi điểm JLPT): `jlpt_read_aloud` (đọc to), `jlpt_self_intro` (tự giới thiệu), `jlpt_situational` (ứng xử tình huống), `jlpt_retell` (nghe rồi kể lại – `audio` là đoạn nghe, URL ký; văn bản đoạn nghe KHÔNG trả); chữ tiếng Nhật trong stem/reading_text/cue_points/situation/listener có chú âm `{漢字|かな}`. Thêm cờ ra mắt `ff.grading.speaking_cjk` – tắt → danh sách rỗng.'
+      description: 'IELTS Part 1/2/3; TOEIC Q1–2 (đọc to), Q3–4 (tả tranh), Q5–7, Q8–10 (thông tin), Q11 (ý kiến) – `task_type`. Không trả image_description/answer_key. Chương trình chưa ra mắt → rỗng. v1.1 – D8: JLPT luyện nói (JLPT thật không thi nói – chỉ luyện tập, thang 0–5 của Allingo, không quy đổi điểm JLPT): `jlpt_read_aloud` (đọc to), `jlpt_self_intro` (tự giới thiệu), `jlpt_situational` (ứng xử tình huống), `jlpt_retell` (nghe rồi kể lại – `audio` là đoạn nghe, URL ký; văn bản đoạn nghe KHÔNG trả); chữ tiếng Nhật trong stem/reading_text/cue_points/situation/listener có chú âm `{漢字|かな}`. Thêm cờ ra mắt `ff.grading.speaking_cjk` – tắt → danh sách rỗng. v1.1 – D8: HSKK (chương trình hsk) – ngân hàng luyện (câu không thuộc đề `full`): Sơ cấp `hskk_b_repeat` (nghe nhắc lại, 0–4), `hskk_b_listen_answer` (nghe trả lời, 0–4), `hskk_b_answer` (trả lời câu hỏi, 0–10); Trung cấp `hskk_i_repeat`, `hskk_i_picture` (nhìn tranh nói – `image`), `hskk_i_answer`. Câu nghe chỉ có `audio` (TTS zh-CN), văn bản câu nghe KHÔNG trả trước khi nộp; trả lời câu hỏi có `questions` + `questions_pinyin`. Cùng cờ `ff.grading.speaking_cjk`.'
       parameters:
         - { $ref: '#/components/parameters/ProgramPath' }
-        - { name: task_type, in: query, schema: { type: string, enum: [ielts_part1, ielts_part2, ielts_part3, toeic_s_q1_2, toeic_s_q3_4, toeic_s_q5_7, toeic_s_q8_10, toeic_s_q11, jlpt_read_aloud, jlpt_self_intro, jlpt_situational, jlpt_retell] } }
+        - { name: task_type, in: query, schema: { type: string, enum: [ielts_part1, ielts_part2, ielts_part3, toeic_s_q1_2, toeic_s_q3_4, toeic_s_q5_7, toeic_s_q8_10, toeic_s_q11, jlpt_read_aloud, jlpt_self_intro, jlpt_situational, jlpt_retell, hskk_b_repeat, hskk_b_listen_answer, hskk_b_answer, hskk_i_repeat, hskk_i_picture, hskk_i_answer] } }
         - { $ref: '#/components/parameters/Cursor' }
         - { $ref: '#/components/parameters/Limit' }
       responses:
@@ -3231,6 +3244,7 @@ components:
         sort_order: { type: integer }
         skills: { type: array, items: { type: string }, description: 'v1.1 – C1: mã kỹ năng theo thứ tự (registry chương trình)' }
         practice_skills: { type: array, items: { type: string }, description: 'v1.1 – D8: kỹ năng CHỈ để luyện tập – không thuộc đề thi/thang điểm/mục tiêu (JLPT: speaking – JLPT thật không thi nói). Phần thi của kỹ năng này không được đưa vào đề full/mini/chẩn đoán' }
+        step_skills: { type: array, items: { type: string }, description: 'v1.1 – D8: kỹ năng làm theo BƯỚC ở Exam Mode (đề đầy đủ chấm AI từng câu – `Attempt.sw_format`): đề có câu thuộc kỹ năng này chỉ mở `mode = exam` (400 `exam_only`). TOEIC [speaking, writing], IELTS [writing, speaking], HSK [speaking] (HSKK), JLPT []. HSK `skills` thêm speaking (HSKK) – thang 0–300/mục tiêu cấp HSK không đổi' }
         published_test_sets: { type: integer, minimum: 0, description: 'v1.1 – C1' }
         question_types: { type: array, items: { type: string }, description: 'v1.1 – C1/C2: dạng câu hỗ trợ trong chương trình' }
     Section:
@@ -3351,7 +3365,7 @@ components:
         numbers: { type: array, items: { type: integer }, description: 'Số câu trong đề TOEIC; ielts_ws: số Task (1, 2) / số Part (1–3)' }
         skill: { type: string, enum: [speaking, writing], description: 'v1.1 – Đợt 2: kỹ năng của bước (ielts_ws trộn Writing và Speaking; toeic_sw luôn bằng ToeicSwFormat.skill)' }
         read_sec: { type: integer, description: 'Đọc thông tin trước khi chuẩn bị (Speaking Q8 – thông tin cho Q8–10)' }
-        listen_sec: { type: integer, description: 'v1.1 – Đợt 1 (S191): nghe câu hỏi được đọc (TTS) trước khi chuẩn bị – TOEIC Speaking Q5–10; mặc định 0' }
+        listen_sec: { type: integer, description: 'v1.1 – Đợt 1 (S191): nghe câu hỏi được đọc (TTS) trước khi chuẩn bị – TOEIC Speaking Q5–10; mặc định 0. v1.1 – D8 (hskk): pha NGHE audio của chính câu (`questions[].media`, phát MỘT lần) – nghe nhắc lại / nghe trả lời; = `content.listen_seconds` hoặc thời lượng audio + 1 s (audio chưa sinh → 0,3 s/chữ + 2 s)' }
         prep_sec: { type: integer }
         response_sec: { type: integer, description: 'Speaking: thời gian nói tối đa (ielts_ws cho dừng sớm); Writing: thời gian viết của bước' }
     ToeicSwFormat:
@@ -3359,8 +3373,8 @@ components:
       description: 'v1.1 – C7: kế hoạch + trạng thái bước theo giờ server. Bước khoá khi đã có bước sau bắt đầu hoặc quá ends_at + grace_sec. v1.1 – Đợt 2 (`kind = ielts_ws`): Writing (Task 1 + Task 2, một bước 60 phút) rồi Speaking Part 1 / Part 2 (1 phút chuẩn bị + 2 phút) / Part 3 của đề IELTS đầy đủ; khi `after_skills = true` bước đầu chỉ bắt đầu sau Listening/Reading – sự kiện `step_start` với key bước đầu (người học kết thúc Reading sớm) hoặc muộn nhất lúc hết giờ Reading; từ đó Listening/Reading khoá (409 `section_locked`). Chưa bắt đầu → `steps[0].started_at = null`'
       required: [kind, skill, grace_sec, steps, current_step]
       properties:
-        kind: { type: string, enum: [toeic_sw, ielts_ws] }
-        skill: { type: string, enum: [speaking, writing], description: 'toeic_sw: kỹ năng của đề; ielts_ws: kỹ năng của bước hiện tại (xem steps[].skill)' }
+        kind: { type: string, enum: [toeic_sw, ielts_ws, hskk], description: 'v1.1 – D8: `hskk` – đề HSKK Sơ cấp/Trung cấp: mỗi câu một bước nghe (listen_sec) → chuẩn bị → nói, grace_sec 30; audio câu chỉ có URL trong cửa sổ nghe của bước (GET /attempts/{id}/media)' }
+        skill: { type: string, enum: [speaking, writing], description: 'toeic_sw: kỹ năng của đề; ielts_ws: kỹ năng của bước hiện tại (xem steps[].skill); hskk: speaking' }
         after_skills: { type: boolean, description: 'v1.1 – Đợt 2: phần bước bắt đầu sau các kỹ năng tự chấm (exam_format) của cùng attempt' }
         grace_sec: { type: integer, description: 'Dung sai sau hạn bước (tải ghi âm / lưu bài lần cuối)' }
         steps:
@@ -3391,9 +3405,29 @@ components:
         submission_id: { type: [string, 'null'], format: uuid, description: 'Bài chấm chi tiết – GET /submissions/{id}' }
     ToeicSwResult:
       type: object
-      description: 'v1.1 – C7: TOEIC Speaking/Writing – điểm quy đổi 0–200 (round(thô / tối đa × 200 / 10) × 10) + mức năng lực (Speaking 1–8, Writing 1–9) – ƯỚC TÍNH Allingo'
+      description: 'v1.1 – C7: TOEIC Speaking/Writing – điểm quy đổi 0–200 (round(thô / tối đa × 200 / 10) × 10) + mức năng lực (Speaking 1–8, Writing 1–9) – ƯỚC TÍNH Allingo. v1.1 – D8 (`kind = hskk`): HSKK – `scaled` 0–100 số nguyên = Σ(tỷ lệ điểm phần × trọng số) (Sơ cấp nhắc lại 30 / nghe trả lời 30 / trả lời câu hỏi 40; Trung cấp nhắc lại 30 / nhìn tranh 35 / trả lời câu hỏi 35), câu bỏ trống/không chấm được = 0; `passed` = scaled ≥ `pass_mark` (60); `level` null, `level_max` 0 – ƯỚC TÍNH Allingo, không phải thang chính thức'
       required: [status, skill, raw_score, raw_max, scaled, level, level_max, estimated, graded_count, total, items]
       properties:
+        kind: { type: string, enum: [toeic_sw, ielts_ws, hskk], description: 'v1.1 – D8: loại đề theo bước (thiếu = toeic_sw – kết quả cũ)' }
+        scale_max: { type: number, description: 'v1.1 – D8: điểm tối đa của `scaled` (TOEIC S&W 200, HSKK 100)' }
+        pass_mark: { type: [number, 'null'], description: 'v1.1 – D8: HSKK 60' }
+        passed: { type: [boolean, 'null'], description: 'v1.1 – D8: HSKK – đạt (ước tính); null khi đang chấm' }
+        level_code: { type: [string, 'null'], description: 'v1.1 – D8: HSKK – cấp của đề (hskk_beginner | hskk_intermediate)' }
+        parts:
+          type: [array, 'null']
+          description: 'v1.1 – D8: HSKK – điểm từng phần thi có trọng số (null khi đang chấm)'
+          items:
+            type: object
+            required: [section_code, weight, raw, raw_max, points, graded, ungraded, total]
+            properties:
+              section_code: { type: string, enum: [hskk_repeat, hskk_listen_answer, hskk_describe_picture, hskk_answer_question] }
+              weight: { type: number }
+              raw: { type: number }
+              raw_max: { type: number }
+              points: { type: number, description: 'raw / raw_max × weight (2 chữ số thập phân)' }
+              graded: { type: integer }
+              ungraded: { type: integer, description: 'Câu bỏ trống / không chấm được (0 điểm)' }
+              total: { type: integer }
         status: { type: string, enum: [grading, graded] }
         skill: { type: string, enum: [speaking, writing] }
         raw_score: { type: [number, 'null'] }
@@ -3789,6 +3823,13 @@ components:
         error_code: { type: [string, 'null'], description: 'v1.1 – C4: ai_failed | ai_timeout | insufficient_credits | not_configured | internal' }
         author_explanation: { oneOf: [ { $ref: '#/components/schemas/I18nText' }, { type: 'null' } ], description: 'v1.1 – D7: hướng dẫn làm bài của tác giả cho đề đã nộp; null khi người dùng đang có đề Exam Mode chưa nộp (CLAUDE.md §5.8)' }
         author_model_answer: { type: [string, 'null'], description: 'v1.1 – D7: bài mẫu của tác giả (answer_key.model_answer) nếu đề có; null khi đang thi như author_explanation' }
+        author_meta:
+          type: [object, 'null']
+          description: 'v1.1 – D8: phần bí mật của đề chỉ mở sau khi nộp (null khi đang thi, như author_explanation; null khi đề không có trường nào): câu nghe `listen_text` (HSKK nghe nhắc lại/nghe trả lời; JLPT nghe rồi kể lại – có thể có chú âm `{漢字|かな}`), pinyin câu nghe và pinyin bài mẫu của tác giả (HSKK)'
+          properties:
+            listen_text: { type: [string, 'null'] }
+            listen_pinyin: { type: [string, 'null'] }
+            model_answer_pinyin: { type: [string, 'null'] }
         created_at: { type: string, format: date-time }
         graded_at: { type: string, format: date-time, nullable: true }
     GradingResult:
@@ -3808,7 +3849,7 @@ components:
         connectors_used: { type: array, items: { type: string }, description: 'v1.1 – C5: Speaking IELTS – từ nối người học đã dùng' }
         errors: { type: array, items: { $ref: '#/components/schemas/ErrorSpan' } }
         model_answer: { type: string, nullable: true }
-        model_answer_meta: { type: object, nullable: true, description: '{target_band, highlights[]}; v1.1 – D8: + `ruby` (string | null) – bài nói cải thiện có chú âm `{漢字|かな}` (luyện nói JLPT); `model_answer` là bản không chú âm' }
+        model_answer_meta: { type: object, nullable: true, description: '{target_band, highlights[]}; v1.1 – D8: + `ruby` (string | null) – bài nói cải thiện có chú âm `{漢字|かな}` (luyện nói JLPT); `model_answer` là bản không chú âm; v1.1 – D8: + `pinyin` (string | null) – pinyin có dấu thanh của bài nói cải thiện (HSKK)' }
         pronunciation: { $ref: '#/components/schemas/PronunciationScore' }
         confidence: { type: string, enum: [low, normal, high] }
         is_estimate: { type: boolean, default: true }
@@ -3860,16 +3901,17 @@ components:
         question_version_id: { type: string, format: uuid }
         program: { type: string }
         section_code: { type: string }
-        task_type: { type: string, enum: [ielts_part1, ielts_part2, ielts_part3, toeic_s_q1_2, toeic_s_q3_4, toeic_s_q5_7, toeic_s_q8_10, toeic_s_q11, jlpt_read_aloud, jlpt_self_intro, jlpt_situational, jlpt_retell] }
+        task_type: { type: string, enum: [ielts_part1, ielts_part2, ielts_part3, toeic_s_q1_2, toeic_s_q3_4, toeic_s_q5_7, toeic_s_q8_10, toeic_s_q11, jlpt_read_aloud, jlpt_self_intro, jlpt_situational, jlpt_retell, hskk_b_repeat, hskk_b_listen_answer, hskk_b_answer, hskk_i_repeat, hskk_i_picture, hskk_i_answer] }
         language: { type: string, enum: [en, ja, zh], description: 'v1.1 – D8: ngôn ngữ của đề và bài nói (registry `target_language` – locale chấm en-US/ja-JP/zh-CN)' }
-        stem: { type: string, description: 'v1.1 – D8: tiếng Nhật có thể chứa chú âm `{漢字|かな}`' }
-        questions: { type: array, items: { type: string } }
+        stem: { type: string, description: 'v1.1 – D8: tiếng Nhật có thể chứa chú âm `{漢字|かな}`; HSKK: lời dẫn tiếng Trung' }
+        questions: { type: array, items: { type: string }, description: 'v1.1 – D8: HSKK trả lời câu hỏi – câu hỏi hiện trên màn hình' }
+        questions_pinyin: { type: array, items: { type: string }, description: 'v1.1 – D8: HSKK – pinyin có dấu thanh của từng câu trong `questions` (cùng thứ tự); vắng với chương trình khác' }
         cue_points: { type: array, items: { type: string }, description: 'IELTS Part 2: gợi ý cue card; v1.1 – D8: JLPT tự giới thiệu – các ý cần nói (có chú âm)' }
         reading_text: { type: [string, 'null'], description: 'Đoạn đọc to (TOEIC Q1–2; v1.1 – D8: JLPT đọc to, có chú âm – văn bản mẫu chấm phát âm là bản bỏ chú âm)' }
         info_text: { type: [string, 'null'] }
         situation: { type: [string, 'null'], description: 'v1.1 – D8: JLPT ứng xử tình huống – mô tả tình huống (có chú âm)' }
         listener: { type: [string, 'null'], description: 'v1.1 – D8: JLPT ứng xử tình huống – người nghe (上司, 友だち, 店員…; có chú âm)' }
-        audio: { type: [object, 'null'], description: 'v1.1 – D8: JLPT nghe rồi kể lại – audio đoạn nghe (URL ký, TTS ja-JP); văn bản đoạn nghe không trả', properties: { url: { type: string }, expires_at: { type: [string, 'null'], format: date-time } } }
+        audio: { type: [object, 'null'], description: 'v1.1 – D8: JLPT nghe rồi kể lại – audio đoạn nghe (URL ký, TTS ja-JP); HSKK nghe nhắc lại / nghe trả lời – audio câu nghe (TTS zh-CN); văn bản đoạn/câu nghe không trả (mở sau khi nộp ở Submission.author_meta)', properties: { url: { type: string }, expires_at: { type: [string, 'null'], format: date-time } } }
         image: { type: [object, 'null'], properties: { url: { type: string }, expires_at: { type: [string, 'null'], format: date-time } } }
         prep_seconds: { type: integer }
         response_seconds: { type: integer }
@@ -4511,8 +4553,8 @@ components:
         cached: { type: boolean, description: v1.1 – S10 }
         sw_history:
           type: array
-          description: 'v1.1 – Đợt 1 (S192): điểm đề TOEIC Speaking/Writing đầy đủ thang 0–200 (KHÔNG trộn vào score_history 10–990), cũ → mới; chương trình khác toeic → []'
-          items: { type: object, properties: { date: { type: string, format: date }, at: { type: string, format: date-time }, skill: { type: string, enum: [speaking, writing] }, scaled: { type: number }, level: { type: [integer, 'null'] }, attempt_id: { type: string, format: uuid } } }
+          description: 'v1.1 – Đợt 1 (S192): điểm đề TOEIC Speaking/Writing đầy đủ thang 0–200 (KHÔNG trộn vào score_history 10–990), cũ → mới; chương trình khác toeic → []. v1.1 – D8: chương trình hsk – đề HSKK (`kind = hskk`, thang 0–100, `level` null; không vào score_history 0–300). `sw_latest.speaking` theo cùng nguồn'
+          items: { type: object, properties: { date: { type: string, format: date }, at: { type: string, format: date-time }, skill: { type: string, enum: [speaking, writing] }, scaled: { type: number }, level: { type: [integer, 'null'] }, attempt_id: { type: string, format: uuid }, kind: { type: string, enum: [toeic_sw, hskk], description: 'v1.1 – D8' }, scale_max: { type: number, description: 'v1.1 – D8: điểm tối đa của `scaled` (200 | 100)' } } }
         sw_latest:
           type: object
           description: 'v1.1 – Đợt 1 (S192): điểm gần nhất / cao nhất / số đề theo kỹ năng S&W (null khi chưa làm)'

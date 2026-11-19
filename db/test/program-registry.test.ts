@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PROGRAM_CODES, PROGRAM_REGISTRY, QUESTION_TYPE_CODES, practiceSkillsOf } from '@allingo/schemas';
+import { HSKK_LEVELS, HSKK_SECTION_CODES, PROGRAM_CODES, PROGRAM_REGISTRY, QUESTION_TYPE_CODES, autoSectionCodes, practiceSkillsOf } from '@allingo/schemas';
 import { CATALOG_SEED_DEFINITION } from '../seed/index.js';
 
 /**
@@ -52,6 +52,27 @@ describe('PROGRAM_REGISTRY ↔ seed catalog', () => {
         expect(rows[0]!.rules).toMatchObject({ practice_only: true });
       }
     }
+  });
+
+  it('D8: HSKK – kỹ năng speaking của HSK làm theo bước; phần thi HSKK theo cấp hskk_* đúng số câu; cấp HSK 1–9 không đổi', () => {
+    expect(PROGRAM_REGISTRY.hsk.skills).toEqual(['listening', 'reading', 'writing', 'speaking']);
+    expect(PROGRAM_REGISTRY.hsk.step_skills).toEqual(['speaking']);
+    expect(PROGRAM_REGISTRY.toeic.step_skills).toEqual(['speaking', 'writing']);
+    expect(PROGRAM_REGISTRY.ielts.step_skills).toEqual(['writing', 'speaking']);
+    const rows = seed.sections.filter((s) => s.program === 'hsk' && HSKK_SECTION_CODES.includes(s.code as (typeof HSKK_SECTION_CODES)[number]));
+    expect(rows.map((r) => [r.level, r.code, r.questionCount, r.skill])).toEqual([
+      ['hskk_beginner', 'hskk_repeat', 15, 'speaking'],
+      ['hskk_beginner', 'hskk_listen_answer', 10, 'speaking'],
+      ['hskk_beginner', 'hskk_answer_question', 2, 'speaking'],
+      ['hskk_intermediate', 'hskk_repeat', 10, 'speaking'],
+      ['hskk_intermediate', 'hskk_describe_picture', 2, 'speaking'],
+      ['hskk_intermediate', 'hskk_answer_question', 2, 'speaking'],
+    ]);
+    for (const level of HSKK_LEVELS) expect(PROGRAM_REGISTRY.hsk.target.levels).not.toContain(level);
+    // Phần thi HSK 1–9 không có phần HSKK
+    expect(seed.sections.filter((s) => s.program === 'hsk' && !HSKK_LEVELS.includes(s.level as (typeof HSKK_LEVELS)[number])).every((s) => s.skill !== 'speaking')).toBe(true);
+    // HSKK không tự chấm → không vào luyện theo Part/sổ lỗi/chẩn đoán
+    expect(autoSectionCodes('hsk')).toEqual(['listening', 'reading']);
   });
 
   it('dạng câu của registry đều có trong seed question_types', () => {

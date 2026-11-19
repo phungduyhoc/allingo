@@ -12,8 +12,30 @@ import { isCjk, kataToHira, normalizeKana } from '../text/cjk.js';
  */
 
 // ----------------------------------------------------------------------------- Nhiệm vụ Speaking
-/** D8: + luyện nói JLPT (JLPT thật không thi nói – bài luyện tập, thang 0–5 của Allingo, prompt grade_speaking_jlpt) */
-export const SPEAKING_TASK_TYPES = ['ielts_part1', 'ielts_part2', 'ielts_part3', 'toeic_s_q1_2', 'toeic_s_q3_4', 'toeic_s_q5_7', 'toeic_s_q8_10', 'toeic_s_q11', 'jlpt_read_aloud', 'jlpt_self_intro', 'jlpt_situational', 'jlpt_retell'] as const;
+/**
+ * D8: + luyện nói JLPT (JLPT thật không thi nói – bài luyện tập, thang 0–5 của Allingo, prompt grade_speaking_jlpt); + HSKK Sơ cấp
+ * (`hskk_b_*`) / Trung cấp (`hskk_i_*`) – grade_speaking_hskk, thang câu 0–4 (nhắc lại, nghe trả lời) hoặc 0–10.
+ */
+export const SPEAKING_TASK_TYPES = [
+  'ielts_part1',
+  'ielts_part2',
+  'ielts_part3',
+  'toeic_s_q1_2',
+  'toeic_s_q3_4',
+  'toeic_s_q5_7',
+  'toeic_s_q8_10',
+  'toeic_s_q11',
+  'jlpt_read_aloud',
+  'jlpt_self_intro',
+  'jlpt_situational',
+  'jlpt_retell',
+  'hskk_b_repeat',
+  'hskk_b_listen_answer',
+  'hskk_b_answer',
+  'hskk_i_repeat',
+  'hskk_i_picture',
+  'hskk_i_answer',
+] as const;
 export type SpeakingTaskType = (typeof SPEAKING_TASK_TYPES)[number];
 export const speakingTaskTypeSchema = z.enum(SPEAKING_TASK_TYPES);
 
@@ -21,9 +43,22 @@ export interface SpeakingTaskDef {
   type: SpeakingTaskType;
   program: ProgramCode;
   section_code: string;
-  ai_task: 'grade_speaking_ielts' | 'grade_speaking_toeic' | 'grade_speaking_jlpt';
-  /** Biến `part` (IELTS: 1|2|3) hoặc `question_type` (TOEIC/JLPT) của prompt */
-  prompt_type: '1' | '2' | '3' | 'q1_2_read_aloud' | 'q3_4_describe_picture' | 'q5_7_respond_questions' | 'q8_10_respond_with_info' | 'q11_express_opinion' | 'jlpt_read_aloud' | 'jlpt_self_intro' | 'jlpt_situational' | 'jlpt_retell';
+  ai_task: 'grade_speaking_ielts' | 'grade_speaking_toeic' | 'grade_speaking_jlpt' | 'grade_speaking_hskk';
+  /** Biến `part` (IELTS: 1|2|3) hoặc `question_type` (TOEIC/JLPT/HSKK) của prompt */
+  prompt_type:
+    | '1'
+    | '2'
+    | '3'
+    | 'q1_2_read_aloud'
+    | 'q3_4_describe_picture'
+    | 'q5_7_respond_questions'
+    | 'q8_10_respond_with_info'
+    | 'q11_express_opinion'
+    | 'jlpt_read_aloud'
+    | 'jlpt_self_intro'
+    | 'jlpt_situational'
+    | 'jlpt_retell'
+    | HskkQuestionType;
   /** Số câu đại diện gửi prompt TOEIC (question_number) */
   question_number: number | null;
   rubric_code: string;
@@ -50,6 +85,16 @@ const toeic = (type: SpeakingTaskType, section: string, promptType: SpeakingTask
  */
 const jlpt = (type: Extract<SpeakingTaskType, `jlpt_${string}`>, prep: number, resp: number, credits: number, scripted = false): SpeakingTaskDef => ({ type, program: 'jlpt', section_code: 'speaking', ai_task: 'grade_speaking_jlpt', prompt_type: type, question_number: null, rubric_code: 'jlpt_speaking_practice', prep_sec: prep, response_sec: resp, scale: 'points', max_score: 5, accept_min_ms: 3_000, short_ms: Math.round(resp * 300), scripted, credits });
 
+/** D8 – biến `question_type` của grade_speaking_hskk */
+export type HskkQuestionType = 'hskk_repeat' | 'hskk_listen_answer' | 'hskk_answer_question' | 'hskk_describe_picture';
+/**
+ * D8 – HSKK (phần thi `hskk_*` của HSK, cấp theo catalog.sections.level): rubric `hskk_speaking`, nhắc lại/nghe trả lời thang 0–4
+ * (2 credit), trả lời câu hỏi/nhìn tranh 0–10 (7 credit – prompt registry `credits_cost: 7` là mức tối đa). Nhắc lại có văn bản mẫu
+ * (`listen_text` – câu nghe) cho đánh giá phát âm zh-CN. Thời gian = HSKK_TIMING (ước tính Allingo – A428). Câu ngắn: nhận ghi âm từ
+ * 1,5 s (câu nhắc lại 5–12 chữ).
+ */
+const hskk = (type: Extract<SpeakingTaskType, `hskk_${string}`>, qtype: HskkQuestionType, prep: number, resp: number, max: 4 | 10, credits: number, scripted = false): SpeakingTaskDef => ({ type, program: 'hsk', section_code: qtype, ai_task: 'grade_speaking_hskk', prompt_type: qtype, question_number: null, rubric_code: 'hskk_speaking', prep_sec: prep, response_sec: resp, scale: 'points', max_score: max, accept_min_ms: max === 4 ? 1_500 : 3_000, short_ms: max === 4 ? 2_000 : Math.round(resp * 300), scripted, credits });
+
 export const SPEAKING_TASKS: Readonly<Record<SpeakingTaskType, SpeakingTaskDef>> = {
   ielts_part1: ielts('ielts_part1', '1', 0, 120, 30_000),
   ielts_part2: ielts('ielts_part2', '2', 60, 120, 60_000),
@@ -64,10 +109,31 @@ export const SPEAKING_TASKS: Readonly<Record<SpeakingTaskType, SpeakingTaskDef>>
   jlpt_self_intro: jlpt('jlpt_self_intro', 30, 60, 5),
   jlpt_situational: jlpt('jlpt_situational', 30, 45, 5),
   jlpt_retell: jlpt('jlpt_retell', 20, 60, 5),
+  // D8 – HSKK: Sơ cấp nhắc lại 10 s / nghe trả lời 12 s (không chuẩn bị), trả lời câu hỏi 90 + 90 s; Trung cấp nhắc lại 15 s,
+  // nhìn tranh / trả lời câu hỏi 120 + 120 s (A428)
+  hskk_b_repeat: hskk('hskk_b_repeat', 'hskk_repeat', 0, 10, 4, 2, true),
+  hskk_b_listen_answer: hskk('hskk_b_listen_answer', 'hskk_listen_answer', 0, 12, 4, 2),
+  hskk_b_answer: hskk('hskk_b_answer', 'hskk_answer_question', 90, 90, 10, 7),
+  hskk_i_repeat: hskk('hskk_i_repeat', 'hskk_repeat', 0, 15, 4, 2, true),
+  hskk_i_picture: hskk('hskk_i_picture', 'hskk_describe_picture', 120, 120, 10, 7),
+  hskk_i_answer: hskk('hskk_i_answer', 'hskk_answer_question', 120, 120, 10, 7),
 };
 
 export function speakingTaskOf(taskType: string | null | undefined): SpeakingTaskDef | null {
   return taskType && taskType in SPEAKING_TASKS ? SPEAKING_TASKS[taskType as SpeakingTaskType] : null;
+}
+
+/** D8 – cấp HSKK của dạng câu (`hskk_b_*` Sơ cấp, `hskk_i_*` Trung cấp); dạng khác → null */
+export function hskkLevelOfTask(taskType: string | null | undefined): 'hskk_beginner' | 'hskk_intermediate' | null {
+  if (!taskType || !(taskType in SPEAKING_TASKS) || SPEAKING_TASKS[taskType as SpeakingTaskType].ai_task !== 'grade_speaking_hskk') return null;
+  return taskType.startsWith('hskk_b_') ? 'hskk_beginner' : 'hskk_intermediate';
+}
+
+/** D8 – dạng câu HSKK theo cấp + phần (nguồn nội dung `HskkItemSource.part`); tổ hợp không có trong đề thật → null */
+export function hskkTaskTypeOf(level: string, part: string): SpeakingTaskType | null {
+  const b: Record<string, SpeakingTaskType> = { repeat: 'hskk_b_repeat', listen_answer: 'hskk_b_listen_answer', answer_question: 'hskk_b_answer' };
+  const i: Record<string, SpeakingTaskType> = { repeat: 'hskk_i_repeat', describe_picture: 'hskk_i_picture', answer_question: 'hskk_i_answer' };
+  return (level === 'hskk_beginner' ? b[part] : level === 'hskk_intermediate' ? i[part] : undefined) ?? null;
 }
 
 export function speakingTasksOf(program: string): SpeakingTaskDef[] {
@@ -156,8 +222,10 @@ export const speakingTaskSchema = z.object({
   language: z.enum(['en', 'ja', 'zh']),
   /** D8: tiếng Nhật có thể chứa chú âm `{漢字|かな}` (RubyText) */
   stem: z.string(),
-  /** IELTS Part 1/3, TOEIC Q5–7/Q8–10: các câu hỏi (trả lời liên tiếp trong một ghi âm) */
+  /** IELTS Part 1/3, TOEIC Q5–7/Q8–10: các câu hỏi (trả lời liên tiếp trong một ghi âm); D8 HSKK 回答问题: câu hỏi hiện trên màn hình */
   questions: z.array(z.string()),
+  /** D8 – HSKK: pinyin có dấu thanh của từng câu hỏi trong `questions` (cùng thứ tự); vắng với chương trình khác */
+  questions_pinyin: z.array(z.string()).optional(),
   /** IELTS Part 2: gợi ý trên cue card; D8: JLPT tự giới thiệu – các ý cần nói */
   cue_points: z.array(z.string()),
   /** TOEIC Q1–2 / D8 JLPT: đoạn đọc to (JLPT có chú âm – văn bản mẫu chấm phát âm là bản bỏ chú âm) */

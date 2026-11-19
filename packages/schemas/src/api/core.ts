@@ -208,6 +208,11 @@ export const programSchema = z.object({
   skills: z.array(z.string()).optional(),
   /** D8: kỹ năng chỉ luyện tập, không thuộc kỳ thi/thang điểm (JLPT: speaking) */
   practice_skills: z.array(z.string()).optional(),
+  /**
+   * D8: kỹ năng làm theo BƯỚC ở Exam Mode (đề đầy đủ chấm AI từng câu – `sw_format`): đề có câu thuộc kỹ năng này chỉ mở
+   * `mode = exam` (400 `exam_only`). TOEIC speaking/writing, IELTS writing/speaking, HSK speaking (HSKK)
+   */
+  step_skills: z.array(z.string()).optional(),
   /** Số đề đã phát hành */
   published_test_sets: z.number().int().min(0).optional(),
   /** Dạng câu hỗ trợ (registry) */

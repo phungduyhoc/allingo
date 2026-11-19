@@ -1,7 +1,7 @@
 import { Inject, Injectable, type OnModuleInit } from '@nestjs/common';
 import { and, eq, inArray } from 'drizzle-orm';
 import { schema } from '@allingo/db';
-import { DOMAIN_EVENTS, JOB_NAMES, SPEAKING_RESPONSE_GRACE_MS, speechLocaleOf, unitCount, type GradeSpeakingIeltsOutput, type GradeSpeakingJlptOutput, type GradeSpeakingToeicOutput, type ProgramCode, type SpeakingTaskDef, type SubmissionGradedEvent } from '@allingo/schemas';
+import { DOMAIN_EVENTS, JOB_NAMES, SPEAKING_RESPONSE_GRACE_MS, speechLocaleOf, unitCount, type GradeSpeakingHskkOutput, type GradeSpeakingIeltsOutput, type GradeSpeakingJlptOutput, type GradeSpeakingToeicOutput, type ProgramCode, type SpeakingTaskDef, type SubmissionGradedEvent } from '@allingo/schemas';
 import { CLOCK, type Clock } from '../../../shared/clock/clock.module.js';
 import { DbService } from '../../../shared/db/db.module.js';
 import { OutboxService } from '../../../shared/events/outbox.service.js';
@@ -14,20 +14,22 @@ import { pronunciationBandFromPa, SpeechAnalysisService, SpeechProviderError } f
 import { UploadsService } from '../uploads.service.js';
 import { failureCodeOf } from '../writing/writing-grader.service.js';
 import type { NormalizedResult } from '../writing/writing-result.js';
-import { normalizeIeltsSpeaking, normalizeJlptSpeaking, normalizeToeicSpeaking, pronunciationReference, pronunciationRow, speakingVariables, type SpeechFacts } from './speaking-result.js';
+import { normalizeHskkSpeaking, normalizeIeltsSpeaking, normalizeJlptSpeaking, normalizeToeicSpeaking, pronunciationReference, pronunciationRow, speakingVariables, type SpeechFacts } from './speaking-result.js';
 import { SpeakingTasksService } from './speaking-tasks.service.js';
 
 const { learnSubmissions, learnGradingResults, learnPronunciationScores, learnRecordings } = schema;
 
-type SpeakingOutput = GradeSpeakingIeltsOutput | GradeSpeakingToeicOutput | GradeSpeakingJlptOutput;
+type SpeakingOutput = GradeSpeakingIeltsOutput | GradeSpeakingToeicOutput | GradeSpeakingJlptOutput | GradeSpeakingHskkOutput;
 
-/** Chuẩn hoá đầu ra AI theo tác vụ – D8: JLPT thang 0–5 riêng (không band IELTS, không điểm TOEIC/JLPT) */
+/** Chuẩn hoá đầu ra AI theo tác vụ – D8: JLPT thang 0–5 riêng (không band IELTS, không điểm TOEIC/JLPT); HSKK thang câu 0–4/0–10 + trần nhắc lại */
 export function normalizeSpeaking(def: SpeakingTaskDef, data: SpeakingOutput, facts: SpeechFacts, pronBand: number | null): NormalizedResult & { connectors_used: string[] } {
   switch (def.ai_task) {
     case 'grade_speaking_ielts':
       return normalizeIeltsSpeaking(def, data as GradeSpeakingIeltsOutput, facts, pronBand);
     case 'grade_speaking_jlpt':
       return normalizeJlptSpeaking(def, data as GradeSpeakingJlptOutput, facts);
+    case 'grade_speaking_hskk':
+      return normalizeHskkSpeaking(def, data as GradeSpeakingHskkOutput, facts);
     default:
       return normalizeToeicSpeaking(def, data as GradeSpeakingToeicOutput, facts);
   }

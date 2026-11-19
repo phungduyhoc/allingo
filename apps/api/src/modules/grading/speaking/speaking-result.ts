@@ -1,5 +1,5 @@
-import { hasRuby, locateQuote, rubyToPlain, unitCount, type CriterionFeedback, type GradeSpeakingIeltsOutput, type GradeSpeakingJlptOutput, type GradeSpeakingToeicOutput, type PronunciationScore, type SpeakingTaskDef, type ToneScore } from '@allingo/schemas';
-import { countFillers, ieltsSpeakingBand, speakingConfidence, speechRate, toeicSpeakingQuestionScore, type SpeechLang } from '@allingo/scoring';
+import { hasRuby, hskkLevelOfTask, locateQuote, rubyToPlain, unitCount, type CriterionFeedback, type GradeSpeakingHskkOutput, type GradeSpeakingIeltsOutput, type GradeSpeakingJlptOutput, type GradeSpeakingToeicOutput, type PronunciationScore, type SpeakingTaskDef, type ToneScore } from '@allingo/schemas';
+import { countFillers, hskkRepeatCap, ieltsSpeakingBand, speakingConfidence, speechRate, toeicSpeakingQuestionScore, type SpeechLang } from '@allingo/scoring';
 import { toneIssues, toneScores } from '../../speech/index.js';
 import type { NormalizedResult, StoredError } from '../writing/writing-result.js';
 
@@ -9,6 +9,8 @@ import type { NormalizedResult, StoredError } from '../writing/writing-result.js
  * từ PA (prompt: model chép lại), band tổng tính lại.
  * D8: luyện nói JLPT (grade_speaking_jlpt) – thang luyện tập 0–5 (KHÔNG band IELTS, không điểm JLPT); đề có chú âm `{漢字|かな}`
  * → mọi văn bản gửi model/PA đều bỏ chú âm (rubyToPlain).
+ * D8: HSKK (grade_speaking_hskk) – một câu thang 0–4 / 0–10; nhắc lại dùng câu nghe làm văn bản mẫu PA zh-CN và bị trần 2/4 khi
+ * completeness < 50 (server, sau chuẩn hoá); bài nói cải thiện có pinyin (`model_answer_meta.pinyin`).
  */
 
 export interface SpeakingPrompt {
@@ -20,8 +22,10 @@ export interface SpeakingPrompt {
   /** D8 – JLPT ứng xử tình huống: tình huống + người nghe (có chú âm) */
   situation?: string;
   listener?: string;
-  /** D8 – JLPT nghe rồi kể lại: văn bản đoạn nghe (bí mật – chỉ vào prompt chấm, không trả client) */
+  /** D8 – JLPT nghe rồi kể lại / HSKK nghe nhắc lại, nghe trả lời: văn bản đoạn/câu nghe (bí mật – chỉ vào prompt chấm, không trả client) */
   listen_text?: string;
+  /** D8 – HSKK 回答问题: pinyin của câu hỏi (hiển thị) */
+  questions_pinyin?: string[];
   image_description?: string;
   prep_seconds?: number;
   response_seconds?: number;
@@ -33,10 +37,12 @@ export interface SpeakingPrompt {
 
 /**
  * D8: văn bản mẫu của đánh giá phát âm cho bài có kịch bản (đọc to): đoạn đọc BỎ chú âm – Azure/STT không hiểu `{漢字|かな}`;
- * tiếng Anh không có chú âm nên giữ nguyên. Bài không kịch bản → null (PA không văn bản mẫu).
+ * tiếng Anh không có chú âm nên giữ nguyên. HSKK nghe nhắc lại: câu nghe (`listen_text`) – completeness của PA đo phần câu đã
+ * nhắc lại (trần điểm). Bài không kịch bản → null (PA không văn bản mẫu).
  */
-export function pronunciationReference(def: Pick<SpeakingTaskDef, 'scripted'>, prompt: Pick<SpeakingPrompt, 'reading_text'>): string | null {
-  return def.scripted && prompt.reading_text ? rubyToPlain(prompt.reading_text) : null;
+export function pronunciationReference(def: Pick<SpeakingTaskDef, 'scripted'>, prompt: Pick<SpeakingPrompt, 'reading_text' | 'listen_text'>): string | null {
+  const text = prompt.reading_text ?? prompt.listen_text;
+  return def.scripted && text ? rubyToPlain(text) : null;
 }
 
 /** Kết quả phân tích giọng nói tối thiểu cần cho chấm (SpeechAnalysis của module speech) */
@@ -103,9 +109,42 @@ export function jlptPromptMaterial(def: SpeakingTaskDef, prompt: SpeakingPrompt)
   return material;
 }
 
-/** Biến Handlebars cho grade_speaking_ielts / grade_speaking_toeic / grade_speaking_jlpt (không PII; transcript trong <user_input>) */
+/**
+ * D8 – `prompt_material` của grade_speaking_hskk theo phần: nhắc lại → `reference_sentence` (câu nghe), nghe trả lời →
+ * `heard_question`, trả lời câu hỏi → `question_text`, nhìn tranh → `picture_description` (mô tả tranh – bí mật với người học).
+ */
+export function hskkPromptMaterial(def: SpeakingTaskDef, prompt: SpeakingPrompt): Record<string, unknown> {
+  const material: Record<string, unknown> = { instructions: prompt.stem };
+  if (def.prompt_type === 'hskk_repeat' && prompt.listen_text) material.reference_sentence = prompt.listen_text;
+  if (def.prompt_type === 'hskk_listen_answer' && prompt.listen_text) material.heard_question = prompt.listen_text;
+  if (def.prompt_type === 'hskk_answer_question') material.question_text = (prompt.questions ?? []).join(' ') || prompt.stem;
+  if (def.prompt_type === 'hskk_describe_picture' && prompt.image_description) material.picture_description = prompt.image_description;
+  return material;
+}
+
+/** D8: biến `level` của grade_speaking_hskk theo dạng câu (hskk_b_* → beginner, hskk_i_* → intermediate) */
+export const hskkPromptLevel = (def: Pick<SpeakingTaskDef, 'type'>): 'beginner' | 'intermediate' => (hskkLevelOfTask(def.type) === 'hskk_intermediate' ? 'intermediate' : 'beginner');
+
+/** Biến Handlebars cho grade_speaking_ielts / grade_speaking_toeic / grade_speaking_jlpt / grade_speaking_hskk (không PII; transcript trong <user_input>) */
 export function speakingVariables(def: SpeakingTaskDef, prompt: SpeakingPrompt, facts: SpeechFacts, opts: { targetBand: number | null; pronunciationBand: number | null; level?: string | null }): Record<string, unknown> {
   const durationSec = facts.durationMs !== null ? Math.round(facts.durationMs / 100) / 10 : 0;
+  if (def.ai_task === 'grade_speaking_hskk') {
+    // D8: độ dài tính ở server (prompt cấm model tự đếm) – số chữ Hán (unitCount), chữ/phút, từ đệm tiếng Trung; tone_issues trong pa_summary
+    const rate = speechRate(facts.transcript, facts.durationMs, 'zh');
+    return {
+      level: hskkPromptLevel(def),
+      question_type: def.prompt_type,
+      question_number: prompt.question_number ?? 1,
+      time_limit_sec: prompt.response_seconds ?? def.response_sec,
+      duration_sec: durationSec,
+      char_count: unitCount(facts.transcript),
+      chars_per_min: rate.value,
+      filler_count: countFillers(facts.transcript, 'zh'),
+      prompt_material: hskkPromptMaterial(def, prompt),
+      pa_summary: paSummary(facts, null),
+      transcript: facts.transcript,
+    };
+  }
   if (def.ai_task === 'grade_speaking_jlpt') {
     // D8: độ dài tính ở server (prompt cấm model tự đếm): số chữ (unitCount) và chữ/phút; từ đệm tiếng Nhật
     const rate = speechRate(facts.transcript, facts.durationMs, 'ja');
@@ -254,6 +293,47 @@ export function normalizeJlptSpeaking(def: SpeakingTaskDef, out: GradeSpeakingJl
     errors: locate(facts.transcript, out.errors),
     model_answer: plain || null,
     model_answer_meta: { target_band: null, highlights: [], ruby: ruby && hasRuby(ruby) ? ruby : null },
+    confidence,
+    connectors_used: [],
+  };
+}
+
+/**
+ * D8 – HSKK (một câu, thang câu 0–4 / 0–10 – ƯỚC TÍNH Allingo): điểm nguyên trong [0, max] (không có lời nói → 0); câu nghe nhắc
+ * lại có PA completeness < 50 → tối đa 2/4 (`hskkRepeatCap`, cảnh báo `repeat_incomplete`); nhận xét theo chiều →
+ * `feedback.dimension_notes`; bài nói cải thiện → `model_answer`, pinyin → `model_answer_meta.pinyin`. Cờ too_short theo thời lượng.
+ */
+export function normalizeHskkSpeaking(def: SpeakingTaskDef, out: GradeSpeakingHskkOutput, facts: SpeechFacts): NormalizedResult & { connectors_used: string[] } {
+  const hasSpeech = facts.transcript.trim().length > 0;
+  const base = toeicSpeakingQuestionScore(out.score, def.max_score, { hasSpeech });
+  const cap = def.prompt_type === 'hskk_repeat' ? hskkRepeatCap(base, facts.assessment?.completeness ?? null) : { score: base, capped: false };
+  const score = cap.score;
+  const tooShort = facts.durationMs !== null && facts.durationMs < def.short_ms;
+  const confidence = speakingConfidence(out.confidence, { too_short: tooShort }, facts.sttConfidence);
+  const flags = { too_short: tooShort, off_topic: false, memorized_script: false, language_mismatch: false, repeat_incomplete: cap.capped };
+  const notes = Object.fromEntries(Object.entries(out.dimension_notes).filter(([, v]) => v.trim().length > 0));
+  const pinyin = out.improved_response_pinyin.trim();
+  return {
+    rubric_code: def.rubric_code,
+    overall: score,
+    criterion_scores: { score },
+    feedback: {
+      summary: out.rationale,
+      by_criterion: {},
+      fix_first: null,
+      requirements_met: [],
+      dimension_notes: notes,
+      flags,
+      warnings: [...(cap.capped ? ['repeat_incomplete'] : []), ...(tooShort ? ['too_short'] : []), ...(confidence === 'low' ? ['low_confidence'] : [])],
+      scale: 'points',
+      max_score: def.max_score,
+      word_count: unitCount(facts.transcript),
+      min_words: 0,
+      model_overall: out.score,
+    },
+    errors: locate(facts.transcript, out.errors),
+    model_answer: out.improved_response.trim() || null,
+    model_answer_meta: { target_band: null, highlights: [], pinyin: pinyin || null },
     confidence,
     connectors_used: [],
   };

@@ -235,3 +235,4 @@ export * from './speaking.js';
 export * from './toeic-sw.js';
 export * from './ielts-full.js';
 export * from './jlpt-hsk.js';
+export * from './hskk.js';

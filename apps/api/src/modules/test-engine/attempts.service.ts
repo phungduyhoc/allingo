@@ -233,7 +233,9 @@ export class AttemptsService {
     const nowMs = Date.now();
     // C3: Exam Mode – audio part đã hết cửa sổ phát không còn URL (nghe một lần, ràng buộc phía server)
     const closed = fmt && row.mode === 'exam' ? this.closedListenAssets(fmt, draft, nowMs) : new Set<string>();
-    const withheld = row.status === 'in_progress' ? closed : new Set<string>();
+    // D8: đề HSKK – audio câu nghe chỉ cấp URL trong cửa sổ nghe của bước đang làm (bước chưa tới/đã qua → không có URL)
+    const stepAudio = draft.toeic_sw && row.mode === 'exam' && row.status === 'in_progress' ? this.sw.withheldAudio(draft.toeic_sw, this.swFirstStart(draft, row, nowMs), nowMs) : new Set<string>();
+    const withheld = row.status === 'in_progress' ? new Set([...closed, ...stepAudio]) : new Set<string>();
     const publicQs = this.numbered(row.programCode, visible, await this.catalog.toPublic(visible, { revealTranscript: false }), withheld, draft.toeic_sw?.kind === 'ielts_ws');
     const answers = await this.dbs.db.select().from(learnAttemptAnswers).where(and(eq(learnAttemptAnswers.attemptId, attemptId), gte(learnAttemptAnswers.createdAt, row.startedAt)));
     const draftAnswers: AttemptAnswerInput[] = answers.filter((a) => a.answer).map((a) => ({ question_id: a.questionId, answer: a.answer as AnswerInput, time_spent_ms: a.timeSpentMs ?? undefined, flagged: a.flagged }));
@@ -574,11 +576,13 @@ export class AttemptsService {
    * TTL 10′ của URL ký. Chỉ chủ attempt; người khác → 404 (không lộ sự tồn tại). Mọi trạng thái (Review cần nghe lại).
    */
   async media(userId: string, attemptId: string): Promise<AttemptMediaList> {
-    const [row] = await this.dbs.db.select({ userId: learnAttempts.userId, draftState: learnAttempts.draftState, mode: learnAttempts.mode, status: learnAttempts.status }).from(learnAttempts).where(eq(learnAttempts.id, attemptId)).limit(1);
+    const [row] = await this.dbs.db.select({ userId: learnAttempts.userId, draftState: learnAttempts.draftState, mode: learnAttempts.mode, status: learnAttempts.status, startedAt: learnAttempts.startedAt }).from(learnAttempts).where(eq(learnAttempts.id, attemptId)).limit(1);
     if (!row || row.userId !== userId) throw new NotFound('attempt', attemptId);
     const draft = attemptDraftStateSchema.parse(row.draftState ?? {});
     // C3: Exam Mode đang làm – không cấp lại URL audio part Listening đã hết cửa sổ phát (nghe một lần)
     const closed = draft.ielts_format && row.mode === 'exam' && row.status === 'in_progress' ? this.closedListenAssets(draft.ielts_format, draft, Date.now()) : new Set<string>();
+    // D8: đề HSKK – chỉ audio của bước đang trong cửa sổ nghe
+    if (draft.toeic_sw && row.mode === 'exam' && row.status === 'in_progress') for (const id of this.sw.withheldAudio(draft.toeic_sw, this.swFirstStart(draft, row))) closed.add(id);
     const assetIds = (await this.catalog.assetIdsForVersions([...new Set(draft.question_order.map((q) => q.question_version_id))])).filter((id) => !closed.has(id));
     const urls = await this.catalog.mediaUrls(assetIds);
     return { data: [...urls.values()].filter((u) => u.url).map((u) => ({ id: u.id, kind: u.kind, url: u.url, expires_at: u.expires_at })) };

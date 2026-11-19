@@ -31,6 +31,23 @@ export {
   type CjkShadowingSet,
   type CjkShadowingSentence,
 } from './cjk/index.js';
+// D8 – HSKK Sơ cấp / Trung cấp (đề đầy đủ theo bước + ngân hàng luyện nói)
+export {
+  HSKK_BEGINNER_01,
+  HSKK_INTERMEDIATE_01,
+  HSKK_PRACTICE,
+  HSKK_IMAGES,
+  HSKK_FULL_TESTS,
+  HSKK_TEST_DURATION_SEC,
+  HSKK_SECTION_OF_PART,
+  hskkAudioKey,
+  hskkSpeakingContent,
+  type HskkItemSource,
+  type HskkTestSource,
+  type HskkImage,
+  type HskkLevel,
+  type HskkPart,
+} from './hskk/index.js';
 export {
   IELTS_FULL4_TESTS,
   IELTS_FULL_01,

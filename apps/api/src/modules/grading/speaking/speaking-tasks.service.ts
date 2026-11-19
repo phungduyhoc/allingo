@@ -27,6 +27,8 @@ const SPEAKING_PROGRAMS: readonly ProgramCode[] = [...new Set(SPEAKING_TASK_TYPE
  * Không trả `image_description`/answer_key; `reading_text` (TOEIC đọc to) là đề nên được trả.
  * D8: luyện nói JLPT (phần thi `speaking` chỉ luyện tập) – cần thêm cờ ra mắt `ff.grading.speaking_cjk`; KHÔNG trả `listen_text`
  * (đoạn nghe của bài kể lại – chỉ trả `audio` URL ký); chữ tiếng Nhật giữ chú âm `{漢字|かな}` (web hiển thị furigana).
+ * D8 – HSKK: ngân hàng luyện (câu không thuộc đề `full`) của 6 dạng `hskk_*` – cùng cờ CJK; nghe nhắc lại/nghe trả lời chỉ có
+ * `audio` (câu nghe bí mật tới khi nộp – Submission.author_meta), trả lời câu hỏi có `questions` + `questions_pinyin`, nhìn tranh có `image`.
  */
 @Injectable()
 export class SpeakingTasksService {
@@ -53,6 +55,7 @@ export class SpeakingTasksService {
         situation: c.situation,
         listener: c.listener,
         listen_text: c.listen_text,
+        questions_pinyin: c.questions_pinyin,
         image_description: c.image_description,
         prep_seconds: c.prep_seconds,
         response_seconds: c.response_seconds,
@@ -187,6 +190,8 @@ export class SpeakingTasksService {
       language: speakingLanguageOf(t.def.program),
       stem: t.prompt.stem,
       questions: t.prompt.questions ?? [],
+      // D8 – HSKK: pinyin câu hỏi (chỉ khi đề có)
+      ...(t.prompt.questions_pinyin?.length ? { questions_pinyin: t.prompt.questions_pinyin } : {}),
       cue_points: t.prompt.cue_points ?? [],
       reading_text: t.prompt.reading_text ?? null,
       info_text: t.prompt.info_text ?? null,

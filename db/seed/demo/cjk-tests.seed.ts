@@ -34,6 +34,7 @@ import {
 } from './seed-helpers.js';
 import type { SeedMediaSource } from './listening-01.seed.js';
 import type { ScriptSegment } from './toeic-listening-01.js';
+import { hskkMediaSources } from './hskk.seed.js';
 
 /**
  * Đợt 4 – đề JLPT N3 và HSK 3 tự biên soạn (nội dung: `packages/schemas/src/content/cjk/`, dùng chung với web mock): mỗi chương
@@ -74,7 +75,10 @@ export function jlptRetellTtsSource(src: JlptSpeakingSource): Extract<SeedMediaS
   return { type: 'tts', segments: [{ speaker: 'N', accent: 'ja', text: rubyToPlain(src.listen_text), ...(hasRuby(src.listen_text) ? { ruby: src.listen_text } : {}) }], gap_ms: 0, locale: 'ja-JP' };
 }
 
-/** Nguồn media (TTS từng lời thoại) theo khoá seed của asset – cho `seed:media`; D8: + đoạn nghe của bài luyện nói JLPT kể lại */
+/**
+ * Nguồn media (TTS từng lời thoại) theo khoá seed của asset – cho `seed:media`; D8: + đoạn nghe của bài luyện nói JLPT kể lại,
+ * + câu nghe TTS zh-CN và tranh SVG của HSKK (hskkMediaSources)
+ */
 export function cjkMediaSources(): Map<string, SeedMediaSource> {
   const out = new Map<string, SeedMediaSource>();
   for (const test of CJK_FULL_TESTS)
@@ -84,6 +88,7 @@ export function cjkMediaSources(): Map<string, SeedMediaSource> {
     const tts = jlptRetellTtsSource(src);
     if (tts) out.set(jlptRetellAudioKey(src), tts);
   }
+  for (const [key, src] of hskkMediaSources()) out.set(key, src);
   return out;
 }
 

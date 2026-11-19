@@ -11,6 +11,7 @@ export { seedToeicSwFull, toeicSwMediaSources } from './demo/toeic-sw-full.seed.
 export { writingDemoMediaSources, writingDemoItems, seedWritingDemo, WRITING_DEMO_TEST_CODE } from './demo/writing-demo.seed.js';
 export { ieltsFullMediaSources, seedIeltsFull, enableIeltsLaunchFlag, IELTS_LAUNCH_FLAG } from './demo/ielts-full.seed.js';
 export { cjkMediaSources, jlptRetellTtsSource, seedCjkTests } from './demo/cjk-tests.seed.js';
+export { seedHskk, hskkDemoItems, hskkMediaSources, hskkTtsSource, HSKK_PRACTICE_CODE, type HskkDemoItem } from './demo/hskk.seed.js';
 export {
   LISTENING_FULL_01,
   LISTENING_DRILLS,

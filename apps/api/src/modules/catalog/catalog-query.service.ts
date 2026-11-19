@@ -180,6 +180,8 @@ export class CatalogQueryService {
           skills: [...(def?.skills ?? [])],
           // D8: kỹ năng chỉ luyện tập (JLPT speaking) – tách khỏi `skills` để thang điểm/mục tiêu/đề không đổi
           practice_skills: [...(def?.practice_skills ?? [])],
+          // D8: kỹ năng làm theo bước ở Exam Mode (đề chứa kỹ năng này chỉ mở mode = exam – TOEIC S/W, IELTS W/S, HSKK)
+          step_skills: [...(def?.step_skills ?? [])],
           published_test_sets: n,
           question_types: [...(def?.question_types ?? [])],
         };

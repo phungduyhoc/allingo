@@ -67,6 +67,8 @@ const SKILLS: SkillSeed[] = [
   { program: 'hsk', code: 'listening', name: { vi: 'Nghe', en: 'Listening' }, sortOrder: 1 },
   { program: 'hsk', code: 'reading', name: { vi: 'Đọc', en: 'Reading' }, sortOrder: 2 },
   { program: 'hsk', code: 'writing', name: { vi: 'Viết', en: 'Writing' }, sortOrder: 3 },
+  // D8: HSKK – kỳ thi nói của HSK (đề theo bước, thang 0–100 riêng – không vào thang 0–300/mục tiêu cấp HSK)
+  { program: 'hsk', code: 'speaking', name: { vi: 'Nói (HSKK)', en: 'Speaking (HSKK)' }, sortOrder: 4 },
 ];
 
 type SectionSeed = {
@@ -474,7 +476,38 @@ const hskSections: SectionSeed[] = hskLevels.flatMap((level, i) => [
     : []),
 ]);
 
-const SECTIONS = [...toeicSections, ...ieltsSections, ...jlptSections, ...jlptPracticeSections, ...hskSections];
+/**
+ * D8 – phần thi HSKK theo cấp (`level` = hskk_beginner | hskk_intermediate – KHÔNG thuộc cấp HSK 1–9 của mục tiêu/thang 0–300):
+ * Sơ cấp 听后重复 15 · 听后回答 10 · 回答问题 2; Trung cấp 听后重复 10 · 看图说话 2 · 回答问题 2. Thời lượng phần (giây) là ước tính
+ * tổng các bước (nghe + chuẩn bị + nói – A428); đồng hồ thật theo bước (sw_format). `rules.step_format = hskk`.
+ */
+const HSKK_SECTION_NAMES: Record<string, { vi: string; en: string }> = {
+  hskk_repeat: { vi: 'Nghe và nhắc lại (听后重复)', en: 'Listen and repeat' },
+  hskk_listen_answer: { vi: 'Nghe và trả lời (听后回答)', en: 'Listen and answer' },
+  hskk_describe_picture: { vi: 'Nhìn tranh nói (看图说话)', en: 'Describe the picture' },
+  hskk_answer_question: { vi: 'Trả lời câu hỏi (回答问题)', en: 'Answer the questions' },
+};
+const hskkSection = (level: string, code: string, sortOrder: number, questionCount: number, durationSec: number): SectionSeed => ({
+  program: 'hsk',
+  skill: 'speaking',
+  code,
+  name: HSKK_SECTION_NAMES[code]!,
+  level,
+  sortOrder,
+  questionCount,
+  durationSec,
+  rules: { step_format: 'hskk' },
+});
+const hskkSections: SectionSeed[] = [
+  hskkSection('hskk_beginner', 'hskk_repeat', 81, 15, 210),
+  hskkSection('hskk_beginner', 'hskk_listen_answer', 82, 10, 160),
+  hskkSection('hskk_beginner', 'hskk_answer_question', 83, 2, 360),
+  hskkSection('hskk_intermediate', 'hskk_repeat', 91, 10, 210),
+  hskkSection('hskk_intermediate', 'hskk_describe_picture', 92, 2, 480),
+  hskkSection('hskk_intermediate', 'hskk_answer_question', 93, 2, 480),
+];
+
+const SECTIONS = [...toeicSections, ...ieltsSections, ...jlptSections, ...jlptPracticeSections, ...hskSections, ...hskkSections];
 
 const SUBSKILLS: Array<{ program: string; skill: string; code: string; name: { vi: string; en: string } }> = [
   { program: 'toeic', skill: 'reading', code: 'verb_tense', name: { vi: 'Thì động từ', en: 'Verb tenses' } },

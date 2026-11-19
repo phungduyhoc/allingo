@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { HSK3_FULL_01, JLPT_N3_FULL_01, JLPT_SPEAKING_N3, hasRuby, jlptRetellAudioKey, rubyToPlain } from '@allingo/schemas';
+import { HSK3_FULL_01, HSKK_FULL_TESTS, HSKK_IMAGES, HSKK_PRACTICE, JLPT_N3_FULL_01, JLPT_SPEAKING_N3, hasRuby, hskkAudioKey, jlptRetellAudioKey, rubyToPlain } from '@allingo/schemas';
 import { cjkMediaSources } from '../seed/index.js';
 
 /**
@@ -51,5 +51,18 @@ describe('cjkMediaSources (D8 – furigana JLPT)', () => {
     }
     // Bài không phải kể lại → không có audio
     for (const s of JLPT_SPEAKING_N3.filter((x) => x.task !== 'retell')) expect(sources.has(jlptRetellAudioKey(s))).toBe(false);
+  });
+
+  it('D8 – HSKK: mỗi câu nghe một lượt TTS zh-CN (Xiaoxiao/Yunxi xen kẽ), văn bản đúng listen_text; 4 tranh SVG', () => {
+    const all = [...HSKK_FULL_TESTS.flatMap((t) => t.items), ...HSKK_PRACTICE];
+    const listen = all.filter((s) => s.listen_text);
+    expect(listen.length).toBe(15 + 10 + 10 + 10 + 6);
+    for (const s of listen) {
+      const src = tts(hskkAudioKey(s));
+      expect(src.locale).toBe('zh-CN');
+      expect(src.segments).toEqual([{ speaker: s.question_number % 2 === 1 ? 'N' : 'M1', accent: 'zh', text: s.listen_text }]);
+    }
+    for (const s of all.filter((x) => !x.listen_text)) expect(sources.has(hskkAudioKey(s))).toBe(false);
+    for (const key of Object.keys(HSKK_IMAGES)) expect(sources.get(key)?.type).toBe('svg');
   });
 });
