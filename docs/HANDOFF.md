@@ -43,6 +43,31 @@ Mọi kiểm tra dưới đây chạy trong phiên cloud: Postgres 16 + pgvector
   - check_question nên dùng model khác họ với model sinh câu khi lên bản thật.
 - Sau khi merge: `pnpm schemas:gen-ai` (đã chạy), `pnpm db:seed --set core` (route `max_tokens`, fallback, `timeout_ms`, giá).
 
+**D8 – Nghe/nói tiếng Nhật, tiếng Trung (19/11/2026).** Chủ dự án chọn: HSK làm đề HSKK đầy đủ, JLPT làm shadowing + bài nói ngắn.
+Kế hoạch đã duyệt, ADR-0054, A412–A441, S231–S235.
+- Nhánh `feat/speech-d8-cjk-speaking` (nối tiếp `fix/ai-gateway-d7-claude-5-5`), chưa push. Commit theo giai đoạn:
+  - G0 spike Azure (29e78ce): zh-CN trả âm tiết pinyin có số thanh; ja-JP không có tên âm vị, không đo trọng âm cao độ;
+  - G1 lõi CJK (5f361c6): locale theo chương trình, đơn vị chữ, "nghi sai thanh", prosody chỉ en-US;
+  - G2 chép chính tả + lời thoại (941e12d): chấm theo chữ, gõ kana được, furigana lời thoại JLPT;
+  - G3 prompt (be5dac7): `grade_speaking_jlpt`, `grade_speaking_hskk` + eval kiểm khói 12 bài mỗi prompt;
+  - nội dung (5c66387, fa7fa24): 12 bài nói JLPT N3, 4 bộ shadowing ja/zh, HSKK 27 + 14 + 22 câu, 4 tranh SVG;
+  - G4 luyện nói JLPT (7d01c25): `practice_only` / `practice_skills`, cờ `ff.grading.speaking_cjk`;
+  - G5 HSKK (708fa40 backend, af41862 web): đề theo bước, nghe một lần ép ở server, quy đổi 0–100 ước tính.
+- Chạy thật trên API dev (Claude Sonnet 5.5 + Azure Speech, ghi âm sinh bằng TTS):
+  - HSKK nhắc lại đúng 4/4, bỏ nửa câu 1/4, nghe trả lời 4/4, trả lời câu hỏi quá ngắn 3/10, nhìn tranh 7/10;
+  - JLPT tình huống nói trống không với cấp trên 1/5 (AI chỉ đúng lỗi kính ngữ); shadowing ja/zh chấm được, zh có tones;
+  - chi phí mỗi câu $0,012–0,031, 6–20 s → ước tính đề HSKK Sơ cấp ~$0,35, Trung cấp ~$0,25.
+- Sửa sau chạy thật:
+  - chỉ báo thanh điệu khi có văn bản mẫu (A440 – nói tự do bị báo nhầm 14 âm tiết);
+  - prompt JLPT coi điểm 0 của kana đơn lẻ là nhiễu (A441);
+  - tài khoản demo `learner_pro` có Pro JLPT/HSK (A439 – gói Pro tính theo chương trình, trước đây 403).
+- Còn lại:
+  - người bản ngữ duyệt nội dung trước khi bật cờ ở production (S231);
+  - đọc to tiếng Nhật: nhận dạng PA lệch với giọng TTS (S233), cần thử ghi âm người thật;
+  - điểm HSKK/JLPT chưa hiệu chỉnh bằng bài có điểm giáo viên (S232, T5);
+  - HSKK Cao cấp (S234); ruby/HSKK trên mobile (S235).
+- Sau khi merge: `pnpm db:seed --set core,demo`, `pnpm --filter @allingo/api seed:media` (audio HSKK/JLPT mới, Azure).
+
 **Bộ cài dùng thử Windows (19/11/2026).** Chủ dự án yêu cầu "bản setup app trên Windows để cài và dùng thử".
 - Nhánh `feat/infra-windows-demo-installer`, nối tiếp `chore/release-d6-beta`, chưa push. ADR-0053, A401–A405, S228.
 - `bash infra/windows/build.sh` dựng `dist/windows/Allingo-Setup-0.9.0-beta.exe` (278 MB, gitignore; bản chép ra Windows ở `D:\Projects\Claude\Projects\Allingo\dist\windows\`). Bộ cài này:

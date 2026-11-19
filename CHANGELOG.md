@@ -39,6 +39,11 @@ thật (xem "Đã biết").
   kiểm câu AI sinh (Sonnet 5.5) có Claude làm dự phòng cuối; hội thoại giọng nói vẫn cần Gemini. AI kiểm câu không còn tốn lượt gọi
   model với câu đã xuất bản.
 
+- **Nghe/nói tiếng Nhật, tiếng Trung** (D8, ADR-0054): luyện nói JLPT N3 (đọc to, tự giới thiệu, tình huống, nghe rồi kể lại – AI
+  chấm 0–5, chỉ luyện tập); đề HSKK Sơ cấp/Trung cấp theo bước (nghe một lần, quy đổi 0–100 ước tính) + ngân hàng luyện; shadowing
+  tiếng Nhật/Trung có furigana/pinyin; chấm phát âm đúng ngôn ngữ, "có thể sai thanh" cho tiếng Trung; chép chính tả JLPT/HSK chấm
+  theo chữ (gõ kana được); lời thoại Xem lại có furigana. Sau cờ `ff.grading.speaking_cjk` (tắt ở production chờ duyệt bản ngữ).
+
 ### Đã biết (trước GA)
 - Chưa chạy với Azure/Cloudflare và credential thật; `terraform plan/apply` chưa chạy (chỉ `validate`).
 - Nội dung đề và bản dịch ja/ko/th cần người biên soạn/duyệt; văn bản pháp lý (điều khoản, riêng tư, hoàn tiền, giọng nói, B2B) chờ
