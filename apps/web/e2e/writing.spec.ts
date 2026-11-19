@@ -56,6 +56,9 @@ test('IELTS Task 2: viết → nộp → band theo tiêu chí → tự sửa l�
   await expect(page.getByTestId('submission-overall')).toHaveText(/^\d\.\d$/);
   await expect(page.getByTestId('submission-criteria').locator('[data-testid^="criterion-"]')).toHaveCount(4);
   await expect(page.getByTestId('model-answer')).toBeVisible();
+  // D7: hướng dẫn làm bài của tác giả cho đề đã nộp
+  await expect(page.getByTestId('author-guide')).toBeVisible();
+  await expect(page.getByTestId('author-guide-text')).not.toBeEmpty();
   await expect(page.getByTestId('submission-outline')).toContainText('Community work should be encouraged, not required');
   await expect(page.getByTestId('submission-outline')).toContainText('builds character and skills');
 

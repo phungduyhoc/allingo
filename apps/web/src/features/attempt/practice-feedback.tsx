@@ -62,7 +62,7 @@ export function PracticeFeedback({ feedback, checking, online }: { feedback: Fee
       {explanation ? (
         <div>
           <p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">{t('feedbackExplanation')}</p>
-          <p className="mt-1 leading-relaxed" data-testid="practice-explanation">
+          <p className="mt-1 leading-relaxed whitespace-pre-line" data-testid="practice-explanation">
             {explanation}
           </p>
         </div>

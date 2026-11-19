@@ -214,6 +214,12 @@ describe('C7 – đề TOEIC Speaking/Writing đầy đủ (integration)', () =>
     const detail = await c.call('GET', `/submissions/${sub}`);
     expect(detail.status).toBe(200);
     expect(detail.body.status).toBe('graded');
+    // D7: sau khi nộp đề – hướng dẫn của tác giả cho Q8; đang có đề Exam Mode khác chưa nộp → ẩn (§5.8)
+    expect(detail.body.author_explanation?.vi?.length ?? 0).toBeGreaterThan(50);
+    const next = await c.call('POST', '/attempts', { program: 'toeic', test_set_id: ts.id, mode: 'exam' });
+    expect(next.status).toBe(201);
+    const hidden = await c.call('GET', `/submissions/${sub}`);
+    expect(hidden.body).toMatchObject({ status: 'graded', author_explanation: null, author_model_answer: null });
     expect((await c.call('GET', '/me/submissions?kind=writing')).body.data).toHaveLength(0);
     // Danh sách đề hiện điểm 0–200 của lần làm
     const list = await c.call('GET', '/programs/toeic/test-sets?limit=100');

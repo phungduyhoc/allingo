@@ -198,6 +198,19 @@ export const MOCK_WRITING_TASKS: TaskSeed[] = [
 ];
 const TASKS = MOCK_WRITING_TASKS;
 
+/** D7: hướng dẫn + bài mẫu của tác giả trong mock (API thật lấy content.explanation / answer_key.model_answer của đề đã nộp) */
+export const MOCK_AUTHOR_GUIDE = {
+  writing: {
+    vi: 'Yêu cầu: trả lời đúng câu hỏi của đề, đủ số từ tối thiểu.\nCách làm:\n1. Đọc kỹ đề, gạch ý chính.\n2. Lập dàn ý: mở bài – 2 đoạn thân – kết luận.\n3. Viết, rồi dành 3 phút soát lỗi.\nCụm từ hữu ích: On the one hand… / In conclusion…',
+    en: 'Task: answer the exact question and meet the minimum word count.\nSteps:\n1. Underline the key ideas.\n2. Outline: intro – two body paragraphs – conclusion.\n3. Write, then proofread for 3 minutes.',
+  },
+  speaking: {
+    vi: 'Yêu cầu: trả lời trực tiếp câu hỏi rồi mở rộng bằng lý do và ví dụ.\nCách làm:\n1. Câu trả lời chính.\n2. Lý do.\n3. Ví dụ cụ thể của bản thân.\nCụm từ hữu ích: The main reason is… / For example…',
+    en: 'Task: answer directly, then extend with a reason and an example.\nSteps:\n1. Main answer.\n2. Reason.\n3. A personal example.',
+  },
+  modelAnswer: 'In my opinion, the benefits clearly outweigh the drawbacks. First, … Second, … In conclusion, …',
+} as const;
+
 const taskDto = (t: TaskSeed): Omit<WritingTask, 'my_last'> => {
   const def = WRITING_TASKS[t.task_type];
   return {
@@ -470,6 +483,8 @@ export function writingMock<R>(deps: WritingDeps<R>): { routes: R[] } {
           : null,
         credits_charged: s.result ? (SPEAKING_TASKS[st.task_type].credits ?? 80) : null,
         error_code: s.fail ? 'insufficient_credits' : null,
+        author_explanation: summary ? null : MOCK_AUTHOR_GUIDE.speaking,
+        author_model_answer: null,
         created_at: s.created_at,
         graded_at: s.graded_at,
       };
@@ -515,6 +530,8 @@ export function writingMock<R>(deps: WritingDeps<R>): { routes: R[] } {
       result,
       credits_charged: s.result ? costOf(task) : null,
       error_code: s.fail ? 'insufficient_credits' : null,
+      author_explanation: summary ? null : MOCK_AUTHOR_GUIDE.writing,
+      author_model_answer: summary ? null : MOCK_AUTHOR_GUIDE.modelAnswer,
       created_at: s.created_at,
       graded_at: s.graded_at,
     };

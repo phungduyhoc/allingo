@@ -1266,6 +1266,8 @@ export function createMockFetch(): typeof fetch {
           details: g.details ?? null,
           // Như API: giải thích cache kèm Review không có ai_task_id (đánh giá → gọi lại /ai/explain lấy ai_task_id)
           explanation: state.explanations[cacheKey] ? { ...state.explanations[cacheKey], ai_task_id: null, cached: true } : null,
+          // D7: như API – giải thích của tác giả (content.explanation) hiện sẵn ở Review
+          author_explanation: (q.content as { explanation?: Record<string, string> }).explanation ?? null,
           transcript_highlight: transcriptOf(q),
           audio_plays: a.audio_plays?.[q.question_id] ?? 0,
           error_entry_id: null,

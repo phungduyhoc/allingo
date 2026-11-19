@@ -693,7 +693,8 @@
     "feedbackNoteSubmit": "Gửi ghi chú",
     "feedbackNoteSaved": "Đã gửi ghi chú. Cảm ơn bạn!",
     "feedbackGroup": "Đánh giá giải thích",
-    "seekTo": "{time} – phát từ đây"
+    "seekTo": "{time} – phát từ đây",
+    "authorExplanation": "Giải thích của tác giả"
   },
   "settings": {
     "title": "Cài đặt",
@@ -4316,7 +4317,9 @@
       "modelAnswer": "Bài mẫu từ ý của bạn",
       "modelAnswerBand": "Bài mẫu từ ý của bạn (band {band})",
       "modelAnswerHint": "Viết lại từ chính ý và quan điểm của bạn; các cụm tô màu là cách diễn đạt nên học.",
-      "outlineTitle": "Dàn ý của tôi"
+      "outlineTitle": "Dàn ý của tôi",
+      "authorGuideTitle": "Hướng dẫn làm bài của tác giả",
+      "authorModelAnswer": "Bài mẫu của tác giả"
     },
     "warnings": {
       "too_short": "Bài chưa đủ số từ tối thiểu – band Task Response/Achievement bị giới hạn.",

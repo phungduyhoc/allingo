@@ -97,6 +97,11 @@ describe('test engine sprint 3 (integration)', () => {
 
     const all = await api.call('GET', `/attempts/${exam.id}/review`);
     expect(all.body.items).toHaveLength(exam.questions.length);
+    // D7: Review trả giải thích của tác giả (content.explanation của phiên bản đã làm) – mọi câu TOEIC demo đều có vi + en
+    for (const i of all.body.items as Array<{ author_explanation: { vi?: string; en?: string } | null }>) {
+      expect(i.author_explanation?.vi?.length ?? 0).toBeGreaterThan(20);
+      expect(i.author_explanation?.en?.length ?? 0).toBeGreaterThan(10);
+    }
     const wrong = await api.call('GET', `/attempts/${exam.id}/review?only_wrong=true`);
     expect(wrong.body.items.length).toBeGreaterThan(0);
     expect(wrong.body.items.every((i: { is_correct: boolean }) => i.is_correct === false)).toBe(true);

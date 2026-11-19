@@ -693,7 +693,8 @@
     "feedbackNoteSubmit": "메모 보내기",
     "feedbackNoteSaved": "메모를 보냈어요. 감사합니다!",
     "feedbackGroup": "이 해설 평가하기",
-    "seekTo": "{time} – 여기서부터 재생"
+    "seekTo": "{time} – 여기서부터 재생",
+    "authorExplanation": "출제자 해설"
   },
   "settings": {
     "title": "설정",
@@ -3370,7 +3371,9 @@
       "modelAnswer": "내 아이디어로 만든 모범 답안",
       "modelAnswerBand": "내 아이디어로 만든 모범 답안 (Band {band})",
       "modelAnswerHint": "내 아이디어와 입장을 바탕으로 다시 쓴 글이에요. 강조된 표현은 익혀 둘 만해요.",
-      "outlineTitle": "내 개요"
+      "outlineTitle": "내 개요",
+      "authorGuideTitle": "출제자의 작성 가이드",
+      "authorModelAnswer": "출제자 모범 답안"
     },
     "warnings": {
       "too_short": "최소 단어 수에 못 미쳐서 Task Response/Achievement band에 상한이 적용돼요.",

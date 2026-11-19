@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { isoDateTimeSchema, programCodeSchema, uuidSchema, type ProgramCode } from '../common.js';
+import { isoDateTimeSchema, localizedTextSchema, programCodeSchema, uuidSchema, type ProgramCode } from '../common.js';
 import { pronunciationScoreSchema, speakingTaskSchema } from './speech.js';
 
 /**
@@ -525,6 +525,10 @@ export const submissionSchema = z.object({
   credits_charged: z.number().int().nullable(),
   /** Lý do thất bại: ai_failed | ai_timeout | insufficient_credits | not_configured | internal */
   error_code: z.string().nullable(),
+  /** D7: hướng dẫn làm bài của tác giả (content.explanation) – null khi người dùng đang có đề Exam Mode chưa nộp */
+  author_explanation: localizedTextSchema.nullable().optional(),
+  /** D7: bài mẫu của tác giả (answer_key.model_answer) nếu đề có – cùng quy tắc ẩn khi đang thi */
+  author_model_answer: z.string().nullable().optional(),
   created_at: isoDateTimeSchema,
   graded_at: isoDateTimeSchema.nullable(),
 });

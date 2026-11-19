@@ -693,7 +693,8 @@
     "feedbackNoteSubmit": "コメントを送信",
     "feedbackNoteSaved": "コメントを送信しました。ありがとうございます！",
     "feedbackGroup": "この解説を評価",
-    "seekTo": "{time} – ここから再生"
+    "seekTo": "{time} – ここから再生",
+    "authorExplanation": "作成者による解説"
   },
   "settings": {
     "title": "設定",
@@ -3370,7 +3371,9 @@
       "modelAnswer": "あなたのアイデアによる模範解答",
       "modelAnswerBand": "あなたのアイデアによる模範解答（Band {band}）",
       "modelAnswerHint": "あなた自身のアイデアと立場をもとに書き直したものです。ハイライトされた表現は覚えておく価値があります。",
-      "outlineTitle": "アウトライン"
+      "outlineTitle": "アウトライン",
+      "authorGuideTitle": "作成者による解答のポイント",
+      "authorModelAnswer": "作成者による模範解答"
     },
     "warnings": {
       "too_short": "最低語数に達していないため、Task Response/Achievementのbandに上限がかかります。",

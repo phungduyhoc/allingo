@@ -7,6 +7,7 @@ import { useTranslations } from 'next-intl';
 import { sentenceAround, type ErrorSpan, type GradingResult, type PhrasingFixOutput, type Submission } from '@allingo/schemas/api/writing';
 import { Alert, AlertDescription, AlertTitle, Badge, Button, buttonVariants, Card, CardContent, CardHeader, CardTitle, cn, Label, Spinner, Textarea } from '@allingo/ui';
 import { Link } from '@/i18n/navigation';
+import { useLocalized } from '@/lib/localized';
 import { ErrorState } from '@/components/states';
 import { handleExamLockedError } from '@/lib/exam-lock';
 import { notifyQuotaExceeded } from '@/lib/quota';
@@ -235,6 +236,8 @@ function Graded({ s, result, editorHref }: { s: Submission; result: GradingResul
 
       {result.model_answer ? <ModelAnswer result={result} /> : null}
 
+      <AuthorGuide s={s} />
+
       <div className="flex flex-wrap justify-end gap-3">
         <Link href={editorHref} className={cn(buttonVariants({ variant: 'outline' }), 'gap-1.5')} data-testid="submission-redo">
           <RotateCcw className="size-4" aria-hidden />
@@ -425,6 +428,37 @@ function PhrasingPanel({ submissionId, resultId, error, text }: { submissionId: 
             {t('phrasing.check')}
           </Button>
         </div>
+      </CardContent>
+    </Card>
+  );
+}
+
+/** D7: hướng dẫn làm bài + bài mẫu của tác giả cho đề đã nộp (API trả null khi người dùng đang có đề Exam Mode chưa nộp) */
+export function AuthorGuide({ s }: { s: Pick<Submission, 'author_explanation' | 'author_model_answer'> }) {
+  const t = useTranslations('writing');
+  const L = useLocalized();
+  const guide = s.author_explanation ? L(s.author_explanation) : '';
+  const model = s.author_model_answer ?? '';
+  if (!guide && !model) return null;
+  return (
+    <Card data-testid="author-guide">
+      <CardHeader>
+        <CardTitle className="text-base">{t('result.authorGuideTitle')}</CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-4 text-sm">
+        {guide ? (
+          <p className="leading-7 whitespace-pre-line" data-testid="author-guide-text">
+            {guide}
+          </p>
+        ) : null}
+        {model ? (
+          <div>
+            <p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">{t('result.authorModelAnswer')}</p>
+            <p className="mt-1 leading-7 whitespace-pre-wrap" data-testid="author-model-answer">
+              {model}
+            </p>
+          </div>
+        ) : null}
       </CardContent>
     </Card>
   );

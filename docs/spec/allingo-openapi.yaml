@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Allingo API
-  version: 1.1.0-d6
+  version: 1.1.0-d7
   summary: API nền tảng luyện thi AI Allingo (TOEIC · IELTS · JLPT · HSK)
   description: |
     Đặc tả REST API v1 cho web/PWA, mobile và Payload CMS.
@@ -3602,6 +3602,7 @@ components:
         correct_answer: {}
         is_correct: { type: boolean }
         explanation: { $ref: '#/components/schemas/Explanation' }
+        author_explanation: { oneOf: [ { $ref: '#/components/schemas/I18nText' }, { type: 'null' } ], description: 'v1.1 – D7: giải thích của tác giả (content.explanation của phiên bản đã làm, vi/en…); Review chỉ mở sau khi chấm nên không lộ đáp án khi đang thi' }
         transcript_highlight: { oneOf: [ { $ref: '#/components/schemas/TranscriptHighlight' }, { type: 'null' } ], description: 'v1.1 – Sprint 4: transcript audio (Listening); null với câu không có audio' }
         error_entry_id: { type: string, format: uuid, nullable: true }
         score: { type: [number, 'null'] }
@@ -3782,6 +3783,8 @@ components:
         result: { $ref: '#/components/schemas/GradingResult' }
         credits_charged: { type: integer, nullable: true }
         error_code: { type: [string, 'null'], description: 'v1.1 – C4: ai_failed | ai_timeout | insufficient_credits | not_configured | internal' }
+        author_explanation: { oneOf: [ { $ref: '#/components/schemas/I18nText' }, { type: 'null' } ], description: 'v1.1 – D7: hướng dẫn làm bài của tác giả cho đề đã nộp; null khi người dùng đang có đề Exam Mode chưa nộp (CLAUDE.md §5.8)' }
+        author_model_answer: { type: [string, 'null'], description: 'v1.1 – D7: bài mẫu của tác giả (answer_key.model_answer) nếu đề có; null khi đang thi như author_explanation' }
         created_at: { type: string, format: date-time }
         graded_at: { type: string, format: date-time, nullable: true }
     GradingResult:

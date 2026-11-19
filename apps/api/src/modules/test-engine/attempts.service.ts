@@ -1010,6 +1010,8 @@ export class AttemptsService {
         flagged: a?.flagged ?? false,
         details: g.details ?? null,
         explanation: explanation ? { ...explanation.content, locale, cached: true, ai_task_id: null, prompt_version_id: explanation.promptVersionId } : null,
+        // D7: giải thích của tác giả của đúng phiên bản đã làm (toPublic bỏ trường này; Review chỉ mở sau khi chấm)
+        author_explanation: q.content.explanation ?? null,
         transcript_highlight: transcripts.get(q.question_id) ?? null,
         error_entry_id: null,
         community_correct_rate: q.exposure_count > 0 ? Math.round((q.correct_count / q.exposure_count) * 1000) / 10 : null,

@@ -693,7 +693,8 @@
     "feedbackNoteSubmit": "ส่งหมายเหตุ",
     "feedbackNoteSaved": "ส่งหมายเหตุแล้ว ขอบคุณ!",
     "feedbackGroup": "ให้คะแนนคำอธิบายนี้",
-    "seekTo": "{time} – เล่นจากตรงนี้"
+    "seekTo": "{time} – เล่นจากตรงนี้",
+    "authorExplanation": "คำอธิบายจากผู้เขียน"
   },
   "settings": {
     "title": "การตั้งค่า",
@@ -3370,7 +3371,9 @@
       "modelAnswer": "ตัวอย่างคำตอบจากแนวคิดของคุณ",
       "modelAnswerBand": "ตัวอย่างคำตอบจากแนวคิดของคุณ (Band {band})",
       "modelAnswerHint": "เขียนใหม่จากแนวคิดและจุดยืนของคุณเอง วลีที่ไฮไลต์ไว้ควรจดจำ",
-      "outlineTitle": "โครงร่างของฉัน"
+      "outlineTitle": "โครงร่างของฉัน",
+      "authorGuideTitle": "แนวทางการทำข้อสอบจากผู้เขียน",
+      "authorModelAnswer": "คำตอบตัวอย่างจากผู้เขียน"
     },
     "warnings": {
       "too_short": "จำนวนคำต่ำกว่าขั้นต่ำ – Band ของ Task Response/Achievement จะถูกจำกัดไว้",

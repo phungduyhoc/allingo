@@ -334,6 +334,16 @@ export class SubmissionsService implements OnModuleInit {
     const pronBySub = new Map(pron.map((p) => [p.submissionId, p]));
     const urls = new Map<string, string | null>();
     if (!opts.summary) for (const x of recs) urls.set(x.id, await this.uploads.recordingUrl(x.storageKey));
+    // D7: hướng dẫn + bài mẫu của tác giả – ẩn khi người dùng đang có đề Exam Mode chưa nộp (TOEIC S&W chấm từng câu giữa đề, §5.8)
+    const inExam = new Set<string>();
+    if (!opts.summary) for (const uid of new Set(rows.map((r) => r.userId))) if (await this.exam.activeExamAttempt(uid)) inExam.add(uid);
+    const authorOf = (r: SubmissionRow): { author_explanation: Submission['author_explanation']; author_model_answer: string | null } => {
+      const t = r.promptRefId ? tasks.get(r.promptRefId) : undefined;
+      if (opts.summary || !t || inExam.has(r.userId)) return { author_explanation: null, author_model_answer: null };
+      const c = t.question.content as { explanation?: Submission['author_explanation']; answer_key?: { model_answer?: unknown } };
+      const model = c.answer_key?.model_answer;
+      return { author_explanation: c.explanation ?? null, author_model_answer: typeof model === 'string' && model.trim() ? model : null };
+    };
     return rows.map((r) => {
       const res = bySub.get(r.id);
       const parentRes = r.parentSubmissionId ? bySub.get(r.parentSubmissionId) : undefined;
@@ -356,6 +366,7 @@ export class SubmissionsService implements OnModuleInit {
         result: res ? toGradingResultDto(res, { fixes: fixes.get(res.id), previousOverall: parentRes?.overallScore != null ? Number(parentRes.overallScore) : null, summary: opts.summary, pronunciation: p ? toPronunciationDto(p, transcript, band) : null, revealSuggestions: r.kind === 'speaking' || r.kind === 'impromptu' }) : null,
         credits_charged: res?.aiTaskId ? (credits.get(res.aiTaskId) ?? null) : null,
         error_code: r.status === 'failed' ? (r.error ?? 'internal') : null,
+        ...authorOf(r),
         created_at: r.createdAt.toISOString(),
         graded_at: r.gradedAt ? r.gradedAt.toISOString() : null,
       };

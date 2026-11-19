@@ -378,6 +378,8 @@ export const reviewItemSchema = z.object({
   flagged: z.boolean(),
   details: z.record(z.string(), z.boolean()).nullable(),
   explanation: z.record(z.string(), z.unknown()).nullable(),
+  /** D7: giải thích của tác giả (content.explanation của phiên bản đã làm) – Review chỉ mở sau khi chấm */
+  author_explanation: localizedTextSchema.nullable().optional(),
   transcript_highlight: z.record(z.string(), z.unknown()).nullable(),
   error_entry_id: uuidSchema.nullable(),
   /** % người làm đúng câu này (cộng đồng) */

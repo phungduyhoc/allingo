@@ -693,7 +693,8 @@
     "feedbackNoteSubmit": "Send note",
     "feedbackNoteSaved": "Note sent. Thank you!",
     "feedbackGroup": "Rate this explanation",
-    "seekTo": "{time} – play from here"
+    "seekTo": "{time} – play from here",
+    "authorExplanation": "Author’s explanation"
   },
   "settings": {
     "title": "Settings",
@@ -4316,7 +4317,9 @@
       "modelAnswer": "Model answer from your ideas",
       "modelAnswerBand": "Model answer from your ideas (band {band})",
       "modelAnswerHint": "Rewritten from your own ideas and position; highlighted phrases are worth learning.",
-      "outlineTitle": "My outline"
+      "outlineTitle": "My outline",
+      "authorGuideTitle": "Author’s guidance for this task",
+      "authorModelAnswer": "Author’s model answer"
     },
     "warnings": {
       "too_short": "Below the minimum word count – the Task Response/Achievement band is capped.",

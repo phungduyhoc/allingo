@@ -157,6 +157,9 @@ describe('C4 – Writing: nộp, chấm AI (mock), Upgrade your phrasing (integr
     expect(ESSAY_T2.slice(sva.span[0], sva.span[1])).toBe('people is');
     expect(sva).toMatchObject({ suggestion_hidden: true, suggestion: null, fix: null });
     expect(res.model_answer_meta.highlights.length).toBeGreaterThanOrEqual(6);
+    // D7: hướng dẫn làm bài của tác giả cho đề đã nộp (content.explanation của đề demo)
+    expect(g.body.author_explanation?.vi?.length ?? 0).toBeGreaterThan(50);
+    expect(g.body.author_explanation?.en?.length ?? 0).toBeGreaterThan(30);
 
     const credits = app.get(CreditService);
     expect(await credits.balance(userId)).toBe(440);
@@ -168,7 +171,7 @@ describe('C4 – Writing: nộp, chấm AI (mock), Upgrade your phrasing (integr
     // Danh sách: bản tóm tắt (không text/lỗi/bài mẫu); my_last của đề
     const list = await c.call('GET', '/me/submissions?program=ielts&task_type=ielts_task2');
     expect(list.body.data).toHaveLength(1);
-    expect(list.body.data[0]).toMatchObject({ id: r.body.id, text_body: null, result: { overall_score: 6, errors: [], model_answer: null } });
+    expect(list.body.data[0]).toMatchObject({ id: r.body.id, text_body: null, result: { overall_score: 6, errors: [], model_answer: null }, author_explanation: null, author_model_answer: null });
     const tasks = await c.call('GET', '/programs/ielts/writing-tasks?task_type=ielts_task2');
     expect(tasks.body.data.find((t: { question_id: string }) => t.question_id === t2.question_id).my_last).toMatchObject({ submission_id: r.body.id, overall_score: 6, status: 'graded' });
 
