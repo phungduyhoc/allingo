@@ -5,6 +5,8 @@
 ;   Allingo.exe /mail    như trên rồi mở hộp thư thử nghiệm Mailpit (http://localhost:8125)
 ;   Allingo.exe /stop    dừng êm dịch vụ và tắt distro (giải phóng RAM)
 ;   Allingo.exe /logs    mở thư mục nhật ký \\wsl.localhost\Allingo\var\log\allingo
+;   Allingo.exe /media   (sau khi điền khoá Azure vào allingo.env) khởi động nếu cần rồi mở cửa sổ console chạy `allingo media`
+;                        – sinh lại audio đề bằng Azure Speech, hiện tiến độ, chờ Enter
 ; Tiến trình `wsl.exe … allingo run` chạy ẩn (CREATE_NO_WINDOW) và giữ distro sống tới khi /stop, đăng xuất hoặc tắt máy.
 ; Thư mục chứa Allingo.exe được truyền vào distro qua WSLENV=ALLINGO_HOME/p để nạp <thư mục cài>\allingo.env.
 ; =============================================================================
@@ -174,11 +176,19 @@ Section
   ${IfNot} ${Errors}
     StrCpy $Mode "mail"
   ${EndIf}
+  ClearErrors
+  ${GetOptions} $R0 "/media" $R1
+  ${IfNot} ${Errors}
+    StrCpy $Mode "media"
+  ${EndIf}
 
   Call EnsureRunning
   ${If} $0 == 0
     ${If} $Mode == "mail"
       ExecShell "open" "${MAIL_URL}"
+    ${ElseIf} $Mode == "media"
+      ; cửa sổ console thấy được (tiến độ dài 15–25 phút với Azure F0) – không chờ
+      Exec '"$WSL" -d ${DISTRO} -u root -- ${CTL} media'
     ${Else}
       Call OpenApp
     ${EndIf}

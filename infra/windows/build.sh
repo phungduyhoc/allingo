@@ -9,7 +9,8 @@
 #   bash infra/windows/build.sh
 # Biến tuỳ chọn:
 #   VERSION=0.9.0-beta   phiên bản hiển thị trên bộ cài
-#   SKIP_IMAGES=1        dùng lại image allingo-api/web:win-demo đã build (chỉ dựng lại dữ liệu + rootfs + bộ cài)
+#   SKIP_IMAGES=1        dùng lại image allingo-api:win-demo + web standalone đã build (chỉ dựng lại dữ liệu + rootfs + bộ cài)
+#   SKIP_WEB=1           build lại image api nhưng dùng lại web standalone (dist/windows/work/web)
 #   SKIP_SEED=1          dùng lại dist/windows/work/stage/allingo.dump + storage đã có
 #   SKIP_ROOTFS=1        dùng lại dist/windows/work/rootfs.tar.gz (chỉ biên dịch lại bộ cài NSIS)
 #
@@ -49,6 +50,8 @@ if [ "${SKIP_IMAGES:-}" != 1 ] && [ "${SKIP_ROOTFS:-}" != 1 ]; then
   # Web: stage `deps` của apps/web/Dockerfile (node_modules musl khớp lockfile), còn `next build` chạy bằng `docker run` – trên máy
   # WSL2 dev, `next build` trong bước RUN của BuildKit chết ngay "Bus error" (cùng layer, cùng lệnh chạy bằng docker run thì đạt).
   # Kết quả giống stage runtime của Dockerfile: .next/standalone + .next/static + public.
+fi
+if [ "${SKIP_IMAGES:-}" != 1 ] && [ "${SKIP_WEB:-}" != 1 ] && [ "${SKIP_ROOTFS:-}" != 1 ]; then
   log "Build web standalone (API http://localhost:$API_PORT/v1)"
   docker build -f apps/web/Dockerfile --target deps -t "allingo-web-deps:$TAG" .
   rm -rf "$WEB_OUT" && mkdir -p "$WEB_OUT"

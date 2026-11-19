@@ -56,6 +56,7 @@ Bộ cài chưa ký số, nên SmartScreen sẽ cảnh báo. Bấm **Thêm thôn
 | Dừng hẳn | Start Menu › Allingo › **Dừng Allingo** |
 | Nhật ký | Start Menu › Allingo › **Nhật ký Allingo** (`\\wsl.localhost\Allingo\var\log\allingo`) |
 | AI/Speech thật | Start Menu › Allingo › **Cấu hình (allingo.env)**: điền khoá theo hướng dẫn trong tệp rồi Dừng và mở lại |
+| Âm thanh thật | Mặc định TTS là mock (MP3 im lặng). Điền `SPEECH_PROVIDER=azure` + `AZURE_SPEECH_KEY` + `AZURE_SPEECH_REGION` (gói Free F0) rồi Dừng và mở lại: phát âm từ, đọc câu hỏi, chấm Speaking dùng Azure. Audio đề có sẵn: Start Menu › Allingo › **Tạo lại âm thanh đề (Azure)** (`Allingo.exe /media` → `allingo media` → `node dist/seed-media.js --force`; F0 20 lượt/phút ≈ 15–25 phút, chạy lại thì làm tiếp từ cache) |
 | Gỡ | Settings › Apps › Allingo (bản dùng thử) › Uninstall – xoá distro và toàn bộ dữ liệu dùng thử |
 
 Cài và gỡ im lặng (dùng cho kiểm thử):
@@ -73,7 +74,7 @@ Số đo khi cài trên máy dev (Windows 11, WSL 2.7, cài lên ổ USB HDD):
 
 | Thành phần | Vị trí / cổng |
 | --- | --- |
-| Lệnh điều khiển | `/opt/allingo/bin/allingo run | wait | status | stop | selftest` (chạy bằng root) |
+| Lệnh điều khiển | `/opt/allingo/bin/allingo run | wait | status | stop | media | selftest` (chạy bằng root) |
 | Cấu hình | `/etc/allingo/allingo.env` → `/var/lib/allingo/secrets.env` (sinh lần đầu) → `<thư mục cài>\allingo.env` |
 | Web / API / Mailpit | 3100 / 4100 / 8125 (Windows truy cập qua `localhost`) |
 | Postgres / Valkey / SMTP | 55432 / 56379 / 1125, chỉ `127.0.0.1`; dữ liệu `/var/lib/allingo/pg` |

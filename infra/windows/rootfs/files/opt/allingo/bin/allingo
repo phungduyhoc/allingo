@@ -6,6 +6,8 @@
 #   allingo wait [giây]  chờ web + API trả lời: 0 = sẵn sàng, 1 = hết giờ, 2 = khởi động lỗi (chi tiết: /var/log/allingo)
 #   allingo status       0 nếu web + API đang trả lời
 #   allingo stop         dừng êm (báo tiến trình `run`, Postgres checkpoint trước khi tắt)
+#   allingo media        sinh lại audio đề (Listening, TOEIC S&W, JLPT/HSK) bằng Azure Speech khi allingo.env đã có khoá
+#                        (`node dist/seed-media.js --force`; Allingo phải đang chạy) – Allingo.exe /media mở cửa sổ chạy lệnh này
 #   allingo selftest     kiểm tra rootfs lúc build (binary, tệp, cấu hình)
 # Cấu hình: /etc/allingo/allingo.env → /var/lib/allingo/secrets.env → $ALLINGO_HOME/allingo.env (tệp người dùng trên Windows,
 # truyền qua WSLENV=ALLINGO_HOME/p). Log: /var/log/allingo (Windows: \\wsl.localhost\Allingo\var\log\allingo).
@@ -245,11 +247,52 @@ cmd_stop() {
   say "đã dừng"
 }
 
+# Cửa sổ console mở từ Allingo.exe /media: chờ Enter để người dùng kịp đọc kết quả
+pause_if_tty() {
+  if [ -t 0 ]; then
+    printf '\nNhấn Enter để đóng cửa sổ… '
+    read -r _
+  fi
+}
+
+cmd_media() {
+  ensure_dirs
+  ensure_secrets
+  load_env
+  if ! cmd_status; then
+    echo "Allingo chưa chạy – hãy mở Allingo trước rồi chạy lại."
+    pause_if_tty
+    return 1
+  fi
+  if [ "${SPEECH_PROVIDER:-mock}" != azure ] || [ -z "${AZURE_SPEECH_KEY:-}" ] || [ -z "${AZURE_SPEECH_REGION:-}" ]; then
+    echo "Chưa cấu hình Azure Speech trong allingo.env (cần SPEECH_PROVIDER=azure, AZURE_SPEECH_KEY, AZURE_SPEECH_REGION)."
+    echo "Âm thanh đề sẽ vẫn im lặng. Mở Start Menu > Allingo > Cấu hình (allingo.env) để điền khoá, Dừng rồi mở lại Allingo."
+    pause_if_tty
+    return 3
+  fi
+  echo "Sinh lại âm thanh đề bằng Azure Speech (vùng $AZURE_SPEECH_REGION)."
+  echo "Gói Azure F0 miễn phí giới hạn 20 lượt đọc/phút → toàn bộ đề mất khoảng 15–25 phút; gói trả phí nhanh hơn nhiều."
+  echo "Có thể đóng cửa sổ giữa chừng – chạy lại sẽ làm tiếp (đoạn đã đọc nằm trong cache)."
+  echo
+  say "sinh lại audio đề bằng Azure ($AZURE_SPEECH_REGION)" >> "$LOG/allingo.log"
+  (cd "$API_DIR" && su-exec allingo node dist/seed-media.js --force)
+  rc=$?
+  if [ "$rc" -eq 0 ]; then
+    echo
+    echo "Xong. Tải lại trang Allingo để nghe âm thanh mới."
+  else
+    echo
+    echo "Lỗi (mã $rc). Kiểm tra khoá/vùng Azure trong allingo.env và kết nối mạng, rồi chạy lại."
+  fi
+  pause_if_tty
+  return "$rc"
+}
+
 cmd_selftest() {
   for b in node postgres pg_ctl pg_isready valkey-server valkey-cli mailpit ffmpeg ffprobe su-exec wget; do
     command -v "$b" > /dev/null || { echo "selftest: thiếu $b"; return 1; }
   done
-  for f in "$API_DIR/dist/main.js" "$API_DIR/dist/worker.js" "$API_DIR/migrate.mjs" "$WEB_DIR/apps/web/server.js" \
+  for f in "$API_DIR/dist/main.js" "$API_DIR/dist/worker.js" "$API_DIR/dist/seed-media.js" "$API_DIR/migrate.mjs" "$WEB_DIR/apps/web/server.js" \
     "$PGDATA/PG_VERSION" /etc/allingo/allingo.env /etc/wsl.conf; do
     [ -s "$f" ] || { echo "selftest: thiếu $f"; return 1; }
   done
@@ -263,9 +306,10 @@ case "${1:-}" in
   wait) cmd_wait "${2:-180}" ;;
   status) cmd_status ;;
   stop) cmd_stop ;;
+  media) cmd_media ;;
   selftest) cmd_selftest ;;
   *)
-    echo "Dùng: allingo run | wait [giây] | status | stop | selftest" >&2
+    echo "Dùng: allingo run | wait [giây] | status | stop | media | selftest" >&2
     exit 64
     ;;
 esac

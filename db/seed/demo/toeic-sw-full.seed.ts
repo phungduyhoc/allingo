@@ -12,7 +12,7 @@ import type { SeedMediaSource } from './listening-01.seed.js';
  * không vào danh sách luyện lẻ (GET /programs/{p}/writing-tasks | speaking-tasks loại câu thuộc đề `full`).
  */
 
-/** Nguồn media cho seed:media (apps/api/scripts/seed-media.ts) */
+/** Nguồn media cho seed:media (apps/api/src/seed-media.ts) */
 export function toeicSwMediaSources(): Map<string, SeedMediaSource> {
   return new Map<string, SeedMediaSource>(Object.entries(TOEIC_SW_IMAGES).map(([key, img]) => [key, { type: 'svg', svg: img.svg, alt: img.alt }]));
 }

@@ -24,7 +24,7 @@
     "start:dev": "node --import @swc-node/register/esm-register src/main.ts",
     "search:reindex": "node --import @swc-node/register/esm-register scripts/search-reindex.ts",
     "test-sets:generate": "node --import @swc-node/register/esm-register scripts/generate-test-set.ts",
-    "seed:media": "node --import @swc-node/register/esm-register scripts/seed-media.ts",
+    "seed:media": "node --import @swc-node/register/esm-register src/seed-media.ts",
     "eval:run": "node --import @swc-node/register/esm-register scripts/eval-run.ts",
     "push:vapid": "node --import @swc-node/register/esm-register scripts/gen-vapid.ts",
     "report:beta": "node --import @swc-node/register/esm-register scripts/report-beta.ts",
@@ -32,7 +32,8 @@
     "start:voice-agent": "node dist/voice-agent.js start",
     "voice:smoke": "node --import @swc-node/register/esm-register scripts/voice-agent-smoke.ts",
     "ops:check": "node --import @swc-node/register/esm-register src/provider-check.ts",
-    "start:ops-check": "node dist/provider-check.js"
+    "start:ops-check": "node dist/provider-check.js",
+    "start:seed-media": "node dist/seed-media.js"
   },
   "dependencies": {
     "@ai-sdk/anthropic": "^4.0.94",

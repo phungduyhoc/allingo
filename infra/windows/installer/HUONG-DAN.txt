@@ -15,8 +15,19 @@ TÀI KHOẢN MẪU (mật khẩu chung: Allingo@2026)
 Bạn cũng có thể đăng ký tài khoản mới. Mã OTP luôn là 123456.
 Email hệ thống gửi (xác minh, thông báo) xem ở "Hộp thư thử nghiệm": http://localhost:8125
 
+ÂM THANH (PHÁT ÂM TỪ, ĐỀ LISTENING, CHẤM SPEAKING)
+- Mặc định giọng đọc là GIẢ LẬP nên âm thanh IM LẶNG. Để có tiếng thật dùng Azure AI Speech (gói Free F0 miễn phí):
+  1. portal.azure.com > Create a resource > "Speech service" > chọn gói Free F0 > tạo.
+  2. Mở resource > "Keys and Endpoint": copy KEY 1 và Location/Region (vd southeastasia).
+  3. Start Menu > Allingo > "Cấu hình (allingo.env)": bỏ dấu # và điền
+       SPEECH_PROVIDER=azure
+       AZURE_SPEECH_KEY=<KEY 1>
+       AZURE_SPEECH_REGION=<region>
+     Lưu, rồi "Dừng Allingo" và mở lại Allingo → phát âm từ vựng, chấm Speaking dùng Azure.
+  4. Âm thanh đề Listening có sẵn: Start Menu > Allingo > "Tạo lại âm thanh đề (Azure)" (khoảng 15–25 phút với F0).
+
 GIỚI HẠN CỦA BẢN DÙNG THỬ
-- AI giải thích / chấm Writing / Speaking, giọng đọc và thanh toán đều là GIẢ LẬP (kết quả mẫu, không trừ tiền thật).
+- AI giải thích / chấm Writing / Speaking và thanh toán là GIẢ LẬP (kết quả mẫu, không trừ tiền thật).
   Muốn dùng AI thật: mở "Cấu hình (allingo.env)" trong Start Menu > Allingo, điền khoá, rồi Dừng và mở lại Allingo.
 - Không kèm CMS biên soạn nội dung (Payload), tìm kiếm Meilisearch và hội thoại giọng nói realtime.
 - Đăng nhập Google/Apple/Facebook không có (cần khoá OAuth thật).

@@ -90,7 +90,7 @@ const DELIVERY_ALT = {
   en: 'Two workers carrying a box into a delivery truck',
 };
 
-/** Nguồn media cho seed:media (apps/api/scripts/seed-media.ts) */
+/** Nguồn media cho seed:media (apps/api/src/seed-media.ts) */
 export function writingDemoMediaSources(): Map<string, SeedMediaSource> {
   return new Map<string, SeedMediaSource>([
     ['writing-demo:commute-chart', { type: 'svg', svg: commuteChartSvg(), alt: CHART_ALT }],

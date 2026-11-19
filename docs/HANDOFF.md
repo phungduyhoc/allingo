@@ -24,6 +24,10 @@ Mọi kiểm tra dưới đây chạy trong phiên cloud: Postgres 16 + pgvector
 - Sự cố gặp khi build:
   - binary SWC musl trong cache pnpm store của BuildKit bị cắt cụt (60 MiB thay vì 98 MB), sửa bằng `docker builder prune --filter type=exec.cachemount`;
   - `next build` trong RUN của BuildKit chết "Bus error" trên máy này, nên web được build bằng `docker run` trên stage `deps` (`infra/windows/README.md`).
+- Âm thanh: bản cài mặc định TTS mock, nên nút loa và đề Listening im lặng. Chủ dự án chọn dùng Azure Speech thật:
+  - điền khoá vào `allingo.env` rồi khởi động lại;
+  - sinh lại audio đề bằng Start Menu › "Tạo lại âm thanh đề (Azure)" (`allingo media` → `node dist/seed-media.js --force`);
+  - script `seed:media` chuyển từ `apps/api/scripts` vào `apps/api/src`, thêm `start:seed-media` (dùng được cho staging).
 - Chưa làm: ký số (SmartScreen sẽ cảnh báo), nâng cấp giữ dữ liệu, CI chạy test trên PG18.
 
 **Kế hoạch phần còn lại (16/11/2026).** Chủ dự án đã duyệt kế hoạch 7 đợt cho 29 chức năng "Chưa làm" của `docs/FEATURE-STATUS.md`: Đợt 0 dọn nợ nhỏ → Đợt 1 tính năng lẻ không cần nhà cung cấp mới → Đợt 2 IELTS đủ 4 kỹ năng trong một đề → Đợt 3 B2B → Đợt 4 JLPT/HSK → Đợt 5 tích hợp & nền tảng (Google Calendar, voice realtime – chốt nhà cung cấp khi tới, giao diện ja/ko/th, app Expo) → Đợt 6 vận hành & phát hành (cần đầu vào bên ngoài). Quyết định đã chốt: YouTube **chỉ nhúng + người dùng tự dán phụ đề** (giữ ADR-0016); **chưa push** – mỗi gói một nhánh cục bộ `feat/<module>-<slug>` xếp chồng lên nhánh trước; sau mỗi đợt dừng lại để chủ dự án duyệt.

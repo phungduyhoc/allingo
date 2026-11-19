@@ -292,6 +292,7 @@ Section "Allingo" SecMain
   CreateShortcut "${SMDIR}\Hộp thư thử nghiệm (Mailpit).lnk" "$INSTDIR\Allingo.exe" "/mail" "$INSTDIR\allingo.ico"
   CreateShortcut "${SMDIR}\Nhật ký Allingo.lnk" "$INSTDIR\Allingo.exe" "/logs" "$INSTDIR\allingo.ico"
   CreateShortcut "${SMDIR}\Cấu hình (allingo.env).lnk" "$WINDIR\notepad.exe" '"$INSTDIR\allingo.env"'
+  CreateShortcut "${SMDIR}\Tạo lại âm thanh đề (Azure).lnk" "$INSTDIR\Allingo.exe" "/media" "$INSTDIR\allingo.ico"
   CreateShortcut "${SMDIR}\Hướng dẫn Allingo.lnk" "$INSTDIR\HUONG-DAN.txt"
   CreateShortcut "${SMDIR}\Gỡ cài đặt Allingo.lnk" "$INSTDIR\Uninstall.exe"
   CreateShortcut "$DESKTOP\Allingo.lnk" "$INSTDIR\Allingo.exe" "" "$INSTDIR\allingo.ico"

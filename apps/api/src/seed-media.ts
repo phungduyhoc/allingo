@@ -1,6 +1,7 @@
 /**
- * Sinh tệp media cho nội dung seed demo (ADR-0025): `pnpm --filter @allingo/api seed:media [--force]`.
- * Chạy SAU `pnpm db:seed --set demo`. Asset seed (`catalog.media_assets.checksum = 'seed:<key>'`, status `uploading`)
+ * Sinh tệp media cho nội dung seed demo (ADR-0025): `pnpm --filter @allingo/api seed:media [--force]` (dev, chạy từ nguồn) hoặc
+ * `node dist/seed-media.js [--force]` trong image runtime (`start:seed-media` – staging/bộ cài Windows sinh lại audio bằng Azure
+ * khi đã có khoá, ADR-0053). Chạy SAU `pnpm db:seed --set demo`. Asset seed (`catalog.media_assets.checksum = 'seed:<key>'`, status `uploading`)
  * được sinh từ nguồn trong `@allingo/db/seed` (listeningMediaSources + ieltsDemoMediaSources – C2 + ieltsFullMediaSources – C3):
  * - TTS: mỗi segment một giọng theo người nói + accent (SpeechProvider: Azure khi có khoá, mock = MP3 im lặng đúng thời lượng),
  *   ghép bằng ffmpeg với khoảng lặng, transcript có mốc thời gian `[{start_ms,end_ms,speaker,text}]`.
@@ -24,11 +25,11 @@ import {
   type SeedMediaSource,
   cjkMediaSources,
 } from '@allingo/db/seed';
-import { loadEnv, resetEnvCache } from '../src/config/env.js';
-import { DbService } from '../src/shared/db/db.module.js';
-import { StorageService } from '../src/shared/storage/storage.module.js';
-import { TtsService, ffmpeg } from '../src/modules/speech/index.js';
-import { withScriptContext } from '../src/cli/script-context.js';
+import { loadEnv, resetEnvCache } from './config/env.js';
+import { DbService } from './shared/db/db.module.js';
+import { StorageService } from './shared/storage/storage.module.js';
+import { TtsService, ffmpeg } from './modules/speech/index.js';
+import { withScriptContext } from './cli/script-context.js';
 
 const { catalogMediaAssets } = schema;
 const force = process.argv.includes('--force');

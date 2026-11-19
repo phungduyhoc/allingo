@@ -49,10 +49,16 @@
    - Chạy `wsl --import` (vhdx nằm trong thư mục cài), rồi `selftest`.
    - Tạo shortcut, uninstaller (`wsl --unregister`) và mục trong Apps & features.
    - Cài đè thì thay distro sau khi hỏi (dữ liệu thử cũ mất), nhưng giữ `allingo.env`.
-7. **Trình mở `Allingo.exe`** (NSIS, không giao diện):
+7. **Âm thanh thật qua Azure Speech** (chủ dự án chọn, 19/11/2026). Bản cài mặc định dùng TTS mock nên âm thanh im lặng.
+   - Người dùng điền khoá Azure (gói Free F0) vào `allingo.env` thì phát âm từ, đọc câu hỏi và chấm Speaking dùng Azure.
+   - Audio đề đã sinh lúc đóng gói được sinh lại bằng `allingo media`. Lệnh này gọi `node dist/seed-media.js --force`: script
+     `seed:media` được chuyển từ `apps/api/scripts` vào `apps/api/src`, nên có trong image runtime (`start:seed-media`, dùng
+     được cho staging).
+   - Không chọn Piper/espeak offline: giọng khác bản chính thức, bộ cài nặng thêm, không chấm phát âm được.
+8. **Trình mở `Allingo.exe`** (NSIS, không giao diện):
    - Khởi động ẩn bằng `CreateProcessW` + `CREATE_NO_WINDOW`, hiện banner chờ sẵn sàng.
    - Mở cửa sổ ứng dụng Edge `--app=http://localhost:3100`. Không có Edge thì mở trình duyệt mặc định.
-   - Tham số `/stop`, `/mail`, `/logs`.
+   - Tham số `/stop`, `/mail`, `/logs`, `/media`. `/media` mở cửa sổ console để thấy tiến độ sinh lại audio.
 
 ## Consequences
 - Bộ cài 278 MB (rootfs gzip). Sau khi cài, vhdx khoảng 1,3 GB. RAM khi chạy khoảng 670 MB. Chạy offline.

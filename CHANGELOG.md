@@ -25,7 +25,8 @@ thật (xem "Đã biết").
   Lighthouse CI, ngân sách JS theo route, xếp hạng tìm kiếm Meilisearch, k6 "ngày thi".
 
 - **Bộ cài dùng thử Windows** (`infra/windows`, ADR-0053): `Allingo-Setup-<ver>.exe` nhập distro WSL2 chứa sẵn API/worker/web +
-  PostgreSQL/Valkey/Mailpit và dữ liệu demo, chạy offline với nhà cung cấp giả lập; biến `LOG_FORMAT` (auto | pretty | json) cho API.
+  PostgreSQL/Valkey/Mailpit và dữ liệu demo, chạy offline với nhà cung cấp giả lập; âm thanh thật bằng khoá Azure Speech + "Tạo lại
+  âm thanh đề"; biến `LOG_FORMAT` (auto | pretty | json) cho API; `seed:media` chạy được trong image runtime (`start:seed-media`).
 
 ### Đã biết (trước GA)
 - Chưa chạy với Azure/Cloudflare và credential thật; `terraform plan/apply` chưa chạy (chỉ `validate`).
