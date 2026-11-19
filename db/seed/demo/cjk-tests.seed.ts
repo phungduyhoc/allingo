@@ -3,13 +3,16 @@ import { and, eq, sql } from 'drizzle-orm';
 import {
   CJK_FULL_TESTS,
   CJK_TESTS,
+  JLPT_SPEAKING_N3,
   hasRuby,
+  jlptRetellAudioKey,
   markCount,
   questionContentSchema,
   rubyToPlain,
   type CjkGroup,
   type CjkScriptSegment,
   type CjkTest,
+  type JlptSpeakingSource,
 } from '@allingo/schemas';
 import type { Db } from '../../src/client.js';
 import {
@@ -62,12 +65,25 @@ const ttsSource = (
   locale: test.locale,
 });
 
-/** Nguồn media (TTS từng lời thoại) theo khoá seed của asset – cho `seed:media` */
+/**
+ * D8 – audio đoạn nghe của bài luyện nói JLPT "nghe rồi kể lại": một lượt người dẫn (N → ja-JP-NanamiNeural) đọc bản BỎ chú âm;
+ * bản chú âm chỉ vào transcript (không UI/AI nào nhận ngoặc {…|…}). Bài không phải retell → null.
+ */
+export function jlptRetellTtsSource(src: JlptSpeakingSource): Extract<SeedMediaSource, { type: 'tts' }> | null {
+  if (src.task !== 'retell' || !src.listen_text) return null;
+  return { type: 'tts', segments: [{ speaker: 'N', accent: 'ja', text: rubyToPlain(src.listen_text), ...(hasRuby(src.listen_text) ? { ruby: src.listen_text } : {}) }], gap_ms: 0, locale: 'ja-JP' };
+}
+
+/** Nguồn media (TTS từng lời thoại) theo khoá seed của asset – cho `seed:media`; D8: + đoạn nghe của bài luyện nói JLPT kể lại */
 export function cjkMediaSources(): Map<string, SeedMediaSource> {
   const out = new Map<string, SeedMediaSource>();
   for (const test of CJK_FULL_TESTS)
     for (const g of test.groups)
       if (g.passage?.kind === 'audio_script') out.set(audioKey(test, g), ttsSource(test, g.passage.segments));
+  for (const src of JLPT_SPEAKING_N3) {
+    const tts = jlptRetellTtsSource(src);
+    if (tts) out.set(jlptRetellAudioKey(src), tts);
+  }
   return out;
 }
 

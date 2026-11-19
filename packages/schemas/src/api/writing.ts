@@ -482,6 +482,8 @@ export const gradingResultSchema = z.object({
     by_criterion: z.record(z.string(), criterionFeedbackSchema),
     fix_first: z.string().nullable(),
     requirements_met: z.array(z.object({ requirement: z.string(), met: z.boolean() })),
+    /** D8: luyện nói JLPT – nhận xét theo chiều (pronunciation, fluency, grammar, vocabulary, register, content – chỉ chiều áp dụng) */
+    dimension_notes: z.record(z.string(), z.string()).optional(),
   }),
   /** Writing: writingFlagsSchema; Speaking (C5): too_short, off_topic, memorized_script, language_mismatch */
   flags: z.record(z.string(), z.boolean()).nullable(),
@@ -494,6 +496,8 @@ export const gradingResultSchema = z.object({
     .object({
       target_band: z.number().nullable(),
       highlights: z.array(z.object({ phrase: z.string(), function: z.string() })),
+      /** D8: luyện nói JLPT – bài nói cải thiện có chú âm `{漢字|かな}` (model_answer là bản không chú âm) */
+      ruby: z.string().nullable().optional(),
     })
     .nullable(),
   /** C5: Speaking – đánh giá phát âm (PA) + transcript; Writing: null */

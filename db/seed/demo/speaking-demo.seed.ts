@@ -1,9 +1,18 @@
 /* eslint-disable no-console -- seed CLI in tiến độ ra stdout như các seed demo khác */
 import { and, eq } from 'drizzle-orm';
 import type { z } from 'zod';
-import { speakingContentSchema, type QuestionContent } from '@allingo/schemas';
+import {
+  CJK_SHADOWING_SETS,
+  JLPT_SPEAKING_N3,
+  jlptRetellAudioKey,
+  jlptSpeakingContent,
+  speakingContentSchema,
+  unitCount,
+  type QuestionContent,
+} from '@allingo/schemas';
 import type { Db } from '../../src/client.js';
 import { catalogSections, catalogTopics, catalogVideoSentences, catalogVideos } from '../../drizzle/schema/index.js';
+import { jlptRetellTtsSource } from './cjk-tests.seed.js';
 import { ensureSeedMedia, loadSeededQuestions, upsertSeedQuestion, type SeedContext } from './seed-helpers.js';
 import { OFFICE_PLANT_SVG } from './writing-demo.seed.js';
 
@@ -11,7 +20,10 @@ import { OFFICE_PLANT_SVG } from './writing-demo.seed.js';
  * C5/C6 – nội dung Speaking & Shadowing mẫu TỰ BIÊN SOẠN (source = 'human', tên riêng hư cấu – CLAUDE.md §10):
  * - Speaking: IELTS Part 1 ×2, Part 2 (cue card), Part 3; TOEIC Q1–2 (đọc to), Q3–4 (tả tranh – dùng lại tranh SVG của đề Writing),
  *   Q5–7 (phỏng vấn), Q8–10 (lịch hội thảo), Q11 (nêu ý kiến). Đề đứng riêng (không thuộc bộ đề).
- * - Shadowing: 3 bộ câu `catalog.videos.source = 'tts'` (không có video – audio mẫu sinh bằng TTS từng câu qua GET /tts).
+ * - D8: luyện nói JLPT N3 – 12 bài (đọc to ×4, tự giới thiệu ×2, tình huống ×4, nghe rồi kể lại ×2 – audio đoạn nghe TTS ja-JP
+ *   qua `seed:media`) ở phần thi `speaking` chỉ luyện tập (level = null), ngân hàng luyện (không thuộc đề nào).
+ * - Shadowing: 3 bộ câu tiếng Anh + (D8) 4 bộ tiếng Nhật/Trung `catalog.videos.source = 'tts'` (không có video – audio mẫu sinh
+ *   bằng TTS từng câu qua GET /tts theo giọng của bộ câu).
  */
 
 export const SPEAKING_DEMO_TEST_CODE = 'speaking-demo';
@@ -19,11 +31,22 @@ const PLANT_ALT = { vi: 'Một người phụ nữ đang tưới cây cạnh c�
 
 interface SpeakingDemoItem {
   key: string;
-  program: 'ielts' | 'toeic';
+  program: 'ielts' | 'toeic' | 'jlpt';
   section: string;
   topic?: string;
-  difficulty: 'B1' | 'B2';
+  difficulty: 'B1' | 'B2' | 'N3';
   content: QuestionContent;
+}
+
+/**
+ * D8 – 12 bài luyện nói JLPT N3 (packages/schemas content/cjk/jlpt-speaking.ts): giữ chú âm trong đề, đoạn đọc, ý, tình huống, bài
+ * mẫu; bài kể lại có `listen_text` (bí mật) + audio TTS (`retellAudio`: khoá seed → asset id). Cấp N3 qua difficulty_target.
+ */
+export function jlptSpeakingDemoItems(retellAudio: ReadonlyMap<string, string> = new Map()): SpeakingDemoItem[] {
+  return JLPT_SPEAKING_N3.map((src) => {
+    const audio = retellAudio.get(jlptRetellAudioKey(src));
+    return { key: src.key, program: 'jlpt', section: 'speaking', difficulty: src.level, content: speakingContentSchema.parse(jlptSpeakingContent(src, audio ? { audio_asset_id: audio } : {})) };
+  });
 }
 
 export function speakingDemoItems(ids: { plant: string }): SpeakingDemoItem[] {
@@ -169,8 +192,21 @@ export function speakingDemoItems(ids: { plant: string }): SpeakingDemoItem[] {
   ];
 }
 
-/** Bộ câu shadowing (TTS) – tự biên soạn; `vi` là bản dịch tham khảo */
-export const SHADOWING_SETS: ReadonlyArray<{ program: 'toeic' | 'ielts'; title: string; category: 'conversation' | 'mock_speaking'; level: string; voice: string; sentences: Array<{ text: string; vi: string }> }> = [
+/** Bộ câu shadowing (TTS) – D8: thêm `language` (en | ja | zh) và `reading` của câu (ja: chú âm `{漢字|かな}`; zh: pinyin) */
+export interface ShadowingSetSeed {
+  program: 'toeic' | 'ielts' | 'jlpt' | 'hsk';
+  title: string;
+  /** catalog.video_category (enum) – bộ câu hội thoại tự biên soạn đều là `conversation` */
+  category: 'conversation' | 'mock_speaking';
+  level: string;
+  /** Giọng Azure Neural – tiền tố locale quyết định locale chấm phát âm (shadowing.service) */
+  voice: string;
+  language: 'en' | 'ja' | 'zh';
+  sentences: Array<{ text: string; vi: string; reading?: string }>;
+}
+
+/** Bộ câu shadowing tiếng Anh (TTS) – tự biên soạn; `vi` là bản dịch tham khảo */
+const EN_SHADOWING_SETS: ReadonlyArray<Omit<ShadowingSetSeed, 'language' | 'program'> & { program: 'toeic' | 'ielts' }> = [
   {
     program: 'toeic',
     title: 'Office small talk – Monday morning',
@@ -217,11 +253,21 @@ export const SHADOWING_SETS: ReadonlyArray<{ program: 'toeic' | 'ielts'; title: 
   },
 ];
 
-/** Ước lượng mốc câu (ms) khi chưa có audio thật – 380 ms/từ + 600 ms nghỉ */
-function estimateTimings(sentences: ReadonlyArray<{ text: string }>): Array<{ start: number; end: number }> {
+/**
+ * Mọi bộ câu shadowing seed demo: 3 bộ tiếng Anh (giữ nguyên) + D8: 4 bộ tiếng Nhật/Trung (content/cjk/shadowing-cjk.ts) – tên bộ
+ * câu tiếng Việt (catalog.videos.title một ngôn ngữ, người học chủ yếu người Việt), `reading` của câu, bản dịch vi. Chủ đề nội dung
+ * (daily-conversation, workplace, travel) không phải giá trị enum video_category → `conversation`.
+ */
+export const SHADOWING_SETS: readonly ShadowingSetSeed[] = [
+  ...EN_SHADOWING_SETS.map((s) => ({ ...s, language: 'en' as const })),
+  ...CJK_SHADOWING_SETS.map((s) => ({ program: s.program, title: s.title.vi, category: 'conversation' as const, level: s.level, voice: s.voice, language: s.language, sentences: s.sentences.map((x) => ({ text: x.text, vi: x.vi, reading: x.reading })) })),
+];
+
+/** Ước lượng mốc câu (ms) khi chưa có audio thật – tiếng Anh 380 ms/từ; D8: tiếng Nhật/Trung 230 ms/chữ (unitCount) – + 600 ms nghỉ */
+export function estimateTimings(sentences: ReadonlyArray<{ text: string }>, language: ShadowingSetSeed['language'] = 'en'): Array<{ start: number; end: number }> {
   let t = 0;
   return sentences.map((s) => {
-    const dur = Math.max(1, s.text.split(/\s+/).length) * 380;
+    const dur = language === 'en' ? Math.max(1, s.text.split(/\s+/).length) * 380 : Math.max(1, unitCount(s.text)) * 230;
     const out = { start: t, end: t + dur };
     t += dur + 600;
     return out;
@@ -230,14 +276,23 @@ function estimateTimings(sentences: ReadonlyArray<{ text: string }>): Array<{ st
 
 export async function seedSpeakingDemo(db: Db, adminId: string): Promise<{ questions: number; shadowingSets: number }> {
   const plant = await ensureSeedMedia(db, { key: 'writing-demo:office-plant', kind: 'image', mimeType: 'image/svg+xml', createdBy: adminId, source: JSON.stringify({ type: 'svg', svg: OFFICE_PLANT_SVG, alt: PLANT_ALT }), metadata: { bucket: 'media', origin: 'cms', alt: PLANT_ALT } });
-  const items = speakingDemoItems({ plant });
+  // D8: audio đoạn nghe của bài kể lại JLPT – asset TTS ja-JP (seed:media sinh; transcript có chú âm cho trang kết quả sau này)
+  const retellAudio = new Map<string, string>();
+  for (const src of JLPT_SPEAKING_N3) {
+    const tts = jlptRetellTtsSource(src);
+    if (!tts) continue;
+    const key = jlptRetellAudioKey(src);
+    retellAudio.set(key, await ensureSeedMedia(db, { key, kind: 'audio', mimeType: 'audio/mpeg', createdBy: adminId, source: JSON.stringify(tts), metadata: { bucket: 'media', origin: 'tts', locale: 'ja-JP' }, transcript: tts.segments.map((s) => ({ speaker: 'ナレーター', text: s.text, ...(s.ruby ? { ruby: s.ruby } : {}) })) }));
+  }
+  const items = [...speakingDemoItems({ plant }), ...jlptSpeakingDemoItems(retellAudio)];
   const existing = await loadSeededQuestions(db, items.map((i) => i.key));
   const topics = await db.select({ id: catalogTopics.id, code: catalogTopics.code }).from(catalogTopics);
-  for (const program of ['ielts', 'toeic'] as const) {
+  for (const program of ['ielts', 'toeic', 'jlpt'] as const) {
+    // D8: JLPT – chỉ phần thi `speaking` (level = null); các phần khác của JLPT theo cấp do cjk-tests.seed seed
     const sections = await db.select({ id: catalogSections.id, code: catalogSections.code }).from(catalogSections).where(eq(catalogSections.programCode, program));
     const ctx: SeedContext = { adminId, sectionId: new Map(sections.map((s) => [s.code, s.id])), subskillId: new Map(), topicId: new Map(topics.map((t) => [t.code, t.id])) };
     for (const [i, it] of items.filter((x) => x.program === program).entries()) {
-      await upsertSeedQuestion(db, ctx, existing, { key: it.key, number: i + 1, section: it.section, passageId: null, difficulty: it.difficulty, topic: it.topic, content: it.content, testCode: SPEAKING_DEMO_TEST_CODE, changeNote: 'seed demo – C5 speaking tasks', program });
+      await upsertSeedQuestion(db, ctx, existing, { key: it.key, number: i + 1, section: it.section, passageId: null, difficulty: it.difficulty, topic: it.topic, content: it.content, testCode: SPEAKING_DEMO_TEST_CODE, changeNote: program === 'jlpt' ? 'seed demo – D8 JLPT speaking practice' : 'seed demo – C5 speaking tasks', program });
     }
   }
 
@@ -247,8 +302,8 @@ export async function seedSpeakingDemo(db: Db, adminId: string): Promise<{ quest
       .from(catalogVideos)
       .where(and(eq(catalogVideos.programCode, set.program), eq(catalogVideos.source, 'tts'), eq(catalogVideos.title, set.title)))
       .limit(1);
-    const timings = estimateTimings(set.sentences);
-    const values = { programCode: set.program, youtubeId: null, source: 'tts', voice: set.voice, title: set.title, channel: 'Allingo', durationSec: Math.ceil(timings.at(-1)!.end / 1000), language: 'en', category: set.category, level: set.level, status: 'published' as const, submittedBy: adminId };
+    const timings = estimateTimings(set.sentences, set.language);
+    const values = { programCode: set.program, youtubeId: null, source: 'tts', voice: set.voice, title: set.title, channel: 'Allingo', durationSec: Math.ceil(timings.at(-1)!.end / 1000), language: set.language, category: set.category, level: set.level, status: 'published' as const, submittedBy: adminId };
     let videoId: string;
     if (prior) {
       await db.update(catalogVideos).set(values).where(eq(catalogVideos.id, prior.id));
@@ -258,8 +313,10 @@ export async function seedSpeakingDemo(db: Db, adminId: string): Promise<{ quest
       videoId = row!.id;
     }
     await db.delete(catalogVideoSentences).where(eq(catalogVideoSentences.videoId, videoId));
-    await db.insert(catalogVideoSentences).values(set.sentences.map((s, i) => ({ videoId, sortOrder: i + 1, startMs: timings[i]!.start, endMs: timings[i]!.end, text: s.text, translations: { vi: s.vi } })));
+    // D8: TTS/chấm phát âm dùng `text` (không chú âm – nội dung đảm bảo rubyToPlain(reading) = text); `reading` chỉ để hiển thị
+    await db.insert(catalogVideoSentences).values(set.sentences.map((s, i) => ({ videoId, sortOrder: i + 1, startMs: timings[i]!.start, endMs: timings[i]!.end, text: s.text, reading: s.reading ?? null, translations: { vi: s.vi } })));
   }
-  console.log(`[seed:demo] ${SPEAKING_DEMO_TEST_CODE} questions=${items.length} shadowing_sets=${SHADOWING_SETS.length} (source=human)`);
+  const jlpt = items.filter((i) => i.program === 'jlpt').length;
+  console.log(`[seed:demo] ${SPEAKING_DEMO_TEST_CODE} questions=${items.length} (jlpt=${jlpt}) shadowing_sets=${SHADOWING_SETS.length} (source=human)`);
   return { questions: items.length, shadowingSets: SHADOWING_SETS.length };
 }

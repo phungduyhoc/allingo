@@ -23,7 +23,7 @@ describe('C5 – cấu hình nhiệm vụ Speaking', () => {
   });
   it('Submission.prompt nhận cả đề Speaking', () => {
     const base = { question_id: '00000000-0000-4000-8000-000000000001', question_version_id: '00000000-0000-4000-8000-000000000002', program: 'ielts', section_code: 'speaking_part2', stem: 's', image: null, topic_code: null, difficulty: null, scale: 'band', max_score: 9 };
-    const speaking = { ...base, task_type: 'ielts_part2', questions: [], cue_points: ['what'], reading_text: null, info_text: null, prep_seconds: 60, response_seconds: 120 };
+    const speaking = { ...base, task_type: 'ielts_part2', language: 'en', questions: [], cue_points: ['what'], reading_text: null, info_text: null, situation: null, listener: null, audio: null, prep_seconds: 60, response_seconds: 120 };
     const sub = { id: base.question_id, program: 'ielts', kind: 'speaking', status: 'queued', prompt: speaking, text_body: null, outline: null, recording_url: null, word_count: null, duration_ms: null, parent_submission_id: null, result: null, credits_charged: null, error_code: null, created_at: '2026-11-16T00:00:00Z', graded_at: null };
     expect(submissionSchema.safeParse(sub).success).toBe(true);
   });

@@ -12,7 +12,8 @@ import { isCjk, kataToHira, normalizeKana } from '../text/cjk.js';
  */
 
 // ----------------------------------------------------------------------------- Nhiệm vụ Speaking
-export const SPEAKING_TASK_TYPES = ['ielts_part1', 'ielts_part2', 'ielts_part3', 'toeic_s_q1_2', 'toeic_s_q3_4', 'toeic_s_q5_7', 'toeic_s_q8_10', 'toeic_s_q11'] as const;
+/** D8: + luyện nói JLPT (JLPT thật không thi nói – bài luyện tập, thang 0–5 của Allingo, prompt grade_speaking_jlpt) */
+export const SPEAKING_TASK_TYPES = ['ielts_part1', 'ielts_part2', 'ielts_part3', 'toeic_s_q1_2', 'toeic_s_q3_4', 'toeic_s_q5_7', 'toeic_s_q8_10', 'toeic_s_q11', 'jlpt_read_aloud', 'jlpt_self_intro', 'jlpt_situational', 'jlpt_retell'] as const;
 export type SpeakingTaskType = (typeof SPEAKING_TASK_TYPES)[number];
 export const speakingTaskTypeSchema = z.enum(SPEAKING_TASK_TYPES);
 
@@ -20,9 +21,9 @@ export interface SpeakingTaskDef {
   type: SpeakingTaskType;
   program: ProgramCode;
   section_code: string;
-  ai_task: 'grade_speaking_ielts' | 'grade_speaking_toeic';
-  /** Biến `part` (IELTS: 1|2|3) hoặc `question_type` (TOEIC) của prompt */
-  prompt_type: '1' | '2' | '3' | 'q1_2_read_aloud' | 'q3_4_describe_picture' | 'q5_7_respond_questions' | 'q8_10_respond_with_info' | 'q11_express_opinion';
+  ai_task: 'grade_speaking_ielts' | 'grade_speaking_toeic' | 'grade_speaking_jlpt';
+  /** Biến `part` (IELTS: 1|2|3) hoặc `question_type` (TOEIC/JLPT) của prompt */
+  prompt_type: '1' | '2' | '3' | 'q1_2_read_aloud' | 'q3_4_describe_picture' | 'q5_7_respond_questions' | 'q8_10_respond_with_info' | 'q11_express_opinion' | 'jlpt_read_aloud' | 'jlpt_self_intro' | 'jlpt_situational' | 'jlpt_retell';
   /** Số câu đại diện gửi prompt TOEIC (question_number) */
   question_number: number | null;
   rubric_code: string;
@@ -43,6 +44,11 @@ export interface SpeakingTaskDef {
 
 const ielts = (type: SpeakingTaskType, part: '1' | '2' | '3', prep: number, resp: number, shortMs: number): SpeakingTaskDef => ({ type, program: 'ielts', section_code: `speaking_part${part}`, ai_task: 'grade_speaking_ielts', prompt_type: part, question_number: null, rubric_code: `ielts_speaking_p${part}`, prep_sec: prep, response_sec: resp, scale: 'band', max_score: 9, accept_min_ms: 5_000, short_ms: shortMs, scripted: false, credits: null });
 const toeic = (type: SpeakingTaskType, section: string, promptType: SpeakingTaskDef['prompt_type'], qn: number, prep: number, resp: number, max: number, scripted = false): SpeakingTaskDef => ({ type, program: 'toeic', section_code: section, ai_task: 'grade_speaking_toeic', prompt_type: promptType, question_number: qn, rubric_code: `toeic_speaking_${section.replace('speaking_', '')}`, prep_sec: prep, response_sec: resp, scale: 'points', max_score: max, accept_min_ms: 3_000, short_ms: Math.round(resp * 300), scripted, credits: 7 });
+/**
+ * D8 – luyện nói JLPT (phần thi `speaking` chỉ luyện tập của registry): thang 0–5, rubric `jlpt_speaking_practice`; credit đọc to 3,
+ * còn lại 5 (prompt registry `credits_cost: 5`). Đọc to có văn bản mẫu (reading_text bỏ chú âm) cho đánh giá phát âm ja-JP.
+ */
+const jlpt = (type: Extract<SpeakingTaskType, `jlpt_${string}`>, prep: number, resp: number, credits: number, scripted = false): SpeakingTaskDef => ({ type, program: 'jlpt', section_code: 'speaking', ai_task: 'grade_speaking_jlpt', prompt_type: type, question_number: null, rubric_code: 'jlpt_speaking_practice', prep_sec: prep, response_sec: resp, scale: 'points', max_score: 5, accept_min_ms: 3_000, short_ms: Math.round(resp * 300), scripted, credits });
 
 export const SPEAKING_TASKS: Readonly<Record<SpeakingTaskType, SpeakingTaskDef>> = {
   ielts_part1: ielts('ielts_part1', '1', 0, 120, 30_000),
@@ -53,6 +59,11 @@ export const SPEAKING_TASKS: Readonly<Record<SpeakingTaskType, SpeakingTaskDef>>
   toeic_s_q5_7: toeic('toeic_s_q5_7', 'speaking_q5_7', 'q5_7_respond_questions', 5, 3, 30, 3),
   toeic_s_q8_10: toeic('toeic_s_q8_10', 'speaking_q8_10', 'q8_10_respond_with_info', 8, 45, 30, 3),
   toeic_s_q11: toeic('toeic_s_q11', 'speaking_q11', 'q11_express_opinion', 11, 45, 60, 5),
+  // Thời gian theo nội dung tự biên soạn (content/cjk/jlpt-speaking.ts): đọc to 30/45, tự giới thiệu 30/60, tình huống 30/45, kể lại 20/60
+  jlpt_read_aloud: jlpt('jlpt_read_aloud', 30, 45, 3, true),
+  jlpt_self_intro: jlpt('jlpt_self_intro', 30, 60, 5),
+  jlpt_situational: jlpt('jlpt_situational', 30, 45, 5),
+  jlpt_retell: jlpt('jlpt_retell', 20, 60, 5),
 };
 
 export function speakingTaskOf(taskType: string | null | undefined): SpeakingTaskDef | null {
@@ -76,6 +87,24 @@ export function speechLocaleOfLanguage(language: string | null | undefined): Spe
 export function speechLocaleOf(program: string | null | undefined): SpeechLocale {
   return speechLocaleOfLanguage(programDef(program)?.target_language) ?? 'en-US';
 }
+
+/** D8: ngôn ngữ của đề/bài nói theo chương trình (registry `target_language`: en | ja | zh); mã lạ → en */
+export function speakingLanguageOf(program: string | null | undefined): 'en' | 'ja' | 'zh' {
+  return programDef(program)?.target_language ?? 'en';
+}
+
+/**
+ * D8: cờ ra mắt tối (dark launch) luyện nói JLPT + chấm shadowing/phát âm tiếng Nhật/Trung (ja-JP/zh-CN) – bật mặc định ở
+ * development/test, tắt ở staging/production khi chưa có dòng trong DB (FLAG_FALLBACKS theo APP_ENV ở API).
+ */
+export const CJK_SPEAKING_FLAG = 'ff.grading.speaking_cjk';
+
+/** D8: locale cần cờ `ff.grading.speaking_cjk` (tiếng Nhật/Trung) */
+export const isCjkSpeechLocale = (locale: string | null | undefined): boolean => !!locale && (locale.startsWith('ja') || locale.startsWith('zh'));
+
+/** D8: giọng TTS mặc định theo locale (bộ câu/đề không đặt giọng) – bí danh spec en-US-neural-f, tên Azure Neural cho ja/zh */
+export const DEFAULT_TTS_VOICE: Readonly<Record<SpeechLocale, string>> = { 'en-US': 'en-US-neural-f', 'ja-JP': 'ja-JP-NanamiNeural', 'zh-CN': 'zh-CN-XiaoxiaoNeural' };
+export const defaultTtsVoiceOf = (program: string | null | undefined): string => DEFAULT_TTS_VOICE[speechLocaleOf(program)];
 
 /** Đợt 1 (S194): dung sai sau thời gian nói của câu khi chấm (tải/kết thúc ghi âm trễ); phần sau đó không được chấm */
 export const SPEAKING_RESPONSE_GRACE_MS = 3_000;
@@ -123,15 +152,23 @@ export const speakingTaskSchema = z.object({
   program: programCodeSchema,
   section_code: z.string(),
   task_type: speakingTaskTypeSchema,
+  /** D8: ngôn ngữ đề/bài nói (registry target_language) – web đặt `lang`, chọn locale chấm */
+  language: z.enum(['en', 'ja', 'zh']),
+  /** D8: tiếng Nhật có thể chứa chú âm `{漢字|かな}` (RubyText) */
   stem: z.string(),
   /** IELTS Part 1/3, TOEIC Q5–7/Q8–10: các câu hỏi (trả lời liên tiếp trong một ghi âm) */
   questions: z.array(z.string()),
-  /** IELTS Part 2: gợi ý trên cue card */
+  /** IELTS Part 2: gợi ý trên cue card; D8: JLPT tự giới thiệu – các ý cần nói */
   cue_points: z.array(z.string()),
-  /** TOEIC Q1–2: đoạn đọc to */
+  /** TOEIC Q1–2 / D8 JLPT: đoạn đọc to (JLPT có chú âm – văn bản mẫu chấm phát âm là bản bỏ chú âm) */
   reading_text: z.string().nullable(),
   /** TOEIC Q8–10: lịch/thông tin để trả lời */
   info_text: z.string().nullable(),
+  /** D8: JLPT ứng xử tình huống – tình huống + người nghe (có chú âm) */
+  situation: z.string().nullable(),
+  listener: z.string().nullable(),
+  /** D8: JLPT nghe rồi kể lại – audio đoạn nghe (URL ký); văn bản đoạn nghe (`listen_text`) là bí mật, không trả */
+  audio: z.object({ url: z.string(), expires_at: isoDateTimeSchema.nullable() }).nullable(),
   image: z.object({ url: z.string(), expires_at: isoDateTimeSchema.nullable() }).nullable(),
   prep_seconds: z.number().int(),
   response_seconds: z.number().int(),

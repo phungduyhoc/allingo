@@ -21,6 +21,15 @@ export {
   type CjkScriptSegment,
   type CjkSpeaker,
   type CjkTest,
+  // D8 – luyện nói JLPT + shadowing tiếng Nhật/Trung
+  JLPT_SPEAKING_N3,
+  CJK_SHADOWING_SETS,
+  jlptRetellAudioKey,
+  jlptSpeakingContent,
+  type JlptSpeakingSource,
+  type JlptSpeakingTask,
+  type CjkShadowingSet,
+  type CjkShadowingSentence,
 } from './cjk/index.js';
 export {
   IELTS_FULL4_TESTS,

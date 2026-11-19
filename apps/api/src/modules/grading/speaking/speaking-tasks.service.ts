@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { and, desc, eq, sql } from 'drizzle-orm';
 import { schema } from '@allingo/db';
-import { IMPROMPTU_PART_TASK, impromptuPartOfTask, impromptuPartsOf, programDef, speakingTaskOf, speakingTasksOf, type ImpromptuDrawInput, type ImpromptuMeta, type ImpromptuPrompt, type SpeakingTask, type SpeakingTaskDef, type SpeakingTasksQuery } from '@allingo/schemas';
+import { CJK_SPEAKING_FLAG, IMPROMPTU_PART_TASK, impromptuPartOfTask, impromptuPartsOf, isCjkSpeechLocale, programDef, SPEAKING_TASK_TYPES, SPEAKING_TASKS, speakingLanguageOf, speakingTaskOf, speakingTasksOf, speechLocaleOf, type ImpromptuDrawInput, type ImpromptuMeta, type ImpromptuPrompt, type ProgramCode, type SpeakingTask, type SpeakingTaskDef, type SpeakingTasksQuery } from '@allingo/schemas';
 import { DbService } from '../../../shared/db/db.module.js';
 import { decodeCursor, encodeCursor } from '../../../shared/http/cursor.js';
 import { NotFound } from '../../../shared/http/errors.js';
@@ -14,14 +14,19 @@ const { learnSubmissions, learnGradingResults } = schema;
 export interface LoadedSpeakingTask {
   question: LoadedQuestion;
   def: SpeakingTaskDef;
-  prompt: SpeakingPrompt & { image_asset_id?: string };
+  prompt: SpeakingPrompt & { image_asset_id?: string; audio_asset_id?: string };
   /** Đợt 1 – có khối này = đề ngẫu hứng (POST /impromptu/draw), không vào danh sách đề luyện thường */
   impromptu: ImpromptuMeta | null;
 }
 
+/** D8: chương trình có nhiệm vụ Speaking (registry SPEAKING_TASKS) – GET /speaking-tasks/{id} dò theo thứ tự này */
+const SPEAKING_PROGRAMS: readonly ProgramCode[] = [...new Set(SPEAKING_TASK_TYPES.map((t) => SPEAKING_TASKS[t].program))];
+
 /**
  * C5 – đề Speaking (catalog `speaking` đã phát hành): GET /programs/{program}/speaking-tasks, GET /speaking-tasks/{id}.
  * Không trả `image_description`/answer_key; `reading_text` (TOEIC đọc to) là đề nên được trả.
+ * D8: luyện nói JLPT (phần thi `speaking` chỉ luyện tập) – cần thêm cờ ra mắt `ff.grading.speaking_cjk`; KHÔNG trả `listen_text`
+ * (đoạn nghe của bài kể lại – chỉ trả `audio` URL ký); chữ tiếng Nhật giữ chú âm `{漢字|かな}` (web hiển thị furigana).
  */
 @Injectable()
 export class SpeakingTasksService {
@@ -39,7 +44,23 @@ export class SpeakingTasksService {
     return {
       question: q,
       def,
-      prompt: { stem: c.stem ?? '', questions: c.questions, cue_points: c.cue_points, reading_text: c.reading_text, info_text: c.info_text, image_description: c.image_description, prep_seconds: c.prep_seconds, response_seconds: c.response_seconds, image_asset_id: c.image_asset_id, question_number: c.question_number },
+      prompt: {
+        stem: c.stem ?? '',
+        questions: c.questions,
+        cue_points: c.cue_points,
+        reading_text: c.reading_text,
+        info_text: c.info_text,
+        situation: c.situation,
+        listener: c.listener,
+        listen_text: c.listen_text,
+        image_description: c.image_description,
+        prep_seconds: c.prep_seconds,
+        response_seconds: c.response_seconds,
+        image_asset_id: c.image_asset_id,
+        audio_asset_id: c.media?.audio_asset_id,
+        question_number: c.question_number,
+        level: q.difficulty,
+      },
       impromptu: c.impromptu ?? null,
     };
   }
@@ -50,8 +71,14 @@ export class SpeakingTasksService {
     return def.launch_flag === null || (await this.flags.isEnabled(def.launch_flag, { userId, program }));
   }
 
+  /** D8: đề Speaking dùng được = chương trình đã ra mắt + (tiếng Nhật/Trung) cờ ra mắt tối `ff.grading.speaking_cjk` */
+  private async available(program: string, userId: string): Promise<boolean> {
+    if (!(await this.launched(program, userId))) return false;
+    return !isCjkSpeechLocale(speechLocaleOf(program)) || (await this.flags.isEnabled(CJK_SPEAKING_FLAG, { userId, program }));
+  }
+
   async list(userId: string, program: string, q: SpeakingTasksQuery): Promise<{ data: SpeakingTask[]; next_cursor: string | null }> {
-    if (!(await this.launched(program, userId))) return { data: [], next_cursor: null };
+    if (!(await this.available(program, userId))) return { data: [], next_cursor: null };
     const defs = speakingTasksOf(program).filter((d) => !q.task_type || d.type === q.task_type);
     // C7: câu thuộc đề đầy đủ (đề TOEIC Speaking 11 câu) giữ nguyên vẹn cho Exam Mode – không vào danh sách luyện lẻ
     const bank = await this.catalog.publishedBank(program, [...new Set(defs.map((d) => d.section_code))], { excludeTestSetKinds: ['full'] });
@@ -70,10 +97,11 @@ export class SpeakingTasksService {
   }
 
   async get(userId: string, questionId: string): Promise<SpeakingTask> {
-    for (const program of ['ielts', 'toeic'] as const) {
+    // D8: mọi chương trình có nhiệm vụ Speaking (IELTS, TOEIC, JLPT luyện tập) – trước đây chỉ ielts/toeic
+    for (const program of SPEAKING_PROGRAMS) {
       const [q] = await this.catalog.loadPublishedByQuestionIds(program, [questionId]);
       const t = q ? SpeakingTasksService.asSpeakingTask(q) : null;
-      if (t && (await this.launched(program, userId))) return (await this.toDtos([t], userId))[0]!;
+      if (t && (await this.available(program, userId))) return (await this.toDtos([t], userId))[0]!;
     }
     throw new NotFound('speaking_task', questionId);
   }
@@ -129,31 +157,42 @@ export class SpeakingTasksService {
     return q ? SpeakingTasksService.asSpeakingTask(q) : null;
   }
 
-  /** Phiên bản đang phát hành của đề (chương trình đã ra mắt) – null khi đề đã gỡ / chương trình chưa mở */
+  /** Phiên bản đang phát hành của đề (chương trình đã ra mắt) – null khi đề đã gỡ / chương trình chưa mở (D8: / cờ CJK tắt) */
   async currentVersion(userId: string, t: LoadedSpeakingTask): Promise<string | null> {
-    if (!(await this.launched(t.def.program, userId))) return null;
+    if (!(await this.available(t.def.program, userId))) return null;
     const [q] = await this.catalog.loadPublishedByQuestionIds(t.def.program, [t.question.question_id]);
     return q?.question_version_id ?? null;
   }
 
+  /** Ảnh đề + (D8) audio đoạn nghe của bài kể lại – URL ký; asset chưa sẵn sàng → không có URL */
+  private mediaOf(tasks: LoadedSpeakingTask[]) {
+    return this.catalog.mediaUrls(tasks.flatMap((t) => [t.prompt.image_asset_id, t.prompt.audio_asset_id]).filter((x): x is string => !!x));
+  }
+
   async promptDtos(tasks: LoadedSpeakingTask[]): Promise<Map<string, Omit<SpeakingTask, 'my_last'>>> {
-    const media = await this.catalog.mediaUrls(tasks.map((t) => t.prompt.image_asset_id).filter((x): x is string => !!x));
+    const media = await this.mediaOf(tasks);
     return new Map(tasks.map((t) => [t.question.question_version_id, this.base(t, media)]));
   }
 
   private base(t: LoadedSpeakingTask, media: Map<string, { url: string; expires_at: string | null }>): Omit<SpeakingTask, 'my_last'> {
     const img = t.prompt.image_asset_id ? media.get(t.prompt.image_asset_id) : undefined;
+    const audio = t.prompt.audio_asset_id ? media.get(t.prompt.audio_asset_id) : undefined;
+    // `listen_text` (đoạn nghe của bài kể lại) KHÔNG có trong DTO – chỉ audio
     return {
       question_id: t.question.question_id,
       question_version_id: t.question.question_version_id,
       program: t.def.program,
       section_code: t.question.section_code,
       task_type: t.def.type,
+      language: speakingLanguageOf(t.def.program),
       stem: t.prompt.stem,
       questions: t.prompt.questions ?? [],
       cue_points: t.prompt.cue_points ?? [],
       reading_text: t.prompt.reading_text ?? null,
       info_text: t.prompt.info_text ?? null,
+      situation: t.prompt.situation ?? null,
+      listener: t.prompt.listener ?? null,
+      audio: audio && audio.url ? { url: audio.url, expires_at: audio.expires_at } : null,
       image: img && img.url ? { url: img.url, expires_at: img.expires_at } : null,
       prep_seconds: t.prompt.prep_seconds ?? t.def.prep_sec,
       response_seconds: t.prompt.response_seconds ?? t.def.response_sec,
@@ -166,7 +205,7 @@ export class SpeakingTasksService {
 
   private async toDtos(tasks: LoadedSpeakingTask[], userId: string): Promise<SpeakingTask[]> {
     if (tasks.length === 0) return [];
-    const media = await this.catalog.mediaUrls(tasks.map((t) => t.prompt.image_asset_id).filter((x): x is string => !!x));
+    const media = await this.mediaOf(tasks);
     const last = await this.lastByQuestion(userId, tasks.map((t) => t.question.question_id));
     return tasks.map((t) => ({ ...this.base(t, media), my_last: last.get(t.question.question_id) ?? null }));
   }

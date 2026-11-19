@@ -313,7 +313,7 @@ paths:
     get:
       tags: [Catalog]
       summary: Cờ tính năng công khai đã đánh giá cho người gọi (v1.1 – S11)
-      description: 'Ẩn danh hoặc đăng nhập (rollout theo user/percent). Chỉ boolean của các cờ công khai (`ff.ai.explain`, `ff.ai.tutor`, `ff.ai.diagnose`, `ff.billing.checkout`, `ff.growth.referral`, `ff.learning.study_plan`, `ff.catalog.program.*`) – không trả rules/user_ids/config. `Cache-Control: private, max-age=30`; client làm mới ≤ `ttl_sec` để ẩn UI khi kill-switch tắt. Server vẫn chặn (503 feature_disabled).'
+      description: 'Ẩn danh hoặc đăng nhập (rollout theo user/percent). Chỉ boolean của các cờ công khai (`ff.ai.explain`, `ff.ai.tutor`, `ff.ai.diagnose`, `ff.billing.checkout`, `ff.growth.referral`, `ff.learning.study_plan`, `ff.catalog.program.*`; v1.1 – D8: `ff.grading.speaking_cjk` – ra mắt tối luyện nói JLPT + chấm shadowing/phát âm tiếng Nhật/Trung, mặc định bật ở development/test, tắt ở staging/production khi chưa có dòng trong DB) – không trả rules/user_ids/config. `Cache-Control: private, max-age=30`; client làm mới ≤ `ttl_sec` để ẩn UI khi kill-switch tắt. Server vẫn chặn (503 feature_disabled).'
       security: [{}, bearerAuth: [], cookieAuth: []]
       responses:
         '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/PublicFlags' } } } }
@@ -948,7 +948,7 @@ paths:
     post:
       tags: [Grading]
       summary: Nộp bài Writing/Speaking/Impromptu/câu ngữ pháp → hàng đợi chấm (trừ credit khi hoàn tất)
-      description: 'v1.1 – C4: nhận `kind = writing`, `prompt_ref_type = question`, `prompt_ref_id` = question_version_id của đề essay đã phát hành. C5: `kind = speaking` + `recording_id` (ghi âm của chính người học, đã PUT xong – 400 `recording_not_uploaded`, chưa dùng – 409 `recording_in_use`; quá ngắn – 400 `recording_too_short`) → job `grade.speaking` (STT + đánh giá phát âm → grade_speaking_*; không có lời nói → failed `no_speech`); kill-switch `ff.grading.speaking`, quyền `grade_speaking`. Đợt 1: `kind = impromptu` + `prompt_ref_type = impromptu_prompt` + `prompt_ref_id` = `prompt_id` của POST /impromptu/draw (đề phải là đề ngẫu hứng, phiên bản hiện hành) – cùng kiểm tra/chấm như Speaking. Dạng khác → 400. Kiểm ở server theo thứ tự: Exam Mode (403 `exam_mode_locked`) → quyền `grade_writing` (403 `forbidden` + `upgrade`) → đủ credit (402) → quota (429) → số từ tối thiểu nhận chấm (400 `text_too_short`, không tiêu lượt). Job `grade.writing` (jobId = submission id) → AiGateway; credit trừ cùng transaction với grading_results; thất bại → `status = failed`, không trừ credit, hoàn quota. WS `submission.graded` khi xong (cả khi failed).'
+      description: 'v1.1 – C4: nhận `kind = writing`, `prompt_ref_type = question`, `prompt_ref_id` = question_version_id của đề essay đã phát hành. C5: `kind = speaking` + `recording_id` (ghi âm của chính người học, đã PUT xong – 400 `recording_not_uploaded`, chưa dùng – 409 `recording_in_use`; quá ngắn – 400 `recording_too_short`) → job `grade.speaking` (STT + đánh giá phát âm → grade_speaking_*; không có lời nói → failed `no_speech`); kill-switch `ff.grading.speaking`, quyền `grade_speaking`. Đợt 1: `kind = impromptu` + `prompt_ref_type = impromptu_prompt` + `prompt_ref_id` = `prompt_id` của POST /impromptu/draw (đề phải là đề ngẫu hứng, phiên bản hiện hành) – cùng kiểm tra/chấm như Speaking. Dạng khác → 400. Kiểm ở server theo thứ tự: Exam Mode (403 `exam_mode_locked`) → quyền `grade_writing` (403 `forbidden` + `upgrade`) → đủ credit (402) → quota (429) → số từ tối thiểu nhận chấm (400 `text_too_short`, không tiêu lượt). Job `grade.writing` (jobId = submission id) → AiGateway; credit trừ cùng transaction với grading_results; thất bại → `status = failed`, không trừ credit, hoàn quota. WS `submission.graded` khi xong (cả khi failed). v1.1 – D8: `kind = speaking` với đề luyện nói JLPT (`jlpt_*`) còn cần cờ ra mắt `ff.grading.speaking_cjk` (tắt → 503 `feature_disabled`, không tiêu lượt); chấm grade_speaking_jlpt (thang luyện tập 0–5, không phải điểm JLPT; credit: đọc to 3, còn lại 5) – STT/đánh giá phát âm ja-JP, đọc to dùng đoạn văn bỏ chú âm làm văn bản mẫu.'
       parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
       requestBody:
         required: true
@@ -963,6 +963,7 @@ paths:
         '404': { $ref: '#/components/responses/Error' }
         '409': { $ref: '#/components/responses/Error' }
         '429': { $ref: '#/components/responses/Error' }
+        '503': { $ref: '#/components/responses/Error' }
   /submissions/{submissionId}:
     get:
       tags: [Grading]
@@ -1041,7 +1042,7 @@ paths:
     post:
       tags: [Speech]
       summary: Chấm một câu shadowing (ghi âm đã upload) – độ chính xác, nhịp, ngữ điệu, từ đúng/sai
-      description: 'v1.1 – C6: kill-switch `ff.speech.shadowing`; gate `shadowing` (quyền Pro + quota, không credit); ghi âm của chính người học đã PUT xong (400 `recording_not_uploaded`), chưa dùng (409 `recording_in_use`); không nhận dạng được lời nói → 400 `no_speech` (hoàn quota). Đồng bộ; ghi submission `shadowing_sentence` + pronunciation_scores + tiến độ (điểm cao nhất mỗi câu).'
+      description: 'v1.1 – C6: kill-switch `ff.speech.shadowing`; gate `shadowing` (quyền Pro + quota, không credit); ghi âm của chính người học đã PUT xong (400 `recording_not_uploaded`), chưa dùng (409 `recording_in_use`); không nhận dạng được lời nói → 400 `no_speech` (hoàn quota). Đồng bộ; ghi submission `shadowing_sentence` + pronunciation_scores + tiến độ (điểm cao nhất mỗi câu). v1.1 – D8: câu tiếng Nhật/Trung (locale chấm ja-JP/zh-CN – giọng TTS → ngôn ngữ bộ câu → chương trình) cần thêm cờ ra mắt `ff.grading.speaking_cjk` (tắt → 503 `feature_disabled`, không tiêu quota).'
       requestBody:
         required: true
         content:
@@ -1055,11 +1056,12 @@ paths:
         '404': { $ref: '#/components/responses/Error' }
         '409': { $ref: '#/components/responses/Error' }
         '429': { $ref: '#/components/responses/Error' }
+        '503': { $ref: '#/components/responses/Error' }
   /pronunciation/score:
     post:
       tags: [Speech]
       summary: Chấm phát âm từ/câu mẫu trong khoá phát âm (âm vị, thanh điệu, pitch contour)
-      description: 'v1.1 – C6: cùng kiểm tra như /shadowing/score (gate `shadowing`); submission `pronunciation`. v1.1 – D8: `tones` có với zh-CN (âm tiết pinyin + thanh theo văn bản mẫu, `detected` null), ngôn ngữ khác null; ja-JP chỉ điểm theo từ (không âm vị, không trọng âm cao độ); `prosody` chỉ en-US; `band` chỉ tiếng Anh. pitch_contour chưa có – null.'
+      description: 'v1.1 – C6: cùng kiểm tra như /shadowing/score (gate `shadowing`); submission `pronunciation`. v1.1 – D8: `tones` có với zh-CN (âm tiết pinyin + thanh theo văn bản mẫu, `detected` null), ngôn ngữ khác null; ja-JP chỉ điểm theo từ (không âm vị, không trọng âm cao độ); `prosody` chỉ en-US; `band` chỉ tiếng Anh. pitch_contour chưa có – null. v1.1 – D8: `language` ja-JP/zh-CN cần cờ `ff.grading.speaking_cjk` (tắt → 503 `feature_disabled`).'
       requestBody:
         required: true
         content:
@@ -1072,14 +1074,15 @@ paths:
         '404': { $ref: '#/components/responses/Error' }
         '409': { $ref: '#/components/responses/Error' }
         '429': { $ref: '#/components/responses/Error' }
+        '503': { $ref: '#/components/responses/Error' }
   /programs/{program}/speaking-tasks:
     get:
       tags: [Grading]
       summary: Đề Speaking đã phát hành của chương trình (v1.1 – C5)
-      description: 'IELTS Part 1/2/3; TOEIC Q1–2 (đọc to), Q3–4 (tả tranh), Q5–7, Q8–10 (thông tin), Q11 (ý kiến) – `task_type`. Không trả image_description/answer_key. Chương trình chưa ra mắt → rỗng.'
+      description: 'IELTS Part 1/2/3; TOEIC Q1–2 (đọc to), Q3–4 (tả tranh), Q5–7, Q8–10 (thông tin), Q11 (ý kiến) – `task_type`. Không trả image_description/answer_key. Chương trình chưa ra mắt → rỗng. v1.1 – D8: JLPT luyện nói (JLPT thật không thi nói – chỉ luyện tập, thang 0–5 của Allingo, không quy đổi điểm JLPT): `jlpt_read_aloud` (đọc to), `jlpt_self_intro` (tự giới thiệu), `jlpt_situational` (ứng xử tình huống), `jlpt_retell` (nghe rồi kể lại – `audio` là đoạn nghe, URL ký; văn bản đoạn nghe KHÔNG trả); chữ tiếng Nhật trong stem/reading_text/cue_points/situation/listener có chú âm `{漢字|かな}`. Thêm cờ ra mắt `ff.grading.speaking_cjk` – tắt → danh sách rỗng.'
       parameters:
         - { $ref: '#/components/parameters/ProgramPath' }
-        - { name: task_type, in: query, schema: { type: string, enum: [ielts_part1, ielts_part2, ielts_part3, toeic_s_q1_2, toeic_s_q3_4, toeic_s_q5_7, toeic_s_q8_10, toeic_s_q11] } }
+        - { name: task_type, in: query, schema: { type: string, enum: [ielts_part1, ielts_part2, ielts_part3, toeic_s_q1_2, toeic_s_q3_4, toeic_s_q5_7, toeic_s_q8_10, toeic_s_q11, jlpt_read_aloud, jlpt_self_intro, jlpt_situational, jlpt_retell] } }
         - { $ref: '#/components/parameters/Cursor' }
         - { $ref: '#/components/parameters/Limit' }
       responses:
@@ -3227,6 +3230,7 @@ components:
         phase: { type: integer, minimum: 1, maximum: 3, description: 'v1.1 – C1: giai đoạn roadmap (1 TOEIC, 2 IELTS, 3 JLPT/HSK)' }
         sort_order: { type: integer }
         skills: { type: array, items: { type: string }, description: 'v1.1 – C1: mã kỹ năng theo thứ tự (registry chương trình)' }
+        practice_skills: { type: array, items: { type: string }, description: 'v1.1 – D8: kỹ năng CHỈ để luyện tập – không thuộc đề thi/thang điểm/mục tiêu (JLPT: speaking – JLPT thật không thi nói). Phần thi của kỹ năng này không được đưa vào đề full/mini/chẩn đoán' }
         published_test_sets: { type: integer, minimum: 0, description: 'v1.1 – C1' }
         question_types: { type: array, items: { type: string }, description: 'v1.1 – C1/C2: dạng câu hỗ trợ trong chương trình' }
     Section:
@@ -3798,13 +3802,13 @@ components:
         scale: { type: string, enum: [band, points], description: v1.1 – C4 }
         criterion_scores: { type: object, additionalProperties: { type: number } }
         weakest_criterion: { type: string }
-        feedback: { type: object, description: 'i18n: {summary, by_criterion:{...}, fix_first}; v1.1 – C4: + requirements_met (TOEIC)' }
+        feedback: { type: object, description: 'i18n: {summary, by_criterion:{...}, fix_first}; v1.1 – C4: + requirements_met (TOEIC); v1.1 – D8: + dimension_notes `{pronunciation|fluency|grammar|vocabulary|register|content: string}` (luyện nói JLPT – chỉ các chiều áp dụng; vắng với chấm khác)' }
         flags: { type: [object, 'null'], description: 'v1.1 – C4: off_topic, too_short, memorized_template, language_mismatch, plagiarism_suspected' }
         warnings: { type: array, items: { type: string }, description: 'v1.1 – C4: cờ cần cảnh báo + low_confidence' }
         connectors_used: { type: array, items: { type: string }, description: 'v1.1 – C5: Speaking IELTS – từ nối người học đã dùng' }
         errors: { type: array, items: { $ref: '#/components/schemas/ErrorSpan' } }
         model_answer: { type: string, nullable: true }
-        model_answer_meta: { type: object, nullable: true }
+        model_answer_meta: { type: object, nullable: true, description: '{target_band, highlights[]}; v1.1 – D8: + `ruby` (string | null) – bài nói cải thiện có chú âm `{漢字|かな}` (luyện nói JLPT); `model_answer` là bản không chú âm' }
         pronunciation: { $ref: '#/components/schemas/PronunciationScore' }
         confidence: { type: string, enum: [low, normal, high] }
         is_estimate: { type: boolean, default: true }
@@ -3856,12 +3860,16 @@ components:
         question_version_id: { type: string, format: uuid }
         program: { type: string }
         section_code: { type: string }
-        task_type: { type: string, enum: [ielts_part1, ielts_part2, ielts_part3, toeic_s_q1_2, toeic_s_q3_4, toeic_s_q5_7, toeic_s_q8_10, toeic_s_q11] }
-        stem: { type: string }
+        task_type: { type: string, enum: [ielts_part1, ielts_part2, ielts_part3, toeic_s_q1_2, toeic_s_q3_4, toeic_s_q5_7, toeic_s_q8_10, toeic_s_q11, jlpt_read_aloud, jlpt_self_intro, jlpt_situational, jlpt_retell] }
+        language: { type: string, enum: [en, ja, zh], description: 'v1.1 – D8: ngôn ngữ của đề và bài nói (registry `target_language` – locale chấm en-US/ja-JP/zh-CN)' }
+        stem: { type: string, description: 'v1.1 – D8: tiếng Nhật có thể chứa chú âm `{漢字|かな}`' }
         questions: { type: array, items: { type: string } }
-        cue_points: { type: array, items: { type: string } }
-        reading_text: { type: [string, 'null'] }
+        cue_points: { type: array, items: { type: string }, description: 'IELTS Part 2: gợi ý cue card; v1.1 – D8: JLPT tự giới thiệu – các ý cần nói (có chú âm)' }
+        reading_text: { type: [string, 'null'], description: 'Đoạn đọc to (TOEIC Q1–2; v1.1 – D8: JLPT đọc to, có chú âm – văn bản mẫu chấm phát âm là bản bỏ chú âm)' }
         info_text: { type: [string, 'null'] }
+        situation: { type: [string, 'null'], description: 'v1.1 – D8: JLPT ứng xử tình huống – mô tả tình huống (có chú âm)' }
+        listener: { type: [string, 'null'], description: 'v1.1 – D8: JLPT ứng xử tình huống – người nghe (上司, 友だち, 店員…; có chú âm)' }
+        audio: { type: [object, 'null'], description: 'v1.1 – D8: JLPT nghe rồi kể lại – audio đoạn nghe (URL ký, TTS ja-JP); văn bản đoạn nghe không trả', properties: { url: { type: string }, expires_at: { type: [string, 'null'], format: date-time } } }
         image: { type: [object, 'null'], properties: { url: { type: string }, expires_at: { type: [string, 'null'], format: date-time } } }
         prep_seconds: { type: integer }
         response_seconds: { type: integer }
@@ -3942,7 +3950,7 @@ components:
         end_ms: { type: integer }
         text: { type: string }
         ipa: { type: string, nullable: true }
-        reading: { type: string, nullable: true }
+        reading: { type: string, nullable: true, description: 'v1.1 – D8: tiếng Nhật – câu có chú âm `{漢字|かな}` (bỏ chú âm = `text`); tiếng Trung – pinyin có dấu thanh của cả câu; tiếng Anh null' }
         translation: { type: string, nullable: true }
         best_score: { type: number, nullable: true }
     LessonSummary:

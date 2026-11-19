@@ -117,7 +117,7 @@ export class MiniTestService {
       'mini',
       sections.map((s) => ({ code: s.code, skill: s.skill, question_count: s.questionCount ?? null, sort_order: s.sortOrder })),
       gen.items.map((it) => ({ question_ref: it.question_id, section_code: it.section_code, sort_order: it.sort_order, group_key: it.group_key, marks: marking === 'per_item' ? marksOf(it.question_id) : undefined })),
-      { marking },
+      { marking, program: input.program },
     );
     if (!structure.ok) throw new ValidationFailed({ issues: structure.issues.map((i) => ({ path: `items${i.section ? `.${i.section}` : ''}`, message: i.message, code: i.code })), structure });
 

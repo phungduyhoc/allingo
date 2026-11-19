@@ -7,13 +7,18 @@
  * - Mọi kiểu: không trùng câu; câu cùng nhóm (passage/group_key) phải liền nhau trong cùng section; sort_order tăng dần không trùng.
  * - C3: chương trình đếm theo mục (`marking = per_item` – IELTS) so `question_count` với tổng `marks` của item (markCount; thiếu → 1)
  *   thay cho số câu catalog – một câu TFNG 5 mệnh đề = 5 câu hỏi. `by_section`/`total` khi đó cũng là số mục.
+ * - D8: phần thi CHỈ luyện tập (`practice_only` – JLPT speaking: JLPT thật không thi nói) không được có trong đề full/mini/chẩn đoán
+ *   (lỗi `practice_only_section`); đánh dấu theo `SectionSpec.practice_only` hoặc registry khi truyền `options.program`.
  */
+import { isPracticeOnlySection } from '../program/registry.js';
 
 export interface SectionSpec {
   code: string;
   skill: string;
   question_count: number | null;
   sort_order: number;
+  /** D8: phần thi chỉ luyện tập (registry `practice_only`) – thiếu → tra registry theo `options.program` */
+  practice_only?: boolean;
 }
 
 export interface TestSetItemSpec {
@@ -28,12 +33,17 @@ export interface TestSetItemSpec {
 export interface StructureOptions {
   /** registry `marking` của chương trình – mặc định per_question (đếm câu catalog như trước C3) */
   marking?: 'per_question' | 'per_item';
+  /** D8: mã chương trình – để nhận ra phần thi chỉ luyện tập theo registry (`practice_only`) */
+  program?: string;
 }
 
 export type TestSetKind = 'full' | 'mini' | 'part_drill' | 'diagnostic' | 'topic_pack';
 
+/** D8: loại đề mô phỏng kỳ thi – không được chứa phần thi chỉ luyện tập */
+const EXAM_LIKE_KINDS: ReadonlySet<TestSetKind> = new Set(['full', 'mini', 'diagnostic']);
+
 export interface StructureIssue {
-  code: 'unknown_section' | 'missing_section' | 'count_mismatch' | 'duplicate_question' | 'group_not_contiguous' | 'duplicate_sort_order' | 'too_many' | 'empty' | 'drill_multi_section';
+  code: 'unknown_section' | 'missing_section' | 'count_mismatch' | 'duplicate_question' | 'group_not_contiguous' | 'duplicate_sort_order' | 'too_many' | 'empty' | 'drill_multi_section' | 'practice_only_section';
   section?: string;
   message: string;
   expected?: number;
@@ -65,6 +75,12 @@ export function validateTestSetStructure(kind: TestSetKind, sections: readonly S
     seenRefs.add(it.question_ref);
     if (seenOrder.has(it.sort_order)) issues.push({ code: 'duplicate_sort_order', section: it.section_code, message: `Thứ tự ${it.sort_order} bị trùng.` });
     seenOrder.add(it.sort_order);
+  }
+
+  // D8: phần thi chỉ luyện tập (JLPT speaking) không thuộc kỳ thi → không vào đề full/mini/chẩn đoán (mỗi phần báo một lần)
+  if (EXAM_LIKE_KINDS.has(kind)) {
+    const practiceOnly = (code: string) => specByCode.get(code)?.practice_only === true || (!!options.program && isPracticeOnlySection(options.program, code));
+    for (const code of Object.keys(bySection).filter(practiceOnly)) issues.push({ code: 'practice_only_section', section: code, message: `Section "${code}" chỉ dùng để luyện tập, không được đưa vào đề ${kind}.` });
   }
 
   // Nhóm theo passage phải liền nhau và cùng section

@@ -4,6 +4,11 @@ import { JLPT_N3_01_LISTENING, JLPT_N3_01_READING } from './jlpt-n3-01-reading-l
 import { miniOf, type CjkTest } from './types.js';
 
 export * from './types.js';
+// D8 – luyện nói JLPT N3 (phần thi `speaking` chỉ luyện tập) + bộ shadowing tiếng Nhật/Trung (seed demo + web mock)
+export * from './speaking-types.js';
+export { JLPT_SPEAKING_N3 } from './jlpt-speaking.js';
+export { jlptRetellAudioKey, jlptSpeakingContent } from './jlpt-speaking-content.js';
+export { CJK_SHADOWING_SETS } from './shadowing-cjk.js';
 
 /** JLPT N3 đầy đủ: 言語知識（文字・語彙）30′ + 言語知識（文法）・読解 70′ + 聴解 40′ = 140 phút, 102 câu */
 export const JLPT_N3_FULL_01: CjkTest = {

@@ -829,7 +829,8 @@
     "writing_q8": "Writing Q8 · Opinion essay",
     "vocab": "Vocabulary",
     "grammar": "Grammar",
-    "writing": "Writing"
+    "writing": "Writing",
+    "speaking": "Speaking practice (not part of the JLPT)"
   },
   "questionTypes": {
     "mcq_single": "Single choice",
@@ -927,7 +928,8 @@
     },
     "speakingCard": {
       "title": "AI-graded speaking practice",
-      "desc": "Exam-style recording · word-level pronunciation · criterion bands"
+      "desc": "Exam-style recording · word-level pronunciation · criterion bands",
+      "descPractice": "The JLPT has no speaking test – practice tasks: read aloud, self-introduction, situations, listen and retell · 0–5 scale"
     },
     "shadowingCard": {
       "title": "Shadowing – speak along",
@@ -4420,7 +4422,11 @@
       "toeic_s_q3_4": "TOEIC Speaking Q3–4 – Describe a picture",
       "toeic_s_q5_7": "TOEIC Speaking Q5–7 – Respond to questions",
       "toeic_s_q8_10": "TOEIC Speaking Q8–10 – Respond using information",
-      "toeic_s_q11": "TOEIC Speaking Q11 – Express an opinion"
+      "toeic_s_q11": "TOEIC Speaking Q11 – Express an opinion",
+      "jlpt_read_aloud": "JLPT speaking practice – Read aloud (音読)",
+      "jlpt_self_intro": "JLPT speaking practice – Self-introduction (自己紹介)",
+      "jlpt_situational": "JLPT speaking practice – Situational response (場面会話)",
+      "jlpt_retell": "JLPT speaking practice – Listen and retell (聞いて話す)"
     },
     "task": {
       "prepAndSpeak": "Prepare {prep}s · speak {speak}s",
@@ -4438,7 +4444,8 @@
       "pronunciation": "Pronunciation & recording",
       "transcript": "What you said (automatic transcript)",
       "connectors": "Linking words you used: {list}",
-      "backToErrors": "See other errors"
+      "backToErrors": "See other errors",
+      "dimensions": "Feedback by aspect"
     },
     "impromptu": {
       "title": "Impromptu speaking",
@@ -4480,6 +4487,21 @@
       "entry": "Talk with AI (real time)",
       "entryDesc": "A live voice conversation: free talk, IELTS Part 1/2/3, TOEIC Q11 or a mock test.",
       "start": "Start talking"
+    },
+    "practiceNote": "The real JLPT has no speaking section. These are practice tasks scored 0–5 on an Allingo scale, not converted to a JLPT score.",
+    "scalePractice": "Practice task, scored 0–{max} on the Allingo scale (not an exam score).",
+    "listenTitle": "Listen to the passage",
+    "listenHint": "You can replay it while preparing; the passage text is shown only after you submit.",
+    "situation": "Situation",
+    "listener": "Listener",
+    "pointsToCover": "Points to cover:",
+    "dimensions": {
+      "pronunciation": "Pronunciation",
+      "fluency": "Fluency",
+      "grammar": "Grammar",
+      "vocabulary": "Vocabulary",
+      "register": "Politeness & register",
+      "content": "Content"
     }
   },
   "shadowing": {
@@ -4590,7 +4612,16 @@
     "bandHint": "Estimated IELTS pronunciation band: {band}",
     "phonemes": "Sounds",
     "weakPhonemes": "Sounds to practise",
-    "legend": "Green = good (≥ 80) · yellow = fair (60–79) · red = practise; hover a word to see each sound's score."
+    "legend": "Green = good (≥ 80) · yellow = fair (60–79) · red = practise; hover a word to see each sound's score.",
+    "furigana": "Furigana",
+    "legendCjk": "Each character is coloured by score: green = good (≥ 80) · yellow = fair (60–79) · red = needs work; hover a character to see its score.",
+    "tones": {
+      "legend": "Pinyin and the expected tone are shown above each character; red-outlined cells are syllables with a possible tone error (syllable score below 75).",
+      "expected": "tone {tone}",
+      "suspect": "possible tone error",
+      "suspectCount": "{count, plural, one {# syllable with a possible tone error – replay the model and listen to the pitch} other {# syllables with a possible tone error – replay the model and listen to the pitch}}",
+      "noSuspect": "No syllables with a suspected tone error."
+    }
   },
   "toeicSw": {
     "title": {

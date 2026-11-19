@@ -61,7 +61,8 @@ function checkTestSet(program: string, kind: TestSetKind, sections: readonly Sec
     kind,
     sections,
     items.map((i) => ({ question_ref: i.ref, section_code: i.section_code, sort_order: i.sort_order, group_key: i.group_key, marks: i.content === null ? undefined : marksOfRaw(i.content) })),
-    { marking },
+    // D8: `program` để chặn phần thi chỉ luyện tập (JLPT speaking) trong đề full/mini/chẩn đoán
+    { marking, program },
   );
   const checks = runTestSetChecks({
     program,

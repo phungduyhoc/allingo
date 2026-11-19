@@ -206,6 +206,8 @@ export const programSchema = z.object({
   sort_order: z.number().int().optional(),
   /** Kỹ năng theo thứ tự (mã – nhãn qua i18n `programs.skills.*`) */
   skills: z.array(z.string()).optional(),
+  /** D8: kỹ năng chỉ luyện tập, không thuộc kỳ thi/thang điểm (JLPT: speaking) */
+  practice_skills: z.array(z.string()).optional(),
   /** Số đề đã phát hành */
   published_test_sets: z.number().int().min(0).optional(),
   /** Dạng câu hỗ trợ (registry) */

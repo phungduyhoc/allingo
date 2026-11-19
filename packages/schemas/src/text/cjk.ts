@@ -67,3 +67,19 @@ export function kataToHira(text: string): string {
 export function normalizeKana(text: string): string {
   return kataToHira(text.normalize('NFKC')).replace(/[\s\p{P}\p{S}]/gu, '');
 }
+
+/** Dấu thanh pinyin (combining): 1 ¯, 2 ´, 3 ˇ, 4 ` – thanh nhẹ (5/0) không dấu */
+const TONE_COMBINING = ['', '̄', '́', '̌', '̀'] as const;
+
+/**
+ * D8: âm tiết pinyin không dấu + số thanh (dạng Azure "mai 3" / ToneScore) → pinyin có dấu ("mǎi"). `v`/`u:` = ü. Quy tắc đặt dấu:
+ * a/e nhận dấu; "ou" → o; còn lại nguyên âm cuối (iu → u, ui → i). Thanh nhẹ/không hợp lệ → không dấu.
+ */
+export function markPinyin(syllable: string, tone: number): string {
+  const s = syllable.toLowerCase().replace(/u:|v/g, 'ü');
+  const mark = TONE_COMBINING[tone >= 1 && tone <= 4 ? tone : 0];
+  if (!mark) return s;
+  const at = s.search(/[ae]/) >= 0 ? s.search(/[ae]/) : s.includes('ou') ? s.indexOf('o') : Math.max(...[...'iouü'].map((v) => s.lastIndexOf(v)));
+  if (at < 0) return s;
+  return `${s.slice(0, at + 1)}${mark}${s.slice(at + 1)}`.normalize('NFC');
+}

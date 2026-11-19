@@ -62,6 +62,8 @@ const SKILLS: SkillSeed[] = [
   },
   { program: 'jlpt', code: 'reading', name: { vi: 'Đọc hiểu', en: 'Reading' }, sortOrder: 2 },
   { program: 'jlpt', code: 'listening', name: { vi: 'Nghe hiểu', en: 'Listening' }, sortOrder: 3 },
+  // D8: kỹ năng chỉ luyện tập (registry `practice_skills`) – JLPT thật không thi nói, không tính vào thang 0–180
+  { program: 'jlpt', code: 'speaking', name: { vi: 'Nói (luyện tập)', en: 'Speaking (practice)' }, sortOrder: 4 },
   { program: 'hsk', code: 'listening', name: { vi: 'Nghe', en: 'Listening' }, sortOrder: 1 },
   { program: 'hsk', code: 'reading', name: { vi: 'Đọc', en: 'Reading' }, sortOrder: 2 },
   { program: 'hsk', code: 'writing', name: { vi: 'Viết', en: 'Writing' }, sortOrder: 3 },
@@ -406,6 +408,22 @@ const jlptSections: SectionSeed[] = jlptLevels.flatMap((level, i) => [
     ...jlptSize(level, 'listening'),
   },
 ]);
+/**
+ * D8 – phần thi luyện nói JLPT (registry `practice_only`): JLPT thật không thi nói → MỘT hàng `level = null` (UNIQUE NULLS NOT
+ * DISTINCT (program, code, level)) – không thuộc cấu trúc đề theo cấp (sections?level=N3, loadSectionSpecs(jlpt, N3)), không có
+ * số câu chuẩn; câu luyện nói gắn cấp qua `difficulty_target` (N3…).
+ */
+const jlptPracticeSections: SectionSeed[] = [
+  {
+    program: 'jlpt',
+    skill: 'speaking',
+    code: 'speaking',
+    name: { vi: 'Luyện nói (không có trong đề JLPT)', en: 'Speaking practice (not part of the JLPT)' },
+    level: null,
+    sortOrder: 90,
+    rules: { practice_only: true },
+  },
+];
 
 const hskLevels = ['1', '2', '3', '4', '5', '6', '7-9'];
 /** Đợt 4 – thời lượng (giây) / số câu từng phần HSK 2.0 cấp 1–6 theo cấu trúc đề công khai (7–9 để trống) */
@@ -456,7 +474,7 @@ const hskSections: SectionSeed[] = hskLevels.flatMap((level, i) => [
     : []),
 ]);
 
-const SECTIONS = [...toeicSections, ...ieltsSections, ...jlptSections, ...hskSections];
+const SECTIONS = [...toeicSections, ...ieltsSections, ...jlptSections, ...jlptPracticeSections, ...hskSections];
 
 const SUBSKILLS: Array<{ program: string; skill: string; code: string; name: { vi: string; en: string } }> = [
   { program: 'toeic', skill: 'reading', code: 'verb_tense', name: { vi: 'Thì động từ', en: 'Verb tenses' } },

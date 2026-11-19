@@ -7,8 +7,11 @@ import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import { ApiError } from '@allingo/api-client';
 import type { ShadowingScore, VideoDetail } from '@allingo/schemas/api/speech';
+import { hasRuby } from '@allingo/schemas/question/ruby';
 import { Badge, Button, buttonVariants, Card, CardContent, cn, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, Input, Label, Progress, Spinner, Textarea } from '@allingo/ui';
 import { Link, useRouter } from '@/i18n/navigation';
+import { FuriganaToggle } from '@/components/furigana-toggle';
+import { RubyText } from '@/components/ruby-text';
 import { CardSkeleton, EmptyState, ErrorState } from '@/components/states';
 import { notifyQuotaExceeded } from '@/lib/quota';
 import { createVideo, getVideo, getVideos, scoreShadowing, sentenceAudioUrl, speechKeys, translateVideo, uploadRecording } from '@/lib/speech-api';
@@ -107,14 +110,20 @@ export function ShadowingSetPage({ videoId }: { videoId: string }) {
 function SentencePractice({ set, sentenceIndex, onNext }: { set: VideoDetail; sentenceIndex: number; onNext: (() => void) | null }) {
   const t = useTranslations('shadowing');
   const qc = useQueryClient();
+  const program = useProgram();
   const s = set.sentences[sentenceIndex]!;
+  // D8: tiếng Nhật – `reading` là câu có chú âm {漢字|かな} (furigana); tiếng Trung – pinyin cả câu (dòng riêng)
+  const lang = set.language || undefined;
+  const furigana = lang === 'ja' && hasRuby(s.reading);
+  const pinyin = lang === 'zh' && s.reading ? s.reading : null;
   const [playing, setPlaying] = React.useState(false);
   const [result, setResult] = React.useState<ShadowingScore | null>(null);
   const audioRef = React.useRef<HTMLAudioElement | null>(null);
   const play = async (rate = 1) => {
     try {
       setPlaying(true);
-      const url = await sentenceAudioUrl(s.text, set.voice);
+      // TTS đọc câu thường (không chú âm); giọng của bộ câu, thiếu → giọng mặc định theo locale chương trình
+      const url = await sentenceAudioUrl(s.text, set.voice, program);
       audioRef.current?.pause();
       const a = new Audio(url);
       a.playbackRate = rate;
@@ -139,9 +148,17 @@ function SentencePractice({ set, sentenceIndex, onNext }: { set: VideoDetail; se
     <Card data-testid="shadowing-sentence" data-index={sentenceIndex}>
       <CardContent className="space-y-4 p-5">
         <div className="space-y-1">
-          <p className="text-lg font-medium leading-relaxed" data-testid="shadowing-text">
-            {s.text}
-          </p>
+          <div className="flex items-start justify-between gap-2">
+            <p lang={lang} className={cn('text-lg font-medium', furigana ? 'leading-[2.4]' : 'leading-relaxed')} data-testid="shadowing-text">
+              {furigana ? <RubyText text={s.reading} /> : s.text}
+            </p>
+            {furigana ? <FuriganaToggle testId="shadowing-ruby-toggle" /> : null}
+          </div>
+          {pinyin ? (
+            <p lang="zh-Latn" className="text-sm text-muted-foreground" data-testid="shadowing-pinyin">
+              {pinyin}
+            </p>
+          ) : null}
           {s.translation ? <p className="text-sm text-muted-foreground">{s.translation}</p> : null}
         </div>
         {set.source === 'youtube' && set.youtube_id ? (
@@ -163,7 +180,7 @@ function SentencePractice({ set, sentenceIndex, onNext }: { set: VideoDetail; se
         {result ? (
           <div className="space-y-3 border-t border-border pt-4" data-testid="shadowing-result">
             <p className="text-sm">{t('best', { best: Math.round(result.best_score) })}</p>
-            <PronunciationView score={result} testId="shadowing-score" />
+            <PronunciationView score={result} testId="shadowing-score" language={lang} />
             {onNext ? (
               <Button type="button" size="sm" onClick={onNext} data-testid="shadowing-next">
                 {t('next')}

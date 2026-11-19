@@ -151,6 +151,18 @@
       "type": "string",
       "maxLength": 3000
     },
+    "situation": {
+      "type": "string",
+      "maxLength": 1000
+    },
+    "listener": {
+      "type": "string",
+      "maxLength": 120
+    },
+    "listen_text": {
+      "type": "string",
+      "maxLength": 2000
+    },
     "impromptu": {
       "type": "object",
       "properties": {

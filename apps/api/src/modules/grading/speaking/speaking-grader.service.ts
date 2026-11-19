@@ -1,7 +1,7 @@
 import { Inject, Injectable, type OnModuleInit } from '@nestjs/common';
 import { and, eq, inArray } from 'drizzle-orm';
 import { schema } from '@allingo/db';
-import { DOMAIN_EVENTS, JOB_NAMES, SPEAKING_RESPONSE_GRACE_MS, speechLocaleOf, unitCount, type GradeSpeakingIeltsOutput, type GradeSpeakingToeicOutput, type ProgramCode, type SubmissionGradedEvent } from '@allingo/schemas';
+import { DOMAIN_EVENTS, JOB_NAMES, SPEAKING_RESPONSE_GRACE_MS, speechLocaleOf, unitCount, type GradeSpeakingIeltsOutput, type GradeSpeakingJlptOutput, type GradeSpeakingToeicOutput, type ProgramCode, type SpeakingTaskDef, type SubmissionGradedEvent } from '@allingo/schemas';
 import { CLOCK, type Clock } from '../../../shared/clock/clock.module.js';
 import { DbService } from '../../../shared/db/db.module.js';
 import { OutboxService } from '../../../shared/events/outbox.service.js';
@@ -14,10 +14,24 @@ import { pronunciationBandFromPa, SpeechAnalysisService, SpeechProviderError } f
 import { UploadsService } from '../uploads.service.js';
 import { failureCodeOf } from '../writing/writing-grader.service.js';
 import type { NormalizedResult } from '../writing/writing-result.js';
-import { normalizeIeltsSpeaking, normalizeToeicSpeaking, pronunciationRow, speakingVariables, type SpeechFacts } from './speaking-result.js';
+import { normalizeIeltsSpeaking, normalizeJlptSpeaking, normalizeToeicSpeaking, pronunciationReference, pronunciationRow, speakingVariables, type SpeechFacts } from './speaking-result.js';
 import { SpeakingTasksService } from './speaking-tasks.service.js';
 
 const { learnSubmissions, learnGradingResults, learnPronunciationScores, learnRecordings } = schema;
+
+type SpeakingOutput = GradeSpeakingIeltsOutput | GradeSpeakingToeicOutput | GradeSpeakingJlptOutput;
+
+/** Chuẩn hoá đầu ra AI theo tác vụ – D8: JLPT thang 0–5 riêng (không band IELTS, không điểm TOEIC/JLPT) */
+export function normalizeSpeaking(def: SpeakingTaskDef, data: SpeakingOutput, facts: SpeechFacts, pronBand: number | null): NormalizedResult & { connectors_used: string[] } {
+  switch (def.ai_task) {
+    case 'grade_speaking_ielts':
+      return normalizeIeltsSpeaking(def, data as GradeSpeakingIeltsOutput, facts, pronBand);
+    case 'grade_speaking_jlpt':
+      return normalizeJlptSpeaking(def, data as GradeSpeakingJlptOutput, facts);
+    default:
+      return normalizeToeicSpeaking(def, data as GradeSpeakingToeicOutput, facts);
+  }
+}
 
 /**
  * Job `grade.speaking` (hàng grading, jobId = submission id – §5.5): tải ghi âm (bucket riêng) → SpeechAnalysisService (WAV 16 kHz,
@@ -69,21 +83,23 @@ export class SpeakingGraderService implements OnModuleInit {
       const maxMs = (prompt.response_seconds ?? def.response_sec) * 1000 + SPEAKING_RESPONSE_GRACE_MS;
       // D8: locale STT/PA theo ngôn ngữ đích của chương trình (registry target_language)
       const speechLocale = speechLocaleOf(def.program);
-      const analysis = await this.speech.analyze({ data, mime: rec.mimeType, locale: speechLocale, referenceText: def.scripted ? (prompt.reading_text ?? null) : null, maxMs });
+      // D8: đọc to tiếng Nhật – văn bản mẫu là đoạn đọc BỎ chú âm {漢字|かな}
+      const analysis = await this.speech.analyze({ data, mime: rec.mimeType, locale: speechLocale, referenceText: pronunciationReference(def, prompt), maxMs });
       await this.uploads.saveTranscript(rec.id, { segments: analysis.transcript.segments, confidence: analysis.transcript.confidence, durationMs: analysis.durationMs });
       await this.dbs.db.update(learnSubmissions).set({ durationMs: analysis.durationMs, wordCount: unitCount(analysis.transcript.text) }).where(eq(learnSubmissions.id, row.id));
       if (!analysis.transcript.text.trim() || !analysis.assessment) throw new NoSpeechError();
       const facts: SpeechFacts = { durationMs: analysis.durationMs, transcript: analysis.transcript.text, sttConfidence: analysis.transcript.confidence, assessment: analysis.assessment, provider: analysis.provider, locale: speechLocale };
       const pronBand = def.ai_task === 'grade_speaking_ielts' ? pronunciationBandFromPa({ accuracy: analysis.assessment.accuracy, fluency: analysis.assessment.fluency, prosody: analysis.assessment.prosody }).band : null;
       const locale = (await this.users.findById(row.userId))?.explainLocale ?? 'vi';
-      const enrollment = program === 'ielts' ? await this.enrollments.get(row.userId, program).catch(() => null) : null;
-      const targetBand = enrollment?.targetScore != null ? Number(enrollment.targetScore) : null;
-      const variables = speakingVariables(def, prompt, facts, { targetBand, pronunciationBand: pronBand });
+      // IELTS: band mục tiêu; D8 JLPT: cấp mục tiêu (dự phòng khi đề không gắn cấp N5–N1)
+      const enrollment = program === 'ielts' || program === 'jlpt' ? await this.enrollments.get(row.userId, program).catch(() => null) : null;
+      const targetBand = program === 'ielts' && enrollment?.targetScore != null ? Number(enrollment.targetScore) : null;
+      const variables = speakingVariables(def, prompt, facts, { targetBand, pronunciationBand: pronBand, level: program === 'jlpt' ? (enrollment?.targetLevel ?? null) : null });
       let normalized: (NormalizedResult & { connectors_used: string[] }) | null = null;
-      await this.gateway.runTask<GradeSpeakingIeltsOutput | GradeSpeakingToeicOutput>(
+      await this.gateway.runTask<SpeakingOutput>(
         { taskCode: def.ai_task, userId: row.userId, variables, locale, program, inputRef: { submission_id: row.id, question_version_id: row.promptRefId, task_type: def.type }, creditsCost: def.credits ?? undefined },
         async (tx, r) => {
-          normalized = def.ai_task === 'grade_speaking_ielts' ? normalizeIeltsSpeaking(def, r.data as GradeSpeakingIeltsOutput, facts, pronBand) : normalizeToeicSpeaking(def, r.data as GradeSpeakingToeicOutput, facts);
+          normalized = normalizeSpeaking(def, r.data, facts, pronBand);
           const now = new Date(this.clock.now());
           await tx.insert(learnGradingResults).values({
             submissionId: row.id,

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PROGRAM_CODES, PROGRAM_REGISTRY, QUESTION_TYPE_CODES } from '@allingo/schemas';
+import { PROGRAM_CODES, PROGRAM_REGISTRY, QUESTION_TYPE_CODES, practiceSkillsOf } from '@allingo/schemas';
 import { CATALOG_SEED_DEFINITION } from '../seed/index.js';
 
 /**
@@ -24,7 +24,8 @@ describe('PROGRAM_REGISTRY ↔ seed catalog', () => {
   it.each(PROGRAM_CODES.map((c) => [c] as const))('%s: kỹ năng và phần thi của registry có trong seed (đúng kỹ năng)', (code) => {
     const def = PROGRAM_REGISTRY[code];
     const seedSkills = seed.skills.filter((s) => s.program === code).map((s) => s.code);
-    expect([...def.skills].sort()).toEqual([...new Set(seedSkills)].sort());
+    // D8: seed có cả kỹ năng chỉ luyện tập (JLPT speaking) – so với skills ∪ practice_skills
+    expect([...practiceSkillsOf(code)].sort()).toEqual([...new Set(seedSkills)].sort());
     const seedSections = seed.sections.filter((s) => s.program === code);
     for (const s of def.sections) {
       const match = seedSections.filter((x) => x.code === s.code);
@@ -34,6 +35,23 @@ describe('PROGRAM_REGISTRY ↔ seed catalog', () => {
     // Mọi phần thi trong seed đều khai báo trong registry
     for (const s of seedSections) expect(def.sections.some((x) => x.code === s.code), `${code}/${s.code}`).toBe(true);
     for (const sp of def.spoken_sections) expect(def.sections.some((x) => x.code === sp)).toBe(true);
+  });
+
+  it('D8: kỹ năng/phần thi chỉ luyện tập – không thuộc kỹ năng kỳ thi, seed một hàng level = null, không số câu chuẩn', () => {
+    expect(PROGRAM_REGISTRY.jlpt.skills).toEqual(['language_knowledge', 'reading', 'listening']);
+    expect(PROGRAM_REGISTRY.jlpt.practice_skills).toEqual(['speaking']);
+    for (const code of PROGRAM_CODES) {
+      const def = PROGRAM_REGISTRY[code];
+      for (const skill of def.practice_skills ?? []) expect(def.skills, `${code}/${skill}`).not.toContain(skill);
+      for (const s of def.sections.filter((x) => x.practice_only)) {
+        expect(def.practice_skills ?? [], `${code}/${s.code}`).toContain(s.skill);
+        const rows = seed.sections.filter((x) => x.program === code && x.code === s.code);
+        expect(rows).toHaveLength(1);
+        expect(rows[0]!.level ?? null).toBeNull();
+        expect(rows[0]!.questionCount ?? null).toBeNull();
+        expect(rows[0]!.rules).toMatchObject({ practice_only: true });
+      }
+    }
   });
 
   it('dạng câu của registry đều có trong seed question_types', () => {

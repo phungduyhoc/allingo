@@ -829,7 +829,8 @@
     "writing_q8": "Writing Q8 · Viết luận",
     "vocab": "Từ vựng",
     "grammar": "Ngữ pháp",
-    "writing": "Viết"
+    "writing": "Viết",
+    "speaking": "Luyện nói (không có trong đề JLPT)"
   },
   "questionTypes": {
     "mcq_single": "Trắc nghiệm một đáp án",
@@ -927,7 +928,8 @@
     },
     "speakingCard": {
       "title": "Luyện Speaking có AI chấm",
-      "desc": "Ghi âm theo đề thi · chấm phát âm từng từ · band theo tiêu chí"
+      "desc": "Ghi âm theo đề thi · chấm phát âm từng từ · band theo tiêu chí",
+      "descPractice": "JLPT không thi nói – bài luyện tập: đọc to, tự giới thiệu, tình huống, nghe rồi kể lại · thang 0–5"
     },
     "shadowingCard": {
       "title": "Shadowing – nói theo câu mẫu",
@@ -4420,7 +4422,11 @@
       "toeic_s_q3_4": "TOEIC Speaking Q3–4 – Miêu tả tranh",
       "toeic_s_q5_7": "TOEIC Speaking Q5–7 – Trả lời câu hỏi",
       "toeic_s_q8_10": "TOEIC Speaking Q8–10 – Trả lời dựa trên thông tin",
-      "toeic_s_q11": "TOEIC Speaking Q11 – Nêu ý kiến"
+      "toeic_s_q11": "TOEIC Speaking Q11 – Nêu ý kiến",
+      "jlpt_read_aloud": "Luyện nói JLPT – Đọc to (音読)",
+      "jlpt_self_intro": "Luyện nói JLPT – Giới thiệu bản thân (自己紹介)",
+      "jlpt_situational": "Luyện nói JLPT – Ứng xử tình huống (場面会話)",
+      "jlpt_retell": "Luyện nói JLPT – Nghe rồi kể lại (聞いて話す)"
     },
     "task": {
       "prepAndSpeak": "Chuẩn bị {prep} giây · nói {speak} giây",
@@ -4438,7 +4444,8 @@
       "pronunciation": "Phát âm & ghi âm",
       "transcript": "Lời bạn nói (nhận dạng tự động)",
       "connectors": "Từ nối bạn đã dùng: {list}",
-      "backToErrors": "Xem các lỗi khác"
+      "backToErrors": "Xem các lỗi khác",
+      "dimensions": "Nhận xét theo từng mặt"
     },
     "impromptu": {
       "title": "Speaking ngẫu hứng",
@@ -4480,6 +4487,21 @@
       "entry": "Hội thoại với AI (thời gian thực)",
       "entryDesc": "Nói chuyện trực tiếp bằng giọng nói: trò chuyện tự do, IELTS Part 1/2/3, TOEIC Q11 hoặc thi thử.",
       "start": "Bắt đầu nói"
+    },
+    "practiceNote": "Kỳ thi JLPT thật không có phần thi nói. Đây là bài luyện tập: điểm 0–5 theo thang của Allingo, không quy đổi sang điểm JLPT.",
+    "scalePractice": "Bài luyện tập, chấm theo thang 0–{max} của Allingo (không phải điểm thi).",
+    "listenTitle": "Nghe đoạn sau",
+    "listenHint": "Có thể nghe lại trong lúc chuẩn bị; nội dung đoạn nghe chỉ hiện sau khi nộp bài.",
+    "situation": "Tình huống",
+    "listener": "Người nghe",
+    "pointsToCover": "Các ý cần nói:",
+    "dimensions": {
+      "pronunciation": "Phát âm",
+      "fluency": "Độ trôi chảy",
+      "grammar": "Ngữ pháp",
+      "vocabulary": "Từ vựng",
+      "register": "Kính ngữ & cách nói phù hợp",
+      "content": "Nội dung"
     }
   },
   "shadowing": {
@@ -4590,7 +4612,16 @@
     "bandHint": "Band phát âm IELTS ước tính: {band}",
     "phonemes": "Âm vị",
     "weakPhonemes": "Âm cần luyện",
-    "legend": "Xanh = tốt (≥ 80) · vàng = tạm (60–79) · đỏ = cần luyện; rê chuột lên từ để xem điểm từng âm."
+    "legend": "Xanh = tốt (≥ 80) · vàng = tạm (60–79) · đỏ = cần luyện; rê chuột lên từ để xem điểm từng âm.",
+    "furigana": "Furigana",
+    "legendCjk": "Mỗi chữ tô màu theo điểm: xanh = tốt (≥ 80) · vàng = tạm (60–79) · đỏ = cần luyện; rê chuột lên chữ để xem điểm.",
+    "tones": {
+      "legend": "Phía trên mỗi chữ là pinyin và thanh điệu theo câu mẫu; ô viền đỏ là âm tiết có thể sai thanh (điểm âm tiết dưới 75).",
+      "expected": "thanh {tone}",
+      "suspect": "có thể sai thanh",
+      "suspectCount": "{count, plural, other {# âm tiết có thể sai thanh – nghe lại câu mẫu và chú ý cao độ}}",
+      "noSuspect": "Không có âm tiết nào nghi sai thanh."
+    }
   },
   "toeicSw": {
     "title": {

@@ -290,10 +290,21 @@ export const speakingContentSchema = z.object({
   image_asset_id: uuidSchema.optional(),
   /** C5 – IELTS Part 1/3, TOEIC Q5–7/Q8–10: các câu hỏi trả lời liên tiếp trong một ghi âm */
   questions: z.array(z.string().min(1).max(400)).max(8).optional(),
-  /** C5 – TOEIC Q1–2: đoạn đọc to (văn bản mẫu của đánh giá phát âm) */
+  /**
+   * C5 – TOEIC Q1–2: đoạn đọc to (văn bản mẫu của đánh giá phát âm). D8 – JLPT đọc to: có chú âm `{漢字|かな}`; văn bản mẫu chấm
+   * phát âm và prompt dùng bản bỏ chú âm (rubyToPlain). Đề (stem), cue_points, situation, listener tiếng Nhật cũng có thể có chú âm.
+   */
   reading_text: z.string().max(2000).optional(),
   /** C5 – TOEIC Q8–10: lịch/thông tin người học dựa vào để trả lời */
   info_text: z.string().max(3000).optional(),
+  /** D8 – JLPT ứng xử tình huống: mô tả tình huống + người nghe (上司, 友だち, 店員…) – quyết định kính ngữ cần dùng */
+  situation: z.string().max(1000).optional(),
+  listener: z.string().max(120).optional(),
+  /**
+   * D8 – JLPT nghe rồi kể lại: văn bản đoạn nghe (có chú âm) – BÍ MẬT trước khi nộp (SECRET_FIELDS); người học chỉ nghe audio
+   * `media.audio_asset_id` (TTS ja-JP từ bản bỏ chú âm); AI chấm nhận `heard_text` (bỏ chú âm) để đối chiếu nội dung kể lại.
+   */
+  listen_text: z.string().max(2000).optional(),
   /** Đợt 1 – đề Speaking ngẫu hứng (POST /impromptu/draw) */
   impromptu: impromptuMetaSchema.optional(),
   /** C5 – TOEIC Q3–4: mô tả tranh cho AI chấm (không hiển thị) */

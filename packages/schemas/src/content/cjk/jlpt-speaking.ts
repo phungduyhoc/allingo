@@ -68,7 +68,7 @@ export const JLPT_SPEAKING_N3: JlptSpeakingSource[] = [
     '{私|わたし}は{週|しゅう}に{三回|さんかい}、{駅前|えきまえ}のレストランでアルバイトをしています。{最初|さいしょ}は{敬語|けいご}が{難|むずか}しくて、お{客様|きゃくさま}と{話|はな}すときはいつも{緊張|きんちょう}していました。でも、{店長|てんちょう}や{先輩|せんぱい}が{丁寧|ていねい}に{教|おし}えてくれたので、{今|いま}は{楽|たの}しく{働|はたら}いています。',
     {
       vi: 'Đánh giá phát âm âm ghép (拗音) và chỗ chuyển ý: 緊張 (きんちょう), お客様 (おきゃくさま), 店長 (てんちょう), 丁寧 (ていねい – người Nhật thường đọc gần “tê-nê”). Ngừng rõ sau “でも、” vì đó là chỗ đổi ý. Lỗi hay gặp: lẫn ちょう với “chô” ngắn, đọc 難しくて quá nhanh thành “muzukashite”, đọc rời từng chữ Hán. Mẹo: shadowing từng câu ba lần rồi mới đọc cả đoạn.',
-      en: 'Assesses contracted sounds (きゃ, ちょう) and the pause at the turn “でも、”. Articulate 難しくて fully and keep ちょう long.',
+      en: 'Assesses contracted sounds (きゃ, ちょう) and the pause at the turn “でも、”. Articulate 難しくて fully and keep ちょう long. Shadow each sentence three times before reading the whole passage.',
     },
   ),
 

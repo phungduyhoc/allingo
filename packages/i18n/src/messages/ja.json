@@ -829,7 +829,8 @@
     "writing_q8": "Writing Q8 · 意見を述べる記述問題",
     "vocab": "語彙",
     "grammar": "文法",
-    "writing": "作文"
+    "writing": "作文",
+    "speaking": "スピーキング練習（JLPTの試験科目外）"
   },
   "questionTypes": {
     "mcq_single": "単一選択",
@@ -927,7 +928,8 @@
     },
     "speakingCard": {
       "title": "AI採点のスピーキング練習",
-      "desc": "本番形式の録音 · 単語ごとの発音 · 評価基準別のバンド"
+      "desc": "本番形式の録音 · 単語ごとの発音 · 評価基準別のバンド",
+      "descPractice": "JLPTにスピーキング試験はありません – 音読・自己紹介・場面会話・聞いて話すの練習 · 0〜5点"
     },
     "shadowingCard": {
       "title": "シャドーイング – 音声に合わせて話す",
@@ -3474,7 +3476,11 @@
       "toeic_s_q3_4": "TOEIC Speaking Q3–4 – 写真の描写",
       "toeic_s_q5_7": "TOEIC Speaking Q5–7 – 質問への応答",
       "toeic_s_q8_10": "TOEIC Speaking Q8–10 – 資料を使った応答",
-      "toeic_s_q11": "TOEIC Speaking Q11 – 意見を述べる"
+      "toeic_s_q11": "TOEIC Speaking Q11 – 意見を述べる",
+      "jlpt_read_aloud": "JLPTスピーキング練習 – 音読",
+      "jlpt_self_intro": "JLPTスピーキング練習 – 自己紹介",
+      "jlpt_situational": "JLPTスピーキング練習 – 場面会話",
+      "jlpt_retell": "JLPTスピーキング練習 – 聞いて話す"
     },
     "task": {
       "prepAndSpeak": "準備{prep}秒 · 発話{speak}秒",
@@ -3492,7 +3498,8 @@
       "pronunciation": "発音と録音",
       "transcript": "あなたの発話（自動文字起こし）",
       "connectors": "使用した接続表現：{list}",
-      "backToErrors": "ほかの誤りを見る"
+      "backToErrors": "ほかの誤りを見る",
+      "dimensions": "観点別のコメント"
     },
     "impromptu": {
       "title": "即興スピーキング",
@@ -3534,6 +3541,21 @@
       "entry": "AIと会話（リアルタイム）",
       "entryDesc": "音声でライブ会話：フリートーク、IELTS Part 1/2/3、TOEIC Q11、模試。",
       "start": "話し始める"
+    },
+    "practiceNote": "実際のJLPTにはスピーキングの試験はありません。これは練習用の課題で、Allingo独自の0〜5点で採点され、JLPTの点数には換算されません。",
+    "scalePractice": "練習課題です。Allingoの0〜{max}点で採点します（試験の点数ではありません）。",
+    "listenTitle": "次の話を聞いてください",
+    "listenHint": "準備中に何度でも聞けます。話の文字は提出後にのみ表示されます。",
+    "situation": "場面",
+    "listener": "話す相手",
+    "pointsToCover": "話す内容：",
+    "dimensions": {
+      "pronunciation": "発音",
+      "fluency": "流暢さ",
+      "grammar": "文法",
+      "vocabulary": "語彙",
+      "register": "敬語・話し方",
+      "content": "内容"
     }
   },
   "shadowing": {
@@ -3644,7 +3666,16 @@
     "bandHint": "推定IELTS発音Band：{band}",
     "phonemes": "音素",
     "weakPhonemes": "練習が必要な音素",
-    "legend": "緑 = 良好（80以上） · 黄 = まずまず（60～79） · 赤 = 要練習。単語にカーソルを合わせると各音素のスコアが表示されます。"
+    "legend": "緑 = 良好（80以上） · 黄 = まずまず（60～79） · 赤 = 要練習。単語にカーソルを合わせると各音素のスコアが表示されます。",
+    "furigana": "ふりがな",
+    "legendCjk": "文字ごとに点数で色分け：緑 = 良い（80以上）· 黄 = まあまあ（60〜79）· 赤 = 要練習。文字にカーソルを合わせると点数が表示されます。",
+    "tones": {
+      "legend": "各文字の上に手本の文のピンインと声調を表示します。赤枠は声調を間違えた可能性のある音節（音節の点数が75未満）です。",
+      "expected": "第{tone}声",
+      "suspect": "声調の誤りの可能性",
+      "suspectCount": "{count, plural, one {声調の誤りの可能性がある音節が#個あります – 手本をもう一度聞き、音の高さに注意しましょう} other {声調の誤りの可能性がある音節が#個あります – 手本をもう一度聞き、音の高さに注意しましょう}}",
+      "noSuspect": "声調の誤りが疑われる音節はありません。"
+    }
   },
   "toeicSw": {
     "title": {

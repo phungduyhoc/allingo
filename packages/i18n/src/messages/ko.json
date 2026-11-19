@@ -829,7 +829,8 @@
     "writing_q8": "Writing Q8 · 의견 에세이",
     "vocab": "어휘",
     "grammar": "문법",
-    "writing": "쓰기"
+    "writing": "쓰기",
+    "speaking": "말하기 연습 (JLPT 시험 과목 아님)"
   },
   "questionTypes": {
     "mcq_single": "단일 선택",
@@ -927,7 +928,8 @@
     },
     "speakingCard": {
       "title": "AI 채점 말하기 연습",
-      "desc": "실전 형식 녹음 · 단어별 발음 · 평가 기준별 밴드"
+      "desc": "실전 형식 녹음 · 단어별 발음 · 평가 기준별 밴드",
+      "descPractice": "JLPT에는 말하기 시험이 없어요 – 소리 내어 읽기, 자기소개, 상황 대화, 듣고 말하기 연습 · 0–5점"
     },
     "shadowingCard": {
       "title": "쉐도잉 – 따라 말하기",
@@ -3474,7 +3476,11 @@
       "toeic_s_q3_4": "TOEIC Speaking Q3–4 – 사진 묘사",
       "toeic_s_q5_7": "TOEIC Speaking Q5–7 – 질문에 답하기",
       "toeic_s_q8_10": "TOEIC Speaking Q8–10 – 정보를 활용해 답하기",
-      "toeic_s_q11": "TOEIC Speaking Q11 – 의견 말하기"
+      "toeic_s_q11": "TOEIC Speaking Q11 – 의견 말하기",
+      "jlpt_read_aloud": "JLPT 말하기 연습 – 소리 내어 읽기 (音読)",
+      "jlpt_self_intro": "JLPT 말하기 연습 – 자기소개 (自己紹介)",
+      "jlpt_situational": "JLPT 말하기 연습 – 상황 대화 (場面会話)",
+      "jlpt_retell": "JLPT 말하기 연습 – 듣고 다시 말하기 (聞いて話す)"
     },
     "task": {
       "prepAndSpeak": "준비 {prep}초 · 답변 {speak}초",
@@ -3492,7 +3498,8 @@
       "pronunciation": "발음 및 녹음",
       "transcript": "내가 말한 내용 (자동 받아쓰기)",
       "connectors": "사용한 연결어: {list}",
-      "backToErrors": "다른 오류 보기"
+      "backToErrors": "다른 오류 보기",
+      "dimensions": "항목별 피드백"
     },
     "impromptu": {
       "title": "즉석 스피킹",
@@ -3534,6 +3541,21 @@
       "entry": "AI와 대화 (실시간)",
       "entryDesc": "음성으로 실시간 대화: 자유 대화, IELTS Part 1/2/3, TOEIC Q11 또는 모의고사.",
       "start": "말하기 시작"
+    },
+    "practiceNote": "실제 JLPT에는 말하기 시험이 없어요. 연습용 과제이며 Allingo 기준 0–5점으로 채점하고 JLPT 점수로 환산하지 않아요.",
+    "scalePractice": "연습 과제이며 Allingo 기준 0–{max}점으로 채점해요 (시험 점수 아님).",
+    "listenTitle": "다음 내용을 들어 보세요",
+    "listenHint": "준비하는 동안 다시 들을 수 있어요. 들은 내용의 글은 제출 후에만 보여요.",
+    "situation": "상황",
+    "listener": "듣는 사람",
+    "pointsToCover": "말해야 할 내용:",
+    "dimensions": {
+      "pronunciation": "발음",
+      "fluency": "유창성",
+      "grammar": "문법",
+      "vocabulary": "어휘",
+      "register": "경어·말투",
+      "content": "내용"
     }
   },
   "shadowing": {
@@ -3644,7 +3666,16 @@
     "bandHint": "예상 IELTS 발음 Band: {band}",
     "phonemes": "소리",
     "weakPhonemes": "연습이 필요한 소리",
-    "legend": "초록 = 좋음(80 이상) · 노랑 = 보통(60–79) · 빨강 = 연습 필요. 단어에 마우스를 올리면 각 소리의 점수를 볼 수 있어요."
+    "legend": "초록 = 좋음(80 이상) · 노랑 = 보통(60–79) · 빨강 = 연습 필요. 단어에 마우스를 올리면 각 소리의 점수를 볼 수 있어요.",
+    "furigana": "후리가나",
+    "legendCjk": "글자마다 점수별 색: 초록 = 좋음 (80 이상) · 노랑 = 보통 (60–79) · 빨강 = 연습 필요. 글자에 마우스를 올리면 점수가 보여요.",
+    "tones": {
+      "legend": "각 글자 위에 예문의 병음과 성조가 보여요. 빨간 테두리는 성조가 틀렸을 수 있는 음절이에요 (음절 점수 75 미만).",
+      "expected": "{tone}성",
+      "suspect": "성조 오류 가능성",
+      "suspectCount": "{count, plural, one {성조가 틀렸을 수 있는 음절 #개 – 예문을 다시 듣고 음높이에 주의하세요} other {성조가 틀렸을 수 있는 음절 #개 – 예문을 다시 듣고 음높이에 주의하세요}}",
+      "noSuspect": "성조 오류가 의심되는 음절이 없어요."
+    }
   },
   "toeicSw": {
     "title": {

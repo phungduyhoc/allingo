@@ -142,7 +142,7 @@ export const FEATURE_GATES = {
     quota: 'grade_speaking',
     creditTask: 'grade_speaking_ielts',
     endpoints: ['POST /submissions (kind = speaking)', 'POST /submissions/{submissionId}/redo (speaking)'],
-    note: 'Chấm Speaking AI (C5) – chỉ Pro; STT + đánh giá phát âm (SpeechProvider) rồi grade_speaking_ielts (route) hoặc grade_speaking_toeic (80/11 câu = 7 mỗi câu – SPEAKING_TASKS.credits), trừ khi chấm xong',
+    note: 'Chấm Speaking AI (C5) – chỉ Pro; STT + đánh giá phát âm (SpeechProvider) rồi grade_speaking_ielts (route) hoặc grade_speaking_toeic (80/11 câu = 7 mỗi câu – SPEAKING_TASKS.credits); D8: luyện nói JLPT grade_speaking_jlpt (đọc to 3, còn lại 5 – SPEAKING_TASKS.credits, quyền/quota grade_speaking theo chương trình jlpt, thêm cờ ff.grading.speaking_cjk), trừ khi chấm xong',
   },
   shadowing: {
     entitlement: 'shadowing',

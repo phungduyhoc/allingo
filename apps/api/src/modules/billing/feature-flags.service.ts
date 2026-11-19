@@ -48,9 +48,11 @@ export const PUBLIC_FLAG_KEYS = [
   'ff.catalog.program.ielts',
   'ff.catalog.program.jlpt',
   'ff.catalog.program.hsk',
+  /** D8: ra mắt tối luyện nói JLPT + chấm shadowing/phát âm tiếng Nhật/Trung (GET /programs/jlpt/speaking-tasks, POST /submissions jlpt_*, /shadowing/score, /pronunciation/score ja-JP|zh-CN) */
+  'ff.grading.speaking_cjk',
 ] as const;
 
-/** Giá trị mặc định khi cờ chưa có trong DB (kill-switch mặc định BẬT tính năng) */
+/** Giá trị mặc định khi cờ chưa có trong DB (kill-switch mặc định BẬT tính năng) – production/staging */
 export const FLAG_FALLBACKS: Record<string, boolean> = {
   'ff.ai.explain': true,
   'ff.ai.tutor': true,
@@ -65,7 +67,20 @@ export const FLAG_FALLBACKS: Record<string, boolean> = {
   'ff.catalog.program.ielts': false,
   'ff.catalog.program.jlpt': false,
   'ff.catalog.program.hsk': false,
+  'ff.grading.speaking_cjk': false,
 };
+
+/**
+ * D8: cờ ra mắt tối (dark launch) – mặc định khác theo môi trường khi chưa có dòng trong DB: development/test (gồm bản cài thử
+ * Windows – APP_ENV=development, A401) BẬT để dev/E2E/demo chạy được; staging/production TẮT tới khi bật bằng PUT /admin/flags.
+ */
+export const DEV_FLAG_FALLBACKS: Record<string, boolean> = { 'ff.grading.speaking_cjk': true };
+
+/** Mặc định của cờ theo môi trường (cờ chưa có trong DB); khoá lạ → true (kill-switch) */
+export function flagFallback(key: string, appEnv: string): boolean {
+  if ((appEnv === 'development' || appEnv === 'test') && key in DEV_FLAG_FALLBACKS) return DEV_FLAG_FALLBACKS[key]!;
+  return FLAG_FALLBACKS[key] ?? true;
+}
 
 const INVALIDATE_CHANNEL = 'ff:invalidate';
 /** Cache trong process ngắn hơn Redis – PUT xoá cả hai + pub/sub tới replica khác (hiệu lực ≈ tức thì, tối đa LOCAL_TTL + Redis TTL) */
@@ -162,7 +177,7 @@ export class FeatureFlagService implements OnModuleInit, OnModuleDestroy {
     return value;
   }
 
-  async isEnabled(key: string, ctx: { userId?: string | null; planKind?: string; program?: string } = {}, fallback = FLAG_FALLBACKS[key] ?? true): Promise<boolean> {
+  async isEnabled(key: string, ctx: { userId?: string | null; planKind?: string; program?: string } = {}, fallback = flagFallback(key, this.env.APP_ENV)): Promise<boolean> {
     const on = evaluateFlag(await this.get(key), ctx, fallback, key);
     OPS_METRICS.flagEvaluations.inc({ key, result: on ? 'on' : 'off' });
     return on;

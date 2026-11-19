@@ -28,6 +28,11 @@ export interface ProgramSectionDef {
   skill: string;
   /** Phần thi tự chấm (Listening/Reading) – dùng cho luyện tập theo Part, sổ lỗi, chẩn đoán */
   auto: boolean;
+  /**
+   * D8: phần thi CHỈ để luyện tập (không có trong kỳ thi thật – JLPT không thi nói): không vào đề full/mini/chẩn đoán
+   * (`validateTestSetStructure`), không tính thang điểm/mục tiêu; catalog.sections của phần này có `level = null`.
+   */
+  practice_only?: true;
 }
 
 export interface ProgramTargetDef {
@@ -51,7 +56,13 @@ export interface ProgramDef {
   launch_flag: string | null;
   /** Ngôn ngữ mục tiêu (BCP-47) – khớp catalog.programs.languages */
   target_language: 'en' | 'ja' | 'zh';
+  /** Kỹ năng của kỳ thi (thang điểm, mục tiêu, đề thi, `GET /programs.skills`) */
   skills: readonly string[];
+  /**
+   * D8: kỹ năng chỉ luyện tập, không thuộc kỳ thi (JLPT: speaking) – mở trang luyện tập (Speaking/Shadowing) nhưng không đổi thang
+   * điểm/mục tiêu/đề. Phần thi tương ứng đánh dấu `practice_only`. Kỹ năng luyện được = `skills ∪ practice_skills` (`practiceSkillsOf`).
+   */
+  practice_skills?: readonly string[];
   sections: readonly ProgramSectionDef[];
   scale: ProgramScaleDef;
   target: ProgramTargetDef;
@@ -141,18 +152,21 @@ export const PROGRAM_REGISTRY: Readonly<Record<ProgramCode, ProgramDef>> = {
     launch_flag: 'ff.catalog.program.jlpt',
     target_language: 'ja',
     skills: ['language_knowledge', 'reading', 'listening'],
+    // D8: JLPT thật không thi nói – luyện nói là phần luyện tập (thang 0–5 của Allingo), không đổi thang 0–180/đề/mục tiêu
+    practice_skills: ['speaking'],
     sections: [
       { code: 'vocab', skill: 'language_knowledge', auto: true },
       { code: 'grammar', skill: 'language_knowledge', auto: true },
       { code: 'reading', skill: 'reading', auto: true },
       { code: 'listening', skill: 'listening', auto: true },
+      { code: 'speaking', skill: 'speaking', auto: false, practice_only: true },
     ],
     // Đợt 4: N1–N3 mỗi phần 0–60; N4–N5 kiến thức ngôn ngữ + đọc gộp 0–120 (skill_max theo cấp – PointsLevelRule)
     scale: { kind: 'points', unit: 'points', min: 0, max: 180, step: 1, skill_min: 0, skill_max: 60, implemented: true },
     target: { kind: 'level', min: 0, max: 180, step: 1, default: 100, levels: ['N5', 'N4', 'N3', 'N2', 'N1'] },
     spoken_sections: [],
     marking: 'per_item',
-    question_types: ['mcq_single', 'ordering', 'handwriting'],
+    question_types: ['mcq_single', 'ordering', 'handwriting', 'speaking'],
     diagnostic: 'generic',
   },
   hsk: {
@@ -204,6 +218,17 @@ export function isSpokenSection(program: string, sectionCode: string): boolean {
 /** Mã phần thi tự chấm của chương trình theo thứ tự (luyện tập theo Part, bộ lọc sổ lỗi) */
 export function autoSectionCodes(program: string): string[] {
   return (programDef(program)?.sections ?? []).filter((s) => s.auto).map((s) => s.code);
+}
+
+/** D8: kỹ năng luyện được của chương trình = kỹ năng kỳ thi ∪ kỹ năng chỉ luyện tập (JLPT: + speaking); mã lạ → [] */
+export function practiceSkillsOf(program: string): string[] {
+  const def = programDef(program);
+  return def ? [...new Set([...def.skills, ...(def.practice_skills ?? [])])] : [];
+}
+
+/** D8: phần thi chỉ luyện tập (không có trong kỳ thi thật) – không được đưa vào đề full/mini/chẩn đoán */
+export function isPracticeOnlySection(program: string, sectionCode: string): boolean {
+  return programDef(program)?.sections.find((s) => s.code === sectionCode)?.practice_only === true;
 }
 
 /** Cờ ra mắt đang bật? (TOEIC không có cờ → luôn true). `flagOn` đọc từ FeatureFlagsService / GET /flags */

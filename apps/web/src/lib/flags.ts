@@ -25,12 +25,15 @@ export const PUBLIC_FLAG_KEYS = [
   'ff.catalog.program.ielts',
   'ff.catalog.program.jlpt',
   'ff.catalog.program.hsk',
+  /** D8: ra mắt tối luyện nói JLPT + chấm shadowing/phát âm tiếng Nhật/Trung */
+  'ff.grading.speaking_cjk',
 ] as const;
 export type FlagKey = (typeof PUBLIC_FLAG_KEYS)[number];
 
 /**
  * Giá trị khi chưa tải được cờ (API lỗi/ngoại tuyến, chưa có bản SSR): đúng `FLAG_FALLBACKS` của API – kill-switch mặc định BẬT
- * tính năng (gồm `ff.ai.diagnose` từ S12), chương trình chưa ra mắt mặc định tắt.
+ * tính năng (gồm `ff.ai.diagnose` từ S12), chương trình chưa ra mắt mặc định tắt. D8: `ff.grading.speaking_cjk` mặc định tắt
+ * (giá trị production – API dev/test tự bật qua GET /flags).
  */
 export const FLAG_DEFAULTS: Record<FlagKey, boolean> = {
   'ff.ai.explain': true,
@@ -46,6 +49,7 @@ export const FLAG_DEFAULTS: Record<FlagKey, boolean> = {
   'ff.catalog.program.ielts': false,
   'ff.catalog.program.jlpt': false,
   'ff.catalog.program.hsk': false,
+  'ff.grading.speaking_cjk': false,
 };
 
 export interface PublicFlags {

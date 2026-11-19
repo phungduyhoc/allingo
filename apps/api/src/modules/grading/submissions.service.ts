@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { Inject, Injectable, type OnModuleInit } from '@nestjs/common';
 import { and, asc, desc, eq, inArray, isNotNull, isNull, lt, or, sql } from 'drizzle-orm';
 import { schema } from '@allingo/db';
-import { countEssayWords, DOMAIN_EVENTS, JOB_NAMES, joinSpoken, type MySubmissionsQuery, type Submission, type SubmissionCreate, type SubmissionRedo, type WritingOutline } from '@allingo/schemas';
+import { CJK_SPEAKING_FLAG, countEssayWords, DOMAIN_EVENTS, isCjkSpeechLocale, JOB_NAMES, joinSpoken, speechLocaleOf, type MySubmissionsQuery, type Submission, type SubmissionCreate, type SubmissionRedo, type WritingOutline } from '@allingo/schemas';
 import { CLOCK, type Clock } from '../../shared/clock/clock.module.js';
 import { DbService, type DbOrTx } from '../../shared/db/db.module.js';
 import type { AuthUser } from '../../shared/auth/auth.guard.js';
@@ -86,6 +86,8 @@ export class SubmissionsService implements OnModuleInit {
       const st = await this.speakingTasks.byVersion(input.prompt_ref_id);
       const entity = input.kind === 'impromptu' ? 'impromptu_prompt' : 'speaking_task';
       if (!st || st.def.program !== input.program || !!st.impromptu !== (input.kind === 'impromptu')) throw new NotFound(entity, input.prompt_ref_id);
+      // D8: cờ ra mắt tối luyện nói JLPT – 503 trước khi dò phiên bản hiện hành (đề ẩn khi cờ tắt → không 404 gây hiểu nhầm)
+      await this.assertCjkSpeaking(user.id, st.def.program);
       // Bài mới chỉ cho phiên bản ĐANG phát hành của chương trình đã ra mắt (§5.9)
       const current = await this.speakingTasks.currentVersion(user.id, st);
       if (!current) throw new NotFound(entity, input.prompt_ref_id);
@@ -194,10 +196,16 @@ export class SubmissionsService implements OnModuleInit {
    * đã tải lên (HEAD đối tượng) và chưa dùng cho bài khác → credit → quota → insert queued → job `grade.speaking`.
    * Thời lượng thật đo bằng ffprobe trong job (thời lượng client khai chỉ để chặn sớm ghi âm quá ngắn).
    */
+  /** D8: bài nói tiếng Nhật/Trung (luyện nói JLPT) cần cờ ra mắt tối `ff.grading.speaking_cjk` – tắt → 503, không tiêu lượt/credit */
+  private async assertCjkSpeaking(userId: string, program: string): Promise<void> {
+    if (isCjkSpeechLocale(speechLocaleOf(program)) && !(await this.flags.isEnabled(CJK_SPEAKING_FLAG, { userId, program }))) throw new FeatureDisabled(CJK_SPEAKING_FLAG);
+  }
+
   private async submitSpeaking(user: AuthUser, task: LoadedSpeakingTask, input: { recordingId: string; parentId: string | null; kind: 'speaking' | 'impromptu' }): Promise<Submission> {
     const { def } = task;
     const program = def.program;
     if (!(await this.flags.isEnabled(SPEAKING_FLAG, { userId: user.id, program }))) throw new FeatureDisabled(SPEAKING_FLAG);
+    await this.assertCjkSpeaking(user.id, program);
     await this.exam.assertNotInExam(user.id);
     await this.gate.check(user.id, program, 'grade_speaking');
     const rec = await this.uploads.recordingFor(user.id, input.recordingId);

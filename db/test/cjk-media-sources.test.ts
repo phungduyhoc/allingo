@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { HSK3_FULL_01, JLPT_N3_FULL_01, hasRuby, rubyToPlain } from '@allingo/schemas';
+import { HSK3_FULL_01, JLPT_N3_FULL_01, JLPT_SPEAKING_N3, hasRuby, jlptRetellAudioKey, rubyToPlain } from '@allingo/schemas';
 import { cjkMediaSources } from '../seed/index.js';
 
 /**
@@ -38,5 +38,18 @@ describe('cjkMediaSources (D8 – furigana JLPT)', () => {
     for (const g of HSK3_FULL_01.groups.filter((x) => x.passage?.kind === 'audio_script'))
       for (const seg of tts(`hsk:${g.group_key}:audio`).segments)
         expect(Object.keys(seg)).toEqual(['speaker', 'accent', 'text']);
+  });
+
+  it('D8 – luyện nói JLPT "nghe rồi kể lại": đoạn nghe một lượt người dẫn ja-JP, TTS đọc bản bỏ chú âm', () => {
+    const retell = JLPT_SPEAKING_N3.filter((s) => s.task === 'retell');
+    expect(retell).toHaveLength(2);
+    for (const s of retell) {
+      const src = tts(jlptRetellAudioKey(s));
+      expect(src.locale).toBe('ja-JP');
+      expect(src.segments).toHaveLength(1);
+      expect(src.segments[0]).toMatchObject({ speaker: 'N', accent: 'ja', text: rubyToPlain(s.listen_text!), ruby: s.listen_text });
+    }
+    // Bài không phải kể lại → không có audio
+    for (const s of JLPT_SPEAKING_N3.filter((x) => x.task !== 'retell')) expect(sources.has(jlptRetellAudioKey(s))).toBe(false);
   });
 });

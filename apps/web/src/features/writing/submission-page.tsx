@@ -17,6 +17,10 @@ import { ProgramProvider } from '@/features/program/program-context';
 import { essaySegments, formatWritingScore, highlightPhrases } from './writing-model';
 import { IELTS_CRITERIA, IELTS_SPEAKING_CRITERIA, useTaskTypeLabel, WritingErrorNotice } from './writing-ui';
 import { PronunciationView } from '@/features/speech/pronunciation-view';
+import { FuriganaToggle } from '@/components/furigana-toggle';
+import { RubyText } from '@/components/ruby-text';
+import { speakingLanguageOf } from '@allingo/schemas/api/speech';
+import { hasRuby } from '@allingo/schemas/question/ruby';
 
 /**
  * C4 – `/submissions/[id]`: chờ chấm (Socket.IO `submission.graded`, dự phòng polling 2 → 5 → 15 s) → kết quả: band/điểm ước tính,
@@ -25,6 +29,7 @@ import { PronunciationView } from '@/features/speech/pronunciation-view';
  */
 export function SubmissionPage({ id }: { id: string }) {
   const t = useTranslations('writing');
+  const ts = useTranslations('speaking');
   const [startedAt] = React.useState(() => Date.now());
   const sub = useQuery({
     queryKey: writingKeys.submission(id),
@@ -53,9 +58,10 @@ export function SubmissionPage({ id }: { id: string }) {
   return (
     <ProgramProvider program={program}>
     <div className="mx-auto max-w-5xl space-y-6 px-4 py-6 sm:px-6" data-testid="submission-page" data-status={s.status}>
-      <Link href={`/${program}/writing`} className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
+      {/* D8: bài nói quay về danh sách đề Speaking (JLPT không có trang Writing) */}
+      <Link href={`/${program}/${area}`} className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
         <ArrowLeft className="size-4" aria-hidden />
-        {t('backToList')}
+        {area === 'speaking' ? ts('backToList') : t('backToList')}
       </Link>
       {!isSettledSubmission(s.status) ? (
         <Card data-testid="submission-pending">
@@ -124,6 +130,8 @@ function Graded({ s, result, editorHref }: { s: Submission; result: GradingResul
   const writingLabel = useTaskTypeLabel();
   const speaking = s.kind === 'speaking' || s.kind === 'impromptu';
   const label = (type: string) => (speaking && ts.has(`taskTypes.${type}` as never) ? ts(`taskTypes.${type}` as never) : writingLabel(type));
+  // D8: ngôn ngữ bài nói (đề Speaking có `language`; thiếu → theo chương trình) – `lang` của transcript/bảng phát âm/bài mẫu
+  const lang = speaking ? ((s.prompt && 'language' in s.prompt ? s.prompt.language : null) ?? speakingLanguageOf(s.program)) : undefined;
   const [selected, setSelected] = React.useState<number | null>(null);
   const delta = result.previous_overall !== null && result.overall_score !== null ? result.overall_score - result.previous_overall : null;
   const selectedError = result.errors.find((e) => e.index === selected) ?? null;
@@ -192,13 +200,14 @@ function Graded({ s, result, editorHref }: { s: Submission; result: GradingResul
                 <track kind="captions" />
               </audio>
             ) : null}
-            {result.pronunciation ? <PronunciationView score={result.pronunciation} testId="submission-pronunciation" /> : null}
+            {result.pronunciation ? <PronunciationView score={result.pronunciation} testId="submission-pronunciation" language={lang} /> : null}
             {result.connectors_used.length ? <p className="text-sm">{ts('result.connectors', { list: result.connectors_used.join(', ') })}</p> : null}
           </CardContent>
         </Card>
       ) : null}
 
       {result.scale === 'band' ? <Criteria result={result} /> : <Requirements result={result} />}
+      <DimensionNotes result={result} />
 
       <div className="grid gap-4 lg:grid-cols-[3fr_2fr]">
         <Card>
@@ -207,7 +216,7 @@ function Graded({ s, result, editorHref }: { s: Submission; result: GradingResul
             <p className="text-xs text-muted-foreground">{result.errors.length ? t('result.errorsHint', { count: result.errors.length }) : t('result.noErrors')}</p>
           </CardHeader>
           <CardContent>
-            <AnnotatedEssay text={s.text_body ?? ''} errors={result.errors} selected={selected} onSelect={setSelected} />
+            <AnnotatedEssay text={s.text_body ?? ''} errors={result.errors} selected={selected} onSelect={setSelected} lang={lang} />
           </CardContent>
         </Card>
         <div className="space-y-4">
@@ -234,9 +243,9 @@ function Graded({ s, result, editorHref }: { s: Submission; result: GradingResul
         </div>
       </div>
 
-      {result.model_answer ? <ModelAnswer result={result} /> : null}
+      {result.model_answer ? <ModelAnswer result={result} lang={lang} /> : null}
 
-      <AuthorGuide s={s} />
+      <AuthorGuide s={s} lang={lang} />
 
       <div className="flex flex-wrap justify-end gap-3">
         <Link href={editorHref} className={cn(buttonVariants({ variant: 'outline' }), 'gap-1.5')} data-testid="submission-redo">
@@ -315,10 +324,34 @@ function Requirements({ result }: { result: GradingResult }) {
   );
 }
 
-function AnnotatedEssay({ text, errors, selected, onSelect }: { text: string; errors: ErrorSpan[]; selected: number | null; onSelect: (i: number) => void }) {
+/** D8: nhận xét theo chiều của luyện nói JLPT (phát âm, trôi chảy, ngữ pháp, từ vựng, kính ngữ, nội dung) – chỉ chiều AI chấm */
+function DimensionNotes({ result }: { result: GradingResult }) {
+  const t = useTranslations('speaking');
+  const notes = Object.entries(result.feedback.dimension_notes ?? {});
+  if (!notes.length) return null;
+  return (
+    <Card data-testid="submission-dimensions">
+      <CardHeader>
+        <CardTitle className="text-base">{t('result.dimensions')}</CardTitle>
+      </CardHeader>
+      <CardContent>
+        <dl className="grid gap-3 text-sm sm:grid-cols-2">
+          {notes.map(([k, v]) => (
+            <div key={k} className="rounded-md border border-border p-3" data-testid={`dimension-${k}`}>
+              <dt className="font-medium">{t.has(`dimensions.${k}` as never) ? t(`dimensions.${k}` as never) : k}</dt>
+              <dd className="mt-1 text-muted-foreground">{v}</dd>
+            </div>
+          ))}
+        </dl>
+      </CardContent>
+    </Card>
+  );
+}
+
+function AnnotatedEssay({ text, errors, selected, onSelect, lang }: { text: string; errors: ErrorSpan[]; selected: number | null; onSelect: (i: number) => void; lang?: string }) {
   const t = useTranslations('writing');
   return (
-    <div className="whitespace-pre-wrap text-sm leading-7" data-testid="annotated-essay">
+    <div lang={lang} className="whitespace-pre-wrap text-sm leading-7" data-testid="annotated-essay">
       {essaySegments(text, errors).map((seg, i) =>
         seg.error ? (
           <button
@@ -433,12 +466,16 @@ function PhrasingPanel({ submissionId, resultId, error, text }: { submissionId: 
   );
 }
 
-/** D7: hướng dẫn làm bài + bài mẫu của tác giả cho đề đã nộp (API trả null khi người dùng đang có đề Exam Mode chưa nộp) */
-export function AuthorGuide({ s }: { s: Pick<Submission, 'author_explanation' | 'author_model_answer'> }) {
+/**
+ * D7: hướng dẫn làm bài + bài mẫu của tác giả cho đề đã nộp (API trả null khi người dùng đang có đề Exam Mode chưa nộp).
+ * D8: bài mẫu luyện nói JLPT có chú âm `{漢字|かな}` → furigana (RubyText) + `lang`.
+ */
+export function AuthorGuide({ s, lang }: { s: Pick<Submission, 'author_explanation' | 'author_model_answer'>; lang?: string }) {
   const t = useTranslations('writing');
   const L = useLocalized();
   const guide = s.author_explanation ? L(s.author_explanation) : '';
   const model = s.author_model_answer ?? '';
+  const ruby = hasRuby(model);
   if (!guide && !model) return null;
   return (
     <Card data-testid="author-guide">
@@ -454,8 +491,8 @@ export function AuthorGuide({ s }: { s: Pick<Submission, 'author_explanation' | 
         {model ? (
           <div>
             <p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">{t('result.authorModelAnswer')}</p>
-            <p className="mt-1 leading-7 whitespace-pre-wrap" data-testid="author-model-answer">
-              {model}
+            <p lang={lang} className={cn('mt-1 whitespace-pre-wrap', ruby ? 'leading-[2.4]' : 'leading-7')} data-testid="author-model-answer">
+              <RubyText text={model} />
             </p>
           </div>
         ) : null}
@@ -464,27 +501,38 @@ export function AuthorGuide({ s }: { s: Pick<Submission, 'author_explanation' | 
   );
 }
 
-function ModelAnswer({ result }: { result: GradingResult }) {
+function ModelAnswer({ result, lang }: { result: GradingResult; lang?: string }) {
   const t = useTranslations('writing');
   const highlights = result.model_answer_meta?.highlights ?? [];
+  // D8: luyện nói JLPT – bài nói cải thiện có chú âm (model_answer_meta.ruby) → furigana + nút bật/tắt
+  const ruby = result.model_answer_meta?.ruby && hasRuby(result.model_answer_meta.ruby) ? result.model_answer_meta.ruby : null;
   return (
     <Card data-testid="model-answer">
       <CardHeader>
-        <CardTitle className="text-base">{result.scale === 'band' && result.model_answer_meta?.target_band ? t('result.modelAnswerBand', { band: result.model_answer_meta.target_band.toFixed(1) }) : t('result.modelAnswer')}</CardTitle>
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <CardTitle className="text-base">{result.scale === 'band' && result.model_answer_meta?.target_band ? t('result.modelAnswerBand', { band: result.model_answer_meta.target_band.toFixed(1) }) : t('result.modelAnswer')}</CardTitle>
+          {ruby ? <FuriganaToggle testId="model-answer-ruby-toggle" /> : null}
+        </div>
         <p className="text-xs text-muted-foreground">{t('result.modelAnswerHint')}</p>
       </CardHeader>
       <CardContent className="space-y-3">
-        <p className="whitespace-pre-wrap text-sm leading-7">
-          {highlightPhrases(result.model_answer ?? '', highlights.map((h) => h.phrase)).map((p, i) =>
-            p.phrase ? (
-              <mark key={i} className="rounded-sm bg-primary/10 px-0.5 text-foreground" title={highlights.find((h) => h.phrase === p.phrase)?.function}>
-                {p.text}
-              </mark>
-            ) : (
-              <React.Fragment key={i}>{p.text}</React.Fragment>
-            ),
-          )}
-        </p>
+        {ruby ? (
+          <p lang={lang} className="whitespace-pre-wrap text-base leading-[2.4]" data-testid="model-answer-ruby">
+            <RubyText text={ruby} />
+          </p>
+        ) : (
+          <p lang={lang} className="whitespace-pre-wrap text-sm leading-7">
+            {highlightPhrases(result.model_answer ?? '', highlights.map((h) => h.phrase)).map((p, i) =>
+              p.phrase ? (
+                <mark key={i} className="rounded-sm bg-primary/10 px-0.5 text-foreground" title={highlights.find((h) => h.phrase === p.phrase)?.function}>
+                  {p.text}
+                </mark>
+              ) : (
+                <React.Fragment key={i}>{p.text}</React.Fragment>
+              ),
+            )}
+          </p>
+        )}
         {highlights.length ? (
           <ul className="flex flex-wrap gap-2">
             {highlights.map((h) => (

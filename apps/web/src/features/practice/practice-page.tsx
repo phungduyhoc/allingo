@@ -3,7 +3,8 @@
 import * as React from 'react';
 import { useSearchParams } from 'next/navigation';
 import { AudioLines, ChevronRight, Headphones, Mic, PenLine, X } from 'lucide-react';
-import { programDef } from '@allingo/schemas/program/registry';
+import { practiceSkillsOf, programDef } from '@allingo/schemas/program/registry';
+import { CJK_SPEAKING_FLAG, speakingLanguageOf } from '@allingo/schemas/api/speech';
 import { writingTasksOf } from '@allingo/schemas/api/writing';
 import { useTranslations } from 'next-intl';
 import { Alert, AlertDescription, Badge, Button, Card, CardContent, CardDescription, CardHeader, CardTitle, Input, Label, NativeSelect } from '@allingo/ui';
@@ -15,6 +16,7 @@ import { getErrorCode, isApiError } from '@/lib/errors';
 import type { Attempt } from '@/lib/types';
 import { defaultPracticeSection, practicePresetFrom, practiceSectionsFor, type PracticeSection as Section } from './practice-preset';
 import { useProgram } from '@/features/program/program-context';
+import { useFlag } from '@/features/flags/flags-provider';
 import { useSectionLabel } from '@/features/attempt/section-label';
 
 const COUNTS = [5, 10, 20] as const;
@@ -35,6 +37,11 @@ export function PracticePage() {
   // C1: phần thi theo registry của chương trình hiện hành
   const program = useProgram();
   const SECTIONS = practiceSectionsFor(program);
+  // D8: kỹ năng luyện được (thi ∪ chỉ luyện tập); nói tiếng Nhật/Trung sau cờ ra mắt tối
+  const skills = practiceSkillsOf(program);
+  const cjkSpeaking = useFlag(CJK_SPEAKING_FLAG);
+  const speakingPracticeOnly = (programDef(program)?.practice_skills ?? []).includes('speaking');
+  const speakingOpen = skills.includes('speaking') && (speakingLanguageOf(program) === 'en' || cjkSpeaking);
   const [preset] = React.useState(() => practicePresetFrom(searchParams, program));
   const [section, setSection] = React.useState<Section>(preset.section ?? defaultPracticeSection(program));
   const [focusArea, setFocusArea] = React.useState<{ subskill: string | null; topic: string | null }>({ subskill: preset.subskill, topic: preset.topic });
@@ -172,11 +179,15 @@ export function PracticePage() {
           <ChevronRight className="size-4 text-muted-foreground" aria-hidden />
         </Link>
       ) : null}
-      {/* C5/C6: luyện nói (chương trình có kỹ năng speaking), shadowing, chép chính tả (có kỹ năng listening) */}
+      {/*
+        C5/C6: luyện nói (chương trình có kỹ năng speaking), shadowing, chép chính tả (có kỹ năng listening). D8: kỹ năng luyện được
+        = kỹ năng thi ∪ kỹ năng chỉ luyện tập (JLPT: speaking – thẻ mô tả "luyện tập, không có trong đề"); nói tiếng Nhật/Trung còn
+        cần cờ ra mắt tối ff.grading.speaking_cjk.
+      */}
       {[
-        { page: 'speaking', icon: Mic, show: programDef(program)?.skills.includes('speaking') ?? false },
-        { page: 'shadowing', icon: AudioLines, show: programDef(program)?.skills.includes('speaking') ?? false },
-        { page: 'dictation', icon: Headphones, show: programDef(program)?.skills.includes('listening') ?? false },
+        { page: 'speaking', icon: Mic, show: speakingOpen, practice: speakingPracticeOnly },
+        { page: 'shadowing', icon: AudioLines, show: speakingOpen, practice: false },
+        { page: 'dictation', icon: Headphones, show: skills.includes('listening'), practice: false },
       ]
         .filter((c) => c.show)
         .map((c) => (
@@ -185,7 +196,7 @@ export function PracticePage() {
               <c.icon className="size-5 text-primary" aria-hidden />
               <span>
                 <span className="block font-medium">{t(`${c.page}Card.title` as never)}</span>
-                <span className="block text-sm text-muted-foreground">{t(`${c.page}Card.desc` as never)}</span>
+                <span className="block text-sm text-muted-foreground">{t((c.practice ? `${c.page}Card.descPractice` : `${c.page}Card.desc`) as never)}</span>
               </span>
             </span>
             <ChevronRight className="size-4 text-muted-foreground" aria-hidden />

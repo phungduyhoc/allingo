@@ -1,7 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { and, eq } from 'drizzle-orm';
 import { schema } from '@allingo/db';
-import { DOMAIN_EVENTS, speechLocaleOf, speechLocaleOfLanguage, unitCount, type PronunciationScore, type PronunciationScoreInput, type ShadowingScore, type ShadowingScoreInput, type Video, type VideoDetail, type VideosQuery } from '@allingo/schemas';
+import { CJK_SPEAKING_FLAG, DOMAIN_EVENTS, isCjkSpeechLocale, speechLocaleOf, speechLocaleOfLanguage, unitCount, type PronunciationScore, type PronunciationScoreInput, type ShadowingScore, type ShadowingScoreInput, type Video, type VideoDetail, type VideosQuery } from '@allingo/schemas';
 import { CLOCK, type Clock } from '../../../shared/clock/clock.module.js';
 import type { AuthUser } from '../../../shared/auth/auth.guard.js';
 import { DbService } from '../../../shared/db/db.module.js';
@@ -87,9 +87,13 @@ export class ShadowingService {
     };
   }
 
-  /** Kiểm chung: kill-switch → quyền + quota (vé) → ghi âm của người học đã tải lên, chưa dùng */
-  private async prepare(user: AuthUser, program: string, recordingId: string): Promise<{ rec: RecordingRow; release: () => Promise<void> }> {
+  /**
+   * Kiểm chung: kill-switch → (D8) cờ ra mắt tối chấm tiếng Nhật/Trung `ff.grading.speaking_cjk` theo LOCALE chấm (không theo
+   * chương trình – video tiếng Anh của người học JLPT vẫn chấm được) → quyền + quota (vé) → ghi âm của người học đã tải lên, chưa dùng
+   */
+  private async prepare(user: AuthUser, program: string, recordingId: string, locale: string): Promise<{ rec: RecordingRow; release: () => Promise<void> }> {
     if (!(await this.flags.isEnabled(SHADOWING_FLAG, { userId: user.id, program }))) throw new FeatureDisabled(SHADOWING_FLAG);
+    if (isCjkSpeechLocale(locale) && !(await this.flags.isEnabled(CJK_SPEAKING_FLAG, { userId: user.id, program }))) throw new FeatureDisabled(CJK_SPEAKING_FLAG);
     await this.gate.check(user.id, program, 'shadowing');
     const rec = await this.uploads.recordingFor(user.id, recordingId);
     if (!rec) throw new NotFound('recording', recordingId);
@@ -142,10 +146,11 @@ export class ShadowingService {
     const found = await this.catalog.shadowingSentence(input.video_sentence_id, user.id);
     if (!found) throw new NotFound('video_sentence', input.video_sentence_id);
     const program = found.set.programCode;
-    const { rec, release } = await this.prepare(user, program, input.recording_id);
+    const locale = this.sentenceLocale(found.set);
+    const { rec, release } = await this.prepare(user, program, input.recording_id, locale);
     let facts: SpeechFacts;
     try {
-      facts = await this.analyse(rec, found.sentence.text, this.sentenceLocale(found.set));
+      facts = await this.analyse(rec, found.sentence.text, locale);
     } catch (err) {
       await release();
       throw err;
@@ -171,7 +176,7 @@ export class ShadowingService {
 
   async scoreReference(user: AuthUser, input: PronunciationScoreInput): Promise<PronunciationScore> {
     const program = input.language.startsWith('ja') ? 'jlpt' : input.language.startsWith('zh') ? 'hsk' : 'toeic';
-    const { rec, release } = await this.prepare(user, program, input.recording_id);
+    const { rec, release } = await this.prepare(user, program, input.recording_id, input.language);
     let facts: SpeechFacts;
     try {
       facts = await this.analyse(rec, input.reference_text, input.language);

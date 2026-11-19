@@ -5,12 +5,12 @@ export { seedDemo, DEMO_USERS, DEMO_PASSWORD } from './demo/index.js';
 export { DEMO_PART5, DEMO_PART2, DEMO_VOCAB, DEMO_LESSON, type DemoQuestion } from './demo/content.js';
 export { listeningMediaSources, questionReadout, LR_FULL_01, type SeedMediaSource } from './demo/listening-01.seed.js';
 export { ieltsDemoMediaSources, ieltsDemoItems, IELTS_DEMO_CODE } from './demo/ielts-types-demo.seed.js';
-export { seedSpeakingDemo, speakingDemoItems, SHADOWING_SETS, SPEAKING_DEMO_TEST_CODE } from './demo/speaking-demo.seed.js';
+export { seedSpeakingDemo, speakingDemoItems, jlptSpeakingDemoItems, estimateTimings, SHADOWING_SETS, SPEAKING_DEMO_TEST_CODE, type ShadowingSetSeed } from './demo/speaking-demo.seed.js';
 export { seedImpromptuDemo, impromptuItems, IMPROMPTU_TEST_CODE } from './demo/impromptu.seed.js';
 export { seedToeicSwFull, toeicSwMediaSources } from './demo/toeic-sw-full.seed.js';
 export { writingDemoMediaSources, writingDemoItems, seedWritingDemo, WRITING_DEMO_TEST_CODE } from './demo/writing-demo.seed.js';
 export { ieltsFullMediaSources, seedIeltsFull, enableIeltsLaunchFlag, IELTS_LAUNCH_FLAG } from './demo/ielts-full.seed.js';
-export { cjkMediaSources, seedCjkTests } from './demo/cjk-tests.seed.js';
+export { cjkMediaSources, jlptRetellTtsSource, seedCjkTests } from './demo/cjk-tests.seed.js';
 export {
   LISTENING_FULL_01,
   LISTENING_DRILLS,

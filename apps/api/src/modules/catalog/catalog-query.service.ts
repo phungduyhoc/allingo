@@ -178,6 +178,8 @@ export class CatalogQueryService {
           phase: def?.phase ?? 3,
           sort_order: r.sortOrder,
           skills: [...(def?.skills ?? [])],
+          // D8: kỹ năng chỉ luyện tập (JLPT speaking) – tách khỏi `skills` để thang điểm/mục tiêu/đề không đổi
+          practice_skills: [...(def?.practice_skills ?? [])],
           published_test_sets: n,
           question_types: [...(def?.question_types ?? [])],
         };

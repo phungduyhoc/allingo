@@ -5,10 +5,14 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, Clock, Dices, Mic, AudioLines } from 'lucide-react';
 import { useFormatter, useTranslations } from 'next-intl';
 import { useSearchParams } from 'next/navigation';
-import { impromptuPartsOf, speakingTasksOf, type SpeakingTask } from '@allingo/schemas/api/speech';
+import { CJK_SPEAKING_FLAG, impromptuPartsOf, speakingLanguageOf, speakingTasksOf, type SpeakingTask } from '@allingo/schemas/api/speech';
+import { programDef } from '@allingo/schemas/program/registry';
 import type { Submission } from '@allingo/schemas/api/writing';
+import { hasRuby } from '@allingo/schemas/question/ruby';
 import { Badge, buttonVariants, Card, CardContent, cn, Spinner } from '@allingo/ui';
 import { Link, useRouter } from '@/i18n/navigation';
+import { FuriganaToggle } from '@/components/furigana-toggle';
+import { RubyText } from '@/components/ruby-text';
 import { CardSkeleton, EmptyState, ErrorState } from '@/components/states';
 import { handleExamLockedError } from '@/lib/exam-lock';
 import { notifyQuotaExceeded } from '@/lib/quota';
@@ -33,8 +37,12 @@ export function SpeakingListPage() {
   const format = useFormatter();
   const program = useProgram();
   const label = useSpeakingLabel();
-  const enabled = useFlag('ff.grading.speaking');
-  const voiceEnabled = useFlag('ff.ai.voice_realtime');
+  // D8: luyện nói tiếng Nhật (JLPT) còn cần cờ ra mắt tối `ff.grading.speaking_cjk`
+  const lang = speakingLanguageOf(program);
+  const cjkEnabled = useFlag(CJK_SPEAKING_FLAG);
+  const enabled = useFlag('ff.grading.speaking') && (lang === 'en' || cjkEnabled);
+  // Hội thoại giọng nói thời gian thực chỉ có kịch bản tiếng Anh (IELTS/TOEIC)
+  const voiceEnabled = useFlag('ff.ai.voice_realtime') && lang === 'en';
   const tasks = useQuery({ queryKey: speechKeys.speakingTasks(program), queryFn: () => getSpeakingTasks(program) });
   const history = useQuery({ queryKey: writingKeys.history({ program, kind: 'speaking' }), queryFn: () => getMySubmissions({ program, kind: 'speaking' }) });
   const groups = speakingTasksOf(program).map((d) => ({ type: d.type, items: (tasks.data?.data ?? []).filter((x) => x.task_type === d.type) }));
@@ -43,6 +51,12 @@ export function SpeakingListPage() {
       <header className="space-y-1">
         <h1 className="text-2xl font-bold tracking-tight">{t('title')}</h1>
         <p className="text-sm text-muted-foreground">{t('subtitle')}</p>
+        {/* D8: kỹ năng chỉ luyện tập (JLPT không thi nói) – nói rõ thang 0–5 không phải điểm thi */}
+        {(programDef(program)?.practice_skills ?? []).includes('speaking') ? (
+          <p className="text-sm text-muted-foreground" data-testid="speaking-practice-note">
+            {t('practiceNote')}
+          </p>
+        ) : null}
         {!enabled ? <p className="text-sm text-destructive">{t('disabled')}</p> : null}
       </header>
       {/* Đợt 5: hội thoại giọng nói thời gian thực với AI */}
@@ -90,7 +104,9 @@ export function SpeakingListPage() {
                 {g.items.map((task) => (
                   <Card key={task.question_id} data-testid="speaking-task">
                     <CardContent className="flex h-full flex-col gap-3 p-5">
-                      <p className="line-clamp-3 text-sm">{task.stem}</p>
+                      <p lang={task.language} className={cn('line-clamp-3 text-sm', hasRuby(task.stem) && 'leading-loose')}>
+                        <RubyText text={task.stem} />
+                      </p>
                       <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
                         <Clock className="size-3.5" aria-hidden />
                         {task.prep_seconds > 0 ? t('task.prepAndSpeak', { prep: task.prep_seconds, speak: task.response_seconds }) : t('task.speak', { speak: task.response_seconds })}
@@ -176,6 +192,12 @@ function SpeakingTaskView({ prompt, redoOf }: { prompt: Omit<SpeakingTask, 'my_l
       notifyQuotaExceeded(err);
     },
   });
+  // D8: đề tiếng Nhật – chú âm {漢字|かな} hiển thị furigana (bật/tắt), `lang` đúng ngôn ngữ cho phông chữ/trình đọc màn hình
+  const lang = prompt.language ?? speakingLanguageOf(prompt.program);
+  const texts = [prompt.stem, prompt.reading_text, prompt.situation, prompt.listener, ...prompt.cue_points];
+  const furigana = lang === 'ja' && texts.some((x) => hasRuby(x));
+  const rubyLeading = furigana ? 'leading-[2.2]' : 'leading-relaxed';
+  const practice = (programDef(prompt.program)?.practice_skills ?? []).includes('speaking');
   return (
     <div className="mx-auto max-w-3xl space-y-4 px-4 py-6 sm:px-6" data-testid="speaking-task-page" data-task-type={prompt.task_type}>
       <Link href={`/${program}/speaking`} className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
@@ -183,15 +205,48 @@ function SpeakingTaskView({ prompt, redoOf }: { prompt: Omit<SpeakingTask, 'my_l
         {t('backToList')}
       </Link>
       <Card>
-        <CardContent className="space-y-4 p-5" data-testid="speaking-prompt">
-          <h1 className="text-lg font-semibold">{label(prompt.task_type)}</h1>
-          <p className="whitespace-pre-line text-sm leading-relaxed">{prompt.stem}</p>
+        <CardContent className="space-y-4 p-5" data-testid="speaking-prompt" data-lang={lang}>
+          <div className="flex flex-wrap items-start justify-between gap-2">
+            <h1 className="text-lg font-semibold">{label(prompt.task_type)}</h1>
+            {furigana ? <FuriganaToggle testId="speaking-ruby-toggle" /> : null}
+          </div>
+          <p lang={lang} className={cn('whitespace-pre-line text-sm', rubyLeading)} data-testid="speaking-stem">
+            <RubyText text={prompt.stem} />
+          </p>
+          {prompt.audio ? (
+            // D8 – nghe rồi kể lại: chỉ phát audio đoạn nghe (văn bản không trả trước khi nộp)
+            <div className="space-y-1.5 rounded-md border border-border bg-muted/40 p-3" data-testid="speaking-listen">
+              <p className="text-sm font-medium">{t('listenTitle')}</p>
+              <audio controls preload="none" src={prompt.audio.url} className="w-full" data-testid="speaking-listen-audio">
+                <track kind="captions" />
+              </audio>
+              <p className="text-xs text-muted-foreground">{t('listenHint')}</p>
+            </div>
+          ) : null}
+          {prompt.situation ? (
+            <div className="space-y-1 rounded-md border border-border bg-muted/40 p-3" data-testid="speaking-situation">
+              <p className="text-sm font-medium">{t('situation')}</p>
+              <p lang={lang} className={cn('text-sm', rubyLeading)}>
+                <RubyText text={prompt.situation} />
+              </p>
+              {prompt.listener ? (
+                <p className={cn('text-sm', rubyLeading)} data-testid="speaking-listener">
+                  <span className="font-medium">{t('listener')}: </span>
+                  <span lang={lang}>
+                    <RubyText text={prompt.listener} />
+                  </span>
+                </p>
+              ) : null}
+            </div>
+          ) : null}
           {prompt.cue_points.length ? (
             <div className="rounded-md border border-border bg-muted/40 p-3" data-testid="speaking-cue-card">
-              <p className="text-sm font-medium">{t('youShouldSay')}</p>
-              <ul className="list-disc pl-5 text-sm">
+              <p className="text-sm font-medium">{t(practice ? 'pointsToCover' : 'youShouldSay')}</p>
+              <ul lang={lang} className={cn('list-disc pl-5 text-sm', furigana && rubyLeading)}>
                 {prompt.cue_points.map((c) => (
-                  <li key={c}>{c}</li>
+                  <li key={c}>
+                    <RubyText text={c} />
+                  </li>
                 ))}
               </ul>
             </div>
@@ -203,11 +258,17 @@ function SpeakingTaskView({ prompt, redoOf }: { prompt: Omit<SpeakingTask, 'my_l
               ))}
             </ol>
           ) : null}
-          {prompt.reading_text ? <p className="rounded-md border border-border bg-muted/40 p-3 text-base leading-relaxed" data-testid="speaking-reading-text">{prompt.reading_text}</p> : null}
+          {prompt.reading_text ? (
+            <p lang={lang} className={cn('rounded-md border border-border bg-muted/40 p-3 text-base', furigana ? 'leading-[2.4]' : 'leading-relaxed')} data-testid="speaking-reading-text">
+              <RubyText text={prompt.reading_text} />
+            </p>
+          ) : null}
           {prompt.info_text ? <pre className="whitespace-pre-wrap rounded-md border border-border bg-muted/40 p-3 font-sans text-sm">{prompt.info_text}</pre> : null}
           {/* eslint-disable-next-line @next/next/no-img-element -- ảnh đề qua URL ký hết hạn (không tối ưu bằng next/image) */}
           {prompt.image ? <img src={prompt.image.url} alt={t('imageAlt')} className="w-full rounded-md border border-border bg-white" /> : null}
-          <p className="text-xs text-muted-foreground">{prompt.scale === 'band' ? t('scaleBand') : t('scalePoints', { max: prompt.max_score })}</p>
+          <p className="text-xs text-muted-foreground">
+            {prompt.scale === 'band' ? t('scaleBand') : practice ? t('scalePractice', { max: prompt.max_score }) : t('scalePoints', { max: prompt.max_score })}
+          </p>
         </CardContent>
       </Card>
       <RecorderPanel maxSeconds={prompt.response_seconds} prepSeconds={prompt.prep_seconds} submitLabel={t('submit')} submitting={submit.isPending} onSubmit={(r) => submit.mutate(r)} testId="speaking-recorder" />

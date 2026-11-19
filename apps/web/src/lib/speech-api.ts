@@ -1,5 +1,5 @@
 import { ApiError, unwrap } from '@allingo/api-client';
-import type { DictationItem, DictationResult, ImpromptuDrawInput, ImpromptuPrompt, PronunciationScore, ShadowingScore, SpeakingTask, SpeakingTaskType, Video, VideoCreateInput, VideoDetail, VideoTranslateResult } from '@allingo/schemas/api/speech';
+import { defaultTtsVoiceOf, speechLocaleOf, type DictationItem, type DictationResult, type ImpromptuDrawInput, type ImpromptuPrompt, type PronunciationScore, type ShadowingScore, type SpeakingTask, type SpeakingTaskType, type Video, type VideoCreateInput, type VideoDetail, type VideoTranslateResult } from '@allingo/schemas/api/speech';
 import type { Submission } from '@allingo/schemas/api/writing';
 import { getApi, getApiFetch } from './api';
 import { fetchTts } from './learning-api';
@@ -57,8 +57,9 @@ export async function scoreShadowing(videoSentenceId: string, recordingId: strin
   return unwrap(await getApi().POST('/shadowing/score', { body: { video_sentence_id: videoSentenceId, recording_id: recordingId } })) as unknown as ShadowingScore;
 }
 
-export async function scorePronunciation(referenceText: string, recordingId: string): Promise<PronunciationScore> {
-  return unwrap(await getApi().POST('/pronunciation/score', { body: { reference_text: referenceText, language: 'en-US', recording_id: recordingId } })) as unknown as PronunciationScore;
+/** D8: locale chấm theo chương trình (`speechLocaleOf` – JLPT ja-JP, HSK zh-CN, còn lại en-US) thay cho en-US cố định */
+export async function scorePronunciation(referenceText: string, recordingId: string, program: string): Promise<PronunciationScore> {
+  return unwrap(await getApi().POST('/pronunciation/score', { body: { reference_text: referenceText, language: speechLocaleOf(program), recording_id: recordingId } })) as unknown as PronunciationScore;
 }
 
 export async function getDictationItems(program: string, section?: string | null): Promise<{ data: DictationItem[] }> {
@@ -69,9 +70,9 @@ export async function checkDictation(itemId: string, text: string): Promise<Dict
   return unwrap(await getApi().POST('/dictation/check', { body: { item_id: itemId, text } })) as unknown as DictationResult;
 }
 
-/** Audio mẫu một câu shadowing (TTS cache ở server, theo giọng của bộ câu) */
-export async function sentenceAudioUrl(text: string, voice: string | null): Promise<string> {
-  return (await fetchTts(text, voice ?? 'en-US-neural-f')).url;
+/** Audio mẫu một câu shadowing (TTS cache ở server, theo giọng của bộ câu); D8: bộ câu không có giọng → giọng mặc định theo locale của chương trình */
+export async function sentenceAudioUrl(text: string, voice: string | null, program: string): Promise<string> {
+  return (await fetchTts(text, voice ?? defaultTtsVoiceOf(program))).url;
 }
 
 // ----------------------------------------------------------------------------- Đợt 1: Speaking ngẫu hứng

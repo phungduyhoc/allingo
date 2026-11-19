@@ -125,8 +125,11 @@ function mockPasswordIssue(password: string, context: Array<string | undefined>)
   return null;
 }
 
-/** Cờ mặc định của "máy chủ" giả = FLAG_FALLBACKS của API (S12: `ff.ai.diagnose` bật mặc định cả hai phía) */
-const MOCK_FLAG_DEFAULTS: Record<string, boolean> = { ...FLAG_DEFAULTS };
+/**
+ * Cờ mặc định của "máy chủ" giả = FLAG_FALLBACKS của API (S12: `ff.ai.diagnose` bật mặc định cả hai phía). D8: máy chủ giả đóng
+ * vai API development → `ff.grading.speaking_cjk` bật (DEV_FLAG_FALLBACKS của API).
+ */
+const MOCK_FLAG_DEFAULTS: Record<string, boolean> = { ...FLAG_DEFAULTS, 'ff.grading.speaking_cjk': true };
 /** Route có `@KillSwitch(flag)` ở API (S11) */
 const KILL_SWITCHES: Array<[string, RegExp, string]> = [
   ['POST', /^\/ai\/explain$/, 'ff.ai.explain'],
@@ -1499,7 +1502,7 @@ export function createMockFetch(): typeof fetch {
           const def = programDef(p.code);
           const sets = p.code === 'toeic' ? MOCK_TEST_SETS.length : p.code === 'ielts' ? MOCK_IELTS_TEST_SETS.length + 1 : mockCjkSetsOf(p.code).length;
           const launched = !def?.launch_flag || mockFlagOn(def.launch_flag);
-          return { ...p, status: launched && sets > 0 ? 'available' : 'coming_soon', phase: def?.phase ?? 3, sort_order: i + 1, skills: [...(def?.skills ?? [])], published_test_sets: sets, question_types: [...(def?.question_types ?? [])] };
+          return { ...p, status: launched && sets > 0 ? 'available' : 'coming_soon', phase: def?.phase ?? 3, sort_order: i + 1, skills: [...(def?.skills ?? [])], practice_skills: [...(def?.practice_skills ?? [])], published_test_sets: sets, question_types: [...(def?.question_types ?? [])] };
         }),
       ),
     ),

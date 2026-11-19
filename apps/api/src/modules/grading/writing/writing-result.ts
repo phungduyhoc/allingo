@@ -71,6 +71,8 @@ export interface StoredFeedback {
   model_overall: number | null;
   /** C5 – Speaking IELTS: từ nối người học đã dùng */
   connectors_used?: string[];
+  /** D8 – luyện nói JLPT: nhận xét theo chiều (pronunciation, fluency, grammar, vocabulary, register, content) */
+  dimension_notes?: Record<string, string>;
 }
 
 export interface NormalizedResult {
@@ -80,7 +82,8 @@ export interface NormalizedResult {
   feedback: StoredFeedback;
   errors: StoredError[];
   model_answer: string | null;
-  model_answer_meta: { target_band: number | null; highlights: Array<{ phrase: string; function: string }> } | null;
+  /** D8: `ruby` – bài nói cải thiện có chú âm `{漢字|かな}` (luyện nói JLPT) */
+  model_answer_meta: { target_band: number | null; highlights: Array<{ phrase: string; function: string }>; ruby?: string | null } | null;
   confidence: WritingConfidence;
 }
 
@@ -412,6 +415,8 @@ export function toGradingResultDto(
       by_criterion: fb.by_criterion ?? {},
       fix_first: fb.fix_first ?? null,
       requirements_met: fb.requirements_met ?? [],
+      // D8: chỉ có với luyện nói JLPT (chấm khác giữ nguyên hình dạng cũ)
+      ...(fb.dimension_notes && Object.keys(fb.dimension_notes).length ? { dimension_notes: fb.dimension_notes } : {}),
     },
     flags: fb.flags ?? null,
     warnings: fb.warnings ?? [],

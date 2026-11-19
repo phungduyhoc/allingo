@@ -9,9 +9,10 @@ import {
   type WritingTask,
   type WritingTaskType,
 } from '@allingo/schemas/api/writing';
-import { SPEAKING_TASKS } from '@allingo/schemas/api/speech';
+import { CJK_SPEAKING_FLAG, SPEAKING_TASKS } from '@allingo/schemas/api/speech';
+import { isCjk, unitCount } from '@allingo/schemas/text/cjk';
 import { addLedger, balanceOf, emitTo } from './billing-core';
-import { MOCK_IMPROMPTU, MOCK_SPEAKING_TASKS, mockSpeakingResult, speakingSeedOf, speakingTaskDto } from './speech';
+import { isCjkSpeakingProgram, MOCK_IMPROMPTU, MOCK_SPEAKING_TASKS, mockSpeakingResult, speakingSeedOf, speakingTaskDto } from './speech';
 import type { MockState, MockUserRecord } from './state';
 
 /**
@@ -473,7 +474,8 @@ export function writingMock<R>(deps: WritingDeps<R>): { routes: R[] } {
         text_body: summary || !s.result ? null : s.text,
         outline: null,
         recording_url: null,
-        word_count: s.result ? s.text.split(/\s+/).length : null,
+        // D8: bài nói tiếng Nhật/Trung đếm theo chữ như API (unitCount)
+        word_count: s.result ? (isCjk(s.text) ? unitCount(s.text) : s.text.split(/\s+/).length) : null,
         duration_ms: s.duration_ms,
         parent_submission_id: s.parent_id,
         result: s.result
@@ -483,8 +485,9 @@ export function writingMock<R>(deps: WritingDeps<R>): { routes: R[] } {
           : null,
         credits_charged: s.result ? (SPEAKING_TASKS[st.task_type].credits ?? 80) : null,
         error_code: s.fail ? 'insufficient_credits' : null,
-        author_explanation: summary ? null : MOCK_AUTHOR_GUIDE.speaking,
-        author_model_answer: null,
+        // D8: đề luyện nói JLPT có hướng dẫn + bài mẫu (chú âm) của tác giả như seed demo
+        author_explanation: summary ? null : (st.author?.explanation ?? MOCK_AUTHOR_GUIDE.speaking),
+        author_model_answer: summary ? null : (st.author?.model_answer ?? null),
         created_at: s.created_at,
         graded_at: s.graded_at,
       };
@@ -749,6 +752,9 @@ export function writingMock<R>(deps: WritingDeps<R>): { routes: R[] } {
           return error(503, 'feature_disabled', 'Feature disabled', { flag: 'ff.grading.speaking' });
         const st = MOCK_SPEAKING_TASKS.find((x) => x.question_version_id === b.prompt_ref_id);
         if (!st) return error(404, 'not_found', 'speaking_task not found');
+        // D8: luyện nói JLPT – cờ ra mắt tối như API (503, không tiêu lượt)
+        if (isCjkSpeakingProgram(st.program) && !flagOn(CJK_SPEAKING_FLAG))
+          return error(503, 'feature_disabled', 'Feature disabled', { flag: CJK_SPEAKING_FLAG, message_key: 'errors.feature_disabled', retry_after_sec: 60 });
         return submitSpeaking(u, st, b.recording_id, null);
       }
       if (b.kind !== 'writing') return error(400, 'validation_failed', 'Unsupported kind', { reason: 'unsupported' });
