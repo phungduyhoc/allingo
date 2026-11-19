@@ -2,7 +2,8 @@ import { Writable } from 'node:stream';
 import pino from 'pino';
 import { describe, expect, it } from 'vitest';
 import { classifySql, instrumentSql, type QueryInfo } from '@allingo/db';
-import { buildLoggerOptions } from '../../src/shared/telemetry/logger.js';
+import { buildLoggerOptions, usePrettyLogs } from '../../src/shared/telemetry/logger.js';
+import { envSchema } from '../../src/config/env.js';
 import { redactDeep, redactString, REDACTED } from '../../src/shared/telemetry/redact.js';
 import { parseDsn, SentryReporter, type SentryTransport } from '../../src/shared/telemetry/error-reporter.js';
 import { MetricsRegistry } from '../../src/shared/telemetry/metrics.js';
@@ -74,6 +75,26 @@ describe('S11 – log redaction (pino)', () => {
     expect(redactString(`Authorization: Bearer abcdefghijklmnop`)).toBe('Authorization: Bearer [redacted]');
     expect(redactString(`/cb?vnp_SecureHash=deadbeefcafe&x=1`)).toBe('/cb?vnp_SecureHash=[redacted]&x=1');
     expect(redactString('attempt 7d9f1c2e-1111-4222-8333-944455556666 điểm 495')).toBe('attempt 7d9f1c2e-1111-4222-8333-944455556666 điểm 495');
+  });
+});
+
+describe('LOG_FORMAT – pino-pretty chỉ khi được phép (bộ cài Windows chạy APP_ENV=development bằng build production)', () => {
+  it('auto giữ hành vi cũ: pretty ở development, JSON ở test/staging/production; thiếu LOG_FORMAT = auto', () => {
+    expect(usePrettyLogs({ APP_ENV: 'development', LOG_FORMAT: 'auto' })).toBe(true);
+    expect(usePrettyLogs({ APP_ENV: 'development' })).toBe(true);
+    for (const e of ['test', 'staging', 'production'] as const) expect(usePrettyLogs({ APP_ENV: e, LOG_FORMAT: 'auto' })).toBe(false);
+  });
+
+  it('json tắt pretty kể cả ở development; pretty ép bật ở mọi môi trường', () => {
+    expect(usePrettyLogs({ APP_ENV: 'development', LOG_FORMAT: 'json' })).toBe(false);
+    expect(usePrettyLogs({ APP_ENV: 'staging', LOG_FORMAT: 'pretty' })).toBe(true);
+  });
+
+  it('env: mặc định auto, chỉ nhận auto | pretty | json', () => {
+    const base = { DATABASE_URL: 'postgres://x', AUTH_SECRET: 'x'.repeat(32) };
+    expect(envSchema.parse(base).LOG_FORMAT).toBe('auto');
+    expect(envSchema.parse({ ...base, LOG_FORMAT: 'json' }).LOG_FORMAT).toBe('json');
+    expect(envSchema.safeParse({ ...base, LOG_FORMAT: 'xml' }).success).toBe(false);
   });
 });
 

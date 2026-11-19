@@ -4,7 +4,27 @@ Bàn giao sau phiên Claude Code chạy lần lượt Sprint 1–12 theo `docs/p
 
 Mọi kiểm tra dưới đây chạy trong phiên cloud: Postgres 16 + pgvector, Valkey/Redis cục bộ, không Docker, không Meilisearch/MinIO/Azure/khoá AI/cổng thanh toán thật (A1, A25). Quy trình cài trên máy mới đã chạy thử trên bản clone sạch (A214).
 
-## 0. Chuyển máy – đọc trước khi mở phiên mới (09/11/2026; cập nhật 18/11/2026 sau Đợt 6)
+## 0. Chuyển máy – đọc trước khi mở phiên mới (09/11/2026; cập nhật 19/11/2026 – bộ cài Windows)
+
+**Bộ cài dùng thử Windows (19/11/2026).** Chủ dự án yêu cầu "bản setup app trên Windows để cài và dùng thử".
+- Nhánh `feat/infra-windows-demo-installer`, nối tiếp `chore/release-d6-beta`, chưa push. ADR-0053, A401–A405, S228.
+- `bash infra/windows/build.sh` dựng `dist/windows/Allingo-Setup-0.9.0-beta.exe` (278 MB, gitignore; bản chép ra Windows ở `D:\Projects\Claude\Projects\Allingo\dist\windows\`). Bộ cài này:
+  - nhập distro WSL2 `Allingo` (Alpine) gồm API/worker/web, PostgreSQL 18 + pgvector, Valkey, Mailpit và dữ liệu demo seed sẵn;
+  - chạy mock mọi nhà cung cấp, offline;
+  - dùng cổng 3100/4100/8125.
+- `Allingo.exe` khởi động ẩn và mở cửa sổ ứng dụng Edge. Tham số: `/stop`, `/mail`, `/logs`.
+- Biến mới `LOG_FORMAT` (auto | pretty | json) cho API, có unit test trong `s11-observability`.
+- Kiểm trên máy dev:
+  - cài im lặng 16–19 giây;
+  - mở lần đầu 9 giây;
+  - đăng nhập learner_pro, làm câu Part 5 có giải thích;
+  - OTP email tới Mailpit;
+  - `/stop` 4 giây, mở lại vẫn còn dữ liệu;
+  - gỡ cài sạch (distro, thư mục, shortcut, registry).
+- Sự cố gặp khi build:
+  - binary SWC musl trong cache pnpm store của BuildKit bị cắt cụt (60 MiB thay vì 98 MB), sửa bằng `docker builder prune --filter type=exec.cachemount`;
+  - `next build` trong RUN của BuildKit chết "Bus error" trên máy này, nên web được build bằng `docker run` trên stage `deps` (`infra/windows/README.md`).
+- Chưa làm: ký số (SmartScreen sẽ cảnh báo), nâng cấp giữ dữ liệu, CI chạy test trên PG18.
 
 **Kế hoạch phần còn lại (16/11/2026).** Chủ dự án đã duyệt kế hoạch 7 đợt cho 29 chức năng "Chưa làm" của `docs/FEATURE-STATUS.md`: Đợt 0 dọn nợ nhỏ → Đợt 1 tính năng lẻ không cần nhà cung cấp mới → Đợt 2 IELTS đủ 4 kỹ năng trong một đề → Đợt 3 B2B → Đợt 4 JLPT/HSK → Đợt 5 tích hợp & nền tảng (Google Calendar, voice realtime – chốt nhà cung cấp khi tới, giao diện ja/ko/th, app Expo) → Đợt 6 vận hành & phát hành (cần đầu vào bên ngoài). Quyết định đã chốt: YouTube **chỉ nhúng + người dùng tự dán phụ đề** (giữ ADR-0016); **chưa push** – mỗi gói một nhánh cục bộ `feat/<module>-<slug>` xếp chồng lên nhánh trước; sau mỗi đợt dừng lại để chủ dự án duyệt.
 

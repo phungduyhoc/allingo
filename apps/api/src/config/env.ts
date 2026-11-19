@@ -15,6 +15,9 @@ const bool = (def: boolean) =>
 export const envSchema = z.object({
   APP_ENV: z.enum(['development', 'test', 'staging', 'production']).default('development'),
   LOG_LEVEL: z.enum(['trace', 'debug', 'info', 'warn', 'error', 'fatal']).default('info'),
+  // Định dạng log: auto = pino-pretty khi APP_ENV=development, JSON ở nơi khác. pino-pretty là devDependency → bản build
+  // production chạy APP_ENV=development (bộ cài thử Windows, ADR-0053) phải đặt json
+  LOG_FORMAT: z.enum(['auto', 'pretty', 'json']).default('auto'),
   TZ: z.string().default('Asia/Ho_Chi_Minh'),
 
   DATABASE_URL: z.string().min(1),

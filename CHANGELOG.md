@@ -24,6 +24,9 @@ thật (xem "Đã biết").
   rollback tự động), `pnpm ops:check` kiểm credential/kết nối 28 nhà cung cấp + luật cấu hình, OpenTelemetry/Prometheus/Grafana,
   Lighthouse CI, ngân sách JS theo route, xếp hạng tìm kiếm Meilisearch, k6 "ngày thi".
 
+- **Bộ cài dùng thử Windows** (`infra/windows`, ADR-0053): `Allingo-Setup-<ver>.exe` nhập distro WSL2 chứa sẵn API/worker/web +
+  PostgreSQL/Valkey/Mailpit và dữ liệu demo, chạy offline với nhà cung cấp giả lập; biến `LOG_FORMAT` (auto | pretty | json) cho API.
+
 ### Đã biết (trước GA)
 - Chưa chạy với Azure/Cloudflare và credential thật; `terraform plan/apply` chưa chạy (chỉ `validate`).
 - Nội dung đề và bản dịch ja/ko/th cần người biên soạn/duyệt; văn bản pháp lý (điều khoản, riêng tư, hoàn tiền, giọng nói, B2B) chờ

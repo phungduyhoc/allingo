@@ -1,0 +1,271 @@
+#!/bin/sh
+# =============================================================================
+# Điều khiển dịch vụ Allingo trong distro WSL "Allingo" (bộ cài dùng thử Windows, ADR-0053). Chạy bằng root:
+#   allingo run          Postgres → Valkey → Mailpit → migration → API → worker → web; giám sát (chạy lại dịch vụ chết, tối đa
+#                        5 lần) và giữ tiền cảnh. Allingo.exe gọi ẩn lệnh này – còn tiến trình này thì distro còn chạy.
+#   allingo wait [giây]  chờ web + API trả lời: 0 = sẵn sàng, 1 = hết giờ, 2 = khởi động lỗi (chi tiết: /var/log/allingo)
+#   allingo status       0 nếu web + API đang trả lời
+#   allingo stop         dừng êm (báo tiến trình `run`, Postgres checkpoint trước khi tắt)
+#   allingo selftest     kiểm tra rootfs lúc build (binary, tệp, cấu hình)
+# Cấu hình: /etc/allingo/allingo.env → /var/lib/allingo/secrets.env → $ALLINGO_HOME/allingo.env (tệp người dùng trên Windows,
+# truyền qua WSLENV=ALLINGO_HOME/p). Log: /var/log/allingo (Windows: \\wsl.localhost\Allingo\var\log\allingo).
+# =============================================================================
+set -u
+export PATH=/opt/allingo/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+export LANG=C.UTF-8
+
+DATA=/var/lib/allingo
+PGDATA=$DATA/pg
+PGPORT=55432
+LOG=/var/log/allingo
+RUN=/run/allingo
+API_DIR=/opt/allingo/api
+WEB_DIR=/opt/allingo/web
+SERVICES="valkey mailpit api worker web"
+API_HEALTH=http://127.0.0.1:4100/v1/health/live
+WEB_HEALTH=http://127.0.0.1:3100/manifest.webmanifest
+
+say() { echo "[allingo $(date '+%Y-%m-%d %H:%M:%S')] $*"; }
+rnd() { od -An -tx1 -N"$1" /dev/urandom | tr -d ' \n'; }
+
+ensure_dirs() {
+  mkdir -p "$RUN/pids" "$LOG"
+  install -d -o postgres -g postgres /run/postgresql
+  install -d -o allingo -g allingo "$DATA/mailpit" "$DATA/storage"
+  touch "$LOG/postgres.log" && chown postgres:postgres "$LOG/postgres.log"
+}
+
+# Log > 20 MB → giữ một bản .1 (chạy lúc khởi động)
+rotate_logs() {
+  for f in "$LOG"/*.log; do
+    [ -f "$f" ] || continue
+    if [ "$(wc -c < "$f")" -gt 20971520 ]; then mv -f "$f" "$f.1"; touch "$f"; fi
+  done
+  chown postgres:postgres "$LOG/postgres.log"
+}
+
+ensure_secrets() {
+  [ -s "$DATA/secrets.env" ] && return 0
+  (
+    umask 077
+    {
+      echo "AUTH_SECRET=$(rnd 32)"
+      echo "INTERNAL_API_TOKEN=$(rnd 24)"
+      echo "PAYMENT_MOCK_SECRET=$(rnd 24)"
+      echo "WEB_REVALIDATE_SECRET=$(rnd 24)"
+    } > "$DATA/secrets.env"
+  )
+  say "đã sinh secret riêng cho bản cài này"
+}
+
+load_env() {
+  set -a
+  . /etc/allingo/allingo.env
+  . "$DATA/secrets.env"
+  set +a
+  # Tệp người dùng (Notepad có thể lưu CRLF/BOM): chuẩn hoá rồi kiểm cú pháp trước khi nạp – lỗi thì bỏ qua, không làm hỏng khởi động
+  if [ -n "${ALLINGO_HOME:-}" ] && [ -f "$ALLINGO_HOME/allingo.env" ]; then
+    bom=$(printf '\357\273\277')
+    sed -e "1s/^$bom//" -e 's/\r$//' "$ALLINGO_HOME/allingo.env" > "$RUN/user.env"
+    if sh -n "$RUN/user.env" 2>/dev/null; then
+      set -a
+      . "$RUN/user.env"
+      set +a
+      say "đã nạp cấu hình người dùng ($ALLINGO_HOME/allingo.env)"
+    else
+      say "CẢNH BÁO: $ALLINGO_HOME/allingo.env sai cú pháp – bỏ qua"
+    fi
+  fi
+}
+
+# -U/-d tường minh: mặc định là user OS (root) → Postgres ghi "FATAL: role root does not exist" mỗi lần giám sát (3 s)
+pg_ready() { pg_isready -q -h /run/postgresql -p "$PGPORT" -U allingo -d postgres; }
+
+start_pg() {
+  pg_ready && return 0
+  # Khoá cũ sau khi distro bị tắt ngang (wsl --terminate/--shutdown, tắt máy): PID cũ có thể trùng tiến trình khác
+  rm -f "$PGDATA/postmaster.pid"
+  su-exec postgres pg_ctl -D "$PGDATA" -l "$LOG/postgres.log" -w -t 120 start > /dev/null
+}
+
+stop_pg() {
+  pg_ready || return 0
+  su-exec postgres pg_ctl -D "$PGDATA" -m fast -w -t 60 stop > /dev/null
+}
+
+start_svc() {
+  name=$1
+  case $name in
+    valkey) set -- su-exec allingo valkey-server --bind 127.0.0.1 --port 56379 --save '' --appendonly no \
+      --maxmemory 256mb --maxmemory-policy noeviction ;;
+    mailpit) set -- su-exec allingo mailpit --listen 0.0.0.0:8125 --smtp 127.0.0.1:1125 \
+      --database "$DATA/mailpit/mailpit.db" --smtp-auth-accept-any --smtp-auth-allow-insecure --disable-version-check ;;
+    api) cd "$API_DIR" && set -- su-exec allingo node dist/main.js ;;
+    worker) cd "$API_DIR" && set -- su-exec allingo node dist/worker.js ;;
+    web) cd "$WEB_DIR" && set -- env PORT=3100 HOSTNAME=0.0.0.0 su-exec allingo node apps/web/server.js ;;
+    *) return 1 ;;
+  esac
+  "$@" >> "$LOG/$name.log" 2>&1 < /dev/null &
+  echo $! > "$RUN/pids/$name"
+  cd /
+}
+
+svc_pid() { cat "$RUN/pids/$1" 2>/dev/null || echo 0; }
+svc_alive() { kill -0 "$(svc_pid "$1")" 2>/dev/null; }
+
+stop_services() {
+  for s in web worker api mailpit valkey; do
+    svc_alive "$s" && kill -TERM "$(svc_pid "$s")" 2>/dev/null
+  done
+  i=0
+  while [ "$i" -lt 20 ]; do
+    alive=0
+    for s in $SERVICES; do svc_alive "$s" && alive=1; done
+    [ "$alive" = 0 ] && break
+    sleep 1
+    i=$((i + 1))
+  done
+  for s in $SERVICES; do svc_alive "$s" && kill -KILL "$(svc_pid "$s")" 2>/dev/null; done
+  rm -f "$RUN"/pids/* "$RUN"/restarts.*
+}
+
+run_alive() {
+  [ -f "$RUN/run.pid" ] || return 1
+  p=$(cat "$RUN/run.pid")
+  kill -0 "$p" 2>/dev/null && tr '\000' ' ' < "/proc/$p/cmdline" 2>/dev/null | grep -q 'allingo run'
+}
+
+fail() {
+  say "LỖI: $*"
+  echo "$*" > "$RUN/failed"
+  stop_services
+  stop_pg
+  rm -f "$RUN/run.pid"
+  exit 1
+}
+
+on_term() {
+  touch "$RUN/stopping"
+  say "nhận tín hiệu dừng"
+  stop_services
+  stop_pg
+  rm -f "$RUN/run.pid" "$RUN/stopping"
+  say "đã dừng"
+  exit 0
+}
+
+supervise() {
+  while :; do
+    [ -f "$RUN/stopping" ] && return 0
+    for s in $SERVICES; do
+      svc_alive "$s" && continue
+      n=$(cat "$RUN/restarts.$s" 2>/dev/null || echo 0)
+      if [ "$n" -lt 5 ]; then
+        n=$((n + 1))
+        echo "$n" > "$RUN/restarts.$s"
+        say "$s đã dừng – chạy lại (lần $n/5, xem $s.log)"
+        start_svc "$s"
+      elif [ "$n" -eq 5 ]; then
+        echo 6 > "$RUN/restarts.$s"
+        say "$s dừng quá 5 lần – không chạy lại nữa (xem $s.log)"
+      fi
+    done
+    pg_ready || start_pg || say "Postgres không chạy lại được (xem postgres.log)"
+    # sleep chạy nền + wait để trap TERM được xử lý ngay
+    sleep 3 &
+    wait $!
+  done
+}
+
+cmd_run() {
+  ensure_dirs
+  if run_alive; then
+    say "đang chạy (pid $(cat "$RUN/run.pid"))"
+    return 0
+  fi
+  exec >> "$LOG/allingo.log" 2>&1
+  rotate_logs
+  echo $$ > "$RUN/run.pid"
+  rm -f "$RUN/failed" "$RUN/stopping" "$RUN"/restarts.*
+  trap on_term TERM INT HUP
+  ensure_secrets
+  load_env
+  say "Allingo $(cat /etc/allingo/version 2>/dev/null) – khởi động"
+  start_pg || fail "Postgres không khởi động được (xem postgres.log)"
+  start_svc valkey
+  i=0
+  until valkey-cli -p 56379 ping > /dev/null 2>&1; do
+    i=$((i + 1))
+    [ "$i" -gt 30 ] && fail "Valkey không khởi động được (xem valkey.log)"
+    sleep 1
+  done
+  start_svc mailpit
+  (cd "$API_DIR" && su-exec allingo node migrate.mjs) >> "$LOG/migrate.log" 2>&1 || fail "migration lỗi (xem migrate.log)"
+  start_svc api
+  start_svc worker
+  start_svc web
+  say "đã chạy dịch vụ – web http://localhost:3100, hộp thư http://localhost:8125"
+  supervise
+}
+
+cmd_status() {
+  wget -q -T 3 -O /dev/null "$API_HEALTH" 2>/dev/null && wget -q -T 5 -O /dev/null "$WEB_HEALTH" 2>/dev/null
+}
+
+cmd_wait() {
+  t=${1:-180}
+  i=0
+  while [ "$i" -lt "$t" ]; do
+    cmd_status && return 0
+    # 6 s đầu bỏ qua tệp `failed` cũ: `run` có thể chưa kịp xoá
+    if [ "$i" -ge 6 ] && [ -f "$RUN/failed" ] && ! run_alive; then
+      cat "$RUN/failed"
+      return 2
+    fi
+    sleep 2
+    i=$((i + 2))
+  done
+  return 1
+}
+
+cmd_stop() {
+  mkdir -p "$RUN/pids"
+  if run_alive; then
+    p=$(cat "$RUN/run.pid")
+    kill -TERM "$p" 2>/dev/null
+    i=0
+    while run_alive && [ "$i" -lt 60 ]; do
+      sleep 1
+      i=$((i + 1))
+    done
+  fi
+  stop_services
+  stop_pg
+  rm -f "$RUN/run.pid"
+  say "đã dừng"
+}
+
+cmd_selftest() {
+  for b in node postgres pg_ctl pg_isready valkey-server valkey-cli mailpit ffmpeg ffprobe su-exec wget; do
+    command -v "$b" > /dev/null || { echo "selftest: thiếu $b"; return 1; }
+  done
+  for f in "$API_DIR/dist/main.js" "$API_DIR/dist/worker.js" "$API_DIR/migrate.mjs" "$WEB_DIR/apps/web/server.js" \
+    "$PGDATA/PG_VERSION" /etc/allingo/allingo.env /etc/wsl.conf; do
+    [ -s "$f" ] || { echo "selftest: thiếu $f"; return 1; }
+  done
+  sh -n /etc/allingo/allingo.env || { echo "selftest: allingo.env sai cú pháp"; return 1; }
+  id allingo > /dev/null && id postgres > /dev/null || return 1
+  echo "selftest: ok (node $(node -v), $(postgres --version), $(valkey-server --version | cut -d' ' -f1-3))"
+}
+
+case "${1:-}" in
+  run) cmd_run ;;
+  wait) cmd_wait "${2:-180}" ;;
+  status) cmd_status ;;
+  stop) cmd_stop ;;
+  selftest) cmd_selftest ;;
+  *)
+    echo "Dùng: allingo run | wait [giây] | status | stop | selftest" >&2
+    exit 64
+    ;;
+esac

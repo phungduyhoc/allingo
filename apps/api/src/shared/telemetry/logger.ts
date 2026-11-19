@@ -59,17 +59,31 @@ export function buildLoggerOptions(env: Pick<Env, 'LOG_LEVEL' | 'APP_ENV'>, serv
 
 let root: Logger | null = null;
 
-export function createRootLogger(env: Pick<Env, 'LOG_LEVEL' | 'APP_ENV'>, service = 'allingo-api'): Logger {
+type RootLoggerEnv = Pick<Env, 'LOG_LEVEL' | 'APP_ENV'> & Partial<Pick<Env, 'LOG_FORMAT'>>;
+
+/** pino-pretty (devDependency) chỉ khi LOG_FORMAT=pretty, hoặc auto + APP_ENV=development; json → luôn JSON (image production) */
+export function usePrettyLogs(env: Pick<RootLoggerEnv, 'APP_ENV' | 'LOG_FORMAT'>): boolean {
+  const format = env.LOG_FORMAT ?? 'auto';
+  return format === 'pretty' || (format === 'auto' && env.APP_ENV === 'development');
+}
+
+export function createRootLogger(env: RootLoggerEnv, service = 'allingo-api'): Logger {
   if (root) return root;
   root = pino({
     ...buildLoggerOptions(env, service),
-    ...(env.APP_ENV === 'development' ? { transport: { target: 'pino-pretty', options: { colorize: true, translateTime: 'HH:MM:ss', ignore: 'pid,hostname,service,env' } } } : {}),
+    ...(usePrettyLogs(env) ? { transport: { target: 'pino-pretty', options: { colorize: true, translateTime: 'HH:MM:ss', ignore: 'pid,hostname,service,env' } } } : {}),
   });
   return root;
 }
 
 export function getLogger(bindings?: Record<string, unknown>): Logger {
-  const base = root ?? createRootLogger({ LOG_LEVEL: (process.env.LOG_LEVEL as Env['LOG_LEVEL']) ?? 'info', APP_ENV: (process.env.APP_ENV as Env['APP_ENV']) ?? 'development' });
+  const base =
+    root ??
+    createRootLogger({
+      LOG_LEVEL: (process.env.LOG_LEVEL as Env['LOG_LEVEL']) ?? 'info',
+      APP_ENV: (process.env.APP_ENV as Env['APP_ENV']) ?? 'development',
+      LOG_FORMAT: process.env.LOG_FORMAT as Env['LOG_FORMAT'] | undefined,
+    });
   return bindings ? base.child(bindings) : base;
 }
 

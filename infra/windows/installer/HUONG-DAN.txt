@@ -1,0 +1,34 @@
+ALLINGO – BẢN DÙNG THỬ TRÊN WINDOWS
+===================================
+
+MỞ ỨNG DỤNG
+- Bấm biểu tượng "Allingo" (Desktop hoặc Start Menu). Lần mở đầu mất khoảng 30–90 giây.
+- Ứng dụng mở trong cửa sổ riêng (Microsoft Edge) tại http://localhost:3100.
+- Dừng hẳn để giải phóng bộ nhớ: Start Menu > Allingo > "Dừng Allingo".
+
+TÀI KHOẢN MẪU (mật khẩu chung: Allingo@2026)
+- learner_free@allingo.dev    Học viên gói Free
+- learner_pro@allingo.dev     Học viên gói Pro (có dữ liệu luyện tập, lộ trình)
+- teacher@allingo.dev         Giáo viên (lớp, giao bài)
+- org_admin@allingo.dev       Quản trị tổ chức B2B "Trung tâm Ngoại ngữ ABC (demo)"
+- admin@allingo.dev           Quản trị hệ thống (nội dung, gói, người dùng)
+Bạn cũng có thể đăng ký tài khoản mới. Mã OTP luôn là 123456.
+Email hệ thống gửi (xác minh, thông báo) xem ở "Hộp thư thử nghiệm": http://localhost:8125
+
+GIỚI HẠN CỦA BẢN DÙNG THỬ
+- AI giải thích / chấm Writing / Speaking, giọng đọc và thanh toán đều là GIẢ LẬP (kết quả mẫu, không trừ tiền thật).
+  Muốn dùng AI thật: mở "Cấu hình (allingo.env)" trong Start Menu > Allingo, điền khoá, rồi Dừng và mở lại Allingo.
+- Không kèm CMS biên soạn nội dung (Payload), tìm kiếm Meilisearch và hội thoại giọng nói realtime.
+- Đăng nhập Google/Apple/Facebook không có (cần khoá OAuth thật).
+- Dữ liệu chỉ nằm trên máy này. Cài lại sẽ đưa dữ liệu dùng thử về ban đầu.
+
+YÊU CẦU
+- Windows 10 (bản 2004 trở lên) hoặc Windows 11, 64-bit, đã bật ảo hoá (VT-x/AMD-V) trong BIOS.
+- WSL2 (bộ cài tự đề nghị bật nếu thiếu, cần khởi động lại máy một lần).
+- Khoảng 4 GB ổ đĩa trống, khuyến nghị RAM 8 GB trở lên.
+
+XỬ LÝ SỰ CỐ
+- Mở không lên: Start Menu > Allingo > "Nhật ký Allingo" (thư mục \\wsl.localhost\Allingo\var\log\allingo),
+  xem allingo.log, api.log, web.log, postgres.log.
+- Trùng cổng 3100/4100/8125 với phần mềm khác: dừng phần mềm đó rồi mở lại Allingo.
+- Gỡ cài đặt: Settings > Apps > Allingo > Uninstall (xoá toàn bộ dữ liệu dùng thử).
