@@ -279,7 +279,12 @@
     "starting": "Đang mở đề…",
     "quotaExceeded": "Bạn đã dùng hết hạn mức đề hôm nay.",
     "quotaCta": "Nâng cấp Pro",
-    "modeExamSwDesc": "Làm như phòng thi: mỗi câu có thời gian chuẩn bị/trả lời riêng, không quay lại. Mỗi câu được AI chấm sau khi nộp (tốn credit theo câu)."
+    "modeExamSwDesc": "Làm như phòng thi: mỗi câu có thời gian chuẩn bị/trả lời riêng, không quay lại. Mỗi câu được AI chấm sau khi nộp (tốn credit theo câu).",
+    "levels": {
+      "hskk_beginner": "HSKK Sơ cấp",
+      "hskk_intermediate": "HSKK Trung cấp"
+    },
+    "scoreOutOf": "{score}/{max}"
   },
   "attempt": {
     "examTitle": "Thi thử",
@@ -830,7 +835,11 @@
     "vocab": "Từ vựng",
     "grammar": "Ngữ pháp",
     "writing": "Viết",
-    "speaking": "Luyện nói (không có trong đề JLPT)"
+    "speaking": "Luyện nói (không có trong đề JLPT)",
+    "hskk_repeat": "Nghe nhắc lại · 听后重复",
+    "hskk_listen_answer": "Nghe trả lời · 听后回答",
+    "hskk_answer_question": "Trả lời câu hỏi · 回答问题",
+    "hskk_describe_picture": "Nhìn tranh nói · 看图说话"
   },
   "questionTypes": {
     "mcq_single": "Trắc nghiệm một đáp án",
@@ -929,7 +938,8 @@
     "speakingCard": {
       "title": "Luyện Speaking có AI chấm",
       "desc": "Ghi âm theo đề thi · chấm phát âm từng từ · band theo tiêu chí",
-      "descPractice": "JLPT không thi nói – bài luyện tập: đọc to, tự giới thiệu, tình huống, nghe rồi kể lại · thang 0–5"
+      "descPractice": "JLPT không thi nói – bài luyện tập: đọc to, tự giới thiệu, tình huống, nghe rồi kể lại · thang 0–5",
+      "descHskk": "HSKK Sơ cấp/Trung cấp: nghe nhắc lại, nghe trả lời, trả lời câu hỏi, nhìn tranh nói · chấm thanh điệu"
     },
     "shadowingCard": {
       "title": "Shadowing – nói theo câu mẫu",
@@ -2842,7 +2852,11 @@
       "writing": "Writing"
     },
     "swMeta": "Mức {level} · cao nhất {best} · {count, plural, other {# đề}} · {date}",
-    "swNone": "Chưa làm đề đầy đủ."
+    "swNone": "Chưa làm đề đầy đủ.",
+    "hskkTitle": "HSKK – thi nói HSK",
+    "hskkSkill": "Đề HSKK đầy đủ (0–100, ước tính)",
+    "hskkMeta": "Cao nhất {best} · {count, plural, other {# đề}} · {date}",
+    "swRecent": "Gần đây: {list}"
   },
   "forecast": {
     "label": {
@@ -4332,7 +4346,8 @@
       "plagiarism_suspected": "Bài giống văn mẫu phổ biến.",
       "low_confidence": "Độ tin cậy của kết quả thấp – hãy xem như tham khảo.",
       "memorized_script": "Có dấu hiệu nói thuộc lòng văn mẫu không liên quan câu hỏi.",
-      "no_speech": "Không nhận dạng được lời nói."
+      "no_speech": "Không nhận dạng được lời nói.",
+      "repeat_incomplete": "Câu nhắc lại chưa được một nửa câu nghe – điểm câu tối đa 2/4."
     },
     "criteria": {
       "task": {
@@ -4426,7 +4441,13 @@
       "jlpt_read_aloud": "Luyện nói JLPT – Đọc to (音読)",
       "jlpt_self_intro": "Luyện nói JLPT – Giới thiệu bản thân (自己紹介)",
       "jlpt_situational": "Luyện nói JLPT – Ứng xử tình huống (場面会話)",
-      "jlpt_retell": "Luyện nói JLPT – Nghe rồi kể lại (聞いて話す)"
+      "jlpt_retell": "Luyện nói JLPT – Nghe rồi kể lại (聞いて話す)",
+      "hskk_b_repeat": "HSKK Sơ cấp – Nghe nhắc lại (听后重复)",
+      "hskk_b_listen_answer": "HSKK Sơ cấp – Nghe trả lời (听后回答)",
+      "hskk_b_answer": "HSKK Sơ cấp – Trả lời câu hỏi (回答问题)",
+      "hskk_i_repeat": "HSKK Trung cấp – Nghe nhắc lại (听后重复)",
+      "hskk_i_picture": "HSKK Trung cấp – Nhìn tranh nói (看图说话)",
+      "hskk_i_answer": "HSKK Trung cấp – Trả lời câu hỏi (回答问题)"
     },
     "task": {
       "prepAndSpeak": "Chuẩn bị {prep} giây · nói {speak} giây",
@@ -4445,7 +4466,8 @@
       "transcript": "Lời bạn nói (nhận dạng tự động)",
       "connectors": "Từ nối bạn đã dùng: {list}",
       "backToErrors": "Xem các lỗi khác",
-      "dimensions": "Nhận xét theo từng mặt"
+      "dimensions": "Nhận xét theo từng mặt",
+      "heardTitle": "Câu bạn đã nghe"
     },
     "impromptu": {
       "title": "Speaking ngẫu hứng",
@@ -4501,7 +4523,22 @@
       "grammar": "Ngữ pháp",
       "vocabulary": "Từ vựng",
       "register": "Kính ngữ & cách nói phù hợp",
-      "content": "Nội dung"
+      "content": "Nội dung",
+      "completeness": "Độ đầy đủ",
+      "relevance": "Đúng ý câu hỏi",
+      "organisation": "Bố cục",
+      "pronunciation_tones": "Phát âm & thanh điệu"
+    },
+    "hskk": {
+      "note": "HSKK là kỳ thi nói riêng của HSK (Sơ cấp, Trung cấp). Đây là ngân hàng luyện từng câu – điểm câu là ước tính của Allingo; đề đầy đủ làm ở mục Đề thi (chỉ chế độ Thi thử).",
+      "listenTitle": "Nghe câu",
+      "listenHint": "Luyện tập: bạn được nghe lại nhiều lần (trong phòng thi chỉ phát một lần). Chữ và pinyin của câu nghe hiện sau khi nộp bài.",
+      "play": "Phát",
+      "replay": "Nghe lại",
+      "playing": "Đang phát…",
+      "plays": "{count, plural, other {Đã nghe # lần}}",
+      "audioError": "Không phát được audio – thử lại.",
+      "scale": "Chấm theo tiêu chí HSKK (ước tính của Allingo), thang 0–{max} cho câu này; thanh điệu chấm bằng công cụ nhận dạng giọng nói."
     }
   },
   "shadowing": {
@@ -4621,7 +4658,8 @@
       "suspect": "có thể sai thanh",
       "suspectCount": "{count, plural, other {# âm tiết có thể sai thanh – nghe lại câu mẫu và chú ý cao độ}}",
       "noSuspect": "Không có âm tiết nào nghi sai thanh."
-    }
+    },
+    "pinyin": "Pinyin"
   },
   "toeicSw": {
     "title": {
@@ -4743,6 +4781,46 @@
       },
       "review": "Xem lại Listening & Reading",
       "estimateNote": "Band là ƯỚC TÍNH của Allingo: Writing = (Task 1 + 2 × Task 2) / 3, Speaking = trung bình từng tiêu chí qua các Part, band tổng = trung bình 4 kỹ năng (làm tròn .25/.75). Task/Part bỏ trống hoặc không chấm được tính 0; credit chỉ trừ cho bài đã chấm bằng AI."
+    },
+    "hskk": {
+      "name": "HSKK",
+      "title": "{level} – bài thi",
+      "levels": {
+        "hskk_beginner": "HSKK Sơ cấp",
+        "hskk_intermediate": "HSKK Trung cấp"
+      },
+      "phaseListen": "Nghe (chỉ phát một lần)",
+      "play": "Phát",
+      "audio": {
+        "loading": "Đang chuẩn bị audio…",
+        "ready": "Audio sẽ tự phát một lần khi tới phần nghe.",
+        "playing": "Đang phát – hãy nghe kỹ (chỉ một lần).",
+        "played": "Đã phát – không nghe lại được.",
+        "blocked": "Trình duyệt chặn tự phát – bấm Phát để nghe (chỉ một lần).",
+        "unavailable": "Không tải được audio của câu này – hãy trả lời theo phần bạn nghe được.",
+        "missed": "Đã qua phần nghe của câu này."
+      },
+      "hint": {
+        "hskk_repeat": "Nghe một câu (chỉ phát một lần) rồi nhắc lại nguyên văn ngay khi bắt đầu ghi âm.",
+        "hskk_listen_answer": "Nghe một câu hỏi (chỉ phát một lần) rồi trả lời bằng một câu ngắn, đầy đủ.",
+        "hskk_answer_question": "Đọc câu hỏi, chuẩn bị trong thời gian cho phép rồi trả lời khi bắt đầu ghi âm.",
+        "hskk_describe_picture": "Xem tranh, chuẩn bị rồi nói về người, địa điểm và việc đang diễn ra trong tranh."
+      },
+      "resultTitle": "Kết quả {level}",
+      "scaledTitle": "Điểm quy đổi (0–100)",
+      "passed": "Đạt",
+      "notPassed": "Chưa đạt",
+      "passMark": "Ngưỡng đạt {mark}/{max}",
+      "partsTitle": "Điểm từng phần",
+      "cols": {
+        "part": "Phần thi",
+        "items": "Số câu",
+        "raw": "Điểm câu",
+        "points": "Điểm phần"
+      },
+      "itemsGraded": "{graded}/{total} câu đã chấm",
+      "ungraded": "{count, plural, other {# câu bỏ trống / không chấm được (0 điểm)}}",
+      "estimateNote": "Điểm 0–{max} và kết quả Đạt/Chưa đạt (ngưỡng {mark}) là ƯỚC TÍNH của Allingo: điểm phần = tỷ lệ điểm các câu × trọng số của phần, không phải thang chấm chính thức của HSKK. Câu bỏ trống hoặc không chấm được tính 0 điểm; credit chỉ trừ cho câu đã chấm bằng AI."
     }
   },
   "voiceConsent": {

@@ -279,7 +279,12 @@
     "starting": "모의고사를 여는 중…",
     "quotaExceeded": "오늘의 응시 가능 횟수를 모두 사용했어요.",
     "quotaCta": "Pro로 업그레이드",
-    "modeExamSwDesc": "실제 시험처럼 문제마다 준비 시간과 답변 시간이 있고 이전 문제로 돌아갈 수 없어요. 제출하면 각 문제를 AI가 채점해요(문제당 크레딧 사용)."
+    "modeExamSwDesc": "실제 시험처럼 문제마다 준비 시간과 답변 시간이 있고 이전 문제로 돌아갈 수 없어요. 제출하면 각 문제를 AI가 채점해요(문제당 크레딧 사용).",
+    "levels": {
+      "hskk_beginner": "HSKK 초급",
+      "hskk_intermediate": "HSKK 중급"
+    },
+    "scoreOutOf": "{score}/{max}"
   },
   "attempt": {
     "examTitle": "시험",
@@ -830,7 +835,11 @@
     "vocab": "어휘",
     "grammar": "문법",
     "writing": "쓰기",
-    "speaking": "말하기 연습 (JLPT 시험 과목 아님)"
+    "speaking": "말하기 연습 (JLPT 시험 과목 아님)",
+    "hskk_repeat": "듣고 따라 말하기 · 听后重复",
+    "hskk_listen_answer": "듣고 답하기 · 听后回答",
+    "hskk_answer_question": "질문에 답하기 · 回答问题",
+    "hskk_describe_picture": "그림 보고 말하기 · 看图说话"
   },
   "questionTypes": {
     "mcq_single": "단일 선택",
@@ -929,7 +938,8 @@
     "speakingCard": {
       "title": "AI 채점 말하기 연습",
       "desc": "실전 형식 녹음 · 단어별 발음 · 평가 기준별 밴드",
-      "descPractice": "JLPT에는 말하기 시험이 없어요 – 소리 내어 읽기, 자기소개, 상황 대화, 듣고 말하기 연습 · 0–5점"
+      "descPractice": "JLPT에는 말하기 시험이 없어요 – 소리 내어 읽기, 자기소개, 상황 대화, 듣고 말하기 연습 · 0–5점",
+      "descHskk": "HSKK 초급/중급: 듣고 따라 말하기, 듣고 답하기, 질문에 답하기, 그림 보고 말하기 · 성조 채점"
     },
     "shadowingCard": {
       "title": "쉐도잉 – 따라 말하기",
@@ -2590,7 +2600,11 @@
       "writing": "Writing"
     },
     "swMeta": "레벨 {level} · 최고 {best} · {count, plural, one {#회} other {#회}} · {date}",
-    "swNone": "아직 전체 모의고사 기록이 없어요."
+    "swNone": "아직 전체 모의고사 기록이 없어요.",
+    "hskkTitle": "HSKK – HSK 말하기 시험",
+    "hskkSkill": "HSKK 모의고사 (0–100, 추정)",
+    "hskkMeta": "최고 {best} · {count, plural, one {#회} other {#회}} · {date}",
+    "swRecent": "최근: {list}"
   },
   "forecast": {
     "label": {
@@ -3386,7 +3400,8 @@
       "plagiarism_suspected": "답안이 유명한 모범 에세이와 매우 비슷해요.",
       "low_confidence": "신뢰도가 낮은 결과예요 – 대략적인 참고용으로만 봐 주세요.",
       "memorized_script": "답안이 외운 것처럼 들리고 질문과 관계가 없어요.",
-      "no_speech": "음성이 인식되지 않았어요."
+      "no_speech": "음성이 인식되지 않았어요.",
+      "repeat_incomplete": "들은 문장의 절반도 따라 말하지 못해 이 문항은 최대 2/4점이에요."
     },
     "criteria": {
       "task": {
@@ -3480,7 +3495,13 @@
       "jlpt_read_aloud": "JLPT 말하기 연습 – 소리 내어 읽기 (音読)",
       "jlpt_self_intro": "JLPT 말하기 연습 – 자기소개 (自己紹介)",
       "jlpt_situational": "JLPT 말하기 연습 – 상황 대화 (場面会話)",
-      "jlpt_retell": "JLPT 말하기 연습 – 듣고 다시 말하기 (聞いて話す)"
+      "jlpt_retell": "JLPT 말하기 연습 – 듣고 다시 말하기 (聞いて話す)",
+      "hskk_b_repeat": "HSKK 초급 – 듣고 따라 말하기 (听后重复)",
+      "hskk_b_listen_answer": "HSKK 초급 – 듣고 답하기 (听后回答)",
+      "hskk_b_answer": "HSKK 초급 – 질문에 답하기 (回答问题)",
+      "hskk_i_repeat": "HSKK 중급 – 듣고 따라 말하기 (听后重复)",
+      "hskk_i_picture": "HSKK 중급 – 그림 보고 말하기 (看图说话)",
+      "hskk_i_answer": "HSKK 중급 – 질문에 답하기 (回答问题)"
     },
     "task": {
       "prepAndSpeak": "준비 {prep}초 · 답변 {speak}초",
@@ -3499,7 +3520,8 @@
       "transcript": "내가 말한 내용 (자동 받아쓰기)",
       "connectors": "사용한 연결어: {list}",
       "backToErrors": "다른 오류 보기",
-      "dimensions": "항목별 피드백"
+      "dimensions": "항목별 피드백",
+      "heardTitle": "들은 문장"
     },
     "impromptu": {
       "title": "즉석 스피킹",
@@ -3555,7 +3577,22 @@
       "grammar": "문법",
       "vocabulary": "어휘",
       "register": "경어·말투",
-      "content": "내용"
+      "content": "내용",
+      "completeness": "완성도",
+      "relevance": "질문 적합성",
+      "organisation": "구성",
+      "pronunciation_tones": "발음·성조"
+    },
+    "hskk": {
+      "note": "HSKK는 HSK의 말하기 시험(초급, 중급)이에요. 여기는 문항별로 연습하는 문제 은행이며 문항 점수는 Allingo의 추정치예요. 실전 모의고사는 시험 메뉴에서 볼 수 있어요(실전 모드만).",
+      "listenTitle": "듣기",
+      "listenHint": "연습에서는 여러 번 다시 들을 수 있어요(실제 시험에서는 한 번만 재생). 들은 문장의 글자와 병음은 제출 후에 보여요.",
+      "play": "재생",
+      "replay": "다시 듣기",
+      "playing": "재생 중…",
+      "plays": "{count, plural, one {#번 들었어요} other {#번 들었어요}}",
+      "audioError": "오디오를 재생하지 못했어요 – 다시 시도해 주세요.",
+      "scale": "HSKK 기준으로 채점(Allingo 추정), 이 문항은 0–{max}점이에요. 성조는 음성 인식으로 평가해요."
     }
   },
   "shadowing": {
@@ -3675,7 +3712,8 @@
       "suspect": "성조 오류 가능성",
       "suspectCount": "{count, plural, one {성조가 틀렸을 수 있는 음절 #개 – 예문을 다시 듣고 음높이에 주의하세요} other {성조가 틀렸을 수 있는 음절 #개 – 예문을 다시 듣고 음높이에 주의하세요}}",
       "noSuspect": "성조 오류가 의심되는 음절이 없어요."
-    }
+    },
+    "pinyin": "병음"
   },
   "toeicSw": {
     "title": {
@@ -3797,6 +3835,46 @@
       },
       "review": "Listening·Reading 복습",
       "estimateNote": "밴드는 Allingo의 추정치예요. Writing = (Task 1 + 2 × Task 2) / 3, Speaking = Part 전체에서 각 기준의 평균, 종합 = 4개 영역의 평균(.25/.75 반올림). 비어 있거나 채점할 수 없는 Task/Part는 0으로 계산해요. 크레딧은 AI가 채점한 부분에만 차감돼요."
+    },
+    "hskk": {
+      "name": "HSKK",
+      "title": "{level} – 실전 시험",
+      "levels": {
+        "hskk_beginner": "HSKK 초급",
+        "hskk_intermediate": "HSKK 중급"
+      },
+      "phaseListen": "듣기 (한 번만 재생)",
+      "play": "재생",
+      "audio": {
+        "loading": "오디오를 준비하고 있어요…",
+        "ready": "듣기 단계가 되면 오디오가 한 번 자동 재생돼요.",
+        "playing": "재생 중 – 잘 들어 보세요 (한 번만).",
+        "played": "재생 완료 – 다시 들을 수 없어요.",
+        "blocked": "브라우저가 자동 재생을 막았어요 – 재생을 눌러 들어 보세요 (한 번만).",
+        "unavailable": "이 문항의 오디오를 불러오지 못했어요 – 들은 만큼 답해 주세요.",
+        "missed": "이 문항의 듣기 단계가 끝났어요."
+      },
+      "hint": {
+        "hskk_repeat": "문장을 한 번 듣고 녹음이 시작되면 그대로 따라 말하세요.",
+        "hskk_listen_answer": "질문을 한 번 듣고 짧고 완전한 한 문장으로 답하세요.",
+        "hskk_answer_question": "질문을 읽고 준비 시간이 끝나 녹음이 시작되면 답하세요.",
+        "hskk_describe_picture": "그림을 보고 준비한 뒤 사람, 장소, 무슨 일이 일어나는지 말하세요."
+      },
+      "resultTitle": "{level} 결과",
+      "scaledTitle": "환산 점수 (0–100)",
+      "passed": "합격",
+      "notPassed": "불합격",
+      "passMark": "합격선 {mark}/{max}",
+      "partsTitle": "파트별 점수",
+      "cols": {
+        "part": "파트",
+        "items": "문항 수",
+        "raw": "문항 점수",
+        "points": "파트 점수"
+      },
+      "itemsGraded": "{graded}/{total}문항 채점 완료",
+      "ungraded": "{count, plural, one {#문항 미응답/채점 불가 (0점)} other {#문항 미응답/채점 불가 (0점)}}",
+      "estimateNote": "0–{max} 점수와 합격 여부(합격선 {mark})는 Allingo의 추정치예요: 파트 점수 = 문항 점수 비율 × 파트 배점으로, HSKK 공식 기준이 아니에요. 미응답이거나 채점할 수 없는 문항은 0점이며, 크레딧은 AI가 채점한 문항만 차감돼요."
     }
   },
   "voiceConsent": {

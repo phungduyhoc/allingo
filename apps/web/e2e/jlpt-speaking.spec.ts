@@ -11,7 +11,7 @@ import { expectNoHorizontalOverflow, expectNoSeriousViolations } from './ielts-h
  */
 
 const PRO = { email: 'learner_pro@allingo.dev', password: 'Allingo@2026' };
-/** Bộ shadowing tiếng Trung "Hội thoại hằng ngày" của mock (CJK_SHADOWING_SETS[2]) – không có thẻ trên trang Luyện tập HSK */
+/** Bộ shadowing tiếng Trung "Hội thoại hằng ngày" của mock (CJK_SHADOWING_SETS[2]) – D8 G5b: HSK có thẻ Shadowing (HSKK mở kỹ năng nói) */
 const HSK_SET_ID = '00000000-0000-4000-8000-0000000d8202';
 
 /** Ghi âm `ms` mili giây trong RecorderPanel `testId` rồi dừng (bỏ qua thời gian chuẩn bị nếu có) – như speaking.spec */
@@ -35,7 +35,7 @@ test.beforeEach(async ({ page }) => {
   await freshGuestStorage(page);
 });
 
-test('Luyện tập JLPT có thẻ Speaking/Shadowing (luyện tập, sau cờ CJK); HSK chưa có thẻ nói', async ({ page }) => {
+test('Luyện tập JLPT có thẻ Speaking/Shadowing (luyện tập, sau cờ CJK); HSK có thẻ nói HSKK + Shadowing', async ({ page }) => {
   await loginViaUi(page, PRO.email, PRO.password);
   await setFlag(page, 'ff.catalog.program.jlpt', true);
   await setFlag(page, 'ff.catalog.program.hsk', true);
@@ -54,10 +54,11 @@ test('Luyện tập JLPT có thẻ Speaking/Shadowing (luyện tập, sau cờ C
   await expect(page.getByTestId('practice-shadowing-link')).toHaveCount(0);
   await setFlag(page, 'ff.grading.speaking_cjk', true);
 
-  // HSK: kỹ năng nói chưa mở (HSKK ở giai đoạn sau) – bộ shadowing chỉ vào bằng URL
+  // D8 G5b: HSK – kỹ năng nói là HSKK (ngân hàng luyện) + shadowing tiếng Trung, cùng cờ ra mắt tối (chi tiết ở hskk.spec)
   await page.goto('/vi/hsk/practice');
   await expect(page.getByTestId('practice-dictation-link')).toBeVisible();
-  await expect(page.getByTestId('practice-speaking-link')).toHaveCount(0);
+  await expect(page.getByTestId('practice-speaking-link')).toHaveAttribute('href', /\/vi\/hsk\/speaking$/);
+  await expect(page.getByTestId('practice-shadowing-link')).toHaveAttribute('href', /\/vi\/hsk\/shadowing$/);
 });
 
 test('JLPT đọc to: furigana bật/tắt, lang=ja → ghi âm → kết quả 0–5, nhận xét theo chiều, bài mẫu có chú âm', async ({ page }) => {

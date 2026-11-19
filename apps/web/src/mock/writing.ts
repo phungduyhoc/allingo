@@ -429,7 +429,7 @@ export function writingMock<R>(deps: WritingDeps<R>): { routes: R[] } {
         return;
       }
       const parent = s.parent_id ? ws().submissions[s.parent_id] : undefined;
-      const g = mockSpeakingResult(s.id, st, parent?.result?.overall_score ?? null);
+      const g = mockSpeakingResult(s.id, st, parent?.result?.overall_score ?? null, s.duration_ms ?? null);
       s.result = g.result;
       s.text = g.transcript;
       s.graded_at = nowIso();
@@ -488,6 +488,8 @@ export function writingMock<R>(deps: WritingDeps<R>): { routes: R[] } {
         // D8: đề luyện nói JLPT có hướng dẫn + bài mẫu (chú âm) của tác giả như seed demo
         author_explanation: summary ? null : (st.author?.explanation ?? MOCK_AUTHOR_GUIDE.speaking),
         author_model_answer: summary ? null : (st.author?.model_answer ?? null),
+        // D8 – HSKK: câu nghe + pinyin, pinyin bài mẫu chỉ mở sau khi nộp (như SubmissionsService.authorOf)
+        author_meta: summary || !st.hskk ? null : st.hskk,
         created_at: s.created_at,
         graded_at: s.graded_at,
       };

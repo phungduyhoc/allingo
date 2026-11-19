@@ -184,10 +184,11 @@ export function PracticePage() {
         = kỹ năng thi ∪ kỹ năng chỉ luyện tập (JLPT: speaking – thẻ mô tả "luyện tập, không có trong đề"); nói tiếng Nhật/Trung còn
         cần cờ ra mắt tối ff.grading.speaking_cjk.
       */}
+      {/* D8: HSK – kỹ năng nói là HSKK (ngân hàng luyện theo dạng câu; đề đầy đủ ở Đề thi) + shadowing tiếng Trung */}
       {[
-        { page: 'speaking', icon: Mic, show: speakingOpen, practice: speakingPracticeOnly },
-        { page: 'shadowing', icon: AudioLines, show: speakingOpen, practice: false },
-        { page: 'dictation', icon: Headphones, show: skills.includes('listening'), practice: false },
+        { page: 'speaking', icon: Mic, show: speakingOpen, desc: speakingPracticeOnly ? 'speakingCard.descPractice' : program === 'hsk' ? 'speakingCard.descHskk' : 'speakingCard.desc' },
+        { page: 'shadowing', icon: AudioLines, show: speakingOpen, desc: 'shadowingCard.desc' },
+        { page: 'dictation', icon: Headphones, show: skills.includes('listening'), desc: 'dictationCard.desc' },
       ]
         .filter((c) => c.show)
         .map((c) => (
@@ -196,7 +197,7 @@ export function PracticePage() {
               <c.icon className="size-5 text-primary" aria-hidden />
               <span>
                 <span className="block font-medium">{t(`${c.page}Card.title` as never)}</span>
-                <span className="block text-sm text-muted-foreground">{t((c.practice ? `${c.page}Card.descPractice` : `${c.page}Card.desc`) as never)}</span>
+                <span className="block text-sm text-muted-foreground">{t(c.desc as never)}</span>
               </span>
             </span>
             <ChevronRight className="size-4 text-muted-foreground" aria-hidden />

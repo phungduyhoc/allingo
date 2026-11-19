@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Stats } from '@allingo/schemas/api/core';
-import { accuracyRows, forecastView, latestSkillScore, percentileValue, scoreSeries, weekSummary } from './stats-model';
+import { accuracyRows, forecastView, latestSkillScore, percentileValue, scoreSeries, swScaleMaxOf, swSeries, swSkillsOf, swStatsKind, weekSummary } from './stats-model';
 
 const cell = (correct: number, total: number, accuracy: number | null) => ({ correct, total, accuracy });
 
@@ -42,5 +42,23 @@ describe('S12 (SPEC-ISSUES S142): điểm kỹ năng sau đề mini một kỹ n
     expect(latestSkillScore({ score_history: [pt('2026-11-01T01:00:00Z', 'total', 620)] })).toBeNull();
     expect(latestSkillScore({ score_history: [pt('2026-11-01T01:00:00Z', undefined, 300)] })).toBeNull();
     expect(latestSkillScore({ score_history: [] })).toBeNull();
+  });
+});
+
+describe('D8: thẻ điểm đề theo bước – TOEIC S&W 0–200, HSKK 0–100', () => {
+  const row = (at: string, scaled: number, extra: { kind?: 'toeic_sw' | 'hskk'; scale_max?: number; skill?: 'speaking' | 'writing' } = {}) => ({ date: at.slice(0, 10), at, skill: extra.skill ?? 'speaking', scaled, level: null, attempt_id: `00000000-0000-4000-8000-00000000000${scaled % 10}`, ...extra });
+  it('HSK / lịch sử có hskk → thẻ HSKK chỉ Speaking, thang 100; TOEIC giữ Speaking + Writing / 200 (kết quả cũ thiếu kind)', () => {
+    const hsk = { program: 'hsk', sw_history: [row('2026-11-19T02:00:00Z', 81, { kind: 'hskk', scale_max: 100 }), row('2026-11-18T02:00:00Z', 54, { kind: 'hskk', scale_max: 100 })] } as unknown as Stats;
+    expect(swStatsKind(hsk)).toBe('hskk');
+    expect(swSkillsOf('hskk')).toEqual(['speaking']);
+    expect(swSeries(hsk, 'speaking', 'hskk').map((p) => `${p.scaled}/${p.max}`)).toEqual(['54/100', '81/100']);
+    expect(swScaleMaxOf(hsk, 'speaking', 'hskk')).toBe(100);
+    expect(swScaleMaxOf({ sw_history: [] }, 'speaking', 'hskk')).toBe(100);
+    const toeic = { program: 'toeic', sw_history: [row('2026-11-10T02:00:00Z', 150), row('2026-11-11T02:00:00Z', 160, { skill: 'writing', kind: 'toeic_sw', scale_max: 200 })] } as unknown as Stats;
+    expect(swStatsKind(toeic)).toBe('toeic_sw');
+    expect(swSkillsOf('toeic_sw')).toEqual(['speaking', 'writing']);
+    expect(swSeries(toeic, 'speaking', 'toeic_sw')).toEqual([{ at: '2026-11-10T02:00:00Z', scaled: 150, max: 200, attempt_id: '00000000-0000-4000-8000-000000000000' }]);
+    expect(swScaleMaxOf(toeic, 'writing', 'toeic_sw')).toBe(200);
+    expect(swStatsKind({ program: 'toeic' })).toBe('toeic_sw');
   });
 });

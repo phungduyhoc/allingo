@@ -22,9 +22,7 @@ import { getErrorCode } from '@/lib/errors';
 import type { AttemptMode } from '@/lib/types';
 import type { useStartTestSet } from './use-start-test-set';
 import { useProgram } from '@/features/program/program-context';
-
-/** Chương trình có đề Writing/Speaking theo bước (toeic-sw / ielts_ws) – chỉ Exam Mode */
-const STEP_FORMAT_PROGRAMS: ReadonlySet<string> = new Set(['toeic', 'ielts']);
+import { isExamOnlyTestSet } from '@/features/toeic-sw/sw-model';
 
 type Ctl = ReturnType<typeof useStartTestSet>;
 
@@ -38,9 +36,9 @@ export function StartAttemptDialog({ ctl }: { ctl: Ctl }) {
   // C7: đề TOEIC chỉ Speaking/chỉ Writing; Đợt 2: đề có phần Speaking/Writing (IELTS 4 kỹ năng) – chỉ Exam Mode (đồng hồ theo
   // bước), chấm AI tốn credit theo câu/Task/Part
   // Đợt 4: chỉ đề có bước Writing/Speaking chấm AI (TOEIC S&W, IELTS 4 kỹ năng – API trả 400 exam_only) – Viết HSK 3 tự chấm
+  // D8: kỹ năng làm theo bước của chương trình (registry `step_skills`) ∩ kỹ năng của đề – + HSKK (HSK speaking)
   const program = useProgram();
-  const examOnly =
-    STEP_FORMAT_PROGRAMS.has(program) && !!summary?.skills?.some((s) => s === 'speaking' || s === 'writing');
+  const examOnly = isExamOnlyTestSet(program, summary?.skills);
   const err = ctl.create.error;
   const code = err ? getErrorCode(err) : null;
 

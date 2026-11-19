@@ -3,8 +3,9 @@ import { questionContentSchema } from '@allingo/schemas/question/content';
 import { speakingTaskOf } from '@allingo/schemas/api/speech';
 import { countEssayWords, writingTaskOf } from '@allingo/schemas/api/writing';
 import { TOEIC_SW_GRACE_SEC, toeicSwPlan, toeicSwStepIndexOf, toeicSwWindows, type ToeicSwDraft, type ToeicSwFormat, type ToeicSwItem, type ToeicSwResult } from '@allingo/schemas/api/toeic-sw';
-import { TOEIC_SW_LEVEL_MAX, toeicSwLevel, toeicSwScaled } from '@allingo/scoring';
+import { HSKK_PASS_MARK, HSKK_SCALE_MAX, hskkScaled, isHskkScoringLevel, TOEIC_SW_LEVEL_MAX, toeicSwLevel, toeicSwScaled } from '@allingo/scoring';
 import type { AttemptResult } from '@allingo/schemas/api/attempt';
+import type { Stats } from '@allingo/schemas/api/core';
 import type { MockQuestion, MockTestSet } from './fixtures';
 import type { MockAttemptRecord } from './state';
 
@@ -12,6 +13,7 @@ import type { MockAttemptRecord } from './state';
  * C7 – đề TOEIC Speaking/Writing đầy đủ trong API giả lập: cùng nội dung seed (`@allingo/schemas/content/toeic-sw-full`), cùng
  * kế hoạch/cửa sổ bước (`toeicSwPlan`, `toeicSwWindows`). Chấm GIẢ LẬP theo luật (không AI, không bài chấm chi tiết – `submission_id`
  * null), có độ trễ ~1,5 s để giao diện "đang chấm" hiện ra. Cờ `mock.sw_fast` (E2E): rút ngắn đồng hồ Speaking.
+ * D8: cùng cơ chế cho đề HSKK (`sw.kind = hskk` – mock/hskk.ts): quy đổi 0–100 có trọng số phần + đạt ≥ 60 (`hskkScaled`).
  */
 
 const uid = (n: number, prefix: string) => `${prefix}0000-0000-4000-8000-${String(n).padStart(12, '0')}`;
@@ -53,7 +55,7 @@ export function mockSwDraft(t: MockTestSet, fast: boolean): ToeicSwDraft | null 
 export function mockSwFormat(a: MockAttemptRecord): ToeicSwFormat {
   const sw = a.sw!;
   const w = toeicSwWindows(sw, a.started_at, Date.now());
-  return { kind: 'toeic_sw', skill: sw.skill, grace_sec: sw.grace_sec, steps: w.steps, current_step: w.current_step };
+  return { kind: sw.kind, skill: sw.skill, grace_sec: sw.grace_sec, steps: w.steps, current_step: w.current_step };
 }
 
 /** step_start: chỉ mở bước kế tiếp của bước đã bắt đầu */
@@ -117,8 +119,20 @@ export function mockSwResult(a: MockAttemptRecord, t: MockTestSet, recordingMs: 
   });
   const rawMax = items.reduce((s, i) => s + i.max_score, 0);
   const raw = items.reduce((s, i) => s + (i.score ?? 0), 0);
-  const scaled = done ? toeicSwScaled(sw.skill, raw, rawMax) : null;
-  const toeic_sw: ToeicSwResult = { status: done ? 'graded' : 'grading', skill: sw.skill, raw_score: done ? raw : null, raw_max: rawMax, scaled, level: scaled === null ? null : toeicSwLevel(sw.skill, scaled), level_max: TOEIC_SW_LEVEL_MAX[sw.skill], estimated: true, graded_count: items.filter((i) => i.status === 'graded').length, total: items.length, items, regrades: a.sw_regrades ?? 0 };
+  const common = { status: done ? ('graded' as const) : ('grading' as const), skill: sw.skill, raw_score: done ? raw : null, raw_max: rawMax, estimated: true as const, graded_count: items.filter((i) => i.status === 'graded').length, total: items.length, items, regrades: a.sw_regrades ?? 0 };
+  let toeic_sw: ToeicSwResult;
+  let scale: AttemptResult['scale'];
+  if (sw.kind === 'hskk') {
+    // D8 – như ToeicSwService (chiến lược hskk): 0–100 theo trọng số phần, đạt ≥ 60, không có mức năng lực
+    const level = isHskkScoringLevel(sw.level) ? sw.level : 'hskk_beginner';
+    const h = done ? hskkScaled(level, items.map((i) => ({ section_code: i.section_code, score: i.score, max_score: i.max_score, status: i.status }))) : null;
+    toeic_sw = { ...common, kind: 'hskk', scaled: h?.total ?? null, level: null, level_max: 0, scale_max: HSKK_SCALE_MAX, pass_mark: HSKK_PASS_MARK, passed: h ? h.passed : null, parts: h ? h.parts : null, level_code: sw.level ?? null };
+    scale = { kind: 'hskk', skill: 'speaking', min: 0, max: HSKK_SCALE_MAX, step: 1, pass_mark: HSKK_PASS_MARK, estimated: true, ...(sw.level ? { level: sw.level } : {}) };
+  } else {
+    const scaled = done ? toeicSwScaled(sw.skill, raw, rawMax) : null;
+    toeic_sw = { ...common, kind: 'toeic_sw', scale_max: 200, scaled, level: scaled === null ? null : toeicSwLevel(sw.skill, scaled), level_max: TOEIC_SW_LEVEL_MAX[sw.skill] };
+    scale = { kind: 'toeic_sw', skill: sw.skill, min: 0, max: 200, step: 10, estimated: true };
+  }
   const bySection: AttemptResult['by_section'] = {};
   for (const it of items) {
     const s = (bySection[it.section_code] ??= { correct: 0, total: 0, avg_time_ms: null, score: null, marks: 0, max_marks: 0 });
@@ -127,5 +141,26 @@ export function mockSwResult(a: MockAttemptRecord, t: MockTestSet, recordingMs: 
     s.marks = (s.marks ?? 0) + (it.score ?? 0);
     s.max_marks = (s.max_marks ?? 0) + it.max_score;
   }
-  return { attempt_id: a.id, raw_score: raw, scaled_score: null, scale: { kind: 'toeic_sw', skill: sw.skill, min: 0, max: 200, step: 10, estimated: true }, by_section: bySection, by_question_type: {}, by_subskill: {}, compared_to_previous: null, diagnosis: null, xp_earned: done ? 10 : 0, scaled: null, by_topic: {}, toeic_sw };
+  return { attempt_id: a.id, raw_score: raw, scaled_score: null, scale, by_section: bySection, by_question_type: {}, by_subskill: {}, compared_to_previous: null, diagnosis: null, xp_earned: done ? 10 : 0, scaled: null, by_topic: {}, toeic_sw };
+}
+
+/**
+ * Đợt 1 (S192) / D8 – `GET /me/stats`: lịch sử điểm đề theo bước (cũ → mới, thang riêng – không vào score_history) + gần nhất/cao
+ * nhất theo kỹ năng, như StatsService của API (TOEIC S&W 0–200, HSKK 0–100 – `kind`, `scale_max`).
+ */
+export function mockSwStats(graded: readonly MockAttemptRecord[]): Pick<Stats, 'sw_history' | 'sw_latest'> {
+  const rows = graded
+    .filter((a) => a.status === 'graded' && a.submitted_at && typeof a.result?.toeic_sw?.scaled === 'number')
+    .sort((x, y) => (x.submitted_at ?? '').localeCompare(y.submitted_at ?? ''));
+  const sw_history = rows.map((a) => {
+    const r = a.result!.toeic_sw!;
+    const kind = r.kind === 'hskk' ? ('hskk' as const) : ('toeic_sw' as const);
+    return { date: a.submitted_at!.slice(0, 10), at: a.submitted_at!, skill: r.skill, scaled: r.scaled!, level: r.level ?? null, attempt_id: a.id, kind, scale_max: r.scale_max ?? (kind === 'hskk' ? 100 : 200) };
+  });
+  const latestOf = (skill: 'speaking' | 'writing') => {
+    const list = sw_history.filter((h) => h.skill === skill);
+    const last = list.at(-1);
+    return last ? { scaled: last.scaled, level: last.level, best: Math.max(...list.map((h) => h.scaled)), count: list.length, at: last.at } : null;
+  };
+  return { sw_history, sw_latest: { speaking: latestOf('speaking'), writing: latestOf('writing') } };
 }

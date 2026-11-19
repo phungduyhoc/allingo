@@ -279,7 +279,12 @@
     "starting": "Opening test…",
     "quotaExceeded": "You have used today's test allowance.",
     "quotaCta": "Upgrade to Pro",
-    "modeExamSwDesc": "Like the real test: every question has its own preparation and response time and you cannot go back. Each question is graded by AI after you submit (credits per question)."
+    "modeExamSwDesc": "Like the real test: every question has its own preparation and response time and you cannot go back. Each question is graded by AI after you submit (credits per question).",
+    "levels": {
+      "hskk_beginner": "HSKK Beginner",
+      "hskk_intermediate": "HSKK Intermediate"
+    },
+    "scoreOutOf": "{score}/{max}"
   },
   "attempt": {
     "examTitle": "Exam",
@@ -830,7 +835,11 @@
     "vocab": "Vocabulary",
     "grammar": "Grammar",
     "writing": "Writing",
-    "speaking": "Speaking practice (not part of the JLPT)"
+    "speaking": "Speaking practice (not part of the JLPT)",
+    "hskk_repeat": "Listen and repeat · 听后重复",
+    "hskk_listen_answer": "Listen and answer · 听后回答",
+    "hskk_answer_question": "Answer the questions · 回答问题",
+    "hskk_describe_picture": "Describe the picture · 看图说话"
   },
   "questionTypes": {
     "mcq_single": "Single choice",
@@ -929,7 +938,8 @@
     "speakingCard": {
       "title": "AI-graded speaking practice",
       "desc": "Exam-style recording · word-level pronunciation · criterion bands",
-      "descPractice": "The JLPT has no speaking test – practice tasks: read aloud, self-introduction, situations, listen and retell · 0–5 scale"
+      "descPractice": "The JLPT has no speaking test – practice tasks: read aloud, self-introduction, situations, listen and retell · 0–5 scale",
+      "descHskk": "HSKK Beginner/Intermediate: listen and repeat, listen and answer, answer questions, describe a picture · tone scoring"
     },
     "shadowingCard": {
       "title": "Shadowing – speak along",
@@ -2842,7 +2852,11 @@
       "writing": "Writing"
     },
     "swMeta": "Level {level} · best {best} · {count, plural, one {# test} other {# tests}} · {date}",
-    "swNone": "No full test yet."
+    "swNone": "No full test yet.",
+    "hskkTitle": "HSKK – HSK speaking test",
+    "hskkSkill": "Full HSKK tests (0–100, estimated)",
+    "hskkMeta": "Best {best} · {count, plural, one {# test} other {# tests}} · {date}",
+    "swRecent": "Recent: {list}"
   },
   "forecast": {
     "label": {
@@ -4332,7 +4346,8 @@
       "plagiarism_suspected": "The answer is very similar to a well-known model essay.",
       "low_confidence": "Low confidence result – treat it as a rough guide.",
       "memorized_script": "The answer sounds memorised and unrelated to the question.",
-      "no_speech": "No speech was recognised."
+      "no_speech": "No speech was recognised.",
+      "repeat_incomplete": "Less than half of the sentence was repeated – this item is capped at 2/4."
     },
     "criteria": {
       "task": {
@@ -4426,7 +4441,13 @@
       "jlpt_read_aloud": "JLPT speaking practice – Read aloud (音読)",
       "jlpt_self_intro": "JLPT speaking practice – Self-introduction (自己紹介)",
       "jlpt_situational": "JLPT speaking practice – Situational response (場面会話)",
-      "jlpt_retell": "JLPT speaking practice – Listen and retell (聞いて話す)"
+      "jlpt_retell": "JLPT speaking practice – Listen and retell (聞いて話す)",
+      "hskk_b_repeat": "HSKK Beginner – Listen and repeat (听后重复)",
+      "hskk_b_listen_answer": "HSKK Beginner – Listen and answer (听后回答)",
+      "hskk_b_answer": "HSKK Beginner – Answer the questions (回答问题)",
+      "hskk_i_repeat": "HSKK Intermediate – Listen and repeat (听后重复)",
+      "hskk_i_picture": "HSKK Intermediate – Describe the picture (看图说话)",
+      "hskk_i_answer": "HSKK Intermediate – Answer the questions (回答问题)"
     },
     "task": {
       "prepAndSpeak": "Prepare {prep}s · speak {speak}s",
@@ -4445,7 +4466,8 @@
       "transcript": "What you said (automatic transcript)",
       "connectors": "Linking words you used: {list}",
       "backToErrors": "See other errors",
-      "dimensions": "Feedback by aspect"
+      "dimensions": "Feedback by aspect",
+      "heardTitle": "What you heard"
     },
     "impromptu": {
       "title": "Impromptu speaking",
@@ -4501,7 +4523,22 @@
       "grammar": "Grammar",
       "vocabulary": "Vocabulary",
       "register": "Politeness & register",
-      "content": "Content"
+      "content": "Content",
+      "completeness": "Completeness",
+      "relevance": "Relevance",
+      "organisation": "Organisation",
+      "pronunciation_tones": "Pronunciation & tones"
+    },
+    "hskk": {
+      "note": "HSKK is the separate HSK speaking test (Beginner, Intermediate). This is an item-by-item practice bank – item scores are Allingo estimates; full tests are under Tests (exam mode only).",
+      "listenTitle": "Listen",
+      "listenHint": "Practice: you may replay as often as you like (in the exam it plays only once). The text and pinyin of the sentence appear after you submit.",
+      "play": "Play",
+      "replay": "Play again",
+      "playing": "Playing…",
+      "plays": "{count, plural, one {Played # time} other {Played # times}}",
+      "audioError": "The audio could not be played – try again.",
+      "scale": "Graded with HSKK criteria (Allingo estimate) on a 0–{max} scale for this item; tones are scored by speech recognition."
     }
   },
   "shadowing": {
@@ -4621,7 +4658,8 @@
       "suspect": "possible tone error",
       "suspectCount": "{count, plural, one {# syllable with a possible tone error – replay the model and listen to the pitch} other {# syllables with a possible tone error – replay the model and listen to the pitch}}",
       "noSuspect": "No syllables with a suspected tone error."
-    }
+    },
+    "pinyin": "Pinyin"
   },
   "toeicSw": {
     "title": {
@@ -4743,6 +4781,46 @@
       },
       "review": "Review Listening & Reading",
       "estimateNote": "Bands are Allingo ESTIMATES: Writing = (Task 1 + 2 × Task 2) / 3, Speaking = each criterion averaged across parts, overall = average of the four skills (.25/.75 rounding). Blank or ungradable tasks/parts count as 0; credits are only charged for AI-graded work."
+    },
+    "hskk": {
+      "name": "HSKK",
+      "title": "{level} – test",
+      "levels": {
+        "hskk_beginner": "HSKK Beginner",
+        "hskk_intermediate": "HSKK Intermediate"
+      },
+      "phaseListen": "Listen (played once)",
+      "play": "Play",
+      "audio": {
+        "loading": "Preparing the audio…",
+        "ready": "The audio plays once when the listening phase starts.",
+        "playing": "Playing – listen carefully (once only).",
+        "played": "Played – it cannot be replayed.",
+        "blocked": "Your browser blocked autoplay – press Play to listen (once only).",
+        "unavailable": "The audio for this item could not be loaded – answer with what you heard.",
+        "missed": "The listening phase of this item is over."
+      },
+      "hint": {
+        "hskk_repeat": "Listen to a sentence (played once), then repeat it word for word when recording starts.",
+        "hskk_listen_answer": "Listen to a question (played once), then answer it in one short, complete sentence.",
+        "hskk_answer_question": "Read the question, prepare within the time allowed, then answer when recording starts.",
+        "hskk_describe_picture": "Look at the picture, prepare, then talk about the people, the place and what is happening."
+      },
+      "resultTitle": "{level} result",
+      "scaledTitle": "Converted score (0–100)",
+      "passed": "Pass",
+      "notPassed": "Not passed yet",
+      "passMark": "Pass mark {mark}/{max}",
+      "partsTitle": "Score by part",
+      "cols": {
+        "part": "Part",
+        "items": "Items",
+        "raw": "Item points",
+        "points": "Part score"
+      },
+      "itemsGraded": "{graded}/{total} items graded",
+      "ungraded": "{count, plural, one {# item blank / not gradable (0 points)} other {# items blank / not gradable (0 points)}}",
+      "estimateNote": "The 0–{max} score and the pass/fail result (pass mark {mark}) are Allingo ESTIMATES: each part score = share of item points × the part weight – not the official HSKK scale. Blank or ungradable items score 0; credits are only charged for items graded by AI."
     }
   },
   "voiceConsent": {

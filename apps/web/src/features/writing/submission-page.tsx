@@ -18,9 +18,11 @@ import { essaySegments, formatWritingScore, highlightPhrases } from './writing-m
 import { IELTS_CRITERIA, IELTS_SPEAKING_CRITERIA, useTaskTypeLabel, WritingErrorNotice } from './writing-ui';
 import { PronunciationView } from '@/features/speech/pronunciation-view';
 import { FuriganaToggle } from '@/components/furigana-toggle';
+import { PinyinLine, PinyinToggle } from '@/components/pinyin-toggle';
 import { RubyText } from '@/components/ruby-text';
 import { speakingLanguageOf } from '@allingo/schemas/api/speech';
 import { hasRuby } from '@allingo/schemas/question/ruby';
+import { htmlLangOf } from '@/features/toeic-sw/sw-model';
 
 /**
  * C4 – `/submissions/[id]`: chờ chấm (Socket.IO `submission.graded`, dự phòng polling 2 → 5 → 15 s) → kết quả: band/điểm ước tính,
@@ -131,7 +133,9 @@ function Graded({ s, result, editorHref }: { s: Submission; result: GradingResul
   const speaking = s.kind === 'speaking' || s.kind === 'impromptu';
   const label = (type: string) => (speaking && ts.has(`taskTypes.${type}` as never) ? ts(`taskTypes.${type}` as never) : writingLabel(type));
   // D8: ngôn ngữ bài nói (đề Speaking có `language`; thiếu → theo chương trình) – `lang` của transcript/bảng phát âm/bài mẫu
-  const lang = speaking ? ((s.prompt && 'language' in s.prompt ? s.prompt.language : null) ?? speakingLanguageOf(s.program)) : undefined;
+  const speechLang = speaking ? ((s.prompt && 'language' in s.prompt ? s.prompt.language : null) ?? speakingLanguageOf(s.program)) : undefined;
+  // Chữ tiếng Trung giản thể (HSKK) → lang="zh-CN"; bảng phát âm nhận mã ngôn ngữ chấm (en | ja | zh)
+  const lang = htmlLangOf(speechLang);
   const [selected, setSelected] = React.useState<number | null>(null);
   const delta = result.previous_overall !== null && result.overall_score !== null ? result.overall_score - result.previous_overall : null;
   const selectedError = result.errors.find((e) => e.index === selected) ?? null;
@@ -200,7 +204,7 @@ function Graded({ s, result, editorHref }: { s: Submission; result: GradingResul
                 <track kind="captions" />
               </audio>
             ) : null}
-            {result.pronunciation ? <PronunciationView score={result.pronunciation} testId="submission-pronunciation" language={lang} /> : null}
+            {result.pronunciation ? <PronunciationView score={result.pronunciation} testId="submission-pronunciation" language={speechLang} /> : null}
             {result.connectors_used.length ? <p className="text-sm">{ts('result.connectors', { list: result.connectors_used.join(', ') })}</p> : null}
           </CardContent>
         </Card>
@@ -244,6 +248,8 @@ function Graded({ s, result, editorHref }: { s: Submission; result: GradingResul
       </div>
 
       {result.model_answer ? <ModelAnswer result={result} lang={lang} /> : null}
+
+      <HeardText meta={s.author_meta} lang={lang} />
 
       <AuthorGuide s={s} lang={lang} />
 
@@ -470,12 +476,14 @@ function PhrasingPanel({ submissionId, resultId, error, text }: { submissionId: 
  * D7: hướng dẫn làm bài + bài mẫu của tác giả cho đề đã nộp (API trả null khi người dùng đang có đề Exam Mode chưa nộp).
  * D8: bài mẫu luyện nói JLPT có chú âm `{漢字|かな}` → furigana (RubyText) + `lang`.
  */
-export function AuthorGuide({ s, lang }: { s: Pick<Submission, 'author_explanation' | 'author_model_answer'>; lang?: string }) {
+export function AuthorGuide({ s, lang }: { s: Pick<Submission, 'author_explanation' | 'author_model_answer'> & Partial<Pick<Submission, 'author_meta'>>; lang?: string }) {
   const t = useTranslations('writing');
   const L = useLocalized();
   const guide = s.author_explanation ? L(s.author_explanation) : '';
   const model = s.author_model_answer ?? '';
   const ruby = hasRuby(model);
+  // D8 – HSKK: pinyin bài mẫu của tác giả (bí mật tới khi nộp – Submission.author_meta)
+  const modelPinyin = s.author_meta?.model_answer_pinyin ?? null;
   if (!guide && !model) return null;
   return (
     <Card data-testid="author-guide">
@@ -494,8 +502,34 @@ export function AuthorGuide({ s, lang }: { s: Pick<Submission, 'author_explanati
             <p lang={lang} className={cn('mt-1 whitespace-pre-wrap', ruby ? 'leading-[2.4]' : 'leading-7')} data-testid="author-model-answer">
               <RubyText text={model} />
             </p>
+            <PinyinLine text={modelPinyin} className="mt-1 block leading-6 text-muted-foreground" testId="author-model-pinyin" />
           </div>
         ) : null}
+      </CardContent>
+    </Card>
+  );
+}
+
+/**
+ * D8 – câu/đoạn người học đã NGHE (HSKK nghe nhắc lại / nghe trả lời, JLPT nghe rồi kể lại): chỉ mở sau khi nộp
+ * (`Submission.author_meta.listen_text` + pinyin) – trước khi nộp server không gửi chữ câu nghe.
+ */
+function HeardText({ meta, lang }: { meta: Submission['author_meta']; lang?: string }) {
+  const ts = useTranslations('speaking');
+  if (!meta?.listen_text) return null;
+  return (
+    <Card data-testid="submission-heard">
+      <CardHeader>
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <CardTitle className="text-base">{ts('result.heardTitle')}</CardTitle>
+          {meta.listen_pinyin ? <PinyinToggle testId="submission-heard-pinyin-toggle" /> : hasRuby(meta.listen_text) ? <FuriganaToggle testId="submission-heard-ruby-toggle" /> : null}
+        </div>
+      </CardHeader>
+      <CardContent className="space-y-1">
+        <p lang={lang} className={cn('whitespace-pre-wrap text-base', hasRuby(meta.listen_text) ? 'leading-[2.4]' : 'leading-7')} data-testid="submission-heard-text">
+          <RubyText text={meta.listen_text} />
+        </p>
+        <PinyinLine text={meta.listen_pinyin} testId="submission-heard-pinyin" />
       </CardContent>
     </Card>
   );
@@ -506,12 +540,14 @@ function ModelAnswer({ result, lang }: { result: GradingResult; lang?: string })
   const highlights = result.model_answer_meta?.highlights ?? [];
   // D8: luyện nói JLPT – bài nói cải thiện có chú âm (model_answer_meta.ruby) → furigana + nút bật/tắt
   const ruby = result.model_answer_meta?.ruby && hasRuby(result.model_answer_meta.ruby) ? result.model_answer_meta.ruby : null;
+  // D8: HSKK – pinyin có dấu thanh của bài nói cải thiện (dưới chữ Hán, bật/tắt)
+  const pinyin = result.model_answer_meta?.pinyin?.trim() ? result.model_answer_meta.pinyin : null;
   return (
     <Card data-testid="model-answer">
       <CardHeader>
         <div className="flex flex-wrap items-start justify-between gap-2">
           <CardTitle className="text-base">{result.scale === 'band' && result.model_answer_meta?.target_band ? t('result.modelAnswerBand', { band: result.model_answer_meta.target_band.toFixed(1) }) : t('result.modelAnswer')}</CardTitle>
-          {ruby ? <FuriganaToggle testId="model-answer-ruby-toggle" /> : null}
+          {ruby ? <FuriganaToggle testId="model-answer-ruby-toggle" /> : pinyin ? <PinyinToggle testId="model-answer-pinyin-toggle" /> : null}
         </div>
         <p className="text-xs text-muted-foreground">{t('result.modelAnswerHint')}</p>
       </CardHeader>
@@ -533,6 +569,7 @@ function ModelAnswer({ result, lang }: { result: GradingResult; lang?: string })
             )}
           </p>
         )}
+        <PinyinLine text={pinyin} className="block text-sm leading-6 text-muted-foreground" testId="model-answer-pinyin" />
         {highlights.length ? (
           <ul className="flex flex-wrap gap-2">
             {highlights.map((h) => (

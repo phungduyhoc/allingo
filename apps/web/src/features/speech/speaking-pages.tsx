@@ -2,17 +2,19 @@
 
 import * as React from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, Clock, Dices, Mic, AudioLines } from 'lucide-react';
+import { ArrowLeft, Clock, Dices, Mic, AudioLines, Play } from 'lucide-react';
 import { useFormatter, useTranslations } from 'next-intl';
 import { useSearchParams } from 'next/navigation';
-import { CJK_SPEAKING_FLAG, impromptuPartsOf, speakingLanguageOf, speakingTasksOf, type SpeakingTask } from '@allingo/schemas/api/speech';
+import { CJK_SPEAKING_FLAG, hskkLevelOfTask, impromptuPartsOf, speakingLanguageOf, speakingTasksOf, type SpeakingTask } from '@allingo/schemas/api/speech';
 import { programDef } from '@allingo/schemas/program/registry';
 import type { Submission } from '@allingo/schemas/api/writing';
 import { hasRuby } from '@allingo/schemas/question/ruby';
-import { Badge, buttonVariants, Card, CardContent, cn, Spinner } from '@allingo/ui';
+import { Badge, Button, buttonVariants, Card, CardContent, cn, Spinner } from '@allingo/ui';
 import { Link, useRouter } from '@/i18n/navigation';
 import { FuriganaToggle } from '@/components/furigana-toggle';
+import { PinyinLine, PinyinToggle } from '@/components/pinyin-toggle';
 import { RubyText } from '@/components/ruby-text';
+import { htmlLangOf, questionsWithPinyin } from '@/features/toeic-sw/sw-model';
 import { CardSkeleton, EmptyState, ErrorState } from '@/components/states';
 import { handleExamLockedError } from '@/lib/exam-lock';
 import { notifyQuotaExceeded } from '@/lib/quota';
@@ -46,6 +48,8 @@ export function SpeakingListPage() {
   const tasks = useQuery({ queryKey: speechKeys.speakingTasks(program), queryFn: () => getSpeakingTasks(program) });
   const history = useQuery({ queryKey: writingKeys.history({ program, kind: 'speaking' }), queryFn: () => getMySubmissions({ program, kind: 'speaking' }) });
   const groups = speakingTasksOf(program).map((d) => ({ type: d.type, items: (tasks.data?.data ?? []).filter((x) => x.task_type === d.type) }));
+  // D8 – HSKK (chương trình hsk): ngân hàng luyện theo dạng câu; đề đầy đủ làm ở mục Đề thi (chỉ Exam Mode)
+  const hskk = speakingTasksOf(program).some((d) => d.ai_task === 'grade_speaking_hskk');
   return (
     <div className="mx-auto max-w-4xl space-y-8 px-4 py-8 sm:px-6" data-testid="speaking-list">
       <header className="space-y-1">
@@ -55,6 +59,11 @@ export function SpeakingListPage() {
         {(programDef(program)?.practice_skills ?? []).includes('speaking') ? (
           <p className="text-sm text-muted-foreground" data-testid="speaking-practice-note">
             {t('practiceNote')}
+          </p>
+        ) : null}
+        {hskk ? (
+          <p className="text-sm text-muted-foreground" data-testid="speaking-hskk-note">
+            {t('hskk.note')}
           </p>
         ) : null}
         {!enabled ? <p className="text-sm text-destructive">{t('disabled')}</p> : null}
@@ -104,8 +113,9 @@ export function SpeakingListPage() {
                 {g.items.map((task) => (
                   <Card key={task.question_id} data-testid="speaking-task">
                     <CardContent className="flex h-full flex-col gap-3 p-5">
-                      <p lang={task.language} className={cn('line-clamp-3 text-sm', hasRuby(task.stem) && 'leading-loose')}>
-                        <RubyText text={task.stem} />
+                      {/* D8 – HSKK 回答问题: xem trước câu hỏi (lời dẫn giống nhau trong cùng dạng câu) */}
+                      <p lang={htmlLangOf(task.language)} className={cn('line-clamp-3 text-sm', hasRuby(task.stem) && 'leading-loose')}>
+                        <RubyText text={hskkLevelOfTask(task.task_type) && task.questions.length ? task.questions.join(' ') : task.stem} />
                       </p>
                       <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
                         <Clock className="size-3.5" aria-hidden />
@@ -193,11 +203,15 @@ function SpeakingTaskView({ prompt, redoOf }: { prompt: Omit<SpeakingTask, 'my_l
     },
   });
   // D8: đề tiếng Nhật – chú âm {漢字|かな} hiển thị furigana (bật/tắt), `lang` đúng ngôn ngữ cho phông chữ/trình đọc màn hình
-  const lang = prompt.language ?? speakingLanguageOf(prompt.program);
+  // (tiếng Trung giản thể – HSKK: zh-CN)
+  const lang = htmlLangOf(prompt.language ?? speakingLanguageOf(prompt.program));
   const texts = [prompt.stem, prompt.reading_text, prompt.situation, prompt.listener, ...prompt.cue_points];
   const furigana = lang === 'ja' && texts.some((x) => hasRuby(x));
   const rubyLeading = furigana ? 'leading-[2.2]' : 'leading-relaxed';
   const practice = (programDef(prompt.program)?.practice_skills ?? []).includes('speaking');
+  // D8 – HSKK luyện lẻ: audio câu nghe nghe lại được, câu hỏi 回答问题 có pinyin (bật/tắt), thang 0–4 / 0–10 ước tính
+  const hskk = !!hskkLevelOfTask(prompt.task_type);
+  const pinyinQuestions = prompt.questions_pinyin?.length ? questionsWithPinyin(prompt.questions, prompt.questions_pinyin) : null;
   return (
     <div className="mx-auto max-w-3xl space-y-4 px-4 py-6 sm:px-6" data-testid="speaking-task-page" data-task-type={prompt.task_type}>
       <Link href={`/${program}/speaking`} className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
@@ -213,7 +227,9 @@ function SpeakingTaskView({ prompt, redoOf }: { prompt: Omit<SpeakingTask, 'my_l
           <p lang={lang} className={cn('whitespace-pre-line text-sm', rubyLeading)} data-testid="speaking-stem">
             <RubyText text={prompt.stem} />
           </p>
-          {prompt.audio ? (
+          {prompt.audio && hskk ? (
+            <PracticeListen url={prompt.audio.url} />
+          ) : prompt.audio ? (
             // D8 – nghe rồi kể lại: chỉ phát audio đoạn nghe (văn bản không trả trước khi nộp)
             <div className="space-y-1.5 rounded-md border border-border bg-muted/40 p-3" data-testid="speaking-listen">
               <p className="text-sm font-medium">{t('listenTitle')}</p>
@@ -251,10 +267,28 @@ function SpeakingTaskView({ prompt, redoOf }: { prompt: Omit<SpeakingTask, 'my_l
               </ul>
             </div>
           ) : null}
-          {prompt.questions.length ? (
+          {pinyinQuestions ? (
+            <div className="space-y-2 rounded-md border border-border bg-muted/40 p-3">
+              <div className="flex justify-end">
+                <PinyinToggle testId="speaking-pinyin-toggle" />
+              </div>
+              <ul className="space-y-2" data-testid="speaking-questions">
+                {pinyinQuestions.map((q) => (
+                  <li key={q.text}>
+                    <span lang={lang} className="block text-lg font-medium">
+                      {q.text}
+                    </span>
+                    <PinyinLine text={q.pinyin} testId="speaking-question-pinyin" />
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : prompt.questions.length ? (
             <ol className="list-decimal space-y-1 pl-5 text-sm" data-testid="speaking-questions">
               {prompt.questions.map((q) => (
-                <li key={q}>{q}</li>
+                <li key={q} lang={hskk ? lang : undefined}>
+                  {q}
+                </li>
               ))}
             </ol>
           ) : null}
@@ -267,13 +301,59 @@ function SpeakingTaskView({ prompt, redoOf }: { prompt: Omit<SpeakingTask, 'my_l
           {/* eslint-disable-next-line @next/next/no-img-element -- ảnh đề qua URL ký hết hạn (không tối ưu bằng next/image) */}
           {prompt.image ? <img src={prompt.image.url} alt={t('imageAlt')} className="w-full rounded-md border border-border bg-white" /> : null}
           <p className="text-xs text-muted-foreground">
-            {prompt.scale === 'band' ? t('scaleBand') : practice ? t('scalePractice', { max: prompt.max_score }) : t('scalePoints', { max: prompt.max_score })}
+            {prompt.scale === 'band' ? t('scaleBand') : practice ? t('scalePractice', { max: prompt.max_score }) : hskk ? t('hskk.scale', { max: prompt.max_score }) : t('scalePoints', { max: prompt.max_score })}
           </p>
         </CardContent>
       </Card>
       <RecorderPanel maxSeconds={prompt.response_seconds} prepSeconds={prompt.prep_seconds} submitLabel={t('submit')} submitting={submit.isPending} onSubmit={(r) => submit.mutate(r)} testId="speaking-recorder" />
       <WritingErrorNotice error={submit.error} />
       <p className="text-xs text-muted-foreground">{t('estimateNote')}</p>
+    </div>
+  );
+}
+
+/**
+ * D8 – HSKK luyện lẻ (nghe nhắc lại / nghe trả lời): audio câu nghe (URL ký) – nút Phát / Nghe lại (luyện tập được nghe nhiều lần;
+ * phòng thi chỉ phát một lần). Chữ câu nghe chỉ hiện ở trang kết quả sau khi nộp (server không gửi trước).
+ */
+function PracticeListen({ url }: { url: string }) {
+  const t = useTranslations('speaking');
+  const audio = React.useRef<HTMLAudioElement>(null);
+  const [plays, setPlays] = React.useState(0);
+  const [playing, setPlaying] = React.useState(false);
+  const [failed, setFailed] = React.useState(false);
+  const play = () => {
+    const a = audio.current;
+    if (!a) return;
+    a.currentTime = 0;
+    a.play()
+      .then(() => {
+        setPlays((n) => n + 1);
+        setFailed(false);
+      })
+      .catch(() => setFailed(true));
+  };
+  return (
+    <div className="space-y-2 rounded-md border border-border bg-muted/40 p-3" data-testid="speaking-listen" data-plays={plays} data-playing={playing}>
+      <p className="text-sm font-medium">{t('hskk.listenTitle')}</p>
+      <div className="flex flex-wrap items-center gap-3">
+        <Button type="button" size="sm" variant="navy" className="gap-1.5" onClick={play} data-testid="speaking-listen-play">
+          <Play className="size-4" aria-hidden />
+          {plays ? t('hskk.replay') : t('hskk.play')}
+        </Button>
+        <span className="text-xs text-muted-foreground" role="status" aria-live="polite" data-testid="speaking-listen-status">
+          {playing ? t('hskk.playing') : plays ? t('hskk.plays', { count: plays }) : ''}
+        </span>
+      </div>
+      <audio ref={audio} src={url} preload="auto" className="hidden" onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onEnded={() => setPlaying(false)} data-testid="speaking-listen-audio">
+        <track kind="captions" />
+      </audio>
+      <p className="text-xs text-muted-foreground">{t('hskk.listenHint')}</p>
+      {failed ? (
+        <p className="text-xs text-destructive" role="alert">
+          {t('hskk.audioError')}
+        </p>
+      ) : null}
     </div>
   );
 }

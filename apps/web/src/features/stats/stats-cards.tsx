@@ -19,6 +19,10 @@ import {
   latestSkillScore,
   percentileValue,
   scoreSeries,
+  swScaleMaxOf,
+  swSeries,
+  swSkillsOf,
+  swStatsKind,
   weekSeries,
   weekSummary,
 } from './stats-model';
@@ -197,38 +201,54 @@ export function ScoreCard({
   );
 }
 
-/** Đợt 1 (S192): điểm đề TOEIC Speaking/Writing đầy đủ – thang 0–200 riêng (không vẽ chung trục 10–990) */
+/**
+ * Đợt 1 (S192): điểm đề TOEIC Speaking/Writing đầy đủ – thang 0–200 riêng (không vẽ chung trục 10–990). D8: chương trình HSK – đề
+ * HSKK (`sw_history.kind = hskk`, thang 0–100, không có mức năng lực) – một thẻ Speaking; thang theo `scale_max` của lịch sử.
+ * Dưới mỗi thẻ: các lần làm gần nhất (tối đa 5) trên cùng thang.
+ */
 export function SwScoresCard({ stats, className }: { stats: Stats; className?: string }) {
   const t = useTranslations('stats');
   const fmt = useFormatter();
   const latest = stats.sw_latest;
-  if (!latest || (!latest.speaking && !latest.writing)) return null;
+  const kind = swStatsKind(stats);
+  const skills = swSkillsOf(kind);
+  if (!latest || !skills.some((s) => latest[s])) return null;
+  const hskk = kind === 'hskk';
   return (
-    <section aria-labelledby="sw-scores-title" className={cn('space-y-3', className)} data-testid="sw-scores">
+    <section aria-labelledby="sw-scores-title" className={cn('space-y-3', className)} data-testid="sw-scores" data-kind={kind}>
       <h2 id="sw-scores-title" className="text-lg font-semibold">
-        {t('swTitle')}
+        {hskk ? t('hskkTitle') : t('swTitle')}
       </h2>
       <div className="grid gap-3 sm:grid-cols-2">
-        {(['speaking', 'writing'] as const).map((skill) => {
+        {skills.map((skill) => {
           const v = latest[skill];
+          const max = swScaleMaxOf(stats, skill, kind);
+          const recent = swSeries(stats, skill, kind).slice(-5);
           return (
             <Card key={skill} data-testid={`sw-score-${skill}`}>
               <CardContent className="space-y-1">
-                <p className="text-sm text-muted-foreground">{t(`swSkill.${skill}`)}</p>
+                <p className="text-sm text-muted-foreground">{hskk ? t('hskkSkill') : t(`swSkill.${skill}`)}</p>
                 {v ? (
                   <>
-                    <p className="tabular text-3xl font-bold">
+                    <p className="tabular text-3xl font-bold" data-testid={`sw-score-${skill}-value`} data-max={max}>
                       {v.scaled}
-                      <span className="text-base font-normal text-muted-foreground"> / 200</span>
+                      <span className="text-base font-normal text-muted-foreground"> / {max}</span>
                     </p>
                     <p className="text-xs text-muted-foreground">
-                      {t('swMeta', {
-                        level: v.level ?? 0,
-                        best: v.best,
-                        count: v.count,
-                        date: fmt.dateTime(new Date(v.at), { dateStyle: 'medium' }),
-                      })}
+                      {hskk
+                        ? t('hskkMeta', { best: v.best, count: v.count, date: fmt.dateTime(new Date(v.at), { dateStyle: 'medium' }) })
+                        : t('swMeta', {
+                            level: v.level ?? 0,
+                            best: v.best,
+                            count: v.count,
+                            date: fmt.dateTime(new Date(v.at), { dateStyle: 'medium' }),
+                          })}
                     </p>
+                    {recent.length > 1 ? (
+                      <p className="tabular text-xs text-muted-foreground" data-testid={`sw-series-${skill}`}>
+                        {t('swRecent', { list: recent.map((p) => `${p.scaled}/${p.max}`).join(' · ') })}
+                      </p>
+                    ) : null}
                   </>
                 ) : (
                   <p className="text-sm text-muted-foreground">{t('swNone')}</p>

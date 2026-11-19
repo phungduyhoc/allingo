@@ -27,7 +27,9 @@ import { integrationRoutes } from './integrations';
 import { voiceRoutes } from './voice';
 import { MOCK_SPEAKING_TASKS, speechMock } from './speech';
 import { isRegradableItem, TOEIC_SW_MAX_REGRADES } from '@allingo/schemas/api/toeic-sw';
-import { isSwTestSet, MOCK_SW_TEST_SETS, mockSwDraft, mockSwFormat, mockSwLockedStep, mockSwResult, mockSwStartStep } from './toeic-sw';
+import { isSwTestSet, MOCK_SW_TEST_SETS, mockSwDraft, mockSwFormat, mockSwLockedStep, mockSwResult, mockSwStartStep, mockSwStats } from './toeic-sw';
+import { isHskkTestSet, MOCK_HSKK_TEST_SETS, mockHskkDraft, mockHskkWithheld } from './hskk';
+import { CJK_SPEAKING_FLAG } from '@allingo/schemas/api/speech';
 import { IELTS_FULL4_SET, isIeltsFull4Set, isWsQuestion, mockIeltsWsDraft, mockIeltsWsResult, mockWsFirstStart, mockWsFormat, mockWsLockedStep, mockWsStartStep } from './ielts-full4';
 import { MOCK_DIAGNOSTIC_QUESTIONS, MOCK_DIAGNOSTIC_SET } from './diagnostic-fixtures';
 
@@ -195,7 +197,7 @@ export function createMockFetch(): typeof fetch {
   const referral = referralHooks(state, uuid, nowIso);
 
   // C2: đề mẫu IELTS (chương trình khác TOEIC) – không vào ngân hàng luyện tập TOEIC
-  const findTestSet = (id: string): MockTestSet | undefined => MOCK_TEST_SETS.find((t) => t.id === id) ?? MOCK_SW_TEST_SETS.find((t) => t.id === id) ?? MOCK_IELTS_TEST_SETS.find((t) => t.id === id) ?? (id === IELTS_FULL4_SET.id ? IELTS_FULL4_SET : undefined) ?? (id === MOCK_DIAGNOSTIC_SET.id ? MOCK_DIAGNOSTIC_SET : undefined) ?? MOCK_CJK_TEST_SETS.find((t) => t.id === id);
+  const findTestSet = (id: string): MockTestSet | undefined => MOCK_TEST_SETS.find((t) => t.id === id) ?? MOCK_SW_TEST_SETS.find((t) => t.id === id) ?? MOCK_IELTS_TEST_SETS.find((t) => t.id === id) ?? (id === IELTS_FULL4_SET.id ? IELTS_FULL4_SET : undefined) ?? (id === MOCK_DIAGNOSTIC_SET.id ? MOCK_DIAGNOSTIC_SET : undefined) ?? MOCK_CJK_TEST_SETS.find((t) => t.id === id) ?? MOCK_HSKK_TEST_SETS.find((t) => t.id === id);
   /** Đợt 2: hết giờ phần Listening/Reading của đề 4 kỹ năng (mốc kết thúc muộn nhất của section L/R) → mốc bắt đầu muộn nhất của Writing */
   const wsFirstStart = (a: MockAttemptRecord): string | null => {
     if (a.sw?.kind !== 'ielts_ws') return null;
@@ -318,6 +320,8 @@ export function createMockFetch(): typeof fetch {
     const examFormat = mockExamFormat(a, ts, qs);
     // Như API: part đã nghe xong ở Exam Mode → passage.media_url = null
     const played = a.status === 'in_progress' ? playedAssets(examFormat) : new Set<string>();
+    // D8 – đề HSKK Exam Mode: audio câu nghe chỉ có trong cửa sổ nghe của bước (bước chưa tới / đã qua → bỏ khỏi media)
+    const withheld = mockHskkWithheld(a);
     return {
       id: a.id,
       program: a.program as Attempt['program'],
@@ -333,7 +337,8 @@ export function createMockFetch(): typeof fetch {
         ends_at: clock.get(code)?.ends_at ?? null,
       })),
       questions: qs.map((q) => {
-        const pub = publicQuestion(q, 'attempt', nums.get(q.question_id));
+        const p0 = publicQuestion(q, 'attempt', nums.get(q.question_id));
+        const pub = withheld.size ? { ...p0, media: p0.media.filter((m) => !withheld.has(m.id)) } : p0;
         return pub.passage?.media_asset_id && played.has(pub.passage.media_asset_id) ? { ...pub, passage: { ...pub.passage, media_url: null, media_expires_at: null } } : pub;
       }),
       exam_format: examFormat,
@@ -820,6 +825,8 @@ export function createMockFetch(): typeof fetch {
         ...learning.statsExtras(u),
         // S10: điểm theo thời gian, độ chính xác 30 ngày vs trước, phút/tuần, từ vựng, lỗi, cộng đồng
         ...s10.statsExtras(u, program),
+        // Đợt 1 (S192) / D8: đề theo bước – TOEIC S&W 0–200, HSKK 0–100 (thang riêng, không vào score_history)
+        ...mockSwStats(graded),
       };
       return json(200, stats);
     }),
@@ -912,7 +919,8 @@ export function createMockFetch(): typeof fetch {
       const u = currentUser();
       const kind = url.searchParams.get('kind');
       // C1/C2: IELTS có đề mẫu các dạng câu; JLPT/HSK chưa có nội dung
-      const sets = params.program === 'toeic' ? [...MOCK_TEST_SETS, ...MOCK_SW_TEST_SETS] : params.program === 'ielts' ? [...MOCK_IELTS_TEST_SETS, IELTS_FULL4_SET] : mockCjkSetsOf(params.program!);
+      // D8: HSK + đề HSKK Sơ cấp/Trung cấp (đề theo bước, chỉ Exam Mode)
+      const sets = params.program === 'toeic' ? [...MOCK_TEST_SETS, ...MOCK_SW_TEST_SETS] : params.program === 'ielts' ? [...MOCK_IELTS_TEST_SETS, IELTS_FULL4_SET] : [...mockCjkSetsOf(params.program!), ...(params.program === 'hsk' ? MOCK_HSKK_TEST_SETS : [])];
       const data = sets.filter((t) => !kind || t.kind === kind).map((t) => summarize(t, u?.id ?? null));
       return json(200, { data, next_cursor: null });
     }),
@@ -948,11 +956,13 @@ export function createMockFetch(): typeof fetch {
         return json(201, toAttemptDto(existing));
       }
       // C7: đề TOEIC Speaking/Writing – chỉ Exam Mode, kill-switch chấm, quyền Pro (credit: API thật kiểm – mock bỏ qua)
-      const sw = isSwTestSet(t) ? mockSwDraft(t, mockFlagOn('mock.sw_fast')) : null;
+      // D8: đề HSKK cùng cơ chế bước (`sw.kind = hskk`) + cờ ra mắt tối chấm nói tiếng Trung `ff.grading.speaking_cjk`
+      const sw = isSwTestSet(t) ? mockSwDraft(t, mockFlagOn('mock.sw_fast')) : isHskkTestSet(t) ? mockHskkDraft(t, mockFlagOn('mock.sw_fast')) : null;
       if (sw) {
         if (b.mode !== 'exam') return error(400, 'validation_failed', 'Exam mode only', { reason: 'exam_only' });
         const flag = sw.skill === 'speaking' ? 'ff.grading.speaking' : 'ff.grading.writing';
         if (!mockFlagOn(flag)) return error(503, 'feature_disabled', 'Feature is disabled', { flag, message_key: 'errors.feature_disabled', retry_after_sec: 60 });
+        if (sw.kind === 'hskk' && !mockFlagOn(CJK_SPEAKING_FLAG)) return error(503, 'feature_disabled', 'Feature is disabled', { flag: CJK_SPEAKING_FLAG, message_key: 'errors.feature_disabled', retry_after_sec: 60 });
         if (!isPro(u)) return error(403, 'forbidden', 'Feature requires an upgrade', { feature: sw.skill === 'speaking' ? 'grade_speaking' : 'grade_writing', gate: sw.skill === 'speaking' ? 'grade_speaking' : 'grade_writing', upgrade: true });
       }
       // Đợt 2: đề IELTS 4 kỹ năng – chỉ Exam Mode, kill-switch Writing + Speaking, quyền chấm (Pro)
@@ -1229,8 +1239,10 @@ export function createMockFetch(): typeof fetch {
       const seen = new Map<string, { id: string; kind: string; url: string; expires_at: string }>();
       // C3: Exam Mode IELTS đang làm – part đã nghe xong không được cấp lại URL (nghe một lần, ràng buộc phía server)
       const blocked = a.status === 'in_progress' ? playedAssets(mockExamFormat(a, findTestSet(a.test_set_id), questionsOf(a))) : new Set<string>();
+      // D8 – HSKK Exam Mode: chỉ audio của bước đang trong cửa sổ nghe
+      const withheld = mockHskkWithheld(a);
       for (const q of questionsOf(a)) {
-        for (const m of q.media) seen.set(m.id, { id: m.id, kind: m.kind, ...signUrl(m.url, sig) });
+        for (const m of q.media) if (!withheld.has(m.id)) seen.set(m.id, { id: m.id, kind: m.kind, ...signUrl(m.url, sig) });
         if (q.passage?.media_asset_id && q.passage.media_url && !blocked.has(q.passage.media_asset_id)) seen.set(q.passage.media_asset_id, { id: q.passage.media_asset_id, kind: 'audio', ...signUrl(q.passage.media_url, sig) });
       }
       return json(200, { data: [...seen.values()] }, { 'Cache-Control': 'no-store' });
@@ -1500,9 +1512,10 @@ export function createMockFetch(): typeof fetch {
         200,
         MOCK_PROGRAMS.map((p, i) => {
           const def = programDef(p.code);
-          const sets = p.code === 'toeic' ? MOCK_TEST_SETS.length : p.code === 'ielts' ? MOCK_IELTS_TEST_SETS.length + 1 : mockCjkSetsOf(p.code).length;
+          const sets = p.code === 'toeic' ? MOCK_TEST_SETS.length : p.code === 'ielts' ? MOCK_IELTS_TEST_SETS.length + 1 : mockCjkSetsOf(p.code).length + (p.code === 'hsk' ? MOCK_HSKK_TEST_SETS.length : 0);
           const launched = !def?.launch_flag || mockFlagOn(def.launch_flag);
-          return { ...p, status: launched && sets > 0 ? 'available' : 'coming_soon', phase: def?.phase ?? 3, sort_order: i + 1, skills: [...(def?.skills ?? [])], practice_skills: [...(def?.practice_skills ?? [])], published_test_sets: sets, question_types: [...(def?.question_types ?? [])] };
+          // D8: `step_skills` – kỹ năng làm theo bước ở Exam Mode (TOEIC S/W, IELTS W/S, HSK speaking = HSKK)
+          return { ...p, status: launched && sets > 0 ? 'available' : 'coming_soon', phase: def?.phase ?? 3, sort_order: i + 1, skills: [...(def?.skills ?? [])], practice_skills: [...(def?.practice_skills ?? [])], step_skills: [...(def?.step_skills ?? [])], published_test_sets: sets, question_types: [...(def?.question_types ?? [])] };
         }),
       ),
     ),

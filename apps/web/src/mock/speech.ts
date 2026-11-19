@@ -1,6 +1,8 @@
 import { CJK_SPEAKING_FLAG, IMPROMPTU_PART_TASK, SPEAKING_TASKS, VIDEO_MAX_SEC, diffDictation, dictationUnitOf, impromptuDrawSchema, isCjkSpeechLocale, parseSubtitles, speakingLanguageOf, speechLocaleOf, speechLocaleOfLanguage, videoCreateSchema, youtubeIdOf, impromptuPartOfTask, impromptuPartsOf, type DictationItem, type ImpromptuPrompt, type ImpromptuTopicGroup, type PronunciationScore, type SpeakingTask, type SpeakingTaskType, type Video, type VideoDetail } from '@allingo/schemas/api/speech';
 import type { GradingResult } from '@allingo/schemas/api/writing';
 import { CJK_SHADOWING_SETS, HSK3_FULL_01, JLPT_N3_FULL_01, JLPT_SPEAKING_N3, type CjkTest } from '@allingo/schemas/content/cjk/index';
+import { HSKK_IMAGES, HSKK_PRACTICE, hskkSpeakingContent } from '@allingo/schemas/content/hskk/index';
+import { HSKK_REPEAT_CAP } from '@allingo/scoring';
 import type { LocalizedText } from '@allingo/schemas/common';
 import { hasRuby, rubyToPlain } from '@allingo/schemas/question/ruby';
 import { unitCount } from '@allingo/schemas/text/cjk';
@@ -44,6 +46,8 @@ type SpeakingSeed = Omit<SpeakingTask, 'my_last' | 'scale' | 'max_score' | 'sect
   listener?: string | null;
   /** D8 – chỉ ở "server" mock (không vào DTO đề): bài mẫu + hướng dẫn của tác giả, trả sau khi nộp như API */
   author?: { model_answer: string; explanation: LocalizedText };
+  /** D8 – HSKK, chỉ ở "server" mock: câu nghe + pinyin, pinyin bài mẫu (Submission.author_meta sau khi nộp) */
+  hskk?: { listen_text: string | null; listen_pinyin: string | null; model_answer_pinyin: string | null };
 };
 
 /** D8: 12 bài luyện nói JLPT N3 (cùng nội dung seed demo) – đoạn nghe của bài kể lại KHÔNG có ở đây (chỉ audio) */
@@ -69,12 +73,44 @@ export const MOCK_JLPT_SPEAKING: SpeakingSeed[] = JLPT_SPEAKING_N3.map((s, i) =>
   author: { model_answer: s.model_answer, explanation: s.explanation },
 }));
 
+/**
+ * D8: ngân hàng luyện HSKK (22 câu, cùng nội dung seed demo – content/hskk practice): nghe nhắc lại / nghe trả lời chỉ có audio
+ * (WAV im lặng – câu nghe không vào DTO như API), trả lời câu hỏi có pinyin, nhìn tranh có tranh SVG.
+ */
+const hkid = (n: number) => `00000000-0000-4000-8000-0000000d86${String(n).padStart(2, '0')}`;
+const hkvid = (n: number) => `00000000-0000-4000-8000-0000000d87${String(n).padStart(2, '0')}`;
+const svgUri = (svg: string) => `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+export const MOCK_HSKK_SPEAKING: SpeakingSeed[] = HSKK_PRACTICE.map((src, i) => {
+  const c = hskkSpeakingContent(src);
+  const image = src.picture ? HSKK_IMAGES[src.picture.image] : undefined;
+  return {
+    question_id: hkid(i + 1),
+    question_version_id: hkvid(i + 1),
+    program: 'hsk',
+    task_type: c.task_type,
+    stem: c.stem,
+    questions: c.questions ?? [],
+    ...(c.questions_pinyin ? { questions_pinyin: c.questions_pinyin } : {}),
+    cue_points: [],
+    reading_text: null,
+    info_text: null,
+    image: image ? { url: svgUri(image.svg), expires_at: null } : null,
+    topic_code: null,
+    difficulty: src.level === 'hskk_beginner' ? 'HSK2' : 'HSK4',
+    prep_seconds: c.prep_seconds,
+    response_seconds: c.response_seconds,
+    author: { model_answer: src.model_answer, explanation: c.explanation },
+    hskk: { listen_text: src.listen_text ?? null, listen_pinyin: src.listen_pinyin ?? null, model_answer_pinyin: src.model_answer_pinyin },
+  };
+});
+
 export const MOCK_SPEAKING_TASKS: SpeakingSeed[] = [
   { question_id: sid(1), question_version_id: svid(1), program: 'ielts', task_type: 'ielts_part1', stem: 'Part 1 – Hometown. Answer each question in two or three sentences.', questions: ['Where is your hometown?', 'What do you like most about living there?'], cue_points: [], reading_text: null, info_text: null, image: null, topic_code: 'travel', difficulty: 'B1', response_seconds: 60 },
   { question_id: sid(2), question_version_id: svid(2), program: 'ielts', task_type: 'ielts_part2', stem: 'Describe a book that you enjoyed reading.', questions: [], cue_points: ['what the book was', 'when you read it', 'what it was about', 'and explain why you enjoyed it'], reading_text: null, info_text: null, image: null, topic_code: 'education', difficulty: 'B2', prep_seconds: 5 },
   { question_id: sid(3), question_version_id: svid(3), program: 'toeic', task_type: 'toeic_s_q1_2', stem: 'Read the text on the screen aloud.', questions: [], cue_points: [], reading_text: 'Welcome to the Harbourview Community Library. Our opening hours have changed this month.', info_text: null, image: null, topic_code: 'office', difficulty: 'B1', prep_seconds: 3 },
   { question_id: sid(4), question_version_id: svid(4), program: 'toeic', task_type: 'toeic_s_q11', stem: 'Some people think employees should be allowed to choose their own working hours. Do you agree or disagree?', questions: [], cue_points: [], reading_text: null, info_text: null, image: null, topic_code: 'hr', difficulty: 'B2' },
   ...MOCK_JLPT_SPEAKING,
+  ...MOCK_HSKK_SPEAKING,
 ];
 
 /** D8: đề Speaking tiếng Nhật/Trung cần cờ ra mắt tối như API */
@@ -122,10 +158,11 @@ export const MOCK_IMPROMPTU: ImpromptuSeed[] = [
 export const speakingSeedOf = (questionId: string): SpeakingSeed | undefined => MOCK_SPEAKING_TASKS.find((x) => x.question_id === questionId) ?? MOCK_IMPROMPTU.find((x) => x.question_id === questionId);
 
 let listenAudio: string | null = null;
+let hskkAudio: string | null = null;
 
 export function speakingTaskDto(t: SpeakingSeed): Omit<SpeakingTask, 'my_last'> {
   const def = SPEAKING_TASKS[t.task_type];
-  const { author: _author, ...rest } = t;
+  const { author: _author, hskk: _hskk, ...rest } = t;
   return {
     ...rest,
     section_code: def.section_code,
@@ -137,7 +174,8 @@ export function speakingTaskDto(t: SpeakingSeed): Omit<SpeakingTask, 'my_last'> 
     language: speakingLanguageOf(t.program),
     situation: t.situation ?? null,
     listener: t.listener ?? null,
-    audio: t.task_type === 'jlpt_retell' ? { url: (listenAudio ??= silentWavDataUri(2)), expires_at: null } : null,
+    // D8 – HSKK nghe nhắc lại / nghe trả lời: audio câu nghe (WAV im lặng 1 s)
+    audio: t.task_type === 'jlpt_retell' ? { url: (listenAudio ??= silentWavDataUri(2)), expires_at: null } : t.hskk?.listen_text ? { url: (hskkAudio ??= silentWavDataUri(1)), expires_at: null } : null,
   };
 }
 
@@ -263,10 +301,60 @@ function mockJlptSpeakingResult(id: string, t: SpeakingSeed, previous: number | 
   };
 }
 
-/** Kết quả chấm Speaking giả (IELTS 4 tiêu chí; TOEIC thang câu; D8: JLPT luyện tập 0–5) */
-export function mockSpeakingResult(id: string, t: SpeakingSeed, previous: number | null): { result: GradingResult; transcript: string } {
+/** D8: bài nói tiếng Trung giả (trả lời câu hỏi / nghe trả lời / nhìn tranh) + pinyin – 19 chữ Hán, 19 âm tiết */
+export const MOCK_TRANSCRIPT_ZH = '我觉得学习汉语很有意思，我每天都练习说话。';
+const MOCK_TRANSCRIPT_ZH_PINYIN = 'Wǒ juéde xuéxí Hànyǔ hěn yǒu yìsi, wǒ měitiān dōu liànxí shuōhuà.';
+/** Nhắc lại: ghi âm ngắn hơn ngưỡng này → coi như nói chưa được nửa câu (PA completeness < 50) */
+const MOCK_REPEAT_FULL_MS = 3_000;
+
+/**
+ * D8: kết quả HSKK giả (như grade_speaking_hskk + normalizeHskkSpeaking của API): thang câu 0–4 (nhắc lại/nghe trả lời) hoặc 0–10;
+ * phát âm zh-CN có thanh điệu (`tones` theo pinyin của câu mẫu); nhận xét theo chiều; bài nói cải thiện + pinyin
+ * (`model_answer_meta.pinyin`). Nhắc lại có ghi âm < 3 s → completeness 40 → trần 2/4 + cảnh báo `repeat_incomplete` (hskkRepeatCap).
+ */
+function mockHskkSpeakingResult(id: string, t: SpeakingSeed, previous: number | null, durationMs: number | null): { result: GradingResult; transcript: string } {
+  const def = SPEAKING_TASKS[t.task_type];
+  const repeat = def.prompt_type === 'hskk_repeat';
+  const transcript = repeat ? (t.hskk?.listen_text ?? MOCK_TRANSCRIPT_ZH) : MOCK_TRANSCRIPT_ZH;
+  const pronunciation = mockPronunciation(transcript, id, { language: 'zh', reading: repeat ? (t.hskk?.listen_pinyin ?? MOCK_TRANSCRIPT_ZH_PINYIN) : MOCK_TRANSCRIPT_ZH_PINYIN });
+  const incomplete = repeat && durationMs !== null && durationMs < MOCK_REPEAT_FULL_MS;
+  if (incomplete) pronunciation.completeness = 40;
+  const base = def.max_score === 4 ? 3 : 7;
+  const score = incomplete ? Math.min(base, HSKK_REPEAT_CAP) : base;
+  const dimension_notes: Record<string, string> = repeat
+    ? { completeness: incomplete ? 'Mới nhắc lại được khoảng một nửa câu (mock)' : 'Nhắc lại gần đủ câu (mock)', pronunciation_tones: 'Thanh 3 ở cuối câu còn lên giọng chưa đủ (mock)', fluency: 'Nói liền mạch, ngắt đúng cụm (mock)' }
+    : { relevance: 'Trả lời đúng ý câu hỏi (mock)', grammar: 'Câu đơn đúng trật tự từ (mock)', vocabulary: 'Từ vựng đúng cấp độ, còn lặp từ (mock)', pronunciation_tones: 'Phần lớn thanh điệu đúng, nhầm thanh 2/3 ở vài chữ (mock)', fluency: 'Còn ngập ngừng giữa hai ý (mock)' };
+  return {
+    transcript,
+    result: {
+      id: `${id.slice(0, 24)}cccccccccccc`,
+      rubric_code: def.rubric_code,
+      max_score: def.max_score,
+      scale: def.scale,
+      warnings: incomplete ? ['repeat_incomplete'] : [],
+      errors: [],
+      pronunciation,
+      confidence: 'normal',
+      is_estimate: true,
+      previous_overall: previous,
+      graded_at: new Date().toISOString(),
+      model_answer: t.author?.model_answer ?? null,
+      model_answer_meta: { target_band: null, highlights: [], pinyin: t.hskk?.model_answer_pinyin ?? null },
+      overall_score: score,
+      criterion_scores: { score },
+      weakest_criterion: null,
+      feedback: { summary: `Điểm ${score}/${def.max_score} – ước tính HSKK của Allingo, không phải điểm chính thức (mock).`, by_criterion: {}, fix_first: null, requirements_met: [], dimension_notes },
+      flags: { too_short: false, off_topic: false, memorized_script: false, language_mismatch: false, repeat_incomplete: incomplete },
+      connectors_used: [],
+    },
+  };
+}
+
+/** Kết quả chấm Speaking giả (IELTS 4 tiêu chí; TOEIC thang câu; D8: JLPT luyện tập 0–5, HSKK 0–4 / 0–10) */
+export function mockSpeakingResult(id: string, t: SpeakingSeed, previous: number | null, durationMs: number | null = null): { result: GradingResult; transcript: string } {
   const def = SPEAKING_TASKS[t.task_type];
   if (def.ai_task === 'grade_speaking_jlpt') return mockJlptSpeakingResult(id, t, previous);
+  if (def.ai_task === 'grade_speaking_hskk') return mockHskkSpeakingResult(id, t, previous, durationMs);
   const transcript = def.scripted ? (t.reading_text ?? '') : MOCK_TRANSCRIPT;
   const pron = mockPronunciation(transcript, id);
   const errorAt = transcript.indexOf('People is');

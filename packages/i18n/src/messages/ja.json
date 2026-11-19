@@ -279,7 +279,12 @@
     "starting": "模試を開いています…",
     "quotaExceeded": "本日の受験可能回数を使い切りました。",
     "quotaCta": "Proにアップグレード",
-    "modeExamSwDesc": "本番と同じ形式です。問題ごとに準備時間と解答時間があり、前の問題には戻れません。提出後、各問題をAIが採点します（問題ごとにクレジットを消費）。"
+    "modeExamSwDesc": "本番と同じ形式です。問題ごとに準備時間と解答時間があり、前の問題には戻れません。提出後、各問題をAIが採点します（問題ごとにクレジットを消費）。",
+    "levels": {
+      "hskk_beginner": "HSKK 初級",
+      "hskk_intermediate": "HSKK 中級"
+    },
+    "scoreOutOf": "{score}/{max}"
   },
   "attempt": {
     "examTitle": "本番モード",
@@ -830,7 +835,11 @@
     "vocab": "語彙",
     "grammar": "文法",
     "writing": "作文",
-    "speaking": "スピーキング練習（JLPTの試験科目外）"
+    "speaking": "スピーキング練習（JLPTの試験科目外）",
+    "hskk_repeat": "聞いて繰り返す · 听后重复",
+    "hskk_listen_answer": "聞いて答える · 听后回答",
+    "hskk_answer_question": "質問に答える · 回答问题",
+    "hskk_describe_picture": "絵を見て話す · 看图说话"
   },
   "questionTypes": {
     "mcq_single": "単一選択",
@@ -929,7 +938,8 @@
     "speakingCard": {
       "title": "AI採点のスピーキング練習",
       "desc": "本番形式の録音 · 単語ごとの発音 · 評価基準別のバンド",
-      "descPractice": "JLPTにスピーキング試験はありません – 音読・自己紹介・場面会話・聞いて話すの練習 · 0〜5点"
+      "descPractice": "JLPTにスピーキング試験はありません – 音読・自己紹介・場面会話・聞いて話すの練習 · 0〜5点",
+      "descHskk": "HSKK 初級・中級：聞いて繰り返す、聞いて答える、質問に答える、絵を見て話す · 声調も採点"
     },
     "shadowingCard": {
       "title": "シャドーイング – 音声に合わせて話す",
@@ -2590,7 +2600,11 @@
       "writing": "Writing"
     },
     "swMeta": "レベル {level} · 最高 {best} · {count, plural, one {#回} other {#回}} · {date}",
-    "swNone": "フル模試はまだありません。"
+    "swNone": "フル模試はまだありません。",
+    "hskkTitle": "HSKK – HSK スピーキング試験",
+    "hskkSkill": "HSKK 模試（0–100、推定）",
+    "hskkMeta": "最高 {best} · {count, plural, one {#回} other {#回}} · {date}",
+    "swRecent": "最近: {list}"
   },
   "forecast": {
     "label": {
@@ -3386,7 +3400,8 @@
       "plagiarism_suspected": "回答が有名な模範エッセイと非常によく似ています。",
       "low_confidence": "信頼度の低い結果です。大まかな目安としてご覧ください。",
       "memorized_script": "回答が暗記したもののようで、質問と関係がありません。",
-      "no_speech": "音声を認識できませんでした。"
+      "no_speech": "音声を認識できませんでした。",
+      "repeat_incomplete": "繰り返せたのが聞いた文の半分未満のため、この問題は最高 2/4 点です。"
     },
     "criteria": {
       "task": {
@@ -3480,7 +3495,13 @@
       "jlpt_read_aloud": "JLPTスピーキング練習 – 音読",
       "jlpt_self_intro": "JLPTスピーキング練習 – 自己紹介",
       "jlpt_situational": "JLPTスピーキング練習 – 場面会話",
-      "jlpt_retell": "JLPTスピーキング練習 – 聞いて話す"
+      "jlpt_retell": "JLPTスピーキング練習 – 聞いて話す",
+      "hskk_b_repeat": "HSKK 初級 – 聞いて繰り返す (听后重复)",
+      "hskk_b_listen_answer": "HSKK 初級 – 聞いて答える (听后回答)",
+      "hskk_b_answer": "HSKK 初級 – 質問に答える (回答问题)",
+      "hskk_i_repeat": "HSKK 中級 – 聞いて繰り返す (听后重复)",
+      "hskk_i_picture": "HSKK 中級 – 絵を見て話す (看图说话)",
+      "hskk_i_answer": "HSKK 中級 – 質問に答える (回答问题)"
     },
     "task": {
       "prepAndSpeak": "準備{prep}秒 · 発話{speak}秒",
@@ -3499,7 +3520,8 @@
       "transcript": "あなたの発話（自動文字起こし）",
       "connectors": "使用した接続表現：{list}",
       "backToErrors": "ほかの誤りを見る",
-      "dimensions": "観点別のコメント"
+      "dimensions": "観点別のコメント",
+      "heardTitle": "聞いた文"
     },
     "impromptu": {
       "title": "即興スピーキング",
@@ -3555,7 +3577,22 @@
       "grammar": "文法",
       "vocabulary": "語彙",
       "register": "敬語・話し方",
-      "content": "内容"
+      "content": "内容",
+      "completeness": "完全さ",
+      "relevance": "質問への適合",
+      "organisation": "構成",
+      "pronunciation_tones": "発音・声調"
+    },
+    "hskk": {
+      "note": "HSKK は HSK のスピーキング試験（初級・中級）です。ここは1問ずつ練習する問題集で、問題ごとの得点は Allingo の推定です。本番形式の模試は「テスト」から受けられます（本番モードのみ）。",
+      "listenTitle": "聞く",
+      "listenHint": "練習では何度でも聞き直せます（本番では1回のみ）。聞いた文の文字とピンインは提出後に表示されます。",
+      "play": "再生",
+      "replay": "もう一度聞く",
+      "playing": "再生中…",
+      "plays": "{count, plural, one {#回聞きました} other {#回聞きました}}",
+      "audioError": "音声を再生できませんでした – もう一度お試しください。",
+      "scale": "HSKK の基準で採点（Allingo の推定）、この問題は 0–{max} 点。声調は音声認識で評価します。"
     }
   },
   "shadowing": {
@@ -3675,7 +3712,8 @@
       "suspect": "声調の誤りの可能性",
       "suspectCount": "{count, plural, one {声調の誤りの可能性がある音節が#個あります – 手本をもう一度聞き、音の高さに注意しましょう} other {声調の誤りの可能性がある音節が#個あります – 手本をもう一度聞き、音の高さに注意しましょう}}",
       "noSuspect": "声調の誤りが疑われる音節はありません。"
-    }
+    },
+    "pinyin": "ピンイン"
   },
   "toeicSw": {
     "title": {
@@ -3797,6 +3835,46 @@
       },
       "review": "Listening・Readingを復習",
       "estimateNote": "バンドはAllingoによる推定値です。Writing =（Task 1 + 2 × Task 2）/ 3、Speaking = 各基準のPart平均、総合 = 4技能の平均（.25/.75の丸め）。未提出または採点不能のTask/Partは0として扱います。クレジットはAIが採点した分にのみ消費されます。"
+    },
+    "hskk": {
+      "name": "HSKK",
+      "title": "{level} – 本番形式",
+      "levels": {
+        "hskk_beginner": "HSKK 初級",
+        "hskk_intermediate": "HSKK 中級"
+      },
+      "phaseListen": "聞く（再生は1回のみ）",
+      "play": "再生",
+      "audio": {
+        "loading": "音声を準備しています…",
+        "ready": "聞くパートになると音声が1回だけ自動再生されます。",
+        "playing": "再生中 – よく聞いてください（1回のみ）。",
+        "played": "再生済み – もう一度聞くことはできません。",
+        "blocked": "ブラウザが自動再生をブロックしました – 「再生」を押して聞いてください（1回のみ）。",
+        "unavailable": "この問題の音声を読み込めませんでした – 聞き取れた範囲で答えてください。",
+        "missed": "この問題の聞くパートは終了しました。"
+      },
+      "hint": {
+        "hskk_repeat": "文を1回だけ聞き、録音が始まったらそのまま繰り返してください。",
+        "hskk_listen_answer": "質問を1回だけ聞き、短く完全な一文で答えてください。",
+        "hskk_answer_question": "質問を読み、準備時間のあと録音が始まったら答えてください。",
+        "hskk_describe_picture": "絵を見て準備し、人・場所・何をしているかについて話してください。"
+      },
+      "resultTitle": "{level} の結果",
+      "scaledTitle": "換算スコア（0–100）",
+      "passed": "合格",
+      "notPassed": "不合格",
+      "passMark": "合格ライン {mark}/{max}",
+      "partsTitle": "パート別スコア",
+      "cols": {
+        "part": "パート",
+        "items": "問題数",
+        "raw": "問題の得点",
+        "points": "パートの得点"
+      },
+      "itemsGraded": "{graded}/{total} 問採点済み",
+      "ungraded": "{count, plural, one {#問が未回答／採点不可（0点）} other {#問が未回答／採点不可（0点）}}",
+      "estimateNote": "0–{max} のスコアと合否（合格ライン {mark}）は Allingo による推定です。パートの得点 = 問題得点の割合 × パートの配点で、HSKK の公式基準ではありません。未回答・採点できなかった問題は0点、クレジットは AI が採点した問題分のみ消費されます。"
     }
   },
   "voiceConsent": {

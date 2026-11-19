@@ -15,10 +15,15 @@ import { ensureVoiceConsent } from '@/lib/voice-consent';
 import { saveSwAnswers, startSwStep } from '@/lib/toeic-sw-api';
 import type { Attempt, QuestionPublic } from '@/lib/types';
 import { formatClock } from '@/features/attempt/clock';
+import { useSectionLabel } from '@/features/attempt/section-label';
 import { useRecorder } from '@/features/speech/use-recorder';
+import { PinyinLine, PinyinToggle } from '@/components/pinyin-toggle';
+import { HskkListen } from './hskk-listen';
+import { hskkLevelOfQuestions, listenAssetOf, questionsWithPinyin, speakingPhaseAt, speakingStepTimeline } from './sw-model';
 
 type Step = ToeicSwFormat['steps'][number];
-type Content = Record<string, unknown> & { stem?: string; image_asset_id?: string; reading_text?: string; info_text?: string; questions?: string[]; keywords?: string[]; request_text?: string; bullets?: string[]; cue_points?: string[] };
+type Content = Record<string, unknown> & { stem?: string; image_asset_id?: string; reading_text?: string; info_text?: string; questions?: string[]; questions_pinyin?: string[]; keywords?: string[]; request_text?: string; bullets?: string[]; cue_points?: string[] };
+type SwKind = ToeicSwFormat['kind'];
 
 /** Giờ server ước tính (`offset` = server − máy học viên) – tick 250 ms */
 function useServerNow(serverTimeIso: string): { now: number; offset: number } {
@@ -41,12 +46,16 @@ const stepTotalMs = (s: Step) => (s.read_sec + (s.listen_sec ?? 0) + s.prep_sec 
  * server, chỉ đi tiếp. Speaking: đọc thông tin (Q8) → chuẩn bị → TỰ ghi âm đúng thời gian nói → tải lên → câu kế tiếp (không nghe
  * lại/ghi lại). Writing: viết trong thời gian của bước (Q1–5 chung 8 phút), tự lưu; hết giờ tự chuyển. Bước cuối xong → nộp →
  * trang kết quả (chấm từng câu bất đồng bộ).
+ * D8 – đề HSKK (`kind = hskk`): mỗi câu một bước NGHE audio của câu (phát một lần) → chuẩn bị → nói; chữ tiếng Trung `lang="zh-CN"`,
+ * câu hỏi 回答问题 có pinyin (bật/tắt), tranh 看图说话 như TOEIC Q3–4.
  */
 export function SwExamRunner({ attempt }: { attempt: Attempt }) {
   const t = useTranslations('toeicSw');
   const fmt = attempt.sw_format!;
   // Đợt 2: phần Writing → Speaking của đề IELTS 4 kỹ năng (mỗi bước một kỹ năng)
   const ielts = fmt.kind === 'ielts_ws';
+  const hskk = fmt.kind === 'hskk';
+  const hskkLevel = React.useMemo(() => (hskk ? hskkLevelOfQuestions(attempt.questions) : null), [hskk, attempt.questions]);
   const router = useRouter();
   const submit = useSubmitAttempt(attempt.id);
   const { now, offset } = useServerNow(attempt.server_time);
@@ -97,7 +106,7 @@ export function SwExamRunner({ attempt }: { attempt: Attempt }) {
   return (
     <div className="min-h-dvh bg-background" data-testid="sw-exam" data-skill={stepSkill} data-kind={fmt.kind}>
       <header className="flex h-14 items-center justify-between gap-3 bg-navy px-4 text-navy-foreground">
-        <span className="font-semibold">{ielts ? t(`ielts.title.${stepSkill}`) : t(`title.${fmt.skill}`)}</span>
+        <span className="font-semibold">{ielts ? t(`ielts.title.${stepSkill}`) : hskk ? t('hskk.title', { level: t(`hskk.levels.${hskkLevel ?? 'hskk_beginner'}`) }) : t(`title.${fmt.skill}`)}</span>
         <span className="tabular text-sm" data-testid="sw-progress">
           {t('progress', { current: index + 1, total: fmt.steps.length })}
         </span>
@@ -114,7 +123,7 @@ export function SwExamRunner({ attempt }: { attempt: Attempt }) {
             {t('submitting')}
           </p>
         ) : stepSkill === 'speaking' ? (
-          <SpeakingStep key={step.key} attemptId={attempt.id} step={step} question={questions.get(step.question_ids[0]!)} startMs={startMs} nowMs={now} offset={offset} onDone={advance} canStopEarly={ielts} />
+          <SpeakingStep key={step.key} kind={fmt.kind} attemptId={attempt.id} step={step} question={questions.get(step.question_ids[0]!)} startMs={startMs} nowMs={now} offset={offset} onDone={advance} canStopEarly={ielts} />
         ) : (
           <WritingStep key={step.key} attemptId={attempt.id} step={step} questions={step.question_ids.map((id) => questions.get(id)).filter((q): q is QuestionPublic => !!q)} initial={initialText} endMs={endMs} nowMs={now} offset={offset} last={index === fmt.steps.length - 1} onDone={advance} ielts={ielts} />
         )}
@@ -127,12 +136,19 @@ function imageUrlOf(q: QuestionPublic | undefined, content: Content): string | n
   return content.image_asset_id ? (q?.media.find((m) => m.id === content.image_asset_id)?.url ?? null) : null;
 }
 
-function PromptView({ q, content, compact = false }: { q: QuestionPublic | undefined; content: Content; compact?: boolean }) {
+/** `lang` (D8 – HSKK: zh-CN) đặt trên chữ của đề (lời dẫn, câu hỏi) cho phông chữ/trình đọc màn hình */
+function PromptView({ q, content, compact = false, lang }: { q: QuestionPublic | undefined; content: Content; compact?: boolean; lang?: string }) {
   const t = useTranslations('toeicSw');
   const image = imageUrlOf(q, content);
+  // D8 – HSKK 回答问题: câu hỏi kèm pinyin (bật/tắt)
+  const withPinyin = content.questions_pinyin?.length ? questionsWithPinyin(content.questions, content.questions_pinyin) : null;
   return (
     <div className="space-y-3">
-      {content.stem && !compact ? <p className="whitespace-pre-line text-sm text-muted-foreground">{content.stem}</p> : null}
+      {content.stem && !compact ? (
+        <p lang={lang} className="whitespace-pre-line text-sm text-muted-foreground" data-testid="sw-stem">
+          {content.stem}
+        </p>
+      ) : null}
       {content.reading_text ? (
         <p className="rounded-md border border-border bg-muted/40 p-4 text-base leading-relaxed" data-testid="sw-reading-text">
           {content.reading_text}
@@ -177,10 +193,28 @@ function PromptView({ q, content, compact = false }: { q: QuestionPublic | undef
           </ul>
         </div>
       ) : null}
-      {content.questions?.length ? (
+      {withPinyin ? (
+        <div className="space-y-2 rounded-md border border-border bg-muted/40 p-4">
+          <div className="flex justify-end">
+            <PinyinToggle testId="sw-pinyin-toggle" />
+          </div>
+          <ul className="space-y-2" data-testid="sw-questions">
+            {withPinyin.map((x) => (
+              <li key={x.text}>
+                <span lang={lang} className="block text-lg font-medium">
+                  {x.text}
+                </span>
+                <PinyinLine text={x.pinyin} testId="sw-question-pinyin" />
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : content.questions?.length ? (
         <ul className="space-y-1 text-base font-medium" data-testid="sw-questions">
           {content.questions.map((x) => (
-            <li key={x}>{x}</li>
+            <li key={x} lang={lang}>
+              {x}
+            </li>
           ))}
         </ul>
       ) : null}
@@ -217,21 +251,21 @@ function useQuestionAudio(text: string, fromMs: number, toMs: number, offset: nu
   }, [text, fromMs, toMs, offset]);
 }
 
-function SpeakingStep({ attemptId, step, question, startMs, nowMs, offset, onDone, canStopEarly = false }: { attemptId: string; step: Step; question: QuestionPublic | undefined; startMs: number; nowMs: number; offset: number; onDone: () => void; canStopEarly?: boolean }) {
+function SpeakingStep({ kind, attemptId, step, question, startMs, nowMs, offset, onDone, canStopEarly = false }: { kind: SwKind; attemptId: string; step: Step; question: QuestionPublic | undefined; startMs: number; nowMs: number; offset: number; onDone: () => void; canStopEarly?: boolean }) {
   const t = useTranslations('toeicSw');
   const ts = useTranslations('speechCommon');
+  const sectionLabel = useSectionLabel();
   const content = (question?.content ?? {}) as Content;
+  const hskk = kind === 'hskk';
   const rec = useRecorder({ maxMs: step.response_sec * 1000 + 500 });
   const { start, stop } = rec;
-  // Đợt 1 (S191): đọc thông tin → NGHE câu hỏi (TTS, Q5–10) → chuẩn bị → nói
-  const listenAt = startMs + step.read_sec * 1000;
-  const prepAt = listenAt + (step.listen_sec ?? 0) * 1000;
-  const recordAt = prepAt + step.prep_sec * 1000;
-  const recordEnd = recordAt + step.response_sec * 1000;
+  // Đợt 1 (S191): đọc thông tin → NGHE câu hỏi (TTS, Q5–10) → chuẩn bị → nói. D8 – HSKK: NGHE audio của câu (một lần)
+  const { listenAt, prepAt, recordAt, recordEnd } = speakingStepTimeline(step, startMs);
   const done = React.useRef(false);
-  const phase = nowMs < listenAt ? 'read' : nowMs < prepAt ? 'listen' : nowMs < recordAt ? 'prep' : nowMs < recordEnd ? 'record' : 'save';
-  const left = phase === 'read' ? listenAt - nowMs : phase === 'listen' ? prepAt - nowMs : phase === 'prep' ? recordAt - nowMs : phase === 'record' ? recordEnd - nowMs : 0;
-  useQuestionAudio(step.listen_sec ? (content.stem ?? '') : '', listenAt, prepAt, offset);
+  const { phase, left } = speakingPhaseAt({ listenAt, prepAt, recordAt, recordEnd }, nowMs);
+  // TTS đọc lời dẫn tiếng Anh chỉ cho TOEIC; HSKK phát audio của chính câu (HskkListen)
+  useQuestionAudio(!hskk && step.listen_sec ? (content.stem ?? '') : '', listenAt, prepAt, offset);
+  const assetId = hskk ? listenAssetOf(content) : null;
 
   // onDone của runner đổi danh tính mỗi tick đồng hồ – giữ bản mới nhất qua ref để lịch ghi âm KHÔNG bị lên lại (ghi âm một lần)
   const onDoneRef = React.useRef(onDone);
@@ -278,13 +312,21 @@ function SpeakingStep({ attemptId, step, question, startMs, nowMs, offset, onDon
   }, [rec.recording, attemptId, step.question_ids, t]);
 
   return (
-    <Card data-testid="sw-step" data-step={step.key} data-phase={phase}>
+    <Card data-testid="sw-step" data-step={step.key} data-phase={phase} data-section={step.section_code}>
       <CardContent className="space-y-4 p-5">
-        <PromptView q={question} content={content} />
+        {hskk ? (
+          // D8 – HSKK: tên phần thi + hướng dẫn ngắn bằng ngôn ngữ giao diện (lời dẫn tiếng Trung ở dưới)
+          <div className="space-y-1" data-testid="sw-part">
+            <p className="font-semibold">{sectionLabel(step.section_code)}</p>
+            {t.has(`hskk.hint.${step.section_code}`) ? <p className="text-sm text-muted-foreground">{t(`hskk.hint.${step.section_code}` as never)}</p> : null}
+          </div>
+        ) : null}
+        <PromptView q={question} content={content} lang={hskk ? 'zh-CN' : undefined} />
+        {hskk && step.listen_sec > 0 ? <HskkListen attemptId={attemptId} stepKey={step.key} assetId={assetId} fallbackUrl={(assetId ? question?.media.find((m) => m.id === assetId) : question?.media.find((m) => m.kind === 'audio'))?.url ?? null} listenAt={listenAt} listenEnd={prepAt} offset={offset} /> : null}
         <div className={cn('flex items-center justify-between gap-3 rounded-md border p-3', phase === 'record' ? 'border-destructive/50 bg-destructive/5' : 'border-border bg-muted/30')}>
           <span className="inline-flex items-center gap-2 text-sm font-medium">
             {phase === 'record' ? <span className="size-2.5 animate-pulse rounded-full bg-destructive" aria-hidden /> : phase === 'save' ? <Mic className="size-4" aria-hidden /> : <Timer className="size-4" aria-hidden />}
-            {t(`phase.${phase}`)}
+            {hskk && phase === 'listen' ? t('hskk.phaseListen') : t(`phase.${phase}`)}
           </span>
           {phase !== 'save' ? (
             <span className="tabular text-lg font-semibold" role="timer" data-testid="sw-phase-timer">
