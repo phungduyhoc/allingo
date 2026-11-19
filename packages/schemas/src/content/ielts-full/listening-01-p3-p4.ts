@@ -218,7 +218,10 @@ export const LISTENING_01_P4: IeltsFullSection = {
           { text: 'At dawn, he returns and turns the gas off.' },
         ],
         answer_key: { gaps: { '35': { accepted: ['valve'] }, '36': { accepted: ['mantle'] }, '37': { accepted: ['wind'] } } },
-        explanation: { vi: '"first opened a valve" → "held the small flame… to the mantle" → "protected the flame from the wind".', en: 'Valve, then mantle, then the door protects the flame from the wind.' },
+        explanation: {
+          vi: '35: "first opened a valve, which let the gas flow up to the burner" → valve (van khí); 36: "held the small flame on the end of his pole to the mantle, a fine mesh that glowed brightly when heated" → mantle (mạng đèn); 37: "closed the little glass door, which protected the flame from the wind" → wind. Các bước trong lưu đồ đi đúng thứ tự lời giảng (first → then → finally).',
+          en: '35: "first opened a valve, which let the gas flow up to the burner" → valve; 36: "held the small flame… to the mantle, a fine mesh that glowed brightly when heated" → mantle; 37: "closed the little glass door, which protected the flame from the wind" → wind. The steps follow the order of the lecture (first, then, finally).',
+        },
         evidence: linesWith(P4, 'first opened a valve'),
         tags: ['ielts:listening', 'flow_chart_completion'],
       },

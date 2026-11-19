@@ -28,6 +28,10 @@ thật (xem "Đã biết").
   PostgreSQL/Valkey/Mailpit và dữ liệu demo, chạy offline với nhà cung cấp giả lập; âm thanh thật bằng khoá Azure Speech + "Tạo lại
   âm thanh đề"; biến `LOG_FORMAT` (auto | pretty | json) cho API; `seed:media` chạy được trong image runtime (`start:seed-media`).
 
+- **Giải thích của tác giả cho mọi câu** (D7): JLPT N3 102 câu, HSK 3 80 câu, hướng dẫn làm bài 44 đề nói/viết (TOEIC S&W, IELTS
+  W/S, HSK viết); hiện ở luyện tập, **Review** (`ReviewItem.author_explanation`) và trang kết quả bài viết/nói
+  (`Submission.author_explanation` / `author_model_answer`, ẩn khi đang thi); test chặn `db/test/content-explanations.test.ts`.
+
 ### Đã biết (trước GA)
 - Chưa chạy với Azure/Cloudflare và credential thật; `terraform plan/apply` chưa chạy (chỉ `validate`).
 - Nội dung đề và bản dịch ja/ko/th cần người biên soạn/duyệt; văn bản pháp lý (điều khoản, riêng tư, hoàn tiền, giọng nói, B2B) chờ

@@ -119,7 +119,10 @@ export const DEMO_PART5: DemoQuestion[] = [
     'Please ______ the attached invoice and return a signed copy within five business days.',
     ['review', 'reviewing', 'reviewed', 'reviews'],
     'A',
-    { vi: 'Câu mệnh lệnh dùng động từ nguyên mẫu.', en: 'Imperative sentence uses the base verb.' },
+    {
+      vi: 'Câu mệnh lệnh lịch sự "Please + động từ nguyên mẫu": "Please review the attached invoice"; vế song song "and return a signed copy" cũng dùng nguyên mẫu "return", xác nhận cần "review". B "reviewing" (V-ing), C "reviewed" (quá khứ/phân từ) và D "reviews" (chia ngôi thứ ba số ít) đều không đứng sau "Please" trong câu mệnh lệnh và phá cấu trúc song song với "return".',
+      en: 'This is a polite imperative, "Please + base verb": "Please review the attached invoice". The parallel verb "return" is also in the base form, which confirms "review". "reviewing" (B), "reviewed" (C) and "reviews" (D) cannot follow "Please" in an imperative and break the parallel structure with "return".',
+    },
     { subskill: 'verb_tense', topic: 'finance', difficulty: 'A2' },
   ),
   mcq(
@@ -128,7 +131,10 @@ export const DEMO_PART5: DemoQuestion[] = [
     "The marketing budget for next year is ______ larger than this year's.",
     ['very', 'much', 'more', 'so'],
     'B',
-    { vi: '"much" nhấn mạnh so sánh hơn "larger".', en: '"much" intensifies the comparative "larger".' },
+    {
+      vi: '"larger" đã là tính từ so sánh hơn, nên chỗ trống cần trạng từ nhấn mạnh dùng được với so sánh hơn: much / far / a lot / even → "much larger" (lớn hơn nhiều). A "very" và D "so" chỉ bổ nghĩa cho tính từ nguyên dạng (very large, so large), không đi với "larger"; C "more" tạo thành so sánh kép sai "more larger".',
+      en: '"larger" is already a comparative, so the blank needs an intensifier that works with comparatives: much / far / a lot / even → "much larger". "very" (A) and "so" (D) modify base adjectives (very large, so large), not comparatives, and "more larger" (C) is an incorrect double comparative.',
+    },
     { subskill: 'vocabulary_context', topic: 'finance' },
   ),
   mcq(
@@ -196,7 +202,10 @@ export const DEMO_PART2: DemoQuestion[] = [
       answer_key: { correct: 'A' },
       evidence:
         'Q: Did you send the contract to the client? — A: Yes, this morning. B: The client is from Singapore. C: It costs two hundred dollars.',
-      explanation: { vi: 'Câu hỏi Yes/No về hành động đã làm.', en: 'Yes/No question about a completed action.' },
+      explanation: {
+        vi: 'Câu hỏi Yes/No ở quá khứ "Did you send the contract to the client?" hỏi hợp đồng đã được gửi chưa. A "Yes, this morning." xác nhận đã gửi và bổ sung thời điểm – trả lời đúng trọng tâm. B lặp lại từ "client" để gây nhiễu nhưng nói khách hàng đến từ Singapore; C nói về giá tiền – cả hai đều không cho biết hợp đồng đã được gửi hay chưa.',
+        en: 'The past Yes/No question "Did you send the contract to the client?" asks whether the contract was sent. A confirms it and adds when ("this morning"). B repeats "client" as a distractor but says where the client is from, and C gives a price; neither says whether the contract was sent.',
+      },
       media: { listen_policy: 'once', pause_ms: 5000 },
       tags: [],
     },
@@ -265,7 +274,10 @@ export const DEMO_PART2: DemoQuestion[] = [
       answer_key: { correct: 'A' },
       evidence:
         'Q: When will the new branch open? — A: Sometime in October. B: On Nguyen Hue Street. C: The manager opened it.',
-      explanation: { vi: '"When" hỏi thời điểm.', en: '"When" asks for a time.' },
+      explanation: {
+        vi: '"When will the new branch open?" hỏi THỜI ĐIỂM trong tương lai. A "Sometime in October." nêu thời gian dự kiến – đúng. B "On Nguyen Hue Street." trả lời địa điểm (dành cho câu hỏi "Where"); C "The manager opened it." lặp âm "open" thành "opened" để gây nhiễu, vừa ở thì quá khứ vừa nói ai mở chứ không nói khi nào.',
+        en: '"When will the new branch open?" asks for a future time. A ("Sometime in October") gives the expected time. B answers "Where" with a street name; C repeats "open" as "opened" as a distractor – it is in the past tense and says who, not when.',
+      },
       media: { listen_policy: 'once', pause_ms: 5000 },
       tags: [],
     },

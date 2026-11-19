@@ -4,7 +4,24 @@ Bàn giao sau phiên Claude Code chạy lần lượt Sprint 1–12 theo `docs/p
 
 Mọi kiểm tra dưới đây chạy trong phiên cloud: Postgres 16 + pgvector, Valkey/Redis cục bộ, không Docker, không Meilisearch/MinIO/Azure/khoá AI/cổng thanh toán thật (A1, A25). Quy trình cài trên máy mới đã chạy thử trên bản clone sạch (A214).
 
-## 0. Chuyển máy – đọc trước khi mở phiên mới (09/11/2026; cập nhật 19/11/2026 – bộ cài Windows)
+## 0. Chuyển máy – đọc trước khi mở phiên mới (09/11/2026; cập nhật 19/11/2026 – bộ cài Windows, giải thích tác giả D7)
+
+**D7 – giải thích của tác giả (19/11/2026).** Chủ dự án chạy thử thấy nhiều câu chưa có giải thích rõ.
+- Nhánh `feat/content-d7-author-explanations`, nối tiếp `feat/infra-windows-demo-installer`, chưa push.
+- Rà dữ liệu demo:
+  - TOEIC 216/216 câu đã có giải thích (4 câu quá ngắn);
+  - IELTS 39/40;
+  - **JLPT 0/102, HSK 0/80**;
+  - đề nói/viết chưa có hướng dẫn.
+- Thêm nữa, **Review và trang kết quả bài viết/nói không hiện giải thích của tác giả**: API bỏ trường này qua `toPublicContent`.
+- Đã làm:
+  - OpenAPI 1.1.0-d7: `ReviewItem.author_explanation`, `Submission.author_explanation` / `author_model_answer` (A408: ẩn khi đang thi).
+  - Web: khối "Giải thích của tác giả" ở Review; "Hướng dẫn làm bài / Bài mẫu của tác giả" ở `/submissions/[id]`; i18n 5 ngôn ngữ.
+  - Nội dung: helper `explained()` (`packages/schemas/src/content/cjk/types.ts`), giải thích JLPT 102 + HSK 80, hướng dẫn 44 đề nói/viết, flow chart IELTS demo, viết lại 4 câu TOEIC ngắn.
+  - Sửa 6 câu có hai đáp án hợp lý: JLPT v23, g09, g10, g15, g16; HSK r15.
+  - Test chặn `db/test/content-explanations.test.ts`; integration: review, submission, ẩn khi đang thi (c7).
+- Còn chờ người duyệt bản ngữ: A407, S229.
+- Sau khi merge: `pnpm db:seed --set core,demo` (cập nhật nội dung tại chỗ theo `seed_key`), `pnpm client:gen`.
 
 **Bộ cài dùng thử Windows (19/11/2026).** Chủ dự án yêu cầu "bản setup app trên Windows để cài và dùng thử".
 - Nhánh `feat/infra-windows-demo-installer`, nối tiếp `chore/release-d6-beta`, chưa push. ADR-0053, A401–A405, S228.

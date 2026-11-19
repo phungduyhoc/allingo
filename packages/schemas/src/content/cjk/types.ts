@@ -113,6 +113,26 @@ export function hanzi(
 export const script = (...turns: ReadonlyArray<readonly [CjkSpeaker, string, string]>): CjkScriptSegment[] =>
   turns.map(([speaker, name, text]) => ({ speaker, name, text }));
 
+/** Giải thích của tác giả cho một câu (song ngữ) – hiện ở phản hồi luyện tập, Review, và làm hạt giống cho AI giải thích */
+export interface CjkExplanation {
+  vi: string;
+  en: string;
+}
+
+/**
+ * D7: gắn giải thích của tác giả vào câu đã dựng bằng `mcq` / `ordering` / `hanzi` → `content.explanation`.
+ * Quy ước nội dung: đáp án đúng + lý do (cách đọc, nghĩa, quy tắc ngữ pháp, hoặc câu trích trong bài đọc/lời thoại kèm nghĩa)
+ * + vì sao phương án nhiễu sai; giữ nguyên chữ Nhật/Trung khi trích. Chờ người duyệt bản ngữ (A360, A407).
+ */
+export function explained(q: CjkQuestion, explanation: CjkExplanation): CjkQuestion {
+  if (explanation.vi.trim().length < 40 || explanation.en.trim().length < 20)
+    throw new Error(`[cjk] ${q.key}: giải thích quá ngắn`);
+  return {
+    ...q,
+    content: { ...q.content, explanation: { vi: explanation.vi, en: explanation.en } },
+  };
+}
+
 /** Đề mini = tập con nhóm của đề đầy đủ (giữ nguyên nhóm – câu dùng chung, không nhân bản nội dung) */
 export function miniOf(
   full: CjkTest,
