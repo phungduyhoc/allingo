@@ -20,6 +20,7 @@
     "eval:build": "node --import @swc-node/register/esm-register scripts/eval-build.ts",
     "poc:w": "node --import @swc-node/register/esm-register ../../eval/poc/writing/run-poc-w.ts",
     "poc:p": "node --import @swc-node/register/esm-register ../../eval/poc/pronunciation/run-poc-p.ts",
+    "poc:cjk": "node --import @swc-node/register/esm-register ../../eval/poc/pronunciation/cjk-spike.ts",
     "poc:typecheck": "tsc -p ../../eval/poc/tsconfig.json --noEmit",
     "start:dev": "node --import @swc-node/register/esm-register src/main.ts",
     "search:reindex": "node --import @swc-node/register/esm-register scripts/search-reindex.ts",

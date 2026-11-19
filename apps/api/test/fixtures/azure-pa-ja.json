@@ -1,0 +1,1085 @@
+{
+  "locale": "ja-JP",
+  "voice": "ja-JP-NanamiNeural",
+  "reference": "雨が降っています",
+  "generated_at": "2026-11-19T09:16:39.129Z",
+  "cases": {
+    "correct": {
+      "note": "đọc đúng 雨 あめ (đầu cao)",
+      "ssml": "雨が降っています",
+      "audio_bytes": 70044,
+      "stt": {
+        "http": 200,
+        "status": "Success",
+        "display": "雨が降っています。",
+        "lexical": "雨 が 降 って います",
+        "scores": {
+          "pros": null
+        },
+        "words": []
+      },
+      "pa_current": {
+        "http": 200,
+        "status": "Success",
+        "display": "雨が降ってます。",
+        "lexical": "雨 が 降っ て ます",
+        "scores": {
+          "acc": 74,
+          "flu": 86,
+          "comp": 83,
+          "pron": 79.9,
+          "pros": 82.6
+        },
+        "words": [
+          {
+            "word": "雨",
+            "acc": 85,
+            "err": "None",
+            "phonemes": [
+              [
+                "",
+                71
+              ],
+              [
+                "",
+                100
+              ],
+              [
+                "",
+                100
+              ],
+              [
+                "",
+                100
+              ]
+            ],
+            "syllables": [
+              [
+                "",
+                null,
+                86
+              ],
+              [
+                "",
+                null,
+                100
+              ]
+            ]
+          },
+          {
+            "word": "が",
+            "acc": 97,
+            "err": "None",
+            "phonemes": [
+              [
+                "",
+                97
+              ],
+              [
+                "",
+                97
+              ]
+            ],
+            "syllables": [
+              [
+                "",
+                null,
+                97
+              ]
+            ]
+          },
+          {
+            "word": "降っ",
+            "acc": 94,
+            "err": "None",
+            "phonemes": [
+              [
+                "",
+                94
+              ],
+              [
+                "",
+                94
+              ],
+              [
+                "",
+                94
+              ]
+            ],
+            "syllables": [
+              [
+                "",
+                null,
+                94
+              ],
+              [
+                "",
+                null,
+                94
+              ]
+            ]
+          },
+          {
+            "word": "て",
+            "acc": 88,
+            "err": "None",
+            "phonemes": [
+              [
+                "",
+                7
+              ],
+              [
+                "",
+                7
+              ]
+            ],
+            "syllables": [
+              [
+                "",
+                null,
+                7
+              ]
+            ]
+          },
+          {
+            "word": "い",
+            "acc": 0,
+            "err": "Omission",
+            "phonemes": [],
+            "syllables": []
+          },
+          {
+            "word": "ます",
+            "acc": 82,
+            "err": "None",
+            "phonemes": [
+              [
+                "",
+                0
+              ],
+              [
+                "",
+                95
+              ],
+              [
+                "",
+                88
+              ],
+              [
+                "",
+                80
+              ]
+            ],
+            "syllables": [
+              [
+                "",
+                null,
+                48
+              ],
+              [
+                "",
+                null,
+                83
+              ]
+            ]
+          }
+        ]
+      },
+      "pa_no_prosody_sapi": {
+        "http": 200,
+        "status": "Success",
+        "display": "雨が降ってます。",
+        "lexical": "雨 が 降っ て ます",
+        "scores": {
+          "acc": 74,
+          "flu": 86,
+          "comp": 83,
+          "pron": 78.2,
+          "pros": null
+        },
+        "words": [
+          {
+            "word": "雨",
+            "acc": 85,
+            "err": "None",
+            "phonemes": [
+              [
+                "",
+                71
+              ],
+              [
+                "",
+                100
+              ],
+              [
+                "",
+                100
+              ],
+              [
+                "",
+                100
+              ]
+            ],
+            "syllables": [
+              [
+                "",
+                null,
+                86
+              ],
+              [
+                "",
+                null,
+                100
+              ]
+            ]
+          },
+          {
+            "word": "が",
+            "acc": 97,
+            "err": "None",
+            "phonemes": [
+              [
+                "",
+                97
+              ],
+              [
+                "",
+                97
+              ]
+            ],
+            "syllables": [
+              [
+                "",
+                null,
+                97
+              ]
+            ]
+          },
+          {
+            "word": "降っ",
+            "acc": 94,
+            "err": "None",
+            "phonemes": [
+              [
+                "",
+                94
+              ],
+              [
+                "",
+                94
+              ],
+              [
+                "",
+                94
+              ]
+            ],
+            "syllables": [
+              [
+                "",
+                null,
+                94
+              ],
+              [
+                "",
+                null,
+                94
+              ]
+            ]
+          },
+          {
+            "word": "て",
+            "acc": 88,
+            "err": "None",
+            "phonemes": [
+              [
+                "",
+                7
+              ],
+              [
+                "",
+                7
+              ]
+            ],
+            "syllables": [
+              [
+                "",
+                null,
+                7
+              ]
+            ]
+          },
+          {
+            "word": "い",
+            "acc": 0,
+            "err": "Omission",
+            "phonemes": [],
+            "syllables": []
+          },
+          {
+            "word": "ます",
+            "acc": 82,
+            "err": "None",
+            "phonemes": [
+              [
+                "",
+                0
+              ],
+              [
+                "",
+                95
+              ],
+              [
+                "",
+                88
+              ],
+              [
+                "",
+                80
+              ]
+            ],
+            "syllables": [
+              [
+                "",
+                null,
+                48
+              ],
+              [
+                "",
+                null,
+                83
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    "mora_error": {
+      "note": "đọc あみ – sai mora",
+      "ssml": "あみが降っています",
+      "audio_bytes": 71644,
+      "stt": {
+        "http": 200,
+        "status": "Success",
+        "display": "雨が降っています。",
+        "lexical": "雨 が 降 って います",
+        "scores": {
+          "pros": null
+        },
+        "words": []
+      },
+      "pa_current": {
+        "http": 200,
+        "status": "Success",
+        "display": "雨が降っています。",
+        "lexical": "雨 が 降っ て い ます",
+        "scores": {
+          "acc": 90,
+          "flu": 84,
+          "comp": 100,
+          "pron": 89.1,
+          "pros": 87.6
+        },
+        "words": [
+          {
+            "word": "雨",
+            "acc": 79,
+            "err": "None",
+            "phonemes": [
+              [
+                "",
+                66
+              ],
+              [
+                "",
+                100
+              ],
+              [
+                "",
+                100
+              ],
+              [
+                "",
+                100
+              ]
+            ],
+            "syllables": [
+              [
+                "",
+                null,
+                86
+              ],
+              [
+                "",
+                null,
+                100
+              ]
+            ]
+          },
+          {
+            "word": "が",
+            "acc": 97,
+            "err": "None",
+            "phonemes": [
+              [
+                "",
+                72
+              ],
+              [
+                "",
+                100
+              ]
+            ],
+            "syllables": [
+              [
+                "",
+                null,
+                88
+              ]
+            ]
+          },
+          {
+            "word": "降っ",
+            "acc": 94,
+            "err": "None",
+            "phonemes": [
+              [
+                "",
+                94
+              ],
+              [
+                "",
+                94
+              ],
+              [
+                "",
+                94
+              ]
+            ],
+            "syllables": [
+              [
+                "",
+                null,
+                94
+              ],
+              [
+                "",
+                null,
+                94
+              ]
+            ]
+          },
+          {
+            "word": "て",
+            "acc": 88,
+            "err": "None",
+            "phonemes": [
+              [
+                "",
+                13
+              ],
+              [
+                "",
+                0
+              ]
+            ],
+            "syllables": [
+              [
+                "",
+                null,
+                6
+              ]
+            ]
+          },
+          {
+            "word": "い",
+            "acc": 94,
+            "err": "None",
+            "phonemes": [
+              [
+                "",
+                0
+              ],
+              [
+                "",
+                0
+              ]
+            ],
+            "syllables": [
+              [
+                "",
+                null,
+                0
+              ]
+            ]
+          },
+          {
+            "word": "ます",
+            "acc": 88,
+            "err": "None",
+            "phonemes": [
+              [
+                "",
+                0
+              ],
+              [
+                "",
+                93
+              ],
+              [
+                "",
+                88
+              ],
+              [
+                "",
+                79
+              ]
+            ],
+            "syllables": [
+              [
+                "",
+                null,
+                64
+              ],
+              [
+                "",
+                null,
+                82
+              ]
+            ]
+          }
+        ]
+      },
+      "pa_no_prosody_sapi": {
+        "http": 200,
+        "status": "Success",
+        "display": "雨が降っています。",
+        "lexical": "雨 が 降っ て い ます",
+        "scores": {
+          "acc": 90,
+          "flu": 84,
+          "comp": 100,
+          "pron": 88.4,
+          "pros": null
+        },
+        "words": [
+          {
+            "word": "雨",
+            "acc": 79,
+            "err": "None",
+            "phonemes": [
+              [
+                "",
+                66
+              ],
+              [
+                "",
+                100
+              ],
+              [
+                "",
+                100
+              ],
+              [
+                "",
+                100
+              ]
+            ],
+            "syllables": [
+              [
+                "",
+                null,
+                86
+              ],
+              [
+                "",
+                null,
+                100
+              ]
+            ]
+          },
+          {
+            "word": "が",
+            "acc": 97,
+            "err": "None",
+            "phonemes": [
+              [
+                "",
+                72
+              ],
+              [
+                "",
+                100
+              ]
+            ],
+            "syllables": [
+              [
+                "",
+                null,
+                88
+              ]
+            ]
+          },
+          {
+            "word": "降っ",
+            "acc": 94,
+            "err": "None",
+            "phonemes": [
+              [
+                "",
+                94
+              ],
+              [
+                "",
+                94
+              ],
+              [
+                "",
+                94
+              ]
+            ],
+            "syllables": [
+              [
+                "",
+                null,
+                94
+              ],
+              [
+                "",
+                null,
+                94
+              ]
+            ]
+          },
+          {
+            "word": "て",
+            "acc": 88,
+            "err": "None",
+            "phonemes": [
+              [
+                "",
+                13
+              ],
+              [
+                "",
+                0
+              ]
+            ],
+            "syllables": [
+              [
+                "",
+                null,
+                6
+              ]
+            ]
+          },
+          {
+            "word": "い",
+            "acc": 94,
+            "err": "None",
+            "phonemes": [
+              [
+                "",
+                0
+              ],
+              [
+                "",
+                0
+              ]
+            ],
+            "syllables": [
+              [
+                "",
+                null,
+                0
+              ]
+            ]
+          },
+          {
+            "word": "ます",
+            "acc": 88,
+            "err": "None",
+            "phonemes": [
+              [
+                "",
+                0
+              ],
+              [
+                "",
+                93
+              ],
+              [
+                "",
+                88
+              ],
+              [
+                "",
+                79
+              ]
+            ],
+            "syllables": [
+              [
+                "",
+                null,
+                64
+              ],
+              [
+                "",
+                null,
+                82
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    "pitch_only": {
+      "note": "đọc 飴 あめ – chỉ khác trọng âm cao độ",
+      "ssml": "飴が降っています",
+      "audio_bytes": 70444,
+      "stt": {
+        "http": 200,
+        "status": "Success",
+        "display": "雨が降っています。",
+        "lexical": "雨 が 降 って います",
+        "scores": {
+          "pros": null
+        },
+        "words": []
+      },
+      "pa_current": {
+        "http": 200,
+        "status": "Success",
+        "display": "雨が降ってます。",
+        "lexical": "雨 が 降っ て ます",
+        "scores": {
+          "acc": 74,
+          "flu": 87,
+          "comp": 83,
+          "pron": 82.4,
+          "pros": 93.9
+        },
+        "words": [
+          {
+            "word": "雨",
+            "acc": 85,
+            "err": "None",
+            "phonemes": [
+              [
+                "",
+                71
+              ],
+              [
+                "",
+                100
+              ],
+              [
+                "",
+                100
+              ],
+              [
+                "",
+                100
+              ]
+            ],
+            "syllables": [
+              [
+                "",
+                null,
+                86
+              ],
+              [
+                "",
+                null,
+                100
+              ]
+            ]
+          },
+          {
+            "word": "が",
+            "acc": 97,
+            "err": "None",
+            "phonemes": [
+              [
+                "",
+                97
+              ],
+              [
+                "",
+                97
+              ]
+            ],
+            "syllables": [
+              [
+                "",
+                null,
+                97
+              ]
+            ]
+          },
+          {
+            "word": "降っ",
+            "acc": 94,
+            "err": "None",
+            "phonemes": [
+              [
+                "",
+                94
+              ],
+              [
+                "",
+                94
+              ],
+              [
+                "",
+                94
+              ]
+            ],
+            "syllables": [
+              [
+                "",
+                null,
+                94
+              ],
+              [
+                "",
+                null,
+                94
+              ]
+            ]
+          },
+          {
+            "word": "て",
+            "acc": 88,
+            "err": "None",
+            "phonemes": [
+              [
+                "",
+                0
+              ],
+              [
+                "",
+                7
+              ]
+            ],
+            "syllables": [
+              [
+                "",
+                null,
+                6
+              ]
+            ]
+          },
+          {
+            "word": "い",
+            "acc": 0,
+            "err": "Omission",
+            "phonemes": [],
+            "syllables": []
+          },
+          {
+            "word": "ます",
+            "acc": 79,
+            "err": "None",
+            "phonemes": [
+              [
+                "",
+                0
+              ],
+              [
+                "",
+                86
+              ],
+              [
+                "",
+                88
+              ],
+              [
+                "",
+                77
+              ]
+            ],
+            "syllables": [
+              [
+                "",
+                null,
+                54
+              ],
+              [
+                "",
+                null,
+                81
+              ]
+            ]
+          }
+        ]
+      },
+      "pa_no_prosody_sapi": {
+        "http": 200,
+        "status": "Success",
+        "display": "雨が降ってます。",
+        "lexical": "雨 が 降っ て ます",
+        "scores": {
+          "acc": 74,
+          "flu": 87,
+          "comp": 83,
+          "pron": 78.4,
+          "pros": null
+        },
+        "words": [
+          {
+            "word": "雨",
+            "acc": 85,
+            "err": "None",
+            "phonemes": [
+              [
+                "",
+                71
+              ],
+              [
+                "",
+                100
+              ],
+              [
+                "",
+                100
+              ],
+              [
+                "",
+                100
+              ]
+            ],
+            "syllables": [
+              [
+                "",
+                null,
+                86
+              ],
+              [
+                "",
+                null,
+                100
+              ]
+            ]
+          },
+          {
+            "word": "が",
+            "acc": 97,
+            "err": "None",
+            "phonemes": [
+              [
+                "",
+                97
+              ],
+              [
+                "",
+                97
+              ]
+            ],
+            "syllables": [
+              [
+                "",
+                null,
+                97
+              ]
+            ]
+          },
+          {
+            "word": "降っ",
+            "acc": 94,
+            "err": "None",
+            "phonemes": [
+              [
+                "",
+                94
+              ],
+              [
+                "",
+                94
+              ],
+              [
+                "",
+                94
+              ]
+            ],
+            "syllables": [
+              [
+                "",
+                null,
+                94
+              ],
+              [
+                "",
+                null,
+                94
+              ]
+            ]
+          },
+          {
+            "word": "て",
+            "acc": 88,
+            "err": "None",
+            "phonemes": [
+              [
+                "",
+                0
+              ],
+              [
+                "",
+                7
+              ]
+            ],
+            "syllables": [
+              [
+                "",
+                null,
+                6
+              ]
+            ]
+          },
+          {
+            "word": "い",
+            "acc": 0,
+            "err": "Omission",
+            "phonemes": [],
+            "syllables": []
+          },
+          {
+            "word": "ます",
+            "acc": 79,
+            "err": "None",
+            "phonemes": [
+              [
+                "",
+                0
+              ],
+              [
+                "",
+                86
+              ],
+              [
+                "",
+                88
+              ],
+              [
+                "",
+                77
+              ]
+            ],
+            "syllables": [
+              [
+                "",
+                null,
+                54
+              ],
+              [
+                "",
+                null,
+                81
+              ]
+            ]
+          }
+        ]
+      }
+    }
+  }
+}
