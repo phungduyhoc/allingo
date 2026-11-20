@@ -38,8 +38,8 @@ API=https://api.allingo.vn; APP=https://app.allingo.vn; CMS=https://cms.allingo.
 
 ## 2. Phát hành một phiên bản
 
-1. Tag trên `main` (vd `v0.9.0-beta`) → *Deploy staging* chạy tự động; kiểm staging (smoke, E2E tay, ops:check).
-2. Actions → *Deploy production* → *Run workflow*: `version = v0.9.0-beta` (lần đầu `apply_infra = true`, `bootstrap_db_roles = true`).
+1. Tag trên `main` (vd `v1.0.0`) → *Deploy staging* chạy tự động; kiểm staging (smoke, E2E tay, ops:check).
+2. Actions → *Deploy production* → *Run workflow*: `version = v1.0.0` (lần đầu `apply_infra = true`, `bootstrap_db_roles = true`).
 3. **Duyệt 1 (migrate)**: đọc summary *Terraform plan* (không có destroy/replace ngoài dự kiến) + kết quả *Preflight*.
    Migration phải tương thích ngược – revision cũ vẫn nhận ≥ 50 % traffic trong canary.
 4. Canary chạy tự động; xem summary *Theo dõi canary* (health, 5xx). Lỗi → job *Rollback* tự đưa traffic về revision trước.

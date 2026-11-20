@@ -1,6 +1,6 @@
 {
   "name": "@allingo/mobile",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
   "description": "App Allingo iOS/Android (Expo, ADR-0018) – dùng chung @allingo/schemas, api-client, i18n, fsrs; đăng nhập bearer, không IAP",
   "main": "expo-router/entry",

@@ -8,7 +8,7 @@
 # Chạy trên Linux/WSL có Docker (BuildKit) + pnpm, tại repo đã `pnpm i`:
 #   bash infra/windows/build.sh
 # Biến tuỳ chọn:
-#   VERSION=0.9.0-beta   phiên bản hiển thị trên bộ cài
+#   VERSION=1.0.0   phiên bản hiển thị trên bộ cài
 #   SKIP_IMAGES=1        dùng lại image allingo-api:win-demo + web standalone đã build (chỉ dựng lại dữ liệu + rootfs + bộ cài)
 #   SKIP_WEB=1           build lại image api nhưng dùng lại web standalone (dist/windows/work/web)
 #   SKIP_SEED=1          dùng lại dist/windows/work/stage/allingo.dump + storage đã có
@@ -24,7 +24,7 @@ HERE="$ROOT/infra/windows"
 OUT="$ROOT/dist/windows"
 WORK="$OUT/work"
 STAGE="$WORK/stage"
-VERSION="${VERSION:-0.9.0-beta}"
+VERSION="${VERSION:-1.0.0}"
 TAG=win-demo
 WEB_PORT=3100
 API_PORT=4100

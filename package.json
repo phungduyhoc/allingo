@@ -2,7 +2,7 @@
   "name": "allingo",
   "private": true,
   "type": "module",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "Allingo — Ngoại ngữ cho tất cả: nền tảng luyện thi AI cho TOEIC, IELTS, JLPT, HSK",
   "packageManager": "pnpm@10.28.0",
   "engines": {

@@ -16,7 +16,7 @@ Mọi nhà cung cấp ngoài chạy giả lập, nên không cần mạng và kh
 Yêu cầu: Linux hoặc WSL có Docker (BuildKit) và pnpm, repo đã chạy `pnpm i`. Docker cần mạng ở lần đầu để tải image nền.
 
 ```bash
-bash infra/windows/build.sh                  # → dist/windows/Allingo-Setup-0.9.0-beta.exe (+ .sha256)
+bash infra/windows/build.sh                  # → dist/windows/Allingo-Setup-1.0.0.exe (+ .sha256)
 ```
 
 Thời gian lần đầu khoảng 20–30 phút.
@@ -60,7 +60,7 @@ Bộ cài chưa ký số, nên SmartScreen sẽ cảnh báo. Bấm **Thêm thôn
 | Gỡ | Settings › Apps › Allingo (bản dùng thử) › Uninstall – xoá distro và toàn bộ dữ liệu dùng thử |
 
 Cài và gỡ im lặng (dùng cho kiểm thử):
-- Cài: `cmd /c start "" /wait Allingo-Setup-0.9.0-beta.exe /S /D=E:\Allingo`. `/D` phải là tham số cuối, không đặt trong dấu nháy. Lúc kiểm thử, gọi qua `Start-Process -ArgumentList` của PowerShell 5.1 thì cửa sổ cài đặt vẫn hiện lên.
+- Cài: `cmd /c start "" /wait Allingo-Setup-1.0.0.exe /S /D=E:\Allingo`. `/D` phải là tham số cuối, không đặt trong dấu nháy. Lúc kiểm thử, gọi qua `Start-Process -ArgumentList` của PowerShell 5.1 thì cửa sổ cài đặt vẫn hiện lên.
 - Gỡ: `cmd /c start "" /wait "<thư mục>\Uninstall.exe" /S`.
 
 Số đo khi cài trên máy dev (Windows 11, WSL 2.7, cài lên ổ USB HDD):

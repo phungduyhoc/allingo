@@ -2,7 +2,7 @@
 ; Bộ cài dùng thử Allingo cho Windows (ADR-0053) – makensis 3.11, đích amd64-unicode.
 ; Nhập distro WSL2 "Allingo" từ rootfs.tar.gz (infra/windows/build.sh), tạo shortcut + uninstaller.
 ; Cài theo người dùng (không cần quyền admin; chỉ bật WSL lần đầu mới cần).
-;   makensis -DVERSION=0.9.0-beta -DOUTFILE=Allingo-Setup-0.9.0-beta.exe setup.nsi
+;   makensis -DVERSION=1.0.0 -DOUTFILE=Allingo-Setup-1.0.0.exe setup.nsi
 ; Cài im lặng: Allingo-Setup-<ver>.exe /S [/D=E:\Allingo]   (/D là tham số cuối, không đặt trong dấu nháy)
 ; =============================================================================
 Unicode true
@@ -16,7 +16,7 @@ ManifestDPIAware true
 !include "x64.nsh"
 
 !ifndef VERSION
-  !define VERSION "0.9.0-beta"
+  !define VERSION "1.0.0"
 !endif
 !ifndef OUTFILE
   !define OUTFILE "Allingo-Setup-${VERSION}.exe"
@@ -67,7 +67,7 @@ Var BestFree
 
 !insertmacro MUI_LANGUAGE "Vietnamese"
 
-VIProductVersion "0.9.0.0"
+VIProductVersion "1.0.0.0"
 VIAddVersionKey /LANG=${LANG_VIETNAMESE} "ProductName" "Allingo"
 VIAddVersionKey /LANG=${LANG_VIETNAMESE} "ProductVersion" "${VERSION}"
 VIAddVersionKey /LANG=${LANG_VIETNAMESE} "FileVersion" "${VERSION}"

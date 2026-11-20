@@ -1,4 +1,4 @@
-# Runbook: phát hành beta `v0.9.0-beta` (Đợt 6 – #25)
+# Runbook: phát hành `v1.0.0` – ra mắt chính thức (năm ra mắt miễn phí – ADR-0055)
 
 Thứ tự đề xuất – mỗi bước cần chủ dự án đồng ý (push, cấu hình repo, chi phí cloud). Liên quan: [deploy-staging](deploy-staging.md),
 [deploy-production](deploy-production.md), [credentials](credentials.md), [load-test](load-test.md), [beta-ops](beta-ops.md),
@@ -33,21 +33,23 @@ không tự duyệt), chỉ tag `v*` (staging thêm `main`).
 ## 3. Staging
 
 1. Bootstrap Azure + GitHub Variables/Secrets (README Terraform, deploy-staging §1) – cần subscription + ngân sách (≈ 115–200 USD/tháng).
-2. Tag thử `v0.9.0-beta.1` trên `main` → *Deploy staging* (apply_infra lần đầu, bootstrap_db_roles) → smoke + job `opscheck`.
+2. Tag thử `v1.0.0-rc.1` trên `main` → *Deploy staging* (apply_infra lần đầu, bootstrap_db_roles) → smoke + job `opscheck`.
 3. Credential T2 theo [credentials](credentials.md) cho tới khi `ops:check` không còn LỖI ở mục bắt buộc; rồi bỏ `continue-on-error` của
    job `opscheck` trong `deploy-staging.yml` (S224).
 4. CMS: `payload migrate` (migration tới `d1_lesson_step_types` – không đổi từ Đợt 1) + `pnpm db:seed --set core` (T11).
 5. Đo: Lighthouse (`lighthouse.yml` tự chạy sau deploy), k6 5.000 VU ([load-test](load-test.md)), SLO 2 tuần (dashboard API SLO).
 
-## 4. Beta kín (T7)
+## 4. Beta kín (T7) – bỏ qua ở v1.0 (ADR-0055)
 
-`ff.growth.beta_gate` bật, mời theo đợt ([beta-ops](beta-ops.md)); 300 người dùng, 2 tuần; điền `GATE-2-report.md` bằng số thật
-(`pnpm report:beta`). Bản dịch ja/ko/th giữ tắt (`NEXT_PUBLIC_UI_LOCALES=vi,en`) tới khi người bản ngữ duyệt.
+Chủ dự án quyết định ra mắt chính thức 1.0 không qua beta kín 300 người: `ff.growth.beta_gate` giữ TẮT, mọi người đăng ký tự do,
+toàn bộ tính năng miễn phí trong năm ra mắt (`ff.billing.launch_access`, hết hạn theo `ends_at`). Số liệu thay GATE-2 lấy từ
+dashboard sau ra mắt. Bản dịch ja/ko/th giữ tắt (`NEXT_PUBLIC_UI_LOCALES=vi,en`) tới khi người bản ngữ duyệt.
 
 ## 5. Production
 
-Điều kiện: ADR-0023 được chấp thuận (pháp chế NĐ 53/2022), ngân sách production (≈ 700–1.100 USD/tháng), văn bản pháp lý đã duyệt
-(T6), GATE-2 đạt. Tag `v0.9.0-beta` → *Deploy production* ([deploy-production](deploy-production.md)).
+Điều kiện: hạ tầng production đã chọn (ADR-0023 Azure hoặc VPS – cần ADR riêng), credential thật (T2), cờ năm ra mắt bật với
+`ends_at` đúng, `ff.billing.checkout` tắt. Văn bản pháp lý hiển thị bản chính thức theo quyết định chủ dự án (ADR-0055 – chưa qua
+luật sư, S131). Tag `v1.0.0` → *Deploy production* ([deploy-production](deploy-production.md)).
 
 ## 6. Sau phát hành
 

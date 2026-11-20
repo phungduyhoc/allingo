@@ -18,7 +18,7 @@ ManifestDPIAware true
 !include "FileFunc.nsh"
 
 !ifndef VERSION
-  !define VERSION "0.9.0-beta"
+  !define VERSION "1.0.0"
 !endif
 !ifndef OUTFILE
   !define OUTFILE "Allingo.exe"
@@ -38,7 +38,7 @@ RequestExecutionLevel user
 SilentInstall silent
 SetCompressor /FINAL lzma
 
-VIProductVersion "0.9.0.0"
+VIProductVersion "1.0.0.0"
 VIAddVersionKey /LANG=1033 "ProductName" "Allingo"
 VIAddVersionKey /LANG=1033 "ProductVersion" "${VERSION}"
 VIAddVersionKey /LANG=1033 "FileVersion" "${VERSION}"

@@ -3,11 +3,12 @@
     "name": "Allingo",
     "slug": "allingo",
     "scheme": "allingo",
-    "version": "0.1.0",
+    "version": "1.0.0",
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
     "ios": {
       "bundleIdentifier": "vn.allingo.app",
+      "buildNumber": "1",
       "supportsTablet": true,
       "infoPlist": {
         "NSMicrophoneUsageDescription": "Allingo dùng micro để ghi âm bài Speaking và luyện phát âm khi bạn bấm ghi âm."
@@ -15,6 +16,7 @@
     },
     "android": {
       "package": "vn.allingo.app",
+      "versionCode": 1,
       "permissions": ["RECORD_AUDIO"]
     },
     "plugins": [
