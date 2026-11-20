@@ -5,6 +5,7 @@ import { type DbOrTx } from '../../shared/db/db.module.js';
 import { InsufficientCredits, NotFound } from '../../shared/http/errors.js';
 import { CreditService } from './credit.service.js';
 import { EntitlementService } from './entitlement.service.js';
+import { LaunchAccessService } from './launch-access.service.js';
 
 const { billingSubscriptions, billingPlans, billingEntitlements, billingCreditBalances, billingCreditLedger } = schema;
 
@@ -14,6 +15,14 @@ export interface SeatSummary {
   seats: number;
   /** Hạn muộn nhất của các subscription ghế đang chạy (null = chưa có ghế) */
   valid_to: string | null;
+}
+
+/** v1.2 – R1: số ghế được dùng = max(ghế trả phí, ghế miễn phí năm ra mắt) – kiểm khi mời/nhận lời mời học viên */
+export interface SeatAllowance extends SeatSummary {
+  /** Ghế theo hợp đồng/báo giá đã trả (seatSummary) */
+  paid_seats: number;
+  /** `launch` khi ghế năm ra mắt lớn hơn ghế trả phí */
+  source: 'paid' | 'launch';
 }
 
 /**
@@ -29,7 +38,21 @@ export class OrgBillingService {
   constructor(
     private readonly credits: CreditService,
     private readonly entitlements: EntitlementService,
+    private readonly launch: LaunchAccessService,
   ) {}
+
+  /**
+   * v1.2 – R1 (năm ra mắt): tổ chức dùng miễn phí tới `org_seats` ghế (mặc định 200) không cần báo giá/thanh toán, hạn = ends_at;
+   * học viên có Pro nhờ năm ra mắt (không cấp entitlement `org` cho ghế miễn phí – syncLearner chỉ theo ghế trả phí). Ghế trả phí
+   * lớn hơn → dùng ghế trả phí. Sau ends_at → chỉ ghế trả phí (học viên đã vào vẫn là thành viên, lời mời mới bị chặn khi vượt ghế).
+   */
+  async seatAllowance(tx: DbOrTx, orgId: string): Promise<SeatAllowance> {
+    const paid = await this.seatSummary(tx, orgId);
+    const launch = await this.launch.forOrg(orgId);
+    if (!launch || launch.orgSeats <= paid.seats) return { ...paid, paid_seats: paid.seats, source: 'paid' };
+    const end = launch.endsAt.toISOString();
+    return { seats: launch.orgSeats, valid_to: paid.valid_to && paid.valid_to > end ? paid.valid_to : end, paid_seats: paid.seats, source: 'launch' };
+  }
 
   async seatSummary(tx: DbOrTx, orgId: string): Promise<SeatSummary> {
     const [r] = await tx

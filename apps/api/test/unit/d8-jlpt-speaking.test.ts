@@ -128,12 +128,13 @@ describe('D8 – đề luyện nói JLPT từ catalog', () => {
 });
 
 describe('D8 – cờ ra mắt tối ff.grading.speaking_cjk', () => {
-  it('công khai; mặc định bật ở development/test, tắt ở staging/production; cờ khác không đổi', () => {
+  // v1.2 – R1 (bản 1.0 năm ra mắt, quyết định chủ sản phẩm): luyện nói tiếng Nhật/Trung + 4 chương trình mở cả staging/production
+  it('công khai; mặc định bật ở mọi môi trường từ v1.2 – R1 (D8: tắt ở staging/production); cờ khác không đổi', () => {
     expect(PUBLIC_FLAG_KEYS).toContain('ff.grading.speaking_cjk');
-    expect(FLAG_FALLBACKS['ff.grading.speaking_cjk']).toBe(false);
+    expect(FLAG_FALLBACKS['ff.grading.speaking_cjk']).toBe(true);
     expect(DEV_FLAG_FALLBACKS['ff.grading.speaking_cjk']).toBe(true);
-    expect(['development', 'test', 'staging', 'production'].map((e) => flagFallback('ff.grading.speaking_cjk', e))).toEqual([true, true, false, false]);
-    expect(flagFallback('ff.catalog.program.jlpt', 'development')).toBe(false);
+    expect(['development', 'test', 'staging', 'production'].map((e) => flagFallback('ff.grading.speaking_cjk', e))).toEqual([true, true, true, true]);
+    expect(flagFallback('ff.catalog.program.jlpt', 'development')).toBe(true);
     expect(flagFallback('ff.ai.explain', 'production')).toBe(true);
     expect(flagFallback('ff.unknown.key', 'production')).toBe(true);
   });

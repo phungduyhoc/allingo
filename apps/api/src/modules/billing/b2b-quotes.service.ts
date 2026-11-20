@@ -9,12 +9,14 @@ import { DbService, type DbOrTx } from '../../shared/db/db.module.js';
 import { AuditService } from '../../shared/events/audit.service.js';
 import { OutboxService } from '../../shared/events/outbox.service.js';
 import { decodeCursor, encodeCursor } from '../../shared/http/cursor.js';
-import { Conflict, NotFound } from '../../shared/http/errors.js';
+import { Conflict, FeatureDisabled, NotFound } from '../../shared/http/errors.js';
 import { getLogger } from '../../shared/telemetry/logger.js';
 import { buildSimplePdf } from './invoices/minimal-pdf.js';
 import { stripVietnamese } from './invoices/einvoice-provider.js';
 import { B2B_SEAT_PLAN_CODE, OrgBillingService } from './org-billing.service.js';
 import { addMonths } from './subscription-periods.js';
+import { FeatureFlagService } from './feature-flags.service.js';
+import { CHECKOUT_FLAG } from './orders.service.js';
 
 const { billingB2BQuotes, billingPlans, billingPrices, billingOrders, billingSubscriptions, iamOrganizations, iamUsers } = schema;
 export type QuoteRow = typeof billingB2BQuotes.$inferSelect;
@@ -42,7 +44,16 @@ export class B2BQuotesService {
     private readonly orgBilling: OrgBillingService,
     private readonly outbox: OutboxService,
     private readonly audit: AuditService,
+    private readonly flags: FeatureFlagService,
   ) {}
+
+  /**
+   * v1.2 – R1: báo giá dẫn tới thanh toán (lập/gửi/chấp thuận, job gia hạn) chỉ chạy khi bật bán hàng `ff.billing.checkout` – năm ra mắt
+   * tắt checkout → 503 `feature_disabled` (tổ chức dùng ghế miễn phí – OrgBillingService.seatAllowance).
+   */
+  async assertCheckout(userId: string | null): Promise<void> {
+    if (!(await this.flags.isEnabled(CHECKOUT_FLAG, { userId }))) throw new FeatureDisabled(CHECKOUT_FLAG);
+  }
 
   private now(): Date {
     return new Date(this.clock.now());
@@ -71,6 +82,7 @@ export class B2BQuotesService {
   }
 
   async create(tx: DbOrTx, orgId: string, actorId: string | null, input: B2BQuoteCreateInput & { renewalOf?: string | null }): Promise<QuoteRow> {
+    if (actorId) await this.assertCheckout(actorId);
     const [org] = await tx.select({ id: iamOrganizations.id }).from(iamOrganizations).where(eq(iamOrganizations.id, orgId)).limit(1);
     if (!org) throw new NotFound('organization', orgId);
     const now = this.now();
@@ -137,6 +149,7 @@ export class B2BQuotesService {
   }
 
   async send(tx: DbOrTx, quoteId: string, actorId: string): Promise<QuoteRow> {
+    await this.assertCheckout(actorId);
     const q = await this.lock(tx, quoteId);
     if (q.status !== 'draft') throw new Conflict('Only draft quotes can be sent', { reason: 'quote_not_draft', status: q.status });
     const now = this.now();
@@ -166,6 +179,7 @@ export class B2BQuotesService {
    * hàng của người chấp thuận (gói b2b_seat, quantity = ghế, tổng = báo giá, hạn thanh toán = hạn báo giá). Idempotent.
    */
   async accept(tx: DbOrTx, orgId: string, quoteId: string, userId: string, input: B2BQuoteAcceptInput): Promise<QuoteRow> {
+    await this.assertCheckout(userId);
     const [q] = await tx.select().from(billingB2BQuotes).where(and(eq(billingB2BQuotes.id, quoteId), eq(billingB2BQuotes.orgId, orgId))).limit(1).for('update');
     if (!q || q.status === 'draft') throw new NotFound('quote', quoteId);
     if (q.status === 'accepted' || q.status === 'paid') return q;
@@ -251,6 +265,8 @@ export class B2BQuotesService {
    * ngày hết ghế (≥ 3 ngày). Unique index `ux_b2b_quotes_renewal` chặn tạo trùng giữa các replica.
    */
   async createRenewals(now: Date = this.now()): Promise<number> {
+    // v1.2 – R1: chưa bán hàng (checkout tắt) → không tạo báo giá gia hạn (tổ chức dùng ghế miễn phí năm ra mắt)
+    if (!(await this.flags.isEnabled(CHECKOUT_FLAG, {}))) return 0;
     return this.dbs.withRls({ role: 'service' }, async (tx) => {
       const horizon = new Date(now.getTime() + this.env.B2B_RENEWAL_DAYS * DAY);
       const subs = await tx

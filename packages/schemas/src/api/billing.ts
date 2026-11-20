@@ -26,6 +26,58 @@ export const SUBSCRIPTION_REMINDER_DAYS = [7, 3, 1] as const;
 /** Số tiền tối thiểu cổng chấp nhận (VND) sau giảm giá */
 export const MIN_PAYABLE_VND = 10_000;
 
+// ----------------------------------------------------------------------------- v1.2 – R1: năm ra mắt (launch year)
+/**
+ * v1.2 – R1 (năm ra mắt): mọi tài khoản đăng ký (không phải khách) dùng trọn bộ tính năng Pro miễn phí tới một mốc `ends_at` chung,
+ * sau đó quay về quy tắc Free/Pro thường. Bật/tắt + cấu hình bằng cờ `ff.billing.launch_access` (`rules.config`); cấu hình thiếu
+ * `ends_at` → env `LAUNCH_ACCESS_ENDS_AT` (mặc định LAUNCH_ACCESS_DEFAULT_ENDS_AT). Server quyết định (GET /me/entitlements).
+ */
+export const LAUNCH_ACCESS_FLAG = 'ff.billing.launch_access';
+export const LAUNCH_ACCESS_DEFAULT_ENDS_AT = '2027-11-30T23:59:59+07:00';
+/** Gói Pro áp cho năm ra mắt (quota theo `plan_kind`, tính năng theo `reference_plan`, credit tháng, ghế B2B miễn phí/tổ chức) */
+export const LAUNCH_ACCESS_DEFAULTS = { plan_kind: 'yearly', reference_plan: 'combo_all_yearly', monthly_credits: 5000, org_seats: 200 } as const;
+/** `plan_kind` hợp lệ của năm ra mắt (gói Pro có dòng quota) */
+export const LAUNCH_PLAN_KINDS = ['monthly', 'yearly', 'lifetime', 'combo'] as const;
+export type LaunchPlanKind = (typeof LAUNCH_PLAN_KINDS)[number];
+
+const launchEndsAtSchema = z.iso.datetime({ offset: true });
+
+/** Cấu hình khi GHI (PUT /admin/flags/ff.billing.launch_access → `rules.config`) – kiểm chặt kiểu, trường lạ giữ nguyên */
+export const launchAccessConfigInputSchema = z.looseObject({
+  ends_at: launchEndsAtSchema.optional(),
+  plan_kind: z.enum(LAUNCH_PLAN_KINDS).optional(),
+  reference_plan: z.string().trim().min(1).max(64).optional(),
+  monthly_credits: z.number().int().min(0).max(100_000).optional(),
+  org_seats: z.number().int().min(0).max(100_000).optional(),
+});
+export type LaunchAccessConfigInput = z.infer<typeof launchAccessConfigInputSchema>;
+
+/**
+ * Cấu hình khi ĐỌC (server): khoan dung – trường thiếu/sai kiểu → mặc định (không làm hỏng entitlement của mọi người vì một lỗi
+ * nhập ở admin); `ends_at` thiếu/sai → undefined (server dùng env LAUNCH_ACCESS_ENDS_AT).
+ */
+export const launchAccessConfigSchema = z.object({
+  ends_at: launchEndsAtSchema.optional().catch(undefined),
+  plan_kind: z.enum(LAUNCH_PLAN_KINDS).default(LAUNCH_ACCESS_DEFAULTS.plan_kind).catch(LAUNCH_ACCESS_DEFAULTS.plan_kind),
+  reference_plan: z.string().trim().min(1).max(64).default(LAUNCH_ACCESS_DEFAULTS.reference_plan).catch(LAUNCH_ACCESS_DEFAULTS.reference_plan),
+  monthly_credits: z.number().int().min(0).max(100_000).default(LAUNCH_ACCESS_DEFAULTS.monthly_credits).catch(LAUNCH_ACCESS_DEFAULTS.monthly_credits),
+  org_seats: z.number().int().min(0).max(100_000).default(LAUNCH_ACCESS_DEFAULTS.org_seats).catch(LAUNCH_ACCESS_DEFAULTS.org_seats),
+});
+export type LaunchAccessConfig = z.infer<typeof launchAccessConfigSchema>;
+
+/** Đọc `rules.config` của cờ năm ra mắt (không bao giờ ném lỗi – cấu hình hỏng → mặc định) */
+export function parseLaunchAccessConfig(raw: unknown): LaunchAccessConfig {
+  const r = launchAccessConfigSchema.safeParse(raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {});
+  return r.success ? r.data : launchAccessConfigSchema.parse({});
+}
+
+/**
+ * v1.2 – R1: nguồn quyền hiện hành của người dùng cho một chương trình (GET /me/entitlements `access_source`):
+ * subscription (gói trả phí/dùng thử) · org (ghế B2B) · promo (tặng/admin) · launch (năm ra mắt – không có quyền thật) · free.
+ */
+export const ACCESS_SOURCES = ['subscription', 'org', 'promo', 'launch', 'free'] as const;
+export type AccessSource = (typeof ACCESS_SOURCES)[number];
+
 /** Trọng số chữ số kiểm tra MST Việt Nam (9 chữ số đầu; chữ số thứ 10 = 10 − (Σ mod 11), Σ mod 11 = 0 → không hợp lệ) */
 const VN_TAX_CODE_WEIGHTS = [31, 29, 23, 19, 17, 13, 7, 5, 3] as const;
 

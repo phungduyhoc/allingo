@@ -36,7 +36,8 @@ export class CatalogController {
     const userId = req.user?.id ?? null;
     return this.catalog.programs(async (program) => {
       const flag = programDef(program)?.launch_flag ?? null;
-      return flag === null || this.flags.isEnabled(flag, { userId, program }, false);
+      // v1.2 – R1: cờ chưa có dòng DB → mặc định theo môi trường (production BẬT cả 4 chương trình)
+      return flag === null || this.flags.isEnabled(flag, { userId, program });
     });
   }
 

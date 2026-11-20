@@ -45,10 +45,19 @@ export interface ProgramTargetDef {
   levels: readonly string[];
 }
 
+/**
+ * v1.2 – R1: độ hoàn thiện nội dung của chương trình khi ra mắt – `stable` (TOEIC, IELTS: đủ đề/bài học, đã chạy thật) | `preview`
+ * (JLPT, HSK: mở cho mọi người trong năm ra mắt nhưng nội dung còn bổ sung – web gắn nhãn "xem trước"). Không ảnh hưởng quyền/cờ.
+ */
+export const PROGRAM_CONTENT_STATUSES = ['stable', 'preview'] as const;
+export type ProgramContentStatus = (typeof PROGRAM_CONTENT_STATUSES)[number];
+
 export interface ProgramDef {
   code: ProgramCode;
   /** Giai đoạn roadmap: GĐ1 TOEIC L&R, GĐ2 IELTS, GĐ3 JLPT/HSK */
   phase: 1 | 2 | 3;
+  /** v1.2 – R1: stable | preview (GET /programs `content_status`) */
+  content_status: ProgramContentStatus;
   /**
    * Cờ ra mắt chương trình (`ff.catalog.program.<code>` – PUBLIC_FLAG_KEYS). null = luôn mở (TOEIC). Chương trình "có thể học"
    * khi cờ bật VÀ có ít nhất một đề đã phát hành; còn lại hiển thị "sắp ra mắt" + danh sách chờ (A242).
@@ -138,6 +147,7 @@ export const PROGRAM_REGISTRY: Readonly<Record<ProgramCode, ProgramDef>> = {
   toeic: {
     code: 'toeic',
     phase: 1,
+    content_status: 'stable',
     launch_flag: null,
     target_language: 'en',
     skills: ['listening', 'reading', 'speaking', 'writing'],
@@ -153,6 +163,7 @@ export const PROGRAM_REGISTRY: Readonly<Record<ProgramCode, ProgramDef>> = {
   ielts: {
     code: 'ielts',
     phase: 2,
+    content_status: 'stable',
     launch_flag: 'ff.catalog.program.ielts',
     target_language: 'en',
     skills: ['listening', 'reading', 'writing', 'speaking'],
@@ -168,6 +179,7 @@ export const PROGRAM_REGISTRY: Readonly<Record<ProgramCode, ProgramDef>> = {
   jlpt: {
     code: 'jlpt',
     phase: 3,
+    content_status: 'preview',
     launch_flag: 'ff.catalog.program.jlpt',
     target_language: 'ja',
     skills: ['language_knowledge', 'reading', 'listening'],
@@ -191,6 +203,7 @@ export const PROGRAM_REGISTRY: Readonly<Record<ProgramCode, ProgramDef>> = {
   hsk: {
     code: 'hsk',
     phase: 3,
+    content_status: 'preview',
     launch_flag: 'ff.catalog.program.hsk',
     target_language: 'zh',
     // D8: + speaking (HSKK – kỳ thi nói riêng của HSK, Sơ cấp/Trung cấp): đề HSKK theo bước, thang 0–100 ước tính riêng

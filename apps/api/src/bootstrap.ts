@@ -90,7 +90,7 @@ export function buildOpenApiDocument(app: NestFastifyApplication): OpenAPIObject
   const config = new DocumentBuilder()
     .setTitle('Allingo API')
     .setDescription('Allingo – Ngoại ngữ cho tất cả. Hợp đồng v1 (xuất từ NestJS; nguồn sự thật: docs/spec/allingo-openapi.yaml).')
-    .setVersion('1.0.0')
+    .setVersion('1.2.0')
     .addServer('https://api.allingo.vn/v1', 'Production')
     .addServer('https://api.stg.allingo.vn/v1', 'Staging')
     .addServer(`http://localhost:4000/${API_PREFIX}`, 'Local')

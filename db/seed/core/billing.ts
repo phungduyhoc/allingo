@@ -9,7 +9,7 @@ import {
   iamRoles,
   learnBadges,
 } from '../../drizzle/schema/index.js';
-import { DEFAULT_QUOTAS, FEATURE_CODES } from '@allingo/schemas';
+import { DEFAULT_QUOTAS, FEATURE_CODES, LAUNCH_ACCESS_DEFAULT_ENDS_AT, LAUNCH_ACCESS_DEFAULTS, LAUNCH_ACCESS_FLAG } from '@allingo/schemas';
 
 /** Gói & giá theo PRD mục 4 (VND). Giá là số tạm cho dev/beta, chỉnh trong admin trước khi bán. */
 type PlanSeed = {
@@ -202,6 +202,15 @@ const REFERRAL_FLAG_RULES = {
   },
 };
 
+/**
+ * v1.2 – R1: cấu hình năm ra mắt (`ff.billing.launch_access.rules.config`) – mọi tài khoản dùng Pro miễn phí tới `ends_at`; hạn mức
+ * `plan_kind`, tính năng của `reference_plan`, credit tháng `monthly_credits`, ghế B2B miễn phí `org_seats`. Admin đổi bằng
+ * PUT /admin/flags (seed không ghi đè DB đã có).
+ */
+export const LAUNCH_ACCESS_FLAG_RULES = {
+  config: { ends_at: LAUNCH_ACCESS_DEFAULT_ENDS_AT, ...LAUNCH_ACCESS_DEFAULTS },
+};
+
 const FLAGS: Array<{ key: string; enabled: boolean; rules?: Record<string, unknown> }> = [
   { key: 'ff.ai.explain', enabled: true },
   // Đợt 5: kill-switch voice realtime (tắt nhanh khi chi phí/sự cố nhà cung cấp – ADR-0049)
@@ -209,16 +218,21 @@ const FLAGS: Array<{ key: string; enabled: boolean; rules?: Record<string, unkno
   { key: 'ff.ai.tutor', enabled: true },
   // S12: chẩn đoán AI chạy từ S5 (gating ai_diagnose = Pro) – bật mặc định cho DB mới; kill-switch qua PUT /admin/flags
   { key: 'ff.ai.diagnose', enabled: true },
-  // S7: checkout bật mặc định cho DB mới (seed onConflictDoNothing – DB đã có giữ giá trị hiện tại); tắt bằng PUT /admin/flags
-  { key: 'ff.billing.checkout', enabled: true },
+  // v1.2 – R1 (bản 1.0 năm ra mắt): chưa bán gói – checkout TẮT cho DB mới (seed onConflictDoNothing – DB đã có giữ giá trị hiện
+  // tại); bật lại bằng PUT /admin/flags/ff.billing.checkout khi bắt đầu thu phí (mã cổng thanh toán giữ nguyên)
+  { key: 'ff.billing.checkout', enabled: false },
+  // v1.2 – R1: năm ra mắt bật cho DB mới (DB đã có cờ giữ cấu hình admin đã sửa)
+  { key: LAUNCH_ACCESS_FLAG, enabled: true, rules: LAUNCH_ACCESS_FLAG_RULES },
   // S8: referral bật mặc định cho DB mới (DB đã có giữ giá trị – bật bằng PUT /admin/flags/ff.growth.referral)
   { key: 'ff.growth.referral', enabled: true, rules: REFERRAL_FLAG_RULES },
   { key: 'ff.growth.beta_gate', enabled: false },
   // S9: lộ trình bật mặc định cho DB mới (DB đã có giữ giá trị – bật bằng PUT /admin/flags/ff.learning.study_plan, A145)
   { key: 'ff.learning.study_plan', enabled: true },
-  { key: 'ff.catalog.program.ielts', enabled: false },
-  { key: 'ff.catalog.program.jlpt', enabled: false },
-  { key: 'ff.catalog.program.hsk', enabled: false },
+  // v1.2 – R1: mở cả 4 chương trình (JLPT/HSK nội dung "xem trước" – registry content_status) + luyện nói tiếng Nhật/Trung
+  { key: 'ff.catalog.program.ielts', enabled: true },
+  { key: 'ff.catalog.program.jlpt', enabled: true },
+  { key: 'ff.catalog.program.hsk', enabled: true },
+  { key: 'ff.grading.speaking_cjk', enabled: true },
 ];
 
 /**

@@ -50,29 +50,37 @@ export const PUBLIC_FLAG_KEYS = [
   'ff.catalog.program.hsk',
   /** D8: ra mắt tối luyện nói JLPT + chấm shadowing/phát âm tiếng Nhật/Trung (GET /programs/jlpt/speaking-tasks, POST /submissions jlpt_*, /shadowing/score, /pronunciation/score ja-JP|zh-CN) */
   'ff.grading.speaking_cjk',
+  /** v1.2 – R1: năm ra mắt – mọi tài khoản dùng Pro miễn phí tới `ends_at` (GET /flags: true chỉ khi cờ bật VÀ chưa qua ends_at) */
+  'ff.billing.launch_access',
 ] as const;
 
-/** Giá trị mặc định khi cờ chưa có trong DB (kill-switch mặc định BẬT tính năng) – production/staging */
+/**
+ * Giá trị mặc định khi cờ chưa có trong DB (kill-switch mặc định BẬT tính năng) – production/staging.
+ * v1.2 – R1 (bản 1.0 năm ra mắt): mở cả 4 chương trình + luyện nói tiếng Nhật/Trung, bật năm ra mắt; checkout TẮT (chưa bán gói –
+ * mã cổng thanh toán giữ nguyên cho giai đoạn trả phí).
+ */
 export const FLAG_FALLBACKS: Record<string, boolean> = {
   'ff.ai.explain': true,
   'ff.ai.tutor': true,
   'ff.ai.diagnose': true,
-  'ff.billing.checkout': true,
+  'ff.billing.checkout': false,
+  'ff.billing.launch_access': true,
   'ff.growth.referral': true,
   'ff.learning.study_plan': true,
   'ff.grading.writing': true,
   'ff.grading.speaking': true,
   'ff.speech.shadowing': true,
   'ff.ai.voice_realtime': true,
-  'ff.catalog.program.ielts': false,
-  'ff.catalog.program.jlpt': false,
-  'ff.catalog.program.hsk': false,
-  'ff.grading.speaking_cjk': false,
+  'ff.catalog.program.ielts': true,
+  'ff.catalog.program.jlpt': true,
+  'ff.catalog.program.hsk': true,
+  'ff.grading.speaking_cjk': true,
 };
 
 /**
  * D8: cờ ra mắt tối (dark launch) – mặc định khác theo môi trường khi chưa có dòng trong DB: development/test (gồm bản cài thử
  * Windows – APP_ENV=development, A401) BẬT để dev/E2E/demo chạy được; staging/production TẮT tới khi bật bằng PUT /admin/flags.
+ * v1.2 – R1: production cũng mặc định bật `ff.grading.speaking_cjk` (FLAG_FALLBACKS) – bảng này giữ cho cờ ra mắt tối sau này.
  */
 export const DEV_FLAG_FALLBACKS: Record<string, boolean> = { 'ff.grading.speaking_cjk': true };
 
@@ -120,6 +128,8 @@ export class FeatureFlagService implements OnModuleInit, OnModuleDestroy {
   private cache = new Map<string, { at: number; value: FlagValue | null }>();
   private sub: Redis | null = null;
   private readonly logger = getLogger({ component: 'flags' });
+  /** v1.2 – R1: người nghe thay đổi cờ (vd EntitlementService xoá cache quyền khi ff.billing.launch_access đổi) */
+  private readonly listeners: Array<(key: string) => unknown> = [];
 
   constructor(
     @Inject(ENV) private readonly env: Env,
@@ -135,6 +145,8 @@ export class FeatureFlagService implements OnModuleInit, OnModuleDestroy {
       this.sub.on('message', (_ch: string, key: string) => {
         if (key === '*') this.cache.clear();
         else this.cache.delete(key);
+        // Replica khác đổi cờ → người nghe ở replica này cũng chạy (không chờ – lỗi chỉ ghi log)
+        void this.notify(key);
       });
       void this.sub
         .connect()
@@ -217,11 +229,27 @@ export class FeatureFlagService implements OnModuleInit, OnModuleDestroy {
     return { key: row!.key, enabled: row!.enabled, rules: row!.rules as FlagRules, updated_at: row!.updatedAt.toISOString() };
   }
 
-  /** Xoá cache process + Redis và báo các replica khác (pub/sub) */
+  /** Xoá cache process + Redis và báo các replica khác (pub/sub); người nghe ở replica này chạy xong trước khi trả về */
   async invalidate(key: string): Promise<void> {
     this.cache.delete(key);
     await this.redis.safe((r) => r.del(this.rkey(key)));
     await this.redis.safe((r) => r.publish(this.channel, key));
+    await this.notify(key);
+  }
+
+  /** v1.2 – R1: đăng ký người nghe thay đổi cờ (`key` = khoá cờ hoặc `*`) – gọi khi PUT /admin/flags và khi replica khác báo */
+  onChange(listener: (key: string) => unknown): void {
+    this.listeners.push(listener);
+  }
+
+  private async notify(key: string): Promise<void> {
+    for (const fn of this.listeners) {
+      try {
+        await fn(key);
+      } catch (err) {
+        this.logger.warn({ key, err: (err as Error).message }, 'flag change listener failed');
+      }
+    }
   }
 
   clearCache(): void {

@@ -41,7 +41,19 @@ export class UsersService implements OnModuleInit {
         return r ? toContact(r) : null;
       },
       async (ids) => (await this.dbs.db.select().from(iamUsers).where(inArray(iamUsers.id, ids))).map(toContact),
+      // v1.2 – R1: đã xác minh (cùng điều kiện isVerified) – billing chỉ cấp credit năm ra mắt cho tài khoản đã xác minh
+      async (ids) => this.verifiedIds(ids),
     );
+  }
+
+  /** v1.2 – R1: id đã xác minh trong danh sách (như isVerified, theo lô) */
+  async verifiedIds(userIds: string[], db: DbOrTx = this.dbs.db): Promise<Set<string>> {
+    if (!userIds.length) return new Set();
+    const rows = await db
+      .selectDistinct({ userId: iamAuthIdentities.userId })
+      .from(iamAuthIdentities)
+      .where(and(inArray(iamAuthIdentities.userId, userIds), sql`(${iamAuthIdentities.provider} in ('email','phone') or (${iamAuthIdentities.provider} in ('google','apple','facebook') and ${iamAuthIdentities.email} is not null))`));
+    return new Set(rows.map((r) => r.userId));
   }
 
   // ------------------------------------------------------------------ S8: referral & xác minh

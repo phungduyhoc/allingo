@@ -85,7 +85,8 @@ export class InvitesService {
         fresh.push(email);
       }
       if (role === 'learner' && fresh.length) {
-        const seats = await this.billing.seatSummary(tx, scope.orgId);
+        // v1.2 – R1: ghế trả phí hoặc ghế miễn phí năm ra mắt (lớn hơn)
+        const seats = await this.billing.seatAllowance(tx, scope.orgId);
         const usage = await this.usage(tx, scope.orgId);
         if (usage.used + usage.pending + fresh.length > seats.seats) throw new Conflict('Not enough learner seats', { reason: 'seats_exhausted', seats: seats.seats, used: usage.used + usage.pending, requested: fresh.length });
       }
@@ -204,7 +205,7 @@ export class InvitesService {
       if (fresh?.status !== 'pending') throw new Conflict('Invitation is no longer valid', { reason: 'invite_used' });
       const [existing] = await tx.select().from(iamOrgMemberships).where(and(eq(iamOrgMemberships.orgId, inv.orgId), eq(iamOrgMemberships.userId, user.id))).limit(1);
       if (inv.role === 'learner' && existing?.role !== 'learner') {
-        const seats = await this.billing.seatSummary(tx, inv.orgId);
+        const seats = await this.billing.seatAllowance(tx, inv.orgId);
         const { used } = await this.usage(tx, inv.orgId);
         if (used >= seats.seats) throw new Conflict('Not enough learner seats', { reason: 'seats_exhausted', seats: seats.seats, used });
       }

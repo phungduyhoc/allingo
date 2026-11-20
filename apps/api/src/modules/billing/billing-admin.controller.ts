@@ -18,6 +18,8 @@ import {
   deadLetterSchema,
   invoiceReconciliationSchema,
   isoDateSchema,
+  LAUNCH_ACCESS_FLAG,
+  launchAccessConfigInputSchema,
   ledgerEntrySchema,
   pageSchema,
   paymentProviderCodeSchema,
@@ -36,7 +38,7 @@ import {
   type ReconciliationRunInput,
 } from '@allingo/schemas';
 import { CurrentUser, Roles, type AuthUser } from '../../shared/auth/auth.guard.js';
-import { NotFound } from '../../shared/http/errors.js';
+import { NotFound, ValidationFailed } from '../../shared/http/errors.js';
 import { JobsService } from '../../shared/queue/jobs.service.js';
 import { ApiZod, ZodBody, ZodParams, ZodQuery } from '../../shared/http/zod.js';
 import { BillingAdminService } from './billing-admin.service.js';
@@ -162,6 +164,11 @@ export class BillingAdminController {
   @Put('flags/:key')
   @ApiZod({ body: flagBody, responses: { 200: z.record(z.string(), z.unknown()) } })
   setFlag(@CurrentUser() user: AuthUser, @ZodParams(flagParam) p: z.infer<typeof flagParam>, @ZodBody(flagBody) body: z.infer<typeof flagBody>, @Req() req: FastifyRequest) {
+    // v1.2 – R1: cấu hình năm ra mắt kiểm chặt khi ghi (đọc vẫn khoan dung – parseLaunchAccessConfig)
+    if (p.key === LAUNCH_ACCESS_FLAG && body.rules?.config) {
+      const r = launchAccessConfigInputSchema.safeParse(body.rules.config);
+      if (!r.success) throw new ValidationFailed({ reason: 'invalid_launch_config', issues: r.error.issues.map((i) => ({ path: ['rules', 'config', ...i.path.map(String)].join('.'), message: i.message, code: i.code })) });
+    }
     return this.flags.set(p.key, body, user, meta(req));
   }
 

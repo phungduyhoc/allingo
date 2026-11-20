@@ -184,6 +184,8 @@ export class CatalogQueryService {
           step_skills: [...(def?.step_skills ?? [])],
           published_test_sets: n,
           question_types: [...(def?.question_types ?? [])],
+          // v1.2 – R1: độ hoàn thiện nội dung (registry) – JLPT/HSK `preview`
+          content_status: def?.content_status ?? 'stable',
         };
       }),
     );

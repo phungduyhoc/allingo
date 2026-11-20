@@ -48,6 +48,11 @@ export const organizationSchema = z.object({
   credits: z.number().int(),
   my_role: z.enum([...ORG_ROLES, 'platform_admin']),
   created_at: z.string(),
+  /**
+   * v1.2 – R1 (server luôn trả; optional cho client cũ): `launch` = số ghế hiện có là ghế miễn phí của năm ra mắt (`org_seats` của
+   * cờ ff.billing.launch_access, hạn = `seats_valid_to` = mốc kết thúc năm ra mắt); `paid` = ghế theo hợp đồng/báo giá đã trả.
+   */
+  seats_source: z.enum(['paid', 'launch']).optional(),
 });
 export type Organization = z.infer<typeof organizationSchema>;
 

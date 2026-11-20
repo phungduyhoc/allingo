@@ -214,7 +214,7 @@ export async function seedIeltsFull(db: Db, adminId: string): Promise<Array<{ co
   return out;
 }
 
-/** Demo: IELTS "học được" (A242 – cờ bật + có đề phát hành). Seed core giữ `enabled = false`, không ghi đè lựa chọn ở môi trường khác. */
+/** Demo: IELTS "học được" (A242 – cờ bật + có đề phát hành). v1.2 – R1: seed core DB mới cũng bật; demo ép bật cả DB cũ. */
 export async function enableIeltsLaunchFlag(db: Db): Promise<void> {
   await db
     .insert(billingFeatureFlags)

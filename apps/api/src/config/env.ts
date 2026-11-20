@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { z } from 'zod';
+import { LAUNCH_ACCESS_DEFAULT_ENDS_AT } from '@allingo/schemas';
 
 /**
  * Biến môi trường được validate một lần lúc khởi động (CLAUDE.md §9, master prompt §5.4).
@@ -295,6 +296,9 @@ export const envSchema = z.object({
   B2B_BANK_ACCOUNT_NO: z.string().default('0000000000'),
   B2B_BANK_ACCOUNT_NAME: z.string().default('CONG TY TNHH ALLINGO'),
   B2B_RENEWAL_DAYS: z.coerce.number().int().min(7).max(90).default(30),
+  // v1.2 – R1 (năm ra mắt): mốc kết thúc dùng Pro miễn phí cho mọi tài khoản khi cờ ff.billing.launch_access bật mà
+  // rules.config không có `ends_at` (ISO 8601 có múi giờ). Cấu hình trong cờ thắng env.
+  LAUNCH_ACCESS_ENDS_AT: z.iso.datetime({ offset: true }).default(LAUNCH_ACCESS_DEFAULT_ENDS_AT),
 
   // Sprint 8 – email đa kênh: auto (test → memory, còn lại smtp) | smtp (Mailpit dev) | resend | ses (SMTP của Amazon SES) | memory
   EMAIL_PROVIDER: z.enum(['auto', 'smtp', 'resend', 'ses', 'memory']).default('auto'),

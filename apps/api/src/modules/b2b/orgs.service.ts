@@ -93,9 +93,10 @@ export class OrgsService {
   async dto(tx: DbOrTx, scope: OrgScope): Promise<Organization> {
     const [org] = await tx.select().from(iamOrganizations).where(eq(iamOrganizations.id, scope.orgId)).limit(1);
     if (!org) throw new NotFound('organization', scope.orgId);
-    const seats = await this.billing.seatSummary(tx, scope.orgId);
+    // v1.2 – R1: ghế hiển thị = ghế được dùng (trả phí hoặc miễn phí năm ra mắt, lớn hơn) + nguồn ghế
+    const seats = await this.billing.seatAllowance(tx, scope.orgId);
     const usage = await this.seatUsage(tx, scope.orgId);
-    return orgDto(org, { seats: seats.seats, validTo: seats.valid_to, used: usage.used, pending: usage.pending, credits: await this.billing.orgBalance(tx, scope.orgId), role: scope.role });
+    return orgDto(org, { seats: seats.seats, validTo: seats.valid_to, used: usage.used, pending: usage.pending, credits: await this.billing.orgBalance(tx, scope.orgId), role: scope.role, seatsSource: seats.source });
   }
 
   // ------------------------------------------------------------------ thành viên
@@ -232,7 +233,7 @@ export class OrgsService {
   }
 }
 
-export function orgDto(org: OrgRow, x: { seats: number; validTo: string | null; used: number; pending: number; credits: number; role: Organization['my_role'] }): Organization {
+export function orgDto(org: OrgRow, x: { seats: number; validTo: string | null; used: number; pending: number; credits: number; role: Organization['my_role']; seatsSource?: 'paid' | 'launch' }): Organization {
   return {
     id: org.id,
     name: org.name,
@@ -247,5 +248,6 @@ export function orgDto(org: OrgRow, x: { seats: number; validTo: string | null; 
     credits: x.credits,
     my_role: x.role,
     created_at: org.createdAt.toISOString(),
+    seats_source: x.seatsSource ?? 'paid',
   };
 }

@@ -35,7 +35,7 @@ describe('Đợt 6 – giá báo giá ghế B2B', () => {
 
   it('PDF báo giá/xác nhận hợp đồng hợp lệ, không dấu, có MST và hướng dẫn chuyển khoản', () => {
     const env = { B2B_TERMS_VERSION: '2026-11', EINVOICE_SELLER_NAME: 'CÔNG TY TNHH ALLINGO', EINVOICE_SELLER_TAX_CODE: '0109999999', EINVOICE_VAT_RATE: 'KCT' } as unknown as Env;
-    const svc = new B2BQuotesService(env, { now: () => Date.now() }, {} as never, {} as never, {} as never, {} as never);
+    const svc = new B2BQuotesService(env, { now: () => Date.now() }, {} as never, {} as never, {} as never, {} as never, {} as never);
     const d: B2BQuote = {
       id: '00000000-0000-4000-8000-000000000001', org_id: '00000000-0000-4000-8000-000000000002', org_name: 'Trung tâm Ánh Dương', number: 'Q261118-ABCDEF', status: 'accepted', seats: 60, months: 12, unit_price: 99_000, discount_pct: 15,
       subtotal: 71_280_000, discount: 10_692_000, total: 60_588_000, currency: 'VND', valid_until: '2026-12-02T00:00:00.000Z', notes: 'Ưu đãi', is_renewal: false, terms_version: '2026-11', terms_version_current: '2026-11',

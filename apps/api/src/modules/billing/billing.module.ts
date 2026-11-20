@@ -14,6 +14,7 @@ import { FlagsController } from './flags.controller.js';
 import { KillSwitchGuard } from './kill-switch.guard.js';
 import { FeatureGateService } from './feature-gate.service.js';
 import { FreeCreditsService } from './free-credits.service.js';
+import { LaunchAccessService } from './launch-access.service.js';
 import { FulfillmentService } from './fulfillment.service.js';
 import { InvoiceProviderRegistry } from './invoices/invoice-provider.registry.js';
 import { InvoicesService } from './invoices/invoices.service.js';
@@ -62,7 +63,9 @@ import { WebhooksController } from './webhooks.controller.js';
     InvoiceProviderRegistry,
     InvoicesService,
     FreeCreditsService,
+    // v1.2 – R1: năm ra mắt (ff.billing.launch_access)
+    LaunchAccessService,
   ],
-  exports: [OrgBillingService, B2BQuotesService, PlanAdminService, BetaGrantService, EntitlementService, QuotaService, CreditService, FeatureGateService, FeatureFlagService, KillSwitchGuard, BillingJobsService, PaymentProviderRegistry, PaymentsService, SubscriptionsService, OrdersService, ReconciliationService, PromotionsService, InvoicesService, InvoiceProviderRegistry, FreeCreditsService],
+  exports: [OrgBillingService, B2BQuotesService, PlanAdminService, BetaGrantService, EntitlementService, QuotaService, CreditService, FeatureGateService, FeatureFlagService, KillSwitchGuard, BillingJobsService, PaymentProviderRegistry, PaymentsService, SubscriptionsService, OrdersService, ReconciliationService, PromotionsService, InvoicesService, InvoiceProviderRegistry, FreeCreditsService, LaunchAccessService],
 })
 export class BillingModule {}

@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Allingo API
-  version: 1.1.0-d8
+  version: 1.2.0
   summary: API nền tảng luyện thi AI Allingo (TOEIC · IELTS · JLPT · HSK)
   description: |
     Đặc tả REST API v1 cho web/PWA, mobile và Payload CMS.
@@ -22,6 +22,7 @@ info:
     - v1.1 – S12 (beta kín & vận hành): (a) Beta gate `ff.growth.beta_gate` – khi bật, người dùng đăng nhập chưa có quyền beta (vai trò nội bộ, `beta_tester` sau POST /beta/redeem, hoặc `rules.user_ids`) gọi API app → 403 `beta_required` `details = {message_key: errors.beta_required, redeem_path: /beta/redeem}`; không chặn endpoint công khai (`security: []`), /auth/*, GET|PATCH|DELETE /me, /me/sessions*, /me/consents, /me/mfa, /beta/*, /waitlist, /flags, /legal/*, /support/tickets*, /me/support/*, POST /feedback (B6/S150 – ảnh màn hình qua /uploads/presign vẫn cần quyền beta). (b) Admin/superadmin gọi endpoint có vai trò cần phiên đã xác minh TOTP khi `ADMIN_MFA_REQUIRED` (mặc định bật ở staging/production) → 403 `mfa_required` `details = {enrolled, enroll_path, verify_path}`; step-up bằng POST /auth/mfa/verify (token mới, refresh giữ trạng thái). (c) Token impersonate (`scope = read_only`) chỉ GET/HEAD, mọi request audit. (d) Mật khẩu đăng ký ≥ 12 ký tự (`PASSWORD_MIN_LENGTH`) và không nằm trong danh sách mật khẩu lộ → 400 `validation_failed` issues[].code `password_too_short` | `password_breached` | `password_weak`. (e) Mã lỗi mới: `beta_required`, `mfa_required`.
     - v1.1 – S10: ôn tập FSRS-5 (GET /me/srs/due trả `SrsDueList` – thẻ đến hạn + thẻ mới trong hạn mức ngày; POST /me/srs/review idempotent theo (card_id, reviewed_at); GET /me/srs/cards), bộ từ hệ thống TOEIC 600 theo chủ đề + POST /vocab/lists/{listId}/enroll, sổ lỗi đầy đủ (lọc kind/part/thời gian, PATCH ghi chú/đã hiểu/tạo thẻ, POST /me/errors/drill), Stats đầy đủ (cache 1 giờ, đọc replica), dự báo v0 hồi quy tuyến tính ("ước tính sơ bộ"), `attribution` (UTM/referrer) khi đăng ký, POST /analytics/events (sự kiện phễu có đồng ý cookie).
     - v1.1 – S9: lộ trình học (POST/GET /me/plan, /me/plan/today, check-in → đề xuất plan_adjust có kiểm tra ràng buộc → apply), bài chẩn đoán thích ứng (POST /me/diagnostic, GET|POST /me/diagnostic/{attemptId}/next), huy hiệu GET /me/badges; WS `plan.updated` {plan_id | task_id | proposal_id, reason}.
+    - v1.2 – R1 (bản 1.0 "năm ra mắt"): cờ `ff.billing.launch_access` (công khai; `rules.config = {ends_at, plan_kind, reference_plan, monthly_credits, org_seats}`, thiếu `ends_at` → env `LAUNCH_ACCESS_ENDS_AT`, mặc định 2027-11-30T23:59:59+07:00) – mọi tài khoản đăng ký (không phải khách) dùng trọn bộ tính năng Pro miễn phí tới `ends_at`: quyền = gói `reference_plan` (combo_all_yearly) ∪ quyền thật, hạn mức theo `plan_kind` (yearly), credit tháng `monthly_credits` (5 000, ledger `subscription_grant` ref `launch_monthly`) và credit chào mừng = `monthly_credits` (ref `launch_welcome`) cho tài khoản ĐÃ XÁC MINH (OTP email/điện thoại, OAuth có email; đăng ký mật khẩu nhận 300 rồi nhận khi xác minh lần đầu); tổ chức B2B dùng miễn phí tới `org_seats` (200) ghế (`Organization.seats_source = launch`). Sau `ends_at` quay về quy tắc Free/Pro thường (không cần deploy). `Entitlements` thêm `access_source` (subscription | org | promo | launch | free), `access_ends_at`, `launch_ends_at`; `Program.content_status` (stable | preview – JLPT/HSK "xem trước"); GET /flags thêm `launch_access_ends_at`. Bán hàng tắt (`ff.billing.checkout` mặc định tắt ở production): POST /orders, /orders/{id}/pay, chấp thuận/lập/gửi báo giá B2B → 503 `feature_disabled`. Mặc định production khi chưa có dòng cờ: mở `ff.catalog.program.ielts|jlpt|hsk`, `ff.grading.speaking_cjk`, `ff.billing.launch_access`.
     - v1.1 – S8: hoá đơn điện tử tự phát hành sau `order.paid` (`Order.invoice`, PDF URL ký 10 phút); khuyến mãi đầy đủ (percent | fixed | credit_bonus | trial_days, không cộng dồn) + dùng thử Pro; referral; thông báo đa kênh (Socket.IO `notification.new` = NotificationItem); header tuỳ chọn `X-Device-Fingerprint` ở /auth/register, /auth/otp/verify, /auth/oauth/{provider} (server chỉ lưu sha256 – chống lạm dụng referral).
   contact:
     name: Allingo Engineering
@@ -313,7 +314,7 @@ paths:
     get:
       tags: [Catalog]
       summary: Cờ tính năng công khai đã đánh giá cho người gọi (v1.1 – S11)
-      description: 'Ẩn danh hoặc đăng nhập (rollout theo user/percent). Chỉ boolean của các cờ công khai (`ff.ai.explain`, `ff.ai.tutor`, `ff.ai.diagnose`, `ff.billing.checkout`, `ff.growth.referral`, `ff.learning.study_plan`, `ff.catalog.program.*`; v1.1 – D8: `ff.grading.speaking_cjk` – ra mắt tối luyện nói JLPT + chấm shadowing/phát âm tiếng Nhật/Trung, mặc định bật ở development/test, tắt ở staging/production khi chưa có dòng trong DB) – không trả rules/user_ids/config. `Cache-Control: private, max-age=30`; client làm mới ≤ `ttl_sec` để ẩn UI khi kill-switch tắt. Server vẫn chặn (503 feature_disabled).'
+      description: 'Ẩn danh hoặc đăng nhập (rollout theo user/percent). Chỉ boolean của các cờ công khai (`ff.ai.explain`, `ff.ai.tutor`, `ff.ai.diagnose`, `ff.billing.checkout`, `ff.growth.referral`, `ff.learning.study_plan`, `ff.catalog.program.*`; v1.1 – D8: `ff.grading.speaking_cjk` – ra mắt tối luyện nói JLPT + chấm shadowing/phát âm tiếng Nhật/Trung, mặc định bật ở development/test, tắt ở staging/production khi chưa có dòng trong DB; v1.2 – R1: `ff.grading.speaking_cjk` và `ff.catalog.program.*` mặc định bật cả production; `ff.billing.launch_access` – năm ra mắt, true khi cờ bật cho người gọi VÀ chưa qua `ends_at`, kèm `launch_access_ends_at`; `ff.billing.checkout` mặc định tắt ở production) – không trả rules/user_ids/config. `Cache-Control: private, max-age=30`; client làm mới ≤ `ttl_sec` để ẩn UI khi kill-switch tắt. Server vẫn chặn (503 feature_disabled).'
       security: [{}, bearerAuth: [], cookieAuth: []]
       responses:
         '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/PublicFlags' } } } }
@@ -1647,7 +1648,7 @@ paths:
     get:
       tags: [Billing]
       summary: Quyền tính năng & hạn mức còn lại hôm nay/tháng này (client dùng để gating UI)
-      description: 'v1.1 – S7: bảng gating dùng chung `packages/config/entitlements.ts` (FEATURE_GATES); thiếu quyền → 403 `forbidden` `{feature, program, gate, upgrade}`, hết quota → 429 `quota_exceeded`, thiếu credit → 402 `insufficient_credits`.'
+      description: 'v1.1 – S7: bảng gating dùng chung `packages/config/entitlements.ts` (FEATURE_GATES); thiếu quyền → 403 `forbidden` `{feature, program, gate, upgrade}`, hết quota → 429 `quota_exceeded`, thiếu credit → 402 `insufficient_credits`. v1.2 – R1: năm ra mắt áp (cờ `ff.billing.launch_access`, chưa qua `ends_at`, tài khoản không phải khách) → `is_pro = true`, `features` ⊇ gói tham chiếu, `plan_kind` ≥ yearly, `quotas` theo hạn mức Pro; `access_source = launch` khi không có quyền thật (có gói/ghế/tặng → nguồn thật), `access_ends_at` = hết hạn của nguồn đó, `launch_ends_at` = mốc kết thúc năm ra mắt (null khi không áp).'
       parameters: [ { $ref: '#/components/parameters/ProgramQuery' } ]
       responses:
         '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Entitlements' } } } }
@@ -2108,7 +2109,7 @@ paths:
     post:
       tags: [B2B]
       summary: Chấp thuận báo giá = ký hợp đồng điện tử (org_admin – v1.1 – Đợt 6, S204)
-      description: 'Chỉ báo giá `sent` còn hạn. Lưu thông tin xuất hoá đơn (tên đơn vị, MST 10 hoặc 10-3 số, địa chỉ, email nhận) + phiên bản điều khoản B2B + người chấp thuận; tạo đơn hàng của người chấp thuận (gói `b2b_seat`, số ghế = quantity, tổng = báo giá, hạn thanh toán = hạn báo giá). Thanh toán: cổng (`POST /orders/{orderId}/pay`) hoặc chuyển khoản theo `payment`; đã thanh toán → ghế + hoá đơn theo MST. Idempotent: chấp thuận lại cùng báo giá → 200 trả đơn cũ. Phiên bản điều khoản cũ → 409 `terms_outdated`; hết hạn → 409 `quote_expired`.'
+      description: 'Chỉ báo giá `sent` còn hạn. Lưu thông tin xuất hoá đơn (tên đơn vị, MST 10 hoặc 10-3 số, địa chỉ, email nhận) + phiên bản điều khoản B2B + người chấp thuận; tạo đơn hàng của người chấp thuận (gói `b2b_seat`, số ghế = quantity, tổng = báo giá, hạn thanh toán = hạn báo giá). Thanh toán: cổng (`POST /orders/{orderId}/pay`) hoặc chuyển khoản theo `payment`; đã thanh toán → ghế + hoá đơn theo MST. Idempotent: chấp thuận lại cùng báo giá → 200 trả đơn cũ. Phiên bản điều khoản cũ → 409 `terms_outdated`; hết hạn → 409 `quote_expired`. v1.2 – R1: `ff.billing.checkout` tắt (năm ra mắt – chưa bán gói; tổ chức dùng ghế miễn phí `Organization.seats_source = launch`) → 503 `feature_disabled` `details.flag = ff.billing.checkout`.'
       parameters: [ { $ref: '#/components/parameters/OrgId' }, { name: quoteId, in: path, required: true, schema: { type: string, format: uuid } } ]
       requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/B2BQuoteAcceptInput' } } } }
       responses:
@@ -2117,6 +2118,7 @@ paths:
         '403': { $ref: '#/components/responses/Error' }
         '404': { $ref: '#/components/responses/Error' }
         '409': { $ref: '#/components/responses/Error' }
+        '503': { description: 'v1.2 – R1: feature_disabled – bán hàng tắt (ff.billing.checkout)', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
   /orgs/{orgId}/quotes/{quoteId}/pdf:
     get:
       tags: [B2B]
@@ -2159,7 +2161,7 @@ paths:
     post:
       tags: [Admin]
       summary: Lập báo giá ghế cho tổ chức (admin – v1.1 – Đợt 6, S204)
-      description: 'Đơn giá mặc định = giá niêm yết gói `b2b_seat` (VND/ghế/tháng); chiết khấu mặc định theo bậc (≥ 50 ghế 10 %, ≥ 200 ghế 15 %, ≥ 12 tháng +5 %, tối đa 30 %) – nhân viên ghi đè được. Tổng = ghế × tháng × đơn giá − chiết khấu (làm tròn đồng). `send = true` → gửi ngay (thông báo quản trị tổ chức). Audit.'
+      description: 'Đơn giá mặc định = giá niêm yết gói `b2b_seat` (VND/ghế/tháng); chiết khấu mặc định theo bậc (≥ 50 ghế 10 %, ≥ 200 ghế 15 %, ≥ 12 tháng +5 %, tối đa 30 %) – nhân viên ghi đè được. Tổng = ghế × tháng × đơn giá − chiết khấu (làm tròn đồng). `send = true` → gửi ngay (thông báo quản trị tổ chức). Audit. v1.2 – R1: `ff.billing.checkout` tắt → 503 `feature_disabled` (job `b2b.quotes` cũng không tạo báo giá gia hạn).'
       parameters: [ { $ref: '#/components/parameters/OrgId' } ]
       requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/B2BQuoteCreateInput' } } } }
       responses:
@@ -2167,16 +2169,19 @@ paths:
         '400': { $ref: '#/components/responses/Error' }
         '403': { $ref: '#/components/responses/Error' }
         '404': { $ref: '#/components/responses/Error' }
+        '503': { description: 'v1.2 – R1: feature_disabled – bán hàng tắt (ff.billing.checkout)', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
   /admin/quotes/{quoteId}/send:
     post:
       tags: [Admin]
       summary: Gửi báo giá nháp cho tổ chức (admin – v1.1 – Đợt 6)
+      description: 'v1.2 – R1: `ff.billing.checkout` tắt → 503 `feature_disabled`.'
       parameters: [ { name: quoteId, in: path, required: true, schema: { type: string, format: uuid } } ]
       responses:
         '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/B2BQuote' } } } }
         '403': { $ref: '#/components/responses/Error' }
         '404': { $ref: '#/components/responses/Error' }
         '409': { $ref: '#/components/responses/Error' }
+        '503': { description: 'v1.2 – R1: feature_disabled – bán hàng tắt (ff.billing.checkout)', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
   /admin/quotes/{quoteId}/cancel:
     post:
       tags: [Admin]
@@ -2384,7 +2389,7 @@ paths:
     post:
       tags: [Admin]
       summary: Chạy ngay một job billing (v1.1 – S7)
-      description: 'order.expire | payment.reconcile | subscription.expire | credit.grant_monthly | credit.expire | billing.reconcile | credit.grant_free_monthly (S8: Free 300 credit/tháng) | invoice.retry (S8: thử lại hoá đơn theo backoff). Chạy inline xong trong 10 s → 200 kèm kết quả; đưa vào hàng đợi → 202. v1.1 – S10: body tuỳ chọn `min_age_minutes` (0–1440) cho payment.reconcile – bỏ ngưỡng PAYMENT_RECONCILE_AFTER_MINUTES (0 = mọi lần thanh toán initiated ≤ 48 giờ); job khác bỏ qua.'
+      description: 'order.expire | payment.reconcile | subscription.expire | credit.grant_monthly | credit.expire | billing.reconcile | credit.grant_free_monthly (S8: Free 300 credit/tháng; v1.2 – R1: năm ra mắt – tài khoản đã xác minh nhận `monthly_credits` 5 000, ref `launch_monthly`; kết quả thêm `launch_users`) | invoice.retry (S8: thử lại hoá đơn theo backoff). Chạy inline xong trong 10 s → 200 kèm kết quả; đưa vào hàng đợi → 202. v1.1 – S10: body tuỳ chọn `min_age_minutes` (0–1440) cho payment.reconcile – bỏ ngưỡng PAYMENT_RECONCILE_AFTER_MINUTES (0 = mọi lần thanh toán initiated ≤ 48 giờ); job khác bỏ qua.'
       parameters: [ { name: job, in: path, required: true, schema: { type: string, enum: [order.expire, payment.reconcile, subscription.expire, credit.grant_monthly, credit.expire, billing.reconcile, credit.grant_free_monthly, invoice.retry] } } ]
       requestBody:
         required: false
@@ -2544,7 +2549,7 @@ paths:
     put:
       tags: [Admin]
       summary: Bật/tắt feature flag theo quy tắc
-      description: 'v1.1 – S11: ghi DB + audit, xoá cache Redis và phát `ff:invalidate` (pub/sub) → kill-switch có hiệu lực < 60 s trên mọi replica (thường < 1 s). v1.1 – S7: `rules = {percent, user_ids[], plan_kinds[], programs[]}`; cờ tắt vẫn bật cho `user_ids` (tester). Audit `flag.update`. S7 dùng `ff.billing.checkout`. v1.1 – S8: `rules.config` – cấu hình tính năng (`ff.growth.referral`: `{rewards: {started: {referrer, referee}, upgraded: {…}}, monthly_cap, abuse_window_hours, require_verified_email}`).'
+      description: 'v1.1 – S11: ghi DB + audit, xoá cache Redis và phát `ff:invalidate` (pub/sub) → kill-switch có hiệu lực < 60 s trên mọi replica (thường < 1 s). v1.1 – S7: `rules = {percent, user_ids[], plan_kinds[], programs[]}`; cờ tắt vẫn bật cho `user_ids` (tester). Audit `flag.update`. S7 dùng `ff.billing.checkout`. v1.1 – S8: `rules.config` – cấu hình tính năng (`ff.growth.referral`: `{rewards: {started: {referrer, referee}, upgraded: {…}}, monthly_cap, abuse_window_hours, require_verified_email}`). v1.2 – R1: `ff.billing.launch_access` – `rules.config = {ends_at (ISO 8601 có múi giờ; thiếu → env LAUNCH_ACCESS_ENDS_AT), plan_kind (monthly | yearly | lifetime | combo – mặc định yearly), reference_plan (mã gói lấy tính năng – mặc định combo_all_yearly), monthly_credits (0–100000, mặc định 5000), org_seats (0–100000, mặc định 200)}`; sai kiểu → 400 `validation_failed` `details.reason = invalid_launch_config`. Đổi cờ này xoá cache quyền (entitlement) của mọi người dùng trên mọi replica.'
       parameters: [ { name: key, in: path, required: true, schema: { type: string } } ]
       requestBody: { content: { application/json: { schema: { type: object, properties: { enabled: { type: boolean }, rules: { type: object } } } } } }
       responses: { '200': { description: OK } }
@@ -3247,6 +3252,7 @@ components:
         step_skills: { type: array, items: { type: string }, description: 'v1.1 – D8: kỹ năng làm theo BƯỚC ở Exam Mode (đề đầy đủ chấm AI từng câu – `Attempt.sw_format`): đề có câu thuộc kỹ năng này chỉ mở `mode = exam` (400 `exam_only`). TOEIC [speaking, writing], IELTS [writing, speaking], HSK [speaking] (HSKK), JLPT []. HSK `skills` thêm speaking (HSKK) – thang 0–300/mục tiêu cấp HSK không đổi' }
         published_test_sets: { type: integer, minimum: 0, description: 'v1.1 – C1' }
         question_types: { type: array, items: { type: string }, description: 'v1.1 – C1/C2: dạng câu hỗ trợ trong chương trình' }
+        content_status: { type: string, enum: [stable, preview], description: 'v1.2 – R1: độ hoàn thiện nội dung (registry chương trình) – stable: TOEIC, IELTS; preview: JLPT, HSK (mở cho mọi người, nội dung còn bổ sung – web gắn nhãn "xem trước"). Không ảnh hưởng quyền/cờ ra mắt' }
     Section:
       type: object
       properties:
@@ -4719,6 +4725,7 @@ components:
         expires_at: { type: string, format: date-time, nullable: true, description: 'v1.1 – S7: lô gói credit hết hạn sau 12 tháng' }
         note: { type: string, nullable: true, description: v1.1 – S7 }
         created_at: { type: string, format: date-time }
+      description: 'v1.2 – R1: credit năm ra mắt = reason `subscription_grant` với `ref.type` `launch_monthly` (job credit.grant_free_monthly) hoặc `launch_welcome` (chào mừng khi tài khoản đã xác minh) – lô hết hạn đầu tháng sau (giờ VN) như credit Free tháng (`ref.type = free_monthly`)'
     PaymentIntent:
       type: object
       description: Kết quả POST /orders/{id}/pay (v1.1 – S7)
@@ -4760,9 +4767,10 @@ components:
       description: v1.1 – S11
       required: [flags, ttl_sec, evaluated_at]
       properties:
-        flags: { type: object, additionalProperties: { type: boolean }, example: { ff.ai.explain: true, ff.billing.checkout: true } }
+        flags: { type: object, additionalProperties: { type: boolean }, example: { ff.ai.explain: true, ff.billing.checkout: false, ff.billing.launch_access: true } }
         ttl_sec: { type: integer, example: 30 }
         evaluated_at: { type: string, format: date-time }
+        launch_access_ends_at: { type: [string, 'null'], format: date-time, description: 'v1.2 – R1: năm ra mắt đang chạy cho người gọi (`ff.billing.launch_access` = true) → mốc kết thúc; không chạy → null. Trang công khai/bảng giá hiển thị "Pro miễn phí đến …"' }
     PromotionValidation:
       type: object
       properties:
@@ -4834,6 +4842,10 @@ components:
         features: { type: array, items: { type: string } }
         quotas: { type: array, items: { type: object, properties: { feature: { type: string }, period: { type: string, enum: [day, month, lifetime] }, limit: { type: integer, nullable: true }, used: { type: integer }, remaining: { type: integer, nullable: true, description: 'limit − used (≥ 0); v1.1 – Sprint 5' }, reset_at: { type: string, format: date-time, description: '00:00 giờ Asia/Ho_Chi_Minh của kỳ kế tiếp' } } } }
         credits: { type: integer }
+        plan_kind: { type: string, enum: [free, monthly, yearly, lifetime, combo, credit_pack, b2b_seat], description: 'Gói quyết định hạn mức (quotas) – v1.2 – R1: năm ra mắt ≥ yearly' }
+        access_source: { type: string, enum: [subscription, org, promo, launch, free], description: 'v1.2 – R1: nguồn quyền hiện hành – subscription (gói trả phí/dùng thử), org (ghế B2B), promo (tặng/admin), launch (năm ra mắt – chưa có quyền thật), free' }
+        access_ends_at: { type: [string, 'null'], format: date-time, description: 'v1.2 – R1: hết hạn của nguồn `access_source` (launch → mốc kết thúc năm ra mắt; trọn đời / free → null)' }
+        launch_ends_at: { type: [string, 'null'], format: date-time, description: 'v1.2 – R1: năm ra mắt đang áp cho người dùng (kể cả có gói trả phí) → mốc kết thúc; không áp → null' }
     NotificationPreferences:
       type: object
       properties:
@@ -5310,13 +5322,14 @@ components:
         tax_code: { type: [string, 'null'] }
         domain: { type: [string, 'null'] }
         status: { type: string }
-        seats: { type: integer, description: 'Ghế học viên đang hiệu lực (tổng các subscription b2b_seat đang chạy)' }
+        seats: { type: integer, description: 'Ghế học viên đang hiệu lực (tổng các subscription b2b_seat đang chạy). v1.2 – R1: năm ra mắt → max(ghế trả phí, `org_seats` miễn phí – mặc định 200)' }
         seats_used: { type: integer, description: Học viên hiện có }
         seats_pending: { type: integer, description: Lời mời học viên đang chờ }
-        seats_valid_to: { type: [string, 'null'], format: date-time }
+        seats_valid_to: { type: [string, 'null'], format: date-time, description: 'v1.2 – R1: ghế miễn phí năm ra mắt → mốc kết thúc năm ra mắt' }
         credits: { type: integer, description: Số dư quỹ credit của tổ chức }
         my_role: { type: string, enum: [org_admin, teacher, learner, platform_admin] }
         created_at: { type: string, format: date-time }
+        seats_source: { type: string, enum: [paid, launch], description: 'v1.2 – R1: launch = số ghế hiện có là ghế miễn phí của năm ra mắt (học viên có Pro nhờ năm ra mắt, không cần báo giá/thanh toán); paid = ghế theo hợp đồng/báo giá đã trả' }
     MyOrg:
       type: object
       required: [org, role, class]

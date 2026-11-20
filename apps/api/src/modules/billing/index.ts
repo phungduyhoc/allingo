@@ -27,7 +27,9 @@ export { MisaMeInvoiceProvider } from './invoices/misa.provider.js';
 export { ViettelSInvoiceProvider } from './invoices/viettel.provider.js';
 export { EInvoiceError, splitVat, vndInWords, stripVietnamese, type EInvoiceProvider, type InvoiceIssueInput, type InvoiceHttpClient } from './invoices/einvoice-provider.js';
 export { buildSimplePdf, isStructurallyValidPdf } from './invoices/minimal-pdf.js';
-export { FreeCreditsService, freeMonthlyRefId } from './free-credits.service.js';
+export { FreeCreditsService, freeMonthlyRefId, launchMonthlyRefId, monthlyGrantFor, type MonthlyGrant } from './free-credits.service.js';
+// v1.2 – R1: năm ra mắt
+export { LaunchAccessService, launchSettings, resolveLaunchAccess, mergeLaunchAccess, maxPlanKind, PLAN_KIND_RANK, type LaunchAccessSettings, type RealAccess, type MergedAccess } from './launch-access.service.js';
 export { evaluatePromotion, isNewUser, type PromotionRow } from './pricing.js';
 // S12
 export { BetaGrantService, type BetaGrantResult } from './beta-grant.service.js';
@@ -35,6 +37,6 @@ export { reconciliationEmail, type DailyReconDetail } from './reconciliation.ser
 // Đợt 1
 export { PlanAdminService, type PlanChange, type QuotaChange } from './plan-admin.service.js';
 // Đợt 3 – B2B
-export { OrgBillingService, B2B_SEAT_PLAN_CODE, type SeatSummary } from './org-billing.service.js';
+export { OrgBillingService, B2B_SEAT_PLAN_CODE, type SeatSummary, type SeatAllowance } from './org-billing.service.js';
 // Đợt 6 – bán gói B2B (báo giá ghế)
 export { B2BQuotesService, B2B_QUOTE_EVENTS, type QuoteRow } from './b2b-quotes.service.js';
