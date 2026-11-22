@@ -3,10 +3,10 @@
 import { Lock, TriangleAlert } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { Alert, AlertDescription, AlertTitle, buttonVariants, cn } from '@allingo/ui';
-import { Link } from '@/i18n/navigation';
 import { getErrorCode, isApiError } from '@/lib/errors';
 import { needsUpgrade, parseInsufficientCredits, parseQuotaExceeded } from '@/lib/quota';
-import { CreditsNotice, QuotaExceededNotice, UPGRADE_HREF } from '@/features/quota/quota-ui';
+import { CreditsNotice, QuotaExceededNotice } from '@/features/quota/quota-ui';
+import { UpgradeCta, useLaunchAccess } from '@/features/billing/launch';
 import { ExamLockBanner } from '@/features/exam-lock/exam-lock-banner';
 
 /** Tiêu chí IELTS Writing theo thứ tự hiển thị (khoá criterion_scores) */
@@ -27,17 +27,18 @@ export function useTaskTypeLabel(): (type: string) => string {
 export function WritingErrorNotice({ error, className }: { error: unknown; className?: string }) {
   const t = useTranslations('writing');
   const te = useTranslations('errors');
+  const tl = useTranslations('launch');
+  // v1.2 – R1: năm ra mắt – 403 upgrade chỉ còn với khách → mời đăng ký miễn phí, không mời mua gói Pro
+  const launch = useLaunchAccess();
   if (!error) return null;
   if (needsUpgrade(error)) {
     return (
-      <Alert variant="gold" className={className} data-testid="writing-upgrade">
+      <Alert variant="gold" className={className} data-testid="writing-upgrade" data-launch={launch.active ? 'true' : 'false'}>
         <Lock aria-hidden />
-        <AlertTitle>{t('upgrade.title')}</AlertTitle>
+        <AlertTitle>{launch.active ? tl('lockedTitle') : t('upgrade.title')}</AlertTitle>
         <AlertDescription>
-          <p>{t('upgrade.desc')}</p>
-          <Link href={UPGRADE_HREF} className={cn(buttonVariants({ variant: 'gold', size: 'sm' }), 'mt-2')} data-testid="upgrade-cta">
-            {t('upgrade.cta')}
-          </Link>
+          <p>{launch.active ? tl('lockedDesc') : t('upgrade.desc')}</p>
+          <UpgradeCta className={cn(buttonVariants({ variant: 'gold', size: 'sm' }), 'mt-2')}>{t('upgrade.cta')}</UpgradeCta>
         </AlertDescription>
       </Alert>
     );

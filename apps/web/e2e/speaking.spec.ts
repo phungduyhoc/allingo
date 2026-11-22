@@ -3,6 +3,7 @@ import { freshGuestStorage, REAL, startAsGuest } from './helpers';
 import { loginViaUi } from './billing-helpers';
 import { setFlag } from './s12-helpers';
 import { expectNoHorizontalOverflow, expectNoSeriousViolations } from './ielts-helpers';
+import { launchYearOff } from './launch-helpers';
 
 /**
  * C5/C6 – Speaking có AI chấm, Shadowing, chép chính tả. Ghi âm bằng micro giả của Chromium (playwright.config:
@@ -11,6 +12,9 @@ import { expectNoHorizontalOverflow, expectNoSeriousViolations } from './ielts-h
  */
 
 const PRO = { email: 'learner_pro@allingo.dev', password: 'Allingo@2026' };
+
+// v1.2 – R1: "Free → CTA nâng cấp" là luồng ngoài năm ra mắt (năm ra mắt: khách được mời đăng ký – launch.spec)
+launchYearOff();
 
 /** Ghi âm `ms` mili giây trong RecorderPanel `testId` rồi dừng (bỏ qua thời gian chuẩn bị nếu có) */
 async function record(page: Page, testId: string, ms: number): Promise<void> {

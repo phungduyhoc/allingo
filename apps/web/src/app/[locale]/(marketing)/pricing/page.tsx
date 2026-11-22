@@ -14,7 +14,7 @@ export default async function Page({ params }: { params: Promise<{ locale: strin
   const { locale } = await params;
   setRequestLocale(locale);
   return (
-    <ScopedIntl namespaces={[...MARKETING_MESSAGES, 'pricing', 'billing', 'quota']}>
+    <ScopedIntl namespaces={[...MARKETING_MESSAGES, 'pricing', 'billing', 'quota', 'launch']}>
       <PricingPage locale={locale} />
     </ScopedIntl>
   );

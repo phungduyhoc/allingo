@@ -114,6 +114,8 @@ export function pushTargetRoute(url: unknown): string | null {
   if (/^\/(practice|test-sets)\b/.test(path)) return '/(tabs)/practice';
   if (/^\/speaking\b/.test(path)) return '/(tabs)/speaking';
   if (/^\/(account|settings|notifications)\b/.test(path)) return '/(tabs)/account';
+  // v1.2 – R1 (ADR-0055): app không dẫn ra trang mua (bảng giá/checkout trên web) – mở tab Tài khoản (thông báo năm ra mắt)
+  if (/^\/(pricing|checkout)\b/.test(path)) return '/(tabs)/account';
   const result = /^\/attempts\/([0-9a-f-]{36})\/(result|review)\b/.exec(path);
   if (result) return `/result/${result[1]}`;
   return null;

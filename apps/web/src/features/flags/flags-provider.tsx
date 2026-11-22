@@ -26,7 +26,7 @@ export function programFlagsSignature(flags: PublicFlags | null | undefined): st
 }
 
 function sameFlags(a: PublicFlags, b: PublicFlags): boolean {
-  if (a.ttlSec !== b.ttlSec) return false;
+  if (a.ttlSec !== b.ttlSec || (a.launchAccessEndsAt ?? null) !== (b.launchAccessEndsAt ?? null)) return false;
   const ka = Object.keys(a.flags);
   return ka.length === Object.keys(b.flags).length && ka.every((k) => a.flags[k] === b.flags[k]);
 }

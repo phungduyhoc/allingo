@@ -7,6 +7,7 @@ import { Logo } from './logo';
 import { LocaleSwitcher } from './locale-switcher';
 import { ThemeToggle } from './theme-toggle';
 import { TryFreeButton } from '@/features/auth/try-free-button';
+import { SellingOnly } from '@/features/billing/launch-core';
 
 export function SiteHeader() {
   const t = useTranslations('nav');
@@ -22,9 +23,12 @@ export function SiteHeader() {
           <Link href="/blog" prefetch={false} className={buttonVariants({ variant: 'ghost', size: 'sm' })}>
             {t('blog')}
           </Link>
-          <Link href="/pricing" prefetch={false} className={buttonVariants({ variant: 'ghost', size: 'sm' })}>
-            {t('pricing')}
-          </Link>
+          {/* v1.2 – R1: năm ra mắt – không bán gói → ẩn "Bảng giá" */}
+          <SellingOnly>
+            <Link href="/pricing" prefetch={false} className={buttonVariants({ variant: 'ghost', size: 'sm' })} data-testid="nav-pricing">
+              {t('pricing')}
+            </Link>
+          </SellingOnly>
         </nav>
         <nav aria-label={t('aria.account')} className="flex items-center gap-1 sm:gap-2">
           <LocaleSwitcher className="hidden h-9 w-auto sm:block" />

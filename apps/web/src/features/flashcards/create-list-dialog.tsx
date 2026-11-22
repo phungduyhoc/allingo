@@ -21,8 +21,8 @@ import {
   Label,
   Textarea,
 } from '@allingo/ui';
-import { Link, useRouter } from '@/i18n/navigation';
-import { UPGRADE_HREF } from '@/features/quota/quota-ui';
+import { useRouter } from '@/i18n/navigation';
+import { UpgradeCta } from '@/features/billing/launch';
 import { useProgram, useProgramHref } from '@/features/program/program-context';
 import { useCreateVocabList } from './queries';
 
@@ -130,9 +130,9 @@ export function CreateVocabListDialog() {
                 <AlertDescription className="space-y-2">
                   <span className="block">{t(err.key, { limit: err.limit })}</span>
                   {err.upgrade ? (
-                    <Link href={UPGRADE_HREF} className={buttonVariants({ variant: 'gold', size: 'sm' })}>
+                    <UpgradeCta className={buttonVariants({ variant: 'gold', size: 'sm' })} testId="vocab-create-upgrade">
                       {t('lockedCta')}
-                    </Link>
+                    </UpgradeCta>
                   ) : null}
                 </AlertDescription>
               </Alert>

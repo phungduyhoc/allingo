@@ -101,9 +101,9 @@
     "programsSubtitle": "Start with TOEIC. IELTS, JLPT and HSK open in the next releases.",
     "programDesc": {
       "toeic": "Listening & Reading, 7 Parts, mini tests and full 200-question tests.",
-      "ielts": "Academic & General, four skills, Writing and Speaking graded by band.",
-      "jlpt": "N5–N1: vocabulary, grammar, reading and listening.",
-      "hsk": "HSK 1–6: listening, reading, writing and character practice."
+      "ielts": "IELTS Academic, all four skills, AI band scoring for Writing and Speaking.",
+      "jlpt": "JLPT N3: vocabulary, grammar, reading and listening; Japanese speaking practice.",
+      "hsk": "HSK 3 listening, reading and writing, HSKK Beginner and Intermediate, shadowing with pinyin."
     },
     "benefitsTitle": "AI that does a tutor's job, not a textbook's",
     "benefits": {
@@ -131,7 +131,9 @@
     "jlpt": "JLPT",
     "hsk": "HSK",
     "active": "Open",
-    "comingSoon": "Coming soon"
+    "comingSoon": "Coming soon",
+    "preview": "Content in progress",
+    "previewHint": "Open to everyone; more tests and lessons are being added."
   },
   "auth": {
     "loginTitle": "Log in",
@@ -878,7 +880,8 @@
       "You are responsible for keeping your account secure and must not share paid accounts.",
       "Results and estimated scores are for reference only and do not replace official certificates.",
       "AI-generated content may contain mistakes; verify with a teacher when needed.",
-      "Paid plans, refunds and AI credits follow the pricing policy published at the time of purchase."
+      "Paid plans, refunds and AI credits follow the pricing policy published at the time of purchase.",
+      "Launch year: all Allingo features are free for registered accounts until the end date shown on the Pricing page. Allingo will announce paid plans and prices at least 30 days before they apply. During the launch year Allingo collects no payment details and makes no automatic charges; your learning data is kept when paid plans start."
     ],
     "privacyTitle": "Privacy Policy",
     "privacyBody": [
@@ -896,20 +899,22 @@
     "otherDocs": "Other documents",
     "refundTitle": "Refund Policy",
     "refundBody": [
+      "During the launch year Allingo sells no plans and processes no payments, so there is nothing to refund. The rules below apply once paid plans go on sale.",
       "Monthly/yearly Pro plans can be cancelled at any time in Account → Billing; you keep Pro until the end of the paid period.",
       "You may request a refund within 7 days of your first payment if you have used less than 20% of the period's AI quota – send the request from the Support page.",
-      "Used AI credits are not refundable; promotional/beta credits cannot be exchanged for money.",
+      "Used AI credits are not refundable; promotional and launch-year credits cannot be exchanged for money.",
       "When a refund is issued, the e-invoice is adjusted as required by law and Pro access ends immediately.",
       "If a system error costs you usage, support will grant compensation credits after verification."
     ],
     "voiceTitle": "Voice Data Processing Consent",
     "voiceBody": [
-      "Speaking practice, shadowing and pronunciation scoring (coming soon) need recordings of your voice.",
+      "Speaking practice, shadowing and pronunciation scoring need recordings of your voice.",
       "Recordings are stored in a private bucket, accessible only through time-limited signed links, and deleted automatically after 90 days (Free) or 365 days (Pro).",
       "Your voice is sent to our speech recognition/pronunciation provider only to produce your results; it is not used to train models.",
       "You can withdraw consent at any time in Settings; existing recordings are deleted within 72 hours.",
       "Processing follows Decree 13/2023/ND-CP on personal data protection (biometric data is sensitive data)."
-    ]
+    ],
+    "inEffect": "In effect"
   },
   "practice": {
     "title": "Practice by Part",
@@ -2896,8 +2901,7 @@
       "terms": "Terms",
       "privacy": "Privacy",
       "refund": "Refunds",
-      "voice": "Voice consent",
-      "beta": "Closed beta"
+      "voice": "Voice consent"
     },
     "etsTitle": "No affiliation",
     "etsBody": "TOEIC® is a registered trademark of ETS (Educational Testing Service). Allingo is an independent product and is not affiliated with, sponsored or endorsed by ETS. All practice items are written by Allingo in the publicly known test format; scores shown are estimates, not official scores.",
@@ -2931,6 +2935,77 @@
       "items": "Items",
       "itemsCount": "{count, plural, other {# items}}",
       "note": "200 items · about 120 minutes. Allingo follows this structure with self-written items."
+    },
+    "ieltsFormat": {
+      "title": "IELTS Academic format (computer-delivered)",
+      "skill": "Skill",
+      "structure": "Structure",
+      "time": "Time",
+      "skills": {
+        "listening": "Listening",
+        "reading": "Reading",
+        "writing": "Writing",
+        "speaking": "Speaking"
+      },
+      "parts": {
+        "listening": "{count, plural, other {# parts}}",
+        "reading": "{count, plural, other {# passages}}",
+        "writing": "{count, plural, other {# tasks}}",
+        "speaking": "{count, plural, other {# parts}}"
+      },
+      "questions": "{count, plural, other {# questions}}",
+      "minutes": "{count, plural, other {# min}}",
+      "minutesApprox": "{count, plural, other {about # min}}",
+      "minutesRange": "{min}–{max} min",
+      "note": "Band {min}–{max} in steps of {step, number}. Allingo follows this structure with self-written content; bands are estimates, not official results."
+    },
+    "jlptFormat": {
+      "title": "JLPT N5–N1 structure",
+      "level": "Level",
+      "pass": "Pass mark",
+      "passOf": "Pass {pass}/{total}",
+      "sections": {
+        "language_knowledge": "Language knowledge",
+        "language_reading": "Language knowledge + Reading",
+        "reading": "Reading",
+        "listening": "Listening"
+      },
+      "available": "Available on Allingo",
+      "note": "Each section has a minimum of {min}/{max} (combined section at N4–N5: {minCombined}/{maxCombined}). Full tests on Allingo today: {levels}; other levels are being added. Scores on Allingo are estimates, not official results."
+    },
+    "hskFormat": {
+      "title": "HSK and HSKK levels",
+      "hskTitle": "HSK – written test",
+      "hskkTitle": "HSKK – speaking test",
+      "level": "Level",
+      "pass": "Pass mark",
+      "levelName": "HSK {level}",
+      "passOf": "Pass {pass}/{total}",
+      "sections": {
+        "listening": "Listening",
+        "reading": "Reading",
+        "writing": "Writing"
+      },
+      "unscored": "Not converted",
+      "unscoredDesc": "HSK 3.0 standard – not on Allingo yet",
+      "hskkLevels": {
+        "hskk_beginner": "HSKK Beginner",
+        "hskk_intermediate": "HSKK Intermediate"
+      },
+      "hskkSections": {
+        "hskk_repeat": "Listen and repeat",
+        "hskk_listen_answer": "Listen and answer",
+        "hskk_describe_picture": "Describe a picture",
+        "hskk_answer_question": "Answer questions"
+      },
+      "available": "Available on Allingo",
+      "note": "HSK 1–6 follow the 2.0 standard, with no per-section minimum. Full tests on Allingo today: HSK {levels}, {hskk}; other levels are being added. Scores on Allingo are estimates, not official results."
+    },
+    "programDisclaimer": {
+      "title": "No affiliation",
+      "ielts": "IELTS is a trademark of the British Council, IDP and Cambridge University Press & Assessment. Allingo is an independent product and is not affiliated with, sponsored or endorsed by these organisations. All practice content is written by Allingo in the publicly known test format; bands shown are estimates, not official results.",
+      "jlpt": "The JLPT (Japanese-Language Proficiency Test) is administered by the Japan Foundation and Japan Educational Exchanges and Services (JEES). Allingo is an independent product and is not affiliated with, sponsored or endorsed by these organisations. All practice questions are written by Allingo in the publicly known test format; scores shown are estimates, not official results.",
+      "hsk": "HSK and HSKK are tests of the Center for Language Education and Cooperation (CLEC), administered by Chinese Testing International (CTI). Allingo is an independent product and is not affiliated with, sponsored or endorsed by these organisations. All practice questions are written by Allingo in the publicly known test format; scores shown are estimates, not official results."
     },
     "fallback": {
       "home": {
@@ -3035,6 +3110,227 @@
         "ctaButton": "Start free",
         "seoTitle": "Online TOEIC prep with AI | Allingo",
         "seoDescription": "TOEIC practice in the real 7-part format, exam mode, bilingual AI explanations, an error log and a target-based plan."
+      },
+      "ielts": {
+        "title": "IELTS Academic prep",
+        "eyebrow": "IELTS Academic",
+        "heading": "Practise all four IELTS skills, with AI band scoring for Writing and Speaking",
+        "subheading": "Listening and Reading in the computer-delivered format, Writing Tasks 1–2 and Speaking Parts 1–3 scored by AI against the band criteria, plus bilingual explanations for every question.",
+        "primaryCta": "Sign up free",
+        "secondaryCta": "See what's included",
+        "tryCta": "Try IELTS free",
+        "featuresHeading": "What you can practise",
+        "features": [
+          {
+            "icon": "headphones",
+            "title": "Computer-delivered Listening & Reading",
+            "body": "4 listening parts and 3 reading passages, 40 questions per skill, with every question type: True/False/Not Given, Matching Headings, completion, diagram and map labelling…"
+          },
+          {
+            "icon": "pencil-line",
+            "title": "Writing Task 1 and Task 2",
+            "body": "Write within 60 minutes as in the exam, with a word count; each task is scored separately by AI."
+          },
+          {
+            "icon": "mic",
+            "title": "Speaking Parts 1–3",
+            "body": "Record each part, with 1 minute to prepare for Part 2; AI listens and gives feedback."
+          },
+          {
+            "icon": "file-check",
+            "title": "Full four-skill test",
+            "body": "Listening → Reading → Writing → Speaking in exam mode, with a band for each skill and an overall band."
+          }
+        ],
+        "aiHeading": "How AI feedback works",
+        "ai": [
+          {
+            "icon": "sparkles",
+            "title": "Every question explained",
+            "body": "After you submit, AI explains in Vietnamese and English why the answer is right and the other options are wrong."
+          },
+          {
+            "icon": "chart-line",
+            "title": "Scored against band criteria",
+            "body": "Writing and Speaking are scored on the four public band criteria, with specific mistakes and suggestions for stronger answers."
+          },
+          {
+            "icon": "route",
+            "title": "Know what to practise next",
+            "body": "Mistakes go to your error log and new words to FSRS review cards; your plan follows your target band and exam date."
+          }
+        ],
+        "pricingHeading": "IELTS plans",
+        "pricingNote": "Free has daily allowances; Pro adds more tests, AI scoring and the AI tutor.",
+        "faqHeading": "IELTS FAQ",
+        "faq": [
+          {
+            "q": "Are these real IELTS tests?",
+            "a": "No. Passages, recordings and questions are written by Allingo in the publicly known IELTS Academic format; no real test material is copied."
+          },
+          {
+            "q": "Is the AI band as accurate as an examiner?",
+            "a": "AI scores against the public band criteria and explains each mistake, but bands on Allingo are practice estimates – not official results."
+          },
+          {
+            "q": "Can I take a full four-skill test?",
+            "a": "Yes. The full test runs Listening, Reading, Writing and Speaking in exam mode; the overall band is only given when you complete all four skills."
+          }
+        ],
+        "ctaHeading": "Start practising IELTS today",
+        "ctaBody": "Create a free account to keep your answers, estimated bands and study plan.",
+        "ctaButton": "Sign up free",
+        "seoTitle": "Online IELTS prep with AI Writing & Speaking scoring | Allingo",
+        "seoDescription": "Practise IELTS Academic across all four skills: computer-format Listening and Reading, AI band scoring for Writing and Speaking, bilingual explanations and full tests with an overall band."
+      },
+      "jlpt": {
+        "title": "JLPT prep",
+        "eyebrow": "JLPT · Japanese-Language Proficiency Test",
+        "heading": "Practise the JLPT in the real format, with explanations in Vietnamese",
+        "subheading": "A full JLPT N3 test covering vocabulary, grammar, reading and listening; switchable furigana, dictation and Japanese speaking practice with AI.",
+        "primaryCta": "Sign up free",
+        "secondaryCta": "See what's included",
+        "tryCta": "Try JLPT free",
+        "featuresHeading": "What you can practise",
+        "features": [
+          {
+            "icon": "book-open",
+            "title": "Full N3 test and mini tests",
+            "body": "Vocabulary, grammar, reading and listening in the exam's order and timing; mini tests for quick practice."
+          },
+          {
+            "icon": "languages",
+            "title": "Furigana when you need it",
+            "body": "Show furigana over kanji while learning, hide it to test your reading."
+          },
+          {
+            "icon": "headphones",
+            "title": "Dictation",
+            "body": "Listen to a Japanese sentence and type it in kana or kanji; it is compared with the original and mistakes are highlighted."
+          },
+          {
+            "icon": "mic",
+            "title": "Speaking and shadowing",
+            "body": "Read aloud, introduce yourself, handle situations and shadow with pronunciation scoring – extra practice, not part of the JLPT."
+          }
+        ],
+        "aiHeading": "How AI feedback works",
+        "ai": [
+          {
+            "icon": "sparkles",
+            "title": "Explained in Vietnamese",
+            "body": "AI explains every question; examples with kanji come with furigana so you can read them right away."
+          },
+          {
+            "icon": "chart-line",
+            "title": "Estimated score by level",
+            "body": "Converted to the 0–180 scale per section, with pass/fail and section minimums as the JLPT calculates them."
+          },
+          {
+            "icon": "mic",
+            "title": "Speaking feedback",
+            "body": "AI listens, scores on Allingo's 0–5 scale and suggests more natural phrasing at the right level of politeness."
+          }
+        ],
+        "pricingHeading": "JLPT plans",
+        "pricingNote": "Free has daily allowances; Pro adds more tests, AI scoring and the AI tutor.",
+        "faqHeading": "JLPT FAQ",
+        "faq": [
+          {
+            "q": "Which JLPT levels does Allingo have?",
+            "a": "A full test and a mini test for JLPT N3 today. Tests and lessons for other levels are being added – which is why the programme is labelled \"Content in progress\"."
+          },
+          {
+            "q": "Can I practise speaking Japanese?",
+            "a": "Yes, as extra practice scored by AI on Allingo's 0–5 scale. The real JLPT has no speaking section, so it does not count towards your estimated JLPT score."
+          },
+          {
+            "q": "Are these real JLPT tests?",
+            "a": "No. Questions are written by Allingo in the publicly known format; scores and pass/fail results are estimates based on correct answers."
+          }
+        ],
+        "ctaHeading": "Start practising JLPT today",
+        "ctaBody": "Create a free account to keep your answers, estimated scores and vocabulary cards.",
+        "ctaButton": "Sign up free",
+        "seoTitle": "Online JLPT N3 prep with AI | Allingo",
+        "seoDescription": "Self-written JLPT N3 tests in the real format: vocabulary, grammar, reading and listening; furigana, dictation, Japanese speaking practice and AI explanations in Vietnamese."
+      },
+      "hsk": {
+        "title": "HSK and HSKK prep",
+        "eyebrow": "HSK · HSKK",
+        "heading": "Practise HSK and HSKK with AI, with pinyin for every sentence",
+        "subheading": "A full HSK 3 test for listening, reading and writing, HSKK Beginner and Intermediate speaking tests scored by AI item by item, and shadowing with pinyin and tones.",
+        "primaryCta": "Sign up free",
+        "secondaryCta": "See what's included",
+        "tryCta": "Try HSK free",
+        "featuresHeading": "What you can practise",
+        "features": [
+          {
+            "icon": "book-open",
+            "title": "Full HSK 3 test and mini tests",
+            "body": "Listening, reading and writing in the exam's format and timing; mini tests for quick practice."
+          },
+          {
+            "icon": "pencil-line",
+            "title": "Writing Chinese characters",
+            "body": "Type characters with a pinyin keyboard; sentence-building and short-paragraph tasks are scored by AI, with wrong characters pointed out."
+          },
+          {
+            "icon": "mic",
+            "title": "HSKK Beginner and Intermediate",
+            "body": "Take the speaking test step by step as in the exam: listen, prepare, speak – each item has its own timer."
+          },
+          {
+            "icon": "headphones",
+            "title": "Shadowing with pinyin",
+            "body": "Listen to a model sentence, repeat it and see pinyin and tones; pronunciation is scored syllable by syllable."
+          }
+        ],
+        "aiHeading": "How AI feedback works",
+        "ai": [
+          {
+            "icon": "sparkles",
+            "title": "Explained in Vietnamese",
+            "body": "AI explains every question; Chinese examples come with pinyin and tone marks."
+          },
+          {
+            "icon": "chart-line",
+            "title": "Estimated score by level",
+            "body": "HSK is converted to each level's scale; HSKK to a 0–100 scale with 60 to pass."
+          },
+          {
+            "icon": "route",
+            "title": "Review your weak spots",
+            "body": "Mistakes go to your error log and new words to FSRS review cards so they stick."
+          }
+        ],
+        "pricingHeading": "HSK plans",
+        "pricingNote": "Free has daily allowances; Pro adds more tests, AI scoring and the AI tutor.",
+        "faqHeading": "HSK FAQ",
+        "faq": [
+          {
+            "q": "Which HSK levels does Allingo have?",
+            "a": "A full test and a mini test for HSK 3, plus HSKK Beginner and Intermediate tests today. Tests and lessons for other levels are being added – which is why the programme is labelled \"Content in progress\"."
+          },
+          {
+            "q": "How does HSKK practice work?",
+            "a": "Just like the exam: each item has its own listening, preparation and speaking time, and you can only move forward. AI scores each item and converts the result to a 0–100 scale – an estimate, not an official result."
+          },
+          {
+            "q": "Are these real HSK tests?",
+            "a": "No. Questions are written by Allingo in the publicly known format; scores shown are estimates based on correct answers."
+          }
+        ],
+        "ctaHeading": "Start practising HSK today",
+        "ctaBody": "Create a free account to keep your answers, estimated scores and vocabulary cards.",
+        "ctaButton": "Sign up free",
+        "seoTitle": "Online HSK 3 and HSKK prep with AI | Allingo",
+        "seoDescription": "Self-written HSK 3 tests for listening, reading and writing, AI-scored HSKK Beginner and Intermediate speaking tests, shadowing with pinyin and explanations in Vietnamese."
+      },
+      "launchFaq": {
+        "q": "How long is {program} on Allingo free?",
+        "a": "During the Allingo 1.0 launch year, every registered account can use all {program} features free of charge until the common end date published on the Pricing page. No card and no automatic charges; Allingo will give at least 30 days' notice before paid plans start, and your learning data is kept.",
+        "aDate": "During the Allingo 1.0 launch year, every registered account can use all {program} features free of charge until {date}. No card and no automatic charges; Allingo will give at least 30 days' notice before paid plans start, and your learning data is kept."
       }
     },
     "comingSoon": {
@@ -3434,8 +3730,8 @@
   "surveys": {
     "npsTitle": "How likely are you to recommend Allingo to a friend?",
     "npsQuestion": "Likelihood to recommend, from 0 (never) to 10 (definitely)",
-    "npsDescD7": "One week into the beta – tell us how it's going (under 30 seconds).",
-    "npsDescD14": "Two weeks into the beta – your answer helps decide what comes next.",
+    "npsDescD7": "One week with Allingo – tell us how it's going (under 30 seconds).",
+    "npsDescD14": "Two weeks with Allingo – your answer helps decide what comes next.",
     "scaleLow": "0 – Never",
     "scaleHigh": "10 – Definitely",
     "reasonPromoter": "What do you like most?",
@@ -4211,7 +4507,8 @@
     "title": "{program} practice is coming soon",
     "desc": "Allingo is finishing tests, scoring and study plans for {program}. Join the waitlist to hear as soon as it opens – meanwhile keep practising the programs that are open.",
     "backTo": "Keep practising {program}",
-    "unknownTitle": "This program was not found"
+    "unknownTitle": "This program was not found",
+    "optionPreview": "{program} (content in progress)"
   },
   "writing": {
     "title": "Writing practice – AI graded",
@@ -5354,9 +5651,11 @@
       "pending": "{count} actions waiting to sync",
       "synced": "Everything is synced",
       "syncNow": "Sync now",
-      "plans": "See plans on the web",
       "logout": "Sign out",
-      "version": "Version {version}"
+      "version": "Version {version}",
+      "launchTitle": "Launch year – free until {date}",
+      "launchTitleNoDate": "Launch year – all features free",
+      "launchDesc": "You have every feature for free. No payment is needed in the app."
     },
     "push": {
       "title": "Phone notifications",
@@ -5368,6 +5667,75 @@
         "unsupported": "This device cannot receive push notifications (emulator).",
         "no_project": "Push notifications are not configured in this app build.",
         "failed": "Could not turn on notifications. Check your connection and try again."
+      }
+    }
+  },
+  "launch": {
+    "signupCta": "Sign up free",
+    "lockedTitle": "Sign up to use this feature",
+    "lockedDesc": "Launch year: every registered account gets all features free – no payment needed.",
+    "testLockedHint": "Sign up free to unlock this test",
+    "quotaExhausted": "{period, select, day {You have used all your turns for today – come back tomorrow} month {You have used all your turns for this month – come back next month} other {You have used all your turns for this feature}}",
+    "creditsHint": "During the launch year, AI credits are topped up at the start of every month.",
+    "threadLimitDesc": "Each conversation allows up to {limit} questions. Start a new conversation to keep asking.",
+    "threadLimitDescUnknown": "This conversation has used all its questions. Start a new conversation to keep asking.",
+    "voiceQuota": "You have used all conversation minutes for this month – come back next month.",
+    "banner": {
+      "title": "Launch year: every feature is free for you until {date}.",
+      "titleNoDate": "Launch year: every feature is free for you.",
+      "desc": "No payment needed, no automatic charges, and your learning data is kept.",
+      "more": "Learn more",
+      "dismiss": "Dismiss"
+    },
+    "billing": {
+      "title": "Launch year – free until {date}",
+      "titleNoDate": "Launch year – all features free",
+      "desc": "Your account has every Pro feature for free. No payment is needed and nothing is charged automatically; Allingo will give at least 30 days of notice before any paid plan starts."
+    },
+    "checkout": {
+      "title": "No payment needed right now",
+      "desc": "During the launch year every feature is free until {date} – there is nothing to buy yet.",
+      "descNoDate": "During the launch year every feature is free – there is nothing to buy yet.",
+      "details": "See details",
+      "back": "Back to dashboard"
+    },
+    "teaser": {
+      "title": "All features free until {date}",
+      "titleNoDate": "All features free during the launch year",
+      "desc": "Allingo 1.0 launch year: every registered account gets the full feature set for TOEIC, IELTS, JLPT and HSK – no payment needed.",
+      "cta": "See details"
+    },
+    "pricing": {
+      "eyebrow": "Allingo 1.0 launch year",
+      "title": "All features free until {date}",
+      "titleNoDate": "All features free during the launch year",
+      "subtitle": "Every registered account gets the full feature set for TOEIC, IELTS, JLPT and HSK – no card, no payment.",
+      "cta": "Start for free",
+      "ctaApp": "Go to my dashboard",
+      "featuresTitle": "Included for free",
+      "features": [
+        "Full mock tests, mini tests and section practice for TOEIC, IELTS, JLPT and HSK",
+        "Bilingual AI explanations for every question and an AI tutor",
+        "AI scoring for Writing and Speaking against examiner criteria",
+        "Shadowing, pronunciation scoring and voice conversations with AI",
+        "An adaptive study plan up to your exam date",
+        "FSRS vocabulary review, an error log and progress stats"
+      ],
+      "fairUse": "Daily limits stay at Pro level and AI credits are topped up every month to keep quality high for everyone.",
+      "faqTitle": "Frequently asked questions",
+      "faq": {
+        "after": {
+          "q": "What happens after the launch year?",
+          "a": "Allingo will announce paid plans and prices at least 30 days before they apply. You choose whether to move to a paid plan or stay on the Free plan."
+        },
+        "charge": {
+          "q": "Will I be charged automatically?",
+          "a": "No. During the launch year Allingo collects no payment details and makes no automatic charges."
+        },
+        "data": {
+          "q": "Is my learning data kept?",
+          "a": "Yes. Your attempts, study plan, vocabulary and stats stay as they are when paid plans start."
+        }
       }
     }
   }

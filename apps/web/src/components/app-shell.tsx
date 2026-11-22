@@ -22,6 +22,7 @@ import { FeedbackButton } from '@/features/feedback/feedback-button';
 import { AppFooter } from './app-footer';
 import { programHref, useProgram, type ProgramPage } from '@/features/program/program-context';
 import { ProgramSwitcher } from '@/features/program/program-switcher';
+import { ProgramPreviewBadge } from '@/features/program/program-preview-badge';
 
 /**
  * S9: "Hôm nay" + "Lộ trình" lên đầu; Cài đặt chuyển thành nút biểu tượng trên header. S10: thêm "Từ vựng" + "Sổ lỗi" (8 mục):
@@ -215,6 +216,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 {tp('switcherLabel')}
               </label>
               <ProgramSwitcher id="program-switcher-main" />
+              {/* v1.2 – R1: JLPT/HSK (content_status = preview) – "Nội dung đang hoàn thiện" */}
+              <ProgramPreviewBadge program={program} />
             </div>
           ) : null}
           {children}

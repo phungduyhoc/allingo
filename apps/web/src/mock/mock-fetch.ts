@@ -1,6 +1,7 @@
 import { attemptEventSchema, attemptUiStateSchema, timedDrillBudgetSeconds, type Attempt, type AttemptMode, type AttemptResult, type AttemptReview, type AttemptSummary, type TranscriptHighlight } from '@allingo/schemas/api/attempt';
 import { aiFeedbackInputSchema, type AttemptAiDiagnosis, type Entitlements, type Explanation, type Stats, type User } from '@allingo/schemas/api/core';
 import { ATTEMPT_GRACE_SECONDS, DEFAULT_QUOTAS, XP_RULES } from '@allingo/schemas/product';
+import { LAUNCH_ACCESS_DEFAULT_ENDS_AT } from '@allingo/schemas/api/billing';
 import { answerInputSchema, isAnswered } from '@allingo/schemas/question/answer';
 import { correctAnswerOf, grade } from '@allingo/schemas/question/grade';
 import { isSpokenTextSection, redactSpokenText, toPublicContent } from '@allingo/schemas/question/public';
@@ -93,7 +94,15 @@ function resetAtOf(period: string): string {
 }
 
 type MockPlan = 'free' | 'monthly';
-const planOf = (u: MockUserRecord): MockPlan => u.plan ?? 'free';
+/**
+ * v1.2 – R1 (ADR-0055): năm ra mắt của "máy chủ" giả – như `LaunchAccessService` của API: cờ `ff.billing.launch_access` bật và chưa
+ * qua mốc → tài khoản đăng ký (không phải khách) dùng quyền + hạn mức Pro. Gán trong createMockFetch (cần trạng thái cờ).
+ */
+let mockLaunchActive: () => boolean = () => false;
+/** Gói thật (đơn hàng/dùng thử/ghế B2B) – không tính năm ra mắt */
+const realPlanOf = (u: MockUserRecord): MockPlan => u.plan ?? 'free';
+/** Gói quyết định quyền/hạn mức: gói thật, hoặc năm ra mắt → Pro (mock chỉ có dòng quota `monthly`) cho tài khoản không phải khách */
+const planOf = (u: MockUserRecord): MockPlan => (realPlanOf(u) !== 'free' ? realPlanOf(u) : mockLaunchActive() && !u.is_guest ? 'monthly' : 'free');
 const isPro = (u: MockUserRecord) => planOf(u) !== 'free';
 /** Hạn mức theo gói (seed DEFAULT_QUOTAS – như billing.quotas); không có dòng → không giới hạn */
 function quotaFor(u: MockUserRecord, feature: string): { feature: string; period: string; limit: number } | null {
@@ -130,8 +139,21 @@ function mockPasswordIssue(password: string, context: Array<string | undefined>)
 /**
  * Cờ mặc định của "máy chủ" giả = FLAG_FALLBACKS của API (S12: `ff.ai.diagnose` bật mặc định cả hai phía). D8: máy chủ giả đóng
  * vai API development → `ff.grading.speaking_cjk` bật (DEV_FLAG_FALLBACKS của API).
+ * v1.2 – R1: năm ra mắt `ff.billing.launch_access` BẬT như API 1.0 (E2E cũ cần bán hàng/Free tắt nó bằng `launchYearOff()`);
+ * `ff.billing.checkout` giữ BẬT ở máy chủ giả (luồng mua/checkout E2E khi tắt năm ra mắt), chương trình chưa ra mắt giữ tắt.
  */
-const MOCK_FLAG_DEFAULTS: Record<string, boolean> = { ...FLAG_DEFAULTS, 'ff.grading.speaking_cjk': true };
+const MOCK_FLAG_DEFAULTS: Record<string, boolean> = { ...FLAG_DEFAULTS, 'ff.grading.speaking_cjk': true, 'ff.billing.checkout': true, 'ff.billing.launch_access': true };
+const LAUNCH_FLAG = 'ff.billing.launch_access';
+
+/**
+ * E2E: mặc định cờ của "máy chủ" giả đặt trước khi trang chạy (init script `window.__ALLINGO_MOCK_FLAG_DEFAULTS__ = { key: bool }`)
+ * – lớp giữa `state.flags` (PUT /admin/flags, hook setFlag) và MOCK_FLAG_DEFAULTS. Dùng cho `launchYearOff()` (mọi trang của context).
+ */
+function initFlagDefault(key: string): boolean | undefined {
+  if (typeof window === 'undefined') return undefined;
+  const v = (window as unknown as { __ALLINGO_MOCK_FLAG_DEFAULTS__?: Record<string, unknown> }).__ALLINGO_MOCK_FLAG_DEFAULTS__?.[key];
+  return typeof v === 'boolean' ? v : undefined;
+}
 /** Route có `@KillSwitch(flag)` ở API (S11) */
 const KILL_SWITCHES: Array<[string, RegExp, string]> = [
   ['POST', /^\/ai\/explain$/, 'ff.ai.explain'],
@@ -834,17 +856,24 @@ export function createMockFetch(): typeof fetch {
       const u = requireUser();
       if (u instanceof Response) return u;
       const program = url.searchParams.get('program') ?? 'toeic';
+      // v1.2 – R1: năm ra mắt áp cho tài khoản không phải khách (kể cả có gói thật – nguồn quyền thật thắng nguồn `launch`)
+      const launch = launchOn() && !u.is_guest;
+      const launchEnds = launch ? new Date(LAUNCH_ACCESS_DEFAULT_ENDS_AT).toISOString() : null;
+      const realPro = realPlanOf(u) !== 'free';
       // Như API v1.1: remaining = limit − used (không âm), reset_at = 00:00 giờ VN của kỳ sau
       const ent: Entitlements & { plan_kind: string } = {
         program,
         is_pro: isPro(u),
-        plan_kind: u.plan_kind ?? (isPro(u) ? 'monthly' : 'free'),
+        plan_kind: u.plan_kind ?? (realPro ? 'monthly' : launch ? 'yearly' : 'free'),
         features: isPro(u) ? PRO_FEATURES : FREE_FEATURES,
         quotas: DEFAULT_QUOTAS.filter((q) => q.plan_kind === planOf(u)).map((q) => {
           const used = usageOf(u.id, q.feature, q.period);
           return { feature: q.feature, period: q.period, limit: q.limit, used, remaining: Math.max(0, q.limit - used), reset_at: resetAtOf(q.period) };
         }),
         credits: state.credits[u.id] ?? 0,
+        access_source: realPro ? 'subscription' : launch ? 'launch' : 'free',
+        access_ends_at: !realPro && launch ? launchEnds : null,
+        launch_ends_at: launchEnds,
       };
       return json(200, ent);
     }),
@@ -1504,7 +1533,10 @@ export function createMockFetch(): typeof fetch {
   };
 
   // ------------------------------------------------------------------- S11: feature flag công khai + kill-switch
-  const mockFlagOn = (key: string) => state.flags[key]?.enabled ?? MOCK_FLAG_DEFAULTS[key] ?? false;
+  const mockFlagOn = (key: string) => state.flags[key]?.enabled ?? initFlagDefault(key) ?? MOCK_FLAG_DEFAULTS[key] ?? false;
+  // v1.2 – R1: năm ra mắt chạy khi cờ bật và chưa qua mốc (mốc mặc định của API – LAUNCH_ACCESS_DEFAULT_ENDS_AT)
+  const launchOn = () => mockFlagOn(LAUNCH_FLAG) && Date.now() < Date.parse(LAUNCH_ACCESS_DEFAULT_ENDS_AT);
+  mockLaunchActive = launchOn;
   const flagRoutes: Route[] = [
     // C1: trạng thái chương trình như API – đã ra mắt (cờ ff.catalog.program.*, TOEIC luôn mở) + có đề → available
     route('GET', '/programs', () =>
@@ -1515,12 +1547,18 @@ export function createMockFetch(): typeof fetch {
           const sets = p.code === 'toeic' ? MOCK_TEST_SETS.length : p.code === 'ielts' ? MOCK_IELTS_TEST_SETS.length + 1 : mockCjkSetsOf(p.code).length + (p.code === 'hsk' ? MOCK_HSKK_TEST_SETS.length : 0);
           const launched = !def?.launch_flag || mockFlagOn(def.launch_flag);
           // D8: `step_skills` – kỹ năng làm theo bước ở Exam Mode (TOEIC S/W, IELTS W/S, HSK speaking = HSKK)
-          return { ...p, status: launched && sets > 0 ? 'available' : 'coming_soon', phase: def?.phase ?? 3, sort_order: i + 1, skills: [...(def?.skills ?? [])], practice_skills: [...(def?.practice_skills ?? [])], step_skills: [...(def?.step_skills ?? [])], published_test_sets: sets, question_types: [...(def?.question_types ?? [])] };
+          // v1.2 – R1: `content_status` theo registry (stable TOEIC/IELTS, preview JLPT/HSK)
+          return { ...p, status: launched && sets > 0 ? 'available' : 'coming_soon', phase: def?.phase ?? 3, sort_order: i + 1, skills: [...(def?.skills ?? [])], practice_skills: [...(def?.practice_skills ?? [])], step_skills: [...(def?.step_skills ?? [])], published_test_sets: sets, question_types: [...(def?.question_types ?? [])], content_status: def?.content_status ?? 'stable' };
         }),
       ),
     ),
+    // v1.2 – R1: `ff.billing.launch_access` = cờ bật VÀ chưa qua mốc; kèm `launch_access_ends_at` (cả khách – thông điệp công khai)
     route('GET', '/flags', () =>
-      json(200, { flags: Object.fromEntries(PUBLIC_FLAG_KEYS.map((k) => [k, mockFlagOn(k)])), ttl_sec: 30, evaluated_at: nowIso() }, { 'Cache-Control': 'private, no-cache' }),
+      json(
+        200,
+        { flags: { ...Object.fromEntries(PUBLIC_FLAG_KEYS.map((k) => [k, mockFlagOn(k)])), [LAUNCH_FLAG]: launchOn() }, ttl_sec: 30, evaluated_at: nowIso(), launch_access_ends_at: launchOn() ? new Date(LAUNCH_ACCESS_DEFAULT_ENDS_AT).toISOString() : null },
+        { 'Cache-Control': 'private, no-cache' },
+      ),
     ),
     route('GET', '/admin/flags', () => {
       const u = currentUser();

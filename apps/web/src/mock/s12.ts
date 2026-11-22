@@ -412,8 +412,9 @@ export function s12Mock<R>(d: S12Deps<R>) {
     }),
 
     // ------------------------------------------------------------------ pháp lý
+    // v1.2 – R1: như API bản 1.0 (env LEGAL_DOCS_STATUS mặc định `published` – bản chính thức, không ghi chú bản nháp)
     route('GET', '/legal/policies', () => {
-      const row = (type: string, consent: string | null, requires: boolean, vi: string, en: string, path: string) => ({ type, version: '2026-11', effective_date: '2026-11-01', consent_type: consent, requires_consent: requires, status: 'draft_pending_legal_review', title: { vi, en }, web_path: path, note: 'PLACEHOLDER (mock)' });
+      const row = (type: string, consent: string | null, requires: boolean, vi: string, en: string, path: string) => ({ type, version: '2026-11', effective_date: '2026-11-01', consent_type: consent, requires_consent: requires, status: 'published', title: { vi, en }, web_path: path, note: null });
       return json(200, { data: [row('terms', 'terms', true, 'Điều khoản sử dụng', 'Terms of Service', '/legal/terms'), row('privacy', 'privacy', true, 'Chính sách quyền riêng tư', 'Privacy Policy', '/legal/privacy'), row('refund_policy', 'refund_policy', false, 'Chính sách hoàn tiền', 'Refund Policy', '/legal/refund'), row('voice_consent', 'voice_processing', true, 'Đồng ý xử lý dữ liệu giọng nói', 'Voice Data Processing Consent', '/legal/voice-consent')] });
     }),
 

@@ -6,24 +6,29 @@ import { ENV, type Env } from '../../../config/env.js';
 import { Public } from '../../../shared/auth/auth.guard.js';
 import { ApiZod } from '../../../shared/http/zod.js';
 
-const PENDING_NOTE = 'PLACEHOLDER – nội dung cần luật sư rà soát trước khi mở bán công khai (S12, SPEC-ISSUES S131).';
+/** Ghi chú kèm văn bản khi đang ở trạng thái bản nháp (SPEC-ISSUES S131 – chờ luật sư rà soát) */
+const DRAFT_NOTE = 'Bản nháp – nội dung chờ luật sư rà soát (SPEC-ISSUES S131).';
 
 /**
  * Danh mục văn bản pháp lý có phiên bản (S12): terms/privacy theo POLICY_VERSION (đã ghi đồng ý khi đăng ký), chính sách hoàn
- * tiền (`refund_policy` – loại đồng ý mới), đồng ý xử lý giọng nói (`voice_consent` → loại `voice_processing`, chuẩn bị GĐ2).
- * Nội dung hiển thị nằm ở web (`web_path`); API chỉ phục vụ phiên bản + trạng thái duyệt.
+ * tiền (`refund_policy` – loại đồng ý mới), đồng ý xử lý giọng nói (`voice_consent` → loại `voice_processing`).
+ * Nội dung hiển thị nằm ở web (`web_path`); API chỉ phục vụ phiên bản + trạng thái.
+ * v1.2 – R1 (ADR-0055): trạng thái theo env `LEGAL_DOCS_STATUS` – `published` (mặc định bản 1.0: bản chính thức, không ghi chú) |
+ * `draft_pending_legal_review` (web hiện nhãn bản nháp + ghi chú). Thiếu env (test gọi trực tiếp) → `published`.
  */
-export function policyCatalog(env: Pick<Env, 'POLICY_VERSION' | 'REFUND_POLICY_VERSION' | 'VOICE_CONSENT_VERSION'>) {
+export function policyCatalog(env: Pick<Env, 'POLICY_VERSION' | 'REFUND_POLICY_VERSION' | 'VOICE_CONSENT_VERSION'> & Partial<Pick<Env, 'LEGAL_DOCS_STATUS'>>) {
+  const status = env.LEGAL_DOCS_STATUS ?? 'published';
+  const note = status === 'draft_pending_legal_review' ? DRAFT_NOTE : null;
   const row = (type: PolicyDocument, version: string, consent: string | null, requires: boolean, vi: string, en: string, path: string) => ({
     type,
     version,
     effective_date: effectiveDate(version),
     consent_type: consent,
     requires_consent: requires,
-    status: 'draft_pending_legal_review' as const,
+    status,
     title: { vi, en },
     web_path: path,
-    note: PENDING_NOTE,
+    note,
   });
   return [
     row('terms', env.POLICY_VERSION, 'terms', true, 'Điều khoản sử dụng', 'Terms of Service', '/legal/terms'),

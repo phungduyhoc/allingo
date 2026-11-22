@@ -50,11 +50,14 @@ test('URL /toeic/... giữ nguyên; bộ chọn → JLPT "sắp ra mắt" + danh
   expect(sub?.status()).toBe(200);
   await expect(page.getByTestId('program-coming-soon')).toBeVisible();
 
-  // Danh sách chờ: thiếu đồng ý → lỗi tại chỗ; đủ → ghi nhận
+  // Danh sách chờ: email trống/sai → lỗi; thiếu đồng ý → lỗi tại chỗ; đủ → ghi nhận (v1.2 – R1: kiểm tra email chuyển từ trang
+  // marketing /jlpt cũ sang đây – bản 1.0 trang marketing là trang giới thiệu)
   const form = page.getByTestId('waitlist-form');
+  await form.getByTestId('waitlist-submit').click();
+  await expect(form.getByText('Email chưa hợp lệ.')).toBeVisible();
   await form.getByRole('textbox').fill(`e2e.c1.${Date.now()}@example.com`);
   await form.getByTestId('waitlist-submit').click();
-  await expect(form.getByRole('alert')).toBeVisible();
+  await expect(form.getByText('Bạn cần đồng ý nhận email thông báo.')).toBeVisible();
   await form.getByTestId('waitlist-consent').check();
   await form.getByTestId('waitlist-submit').click();
   await expect(page.getByTestId('waitlist-accepted').or(page.getByTestId('waitlist-unavailable'))).toBeVisible();

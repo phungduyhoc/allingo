@@ -13,6 +13,7 @@ import { PageHeader } from '@/components/page-header';
 import { TestSetCard } from '@/features/test-sets/test-set-card';
 import { useStartTestSet } from '@/features/test-sets/use-start-test-set';
 import { QuotaLeft, ResetHint } from '@/features/quota/quota-ui';
+import { LaunchBanner } from '@/features/billing/launch';
 import { quotaOf } from '@/lib/quota';
 import { DashboardTutorCard } from '@/features/tutor/tutor-entry';
 import { TodayCard } from '@/features/plan/today-card';
@@ -71,6 +72,9 @@ export function DashboardPage() {
           </>
         }
       />
+
+      {/* v1.2 – R1 (ADR-0055): "Năm ra mắt – miễn phí đến <ngày>", ẩn được (nhớ theo người dùng trên thiết bị) */}
+      <LaunchBanner />
 
       {/* S12: NPS ngày 7/14 + nhắc khảo sát beta (trong luồng trang, dựng khi rảnh; không hiện khi Exam Mode) */}
       <Deferred fallback={null}>

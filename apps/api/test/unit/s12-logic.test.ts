@@ -246,10 +246,16 @@ describe('S12 – tiện ích admin/ops', () => {
     expect(deadLetterJobName({ jobName: null, jobId: '6f1c', queue: 'media' })).toBe('media.process');
     expect(deadLetterJobName({ jobName: null, jobId: '6f1c', queue: 'notify' })).toBeNull();
   });
-  it('văn bản pháp lý: 4 loại, placeholder chờ luật sư, voice_consent ↔ voice_processing', () => {
-    const c = policyCatalog({ POLICY_VERSION: '2026-11', REFUND_POLICY_VERSION: '2026-11-15', VOICE_CONSENT_VERSION: '2026-12' });
+  it('văn bản pháp lý: 4 loại, voice_consent ↔ voice_processing; v1.2 – R1: trạng thái theo LEGAL_DOCS_STATUS (mặc định published)', () => {
+    const base = { POLICY_VERSION: '2026-11', REFUND_POLICY_VERSION: '2026-11-15', VOICE_CONSENT_VERSION: '2026-12' };
+    const c = policyCatalog(base);
     expect(c.map((x) => x.type)).toEqual(['terms', 'privacy', 'refund_policy', 'voice_consent']);
-    expect(c.every((x) => x.status === 'draft_pending_legal_review')).toBe(true);
+    // Bản 1.0: mặc định bản chính thức, không ghi chú bản nháp
+    expect(c.every((x) => x.status === 'published' && x.note === null)).toBe(true);
+    expect(policyCatalog({ ...base, LEGAL_DOCS_STATUS: 'published' }).every((x) => x.status === 'published')).toBe(true);
+    // Bật lại bản nháp chờ luật sư → mọi văn bản kèm ghi chú
+    const draft = policyCatalog({ ...base, LEGAL_DOCS_STATUS: 'draft_pending_legal_review' });
+    expect(draft.every((x) => x.status === 'draft_pending_legal_review' && typeof x.note === 'string' && x.note.length > 0)).toBe(true);
     expect(c.find((x) => x.type === 'voice_consent')).toMatchObject({ consent_type: 'voice_processing', effective_date: '2026-12-01' });
     expect(c.find((x) => x.type === 'refund_policy')).toMatchObject({ consent_type: 'refund_policy', effective_date: '2026-11-15', requires_consent: false });
   });

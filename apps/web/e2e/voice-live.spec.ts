@@ -2,6 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { registerNewUser } from './billing-helpers';
 import { freshGuestStorage, REAL } from './helpers';
+import { launchYearOff } from './launch-helpers';
 
 /**
  * Đợt 5 – Speaking → Hội thoại với AI (phòng giả lập, không âm thanh): đồng ý xử lý giọng nói lần đầu → phiên trực tiếp (trạng
@@ -23,6 +24,9 @@ async function expectAccessible(page: Page, label: string): Promise<void> {
   const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(over, `${label}: tràn ngang`).toBeLessThanOrEqual(1);
 }
+
+// v1.2 – R1: spec kiểm hạn mức Free (5 phút/tháng) của tài khoản đăng ký – năm ra mắt tắt (năm ra mắt: hạn mức Pro 60 phút)
+launchYearOff();
 
 test.beforeEach(async ({ page }) => {
   await freshGuestStorage(page);

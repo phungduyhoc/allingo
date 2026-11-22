@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { z } from 'zod';
-import { LAUNCH_ACCESS_DEFAULT_ENDS_AT } from '@allingo/schemas';
+import { LAUNCH_ACCESS_DEFAULT_ENDS_AT, LEGAL_DOCS_STATUSES } from '@allingo/schemas';
 
 /**
  * Biến môi trường được validate một lần lúc khởi động (CLAUDE.md §9, master prompt §5.4).
@@ -361,6 +361,9 @@ export const envSchema = z.object({
   // Sprint 12 – phiên bản văn bản pháp lý (placeholder chờ luật sư) – POLICY_VERSION dùng cho terms/privacy
   REFUND_POLICY_VERSION: z.string().default('2026-11'),
   VOICE_CONSENT_VERSION: z.string().default('2026-11'),
+  // v1.2 – R1 (ADR-0055): trạng thái văn bản pháp lý trả ở GET /legal/policies – `published` (mặc định bản 1.0: bản chính thức) |
+  // `draft_pending_legal_review` (web hiện nhãn "Bản nháp chờ luật sư duyệt")
+  LEGAL_DOCS_STATUS: z.enum(LEGAL_DOCS_STATUSES).default('published'),
   // Sprint 12 – beta kín: lịch gửi mời theo đợt (giờ VN, mỗi ngày) – hạn mức/ngày nằm ở rules.config của ff.growth.beta_gate
   BETA_INVITE_SEND_HOUR_VN: z.coerce.number().int().min(0).max(23).default(9),
   // Sprint 12 – job vận hành: content.stats_nightly (giờ VN), cửa sổ dữ liệu (ngày), n tối thiểu để kết luận

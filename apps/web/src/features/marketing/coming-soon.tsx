@@ -4,7 +4,10 @@ import { Badge } from '@allingo/ui';
 import { FunnelTracker } from '@/features/consent/funnel-tracker';
 import { WaitlistForm } from './waitlist-form';
 
-/** /ielts · /jlpt · /hsk (S10): chương trình "sắp ra mắt" – điểm nổi bật dự kiến + đăng ký nhận thông báo (form client) */
+/**
+ * /ielts · /jlpt · /hsk (S10): chương trình "sắp ra mắt" – điểm nổi bật dự kiến + đăng ký nhận thông báo (form client).
+ * v1.2 – R1: bản 1.0 hiện trang giới thiệu (program-landing.tsx); trang này chỉ còn khi cờ ra mắt `ff.catalog.program.<mã>` tắt.
+ */
 export async function ComingSoonPage({ locale, program }: { locale: string; program: 'ielts' | 'jlpt' | 'hsk' }) {
   const t = await getTranslations({ locale, namespace: 'marketing.comingSoon' });
   const tp = await getTranslations({ locale, namespace: 'programs' });

@@ -1,20 +1,23 @@
 import { useLocale, useTranslations } from 'next-intl';
 import { ConsentSettingsButton } from '@/features/consent/cookie-banner';
+import { SellingOnly } from '@/features/billing/launch-core';
 import { LogoMark } from './logo';
 
-/** Chân trang marketing: liên kết (TOEIC, blog, bảng giá, giới thiệu, liên hệ, pháp lý S12, beta kín), "Cài đặt cookie" (S10), nhãn hiệu */
+/**
+ * Chân trang marketing: liên kết (TOEIC, blog, bảng giá, giới thiệu, liên hệ, pháp lý S12), "Cài đặt cookie" (S10), nhãn hiệu.
+ * v1.2 – R1 (ADR-0055): bỏ "Beta kín" (trang /beta chuyển hướng về trang chủ); "Bảng giá" ẩn trong năm ra mắt.
+ */
 const LINKS = [
   ['/toeic', 'toeic'],
   ['/blog', 'blog'],
   ['/pricing', 'pricing'],
   ['/about', 'about'],
   ['/contact', 'contact'],
-  // S12: văn bản pháp lý /legal/* + trang beta kín
+  // S12: văn bản pháp lý /legal/*
   ['/legal/terms', 'terms'],
   ['/legal/privacy', 'privacy'],
   ['/legal/refund', 'refund'],
   ['/legal/voice-consent', 'voice'],
-  ['/beta', 'beta'],
 ] as const;
 
 export function SiteFooter() {
@@ -34,13 +37,16 @@ export function SiteFooter() {
         </div>
         <nav aria-label={tm('label')} className="text-sm">
           <ul className="grid grid-cols-2 gap-x-8 gap-y-2 sm:grid-cols-3">
-            {LINKS.map(([href, key]) => (
-              <li key={key}>
-                <a href={`/${locale}${href}`} className="text-muted-foreground hover:text-foreground hover:underline">
-                  {tm(key)}
-                </a>
-              </li>
-            ))}
+            {LINKS.map(([href, key]) => {
+              const item = (
+                <li key={key}>
+                  <a href={`/${locale}${href}`} className="text-muted-foreground hover:text-foreground hover:underline">
+                    {tm(key)}
+                  </a>
+                </li>
+              );
+              return key === 'pricing' ? <SellingOnly key={key}>{item}</SellingOnly> : item;
+            })}
             <li>
               <ConsentSettingsButton className="text-left text-muted-foreground underline-offset-4 hover:text-foreground hover:underline" />
             </li>

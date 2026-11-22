@@ -36,16 +36,21 @@ import { billingKeys, cancelSubscription, getCredits, listLedger, listMyOrders, 
 import { detailReasonOf, formatVnd } from '@/lib/billing';
 import { getErrorCode } from '@/lib/errors';
 import { useLocalized } from '@/lib/localized';
-import { queryKeys, useMe } from '@/lib/queries';
+import { queryKeys, useEntitlements, useMe } from '@/lib/queries';
 import { PageHeader } from '@/components/page-header';
 import { CardSkeleton, EmptyState, ErrorState } from '@/components/states';
 import { OrderStatusBadge } from './order-status-badge';
 import { FeatureGate } from '@/features/flags/flags-provider';
+import { LaunchPlanCard, SellingOnly, useLaunchAccess } from '@/features/billing/launch';
+import { useProgram } from '@/features/program/program-context';
 
 const TABS = ['plan', 'orders', 'credits'] as const;
 type Tab = (typeof TABS)[number];
 
-/** Tài khoản → Thanh toán (S7/S8): gói hiện tại + huỷ gia hạn, lịch sử đơn (cursor), sổ credit (cursor) */
+/**
+ * Tài khoản → Thanh toán (S7/S8): gói hiện tại + huỷ gia hạn, lịch sử đơn (cursor), sổ credit (cursor).
+ * v1.2 – R1: năm ra mắt → thẻ "Năm ra mắt – miễn phí đến <ngày>", ẩn mọi lời mời mua/gia hạn.
+ */
 export function BillingPage() {
   const t = useTranslations('account');
   const search = useSearchParams();
@@ -61,10 +66,13 @@ export function BillingPage() {
         title={t('title')}
         description={t('subtitle')}
         actions={
-          <Link href="/pricing" className={buttonVariants({ variant: 'gold' })}>
-            <Crown aria-hidden />
-            {t('upgrade')}
-          </Link>
+          // v1.2 – R1: năm ra mắt – không có gói để mua
+          <SellingOnly>
+            <Link href="/pricing" className={buttonVariants({ variant: 'gold' })} data-testid="billing-upgrade">
+              <Crown aria-hidden />
+              {t('upgrade')}
+            </Link>
+          </SellingOnly>
         }
       />
       {me.data?.is_guest ? (
@@ -124,6 +132,10 @@ function PlanTab() {
   const qc = useQueryClient();
   const subs = useQuery({ queryKey: billingKeys.subscriptions, queryFn: listSubscriptions });
   const credits = useQuery({ queryKey: billingKeys.credits, queryFn: getCredits });
+  // v1.2 – R1: mốc năm ra mắt của chính người dùng (`launch_ends_at`) thắng mốc công khai của /flags
+  const program = useProgram();
+  const ent = useEntitlements(program);
+  const launch = useLaunchAccess(ent.data);
   const [confirm, setConfirm] = React.useState<Subscription | null>(null);
   const cancel = useMutation({
     mutationFn: (id: string) => cancelSubscription(id),
@@ -149,18 +161,22 @@ function PlanTab() {
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_20rem]">
       <div className="space-y-4">
+        {/* v1.2 – R1: "Năm ra mắt – miễn phí đến <ngày>" (mọi tài khoản, kể cả người có gói trả phí) */}
+        <LaunchPlanCard ent={ent.data} />
         {current.length === 0 ? (
-          <Card data-testid="current-plan" data-plan="free">
-            <CardHeader>
-              <CardTitle>{t('freePlan')}</CardTitle>
-              <CardDescription>{t('freePlanDesc')}</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <Link href="/pricing" className={buttonVariants({ variant: 'navy' })}>
-                {t('seePlans')}
-              </Link>
-            </CardContent>
-          </Card>
+          launch.active ? null : (
+            <Card data-testid="current-plan" data-plan="free">
+              <CardHeader>
+                <CardTitle>{t('freePlan')}</CardTitle>
+                <CardDescription>{t('freePlanDesc')}</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <Link href="/pricing" className={buttonVariants({ variant: 'navy' })}>
+                  {t('seePlans')}
+                </Link>
+              </CardContent>
+            </Card>
+          )
         ) : (
           current.map((s) => (
             <Card key={s.id} data-testid="current-plan" data-plan={s.plan.code} data-status={s.status}>
@@ -189,9 +205,11 @@ function PlanTab() {
                     {s.status === 'trialing' ? t('cancelTrial') : t('cancel')}
                   </Button>
                 ) : null}
-                <Link href="/pricing" className={buttonVariants({ variant: 'gold', size: 'sm' })}>
-                  {t('renew')}
-                </Link>
+                <SellingOnly>
+                  <Link href="/pricing" className={buttonVariants({ variant: 'gold', size: 'sm' })}>
+                    {t('renew')}
+                  </Link>
+                </SellingOnly>
               </CardContent>
             </Card>
           ))
@@ -294,7 +312,19 @@ function OrdersTab() {
   if (q.isPending) return <CardSkeleton lines={4} />;
   if (q.isError) return <ErrorState error={q.error} onRetry={() => void q.refetch()} />;
   const orders: Order[] = q.data.pages.flatMap((p) => p.data);
-  if (orders.length === 0) return <EmptyState title={t('noOrders')} action={<Link href="/pricing" className={buttonVariants({ variant: 'navy', size: 'sm' })}>{t('seePlans')}</Link>} />;
+  if (orders.length === 0)
+    return (
+      <EmptyState
+        title={t('noOrders')}
+        action={
+          <SellingOnly>
+            <Link href="/pricing" className={buttonVariants({ variant: 'navy', size: 'sm' })}>
+              {t('seePlans')}
+            </Link>
+          </SellingOnly>
+        }
+      />
+    );
   return (
     <Card>
       <CardContent className="p-0">

@@ -12,6 +12,7 @@ import { useEntitlements, useMe } from '@/lib/queries';
 import { endVoiceSession, getVoiceSessions, issueVoiceToken, openSessionIdOf, voiceErrorKey, voiceKeys } from '@/lib/voice-api';
 import { ensureVoiceConsent, withVoiceConsent } from '@/lib/voice-consent';
 import { useFlag } from '@/features/flags/flags-provider';
+import { useLaunchAccess } from '@/features/billing/launch';
 import { useProgram } from '@/features/program/program-context';
 import { createVoiceRoom, type VoiceRoomClient, type VoiceRoomState } from './voice-room';
 
@@ -27,6 +28,8 @@ const mmss = (s: number) => `${Math.floor(Math.max(0, s) / 60)}:${String(Math.ma
  */
 export function VoiceLivePage() {
   const t = useTranslations('voiceLive');
+  const tl = useTranslations('launch');
+  const launch = useLaunchAccess();
   const program = useProgram();
   const fmt = useFormatter();
   const qc = useQueryClient();
@@ -173,7 +176,8 @@ export function VoiceLivePage() {
       {error ? (
         <Alert variant="destructive" data-testid="voice-error" data-error={error.key}>
           <AlertDescription className="space-y-2">
-            <span className="block">{t(`errors.${KNOWN_ERRORS.has(error.key) ? error.key : 'generic'}`)}</span>
+            {/* v1.2 – R1: năm ra mắt – hết phút không mời nâng cấp */}
+            <span className="block">{launch.active && error.key === 'quota_exceeded' ? tl('voiceQuota') : t(`errors.${KNOWN_ERRORS.has(error.key) ? error.key : 'generic'}`)}</span>
             {error.openSessionId ? (
               <Button size="sm" variant="outline" disabled={endOld.isPending} onClick={() => endOld.mutate(error.openSessionId!)} data-testid="voice-end-old">
                 {t('endOld')}

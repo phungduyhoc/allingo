@@ -265,9 +265,17 @@ export const mfaVerifyInputSchema = z
   .object({ code: z.string().regex(/^\d{6}$/).optional(), recovery_code: z.string().min(8).max(32).optional() })
   .refine((v) => !!v.code !== !!v.recovery_code, { message: 'exactly one of code or recovery_code' });
 
-// ----------------------------------------------------------------------------- Pháp lý (placeholder – cần luật sư duyệt)
+// ----------------------------------------------------------------------------- Pháp lý (văn bản có phiên bản)
 export const POLICY_DOCUMENTS = ['terms', 'privacy', 'refund_policy', 'voice_consent'] as const;
 export type PolicyDocument = (typeof POLICY_DOCUMENTS)[number];
+/**
+ * Trạng thái văn bản: `draft_pending_legal_review` (bản nháp chờ luật sư – web hiện nhãn), `approved` (luật sư đã duyệt),
+ * v1.2 – R1: `published` (bản chính thức hiển thị cho người dùng – mặc định của env API `LEGAL_DOCS_STATUS`).
+ */
+export const POLICY_STATUSES = ['draft_pending_legal_review', 'approved', 'published'] as const;
+export type PolicyStatus = (typeof POLICY_STATUSES)[number];
+/** v1.2 – R1: giá trị env `LEGAL_DOCS_STATUS` của API (bản 1.0 mặc định `published`) */
+export const LEGAL_DOCS_STATUSES = ['published', 'draft_pending_legal_review'] as const;
 export const policySchema = z.object({
   type: z.enum(POLICY_DOCUMENTS),
   version: z.string(),
@@ -275,7 +283,7 @@ export const policySchema = z.object({
   /** Loại đồng ý ghi iam.consents (voice_consent ↔ voice_processing) – null = không cần đồng ý riêng */
   consent_type: z.string().nullable(),
   requires_consent: z.boolean(),
-  status: z.enum(['draft_pending_legal_review', 'approved']),
+  status: z.enum(POLICY_STATUSES),
   title: z.object({ vi: z.string(), en: z.string() }),
   web_path: z.string(),
   note: z.string().nullable(),

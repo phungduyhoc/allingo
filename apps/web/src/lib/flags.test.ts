@@ -5,7 +5,11 @@ import { FLAG_DEFAULTS, PUBLIC_FLAG_KEYS, fetchPublicFlags, isFlagOn, markFlagDi
 describe('cờ công khai GET /flags (S11)', () => {
   it('đọc thân hợp lệ, bỏ giá trị không phải boolean / khoá lạ, chặn ttl', () => {
     const p = parsePublicFlags({ flags: { 'ff.ai.explain': false, 'ff.ai.tutor': true, 'ff.x': 'yes', '<script>': true }, ttl_sec: 30, evaluated_at: '2026-11-08T00:00:00Z' });
-    expect(p).toEqual({ flags: { 'ff.ai.explain': false, 'ff.ai.tutor': true }, ttlSec: 30, evaluatedAt: '2026-11-08T00:00:00Z' });
+    expect(p).toEqual({ flags: { 'ff.ai.explain': false, 'ff.ai.tutor': true }, ttlSec: 30, evaluatedAt: '2026-11-08T00:00:00Z', launchAccessEndsAt: null });
+    // v1.2 – R1: mốc năm ra mắt – chỉ nhận ngày hợp lệ
+    expect(parsePublicFlags({ flags: { 'ff.billing.launch_access': true }, launch_access_ends_at: '2027-11-30T23:59:59+07:00' })!.launchAccessEndsAt).toBe('2027-11-30T23:59:59+07:00');
+    expect(parsePublicFlags({ flags: {}, launch_access_ends_at: 'soon' })!.launchAccessEndsAt).toBeNull();
+    expect(parsePublicFlags({ flags: {}, launch_access_ends_at: 42 })!.launchAccessEndsAt).toBeNull();
     expect(parsePublicFlags({ flags: {}, ttl_sec: 0 })!.ttlSec).toBe(5);
     expect(parsePublicFlags({ flags: {}, ttl_sec: 99_999 })!.ttlSec).toBe(300);
     expect(parsePublicFlags({ flags: {} })!.ttlSec).toBe(30);
@@ -18,6 +22,9 @@ describe('cờ công khai GET /flags (S11)', () => {
     expect(isFlagOn(null, 'ff.ai.explain')).toBe(true);
     expect(isFlagOn(null, 'ff.ai.diagnose')).toBe(true);
     expect(isFlagOn(null, 'ff.catalog.program.ielts')).toBe(false);
+    // v1.2 – R1: chưa tải được cờ → coi như năm ra mắt (không mời mua), checkout tắt – như API bản 1.0
+    expect(isFlagOn(null, 'ff.billing.launch_access')).toBe(true);
+    expect(isFlagOn(null, 'ff.billing.checkout')).toBe(false);
     expect(isFlagOn({ flags: { 'ff.ai.explain': false }, ttlSec: 30, evaluatedAt: null }, 'ff.ai.explain')).toBe(false);
     expect(isFlagOn({ flags: { 'ff.ai.diagnose': false }, ttlSec: 30, evaluatedAt: null }, 'ff.ai.diagnose')).toBe(false);
     expect(isFlagOn({ flags: {}, ttlSec: 30, evaluatedAt: null }, 'ff.unknown.key')).toBe(false);

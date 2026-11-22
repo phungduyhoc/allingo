@@ -1,11 +1,15 @@
 import { expect, test } from '@playwright/test';
 import { freshGuestStorage } from './helpers';
 import { ADMIN, currentUserId, loginViaUi, logoutViaUi, openCheckout, payAtMockGateway, registerNewUser, submitCheckout } from './billing-helpers';
+import { launchYearOff } from './launch-helpers';
 
 /**
  * Sprint 8 – billing admin: học viên mua gói → admin (admin@allingo.dev) cấp 100 credit kèm lý do bắt buộc → sổ credit có
  * `admin_adjust`; hoàn tiền đơn (lý do, thu hồi credit) → đơn refunded; học viên không vào được /admin/billing.
  */
+
+// v1.2 – R1: học viên mua gói (giai đoạn trả phí) – năm ra mắt tắt
+launchYearOff();
 
 test.beforeEach(async ({ page }) => {
   await freshGuestStorage(page);

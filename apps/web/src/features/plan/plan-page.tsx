@@ -30,6 +30,7 @@ import {
   Textarea,
 } from '@allingo/ui';
 import { Link } from '@/i18n/navigation';
+import { UpgradeCta, useLaunchAccess } from '@/features/billing/launch';
 import { PageHeader } from '@/components/page-header';
 import { CardSkeleton, EmptyState, ErrorState } from '@/components/states';
 import { getErrorCode } from '@/lib/errors';
@@ -305,6 +306,8 @@ function WeekPanel({ plan, week, today, onCheckin }: { plan: StudyPlan; week: Pl
   const targets = dragging ? new Set(moveTargets(dragging, week, ctx)) : null;
   const te = useTranslations('errors');
   const ts = useTranslations('sections');
+  const tl = useTranslations('launch');
+  const launchYear = useLaunchAccess();
 
   const move = (task: PlanTask, date: string) => {
     if (!canMoveTask(task, date, week, ctx)) return;
@@ -325,11 +328,12 @@ function WeekPanel({ plan, week, today, onCheckin }: { plan: StudyPlan; week: Pl
         <CardContent className="flex flex-col items-center gap-3 py-8 text-center">
           <Lock className="size-6 text-muted-foreground" aria-hidden />
           <p className="font-semibold">{t('lockedTitle', { week: week.week_no })}</p>
-          <p className="max-w-md text-sm text-muted-foreground">{t('lockedDesc', { phase: t(`phase.${week.phase}`), range: formatRange(week.start_date, week.end_date, locale) })}</p>
-          <Link href="/pricing" className={buttonVariants({ variant: 'gold' })} data-testid="week-upgrade">
+          {/* v1.2 – R1: năm ra mắt – tuần khoá chỉ còn với khách → mời đăng ký miễn phí thay vì "dành cho gói Pro" */}
+          <p className="max-w-md text-sm text-muted-foreground">{launchYear.active ? tl('lockedDesc') : t('lockedDesc', { phase: t(`phase.${week.phase}`), range: formatRange(week.start_date, week.end_date, locale) })}</p>
+          <UpgradeCta className={buttonVariants({ variant: 'gold' })} testId="week-upgrade">
             <Sparkles aria-hidden />
             {t('upgrade')}
-          </Link>
+          </UpgradeCta>
         </CardContent>
       </Card>
     );
@@ -456,6 +460,7 @@ function AdjustPanel({ highlight }: { highlight: string | null }) {
   const instruct = useInstructAdjust(program);
   const [text, setText] = React.useState('');
   const [applyingId, setApplyingId] = React.useState<string | null>(null);
+  const launchYear = useLaunchAccess();
   const list = (proposals.data ?? []).filter((p) => ACTIVE_PROPOSAL_STATUSES.has(p.status) || p.proposal_id === highlight || p.proposal_id === instruct.data?.proposal.proposal_id).slice(0, 3);
   const pendingAny = list.some((p) => p.status === 'pending');
 
@@ -532,7 +537,8 @@ function AdjustPanel({ highlight }: { highlight: string | null }) {
             {errorText ? (
               <p role="alert" className="text-sm text-destructive" data-testid="adjust-error">
                 {errorText}
-                {instructError instanceof ApiError && instructError.status === 402 ? (
+                {/* v1.2 – R1: năm ra mắt – thiếu credit không mời mua (credit cấp lại đầu tháng) */}
+                {instructError instanceof ApiError && instructError.status === 402 && !launchYear.active ? (
                   <>
                     {' '}
                     <Link href="/pricing" className="font-medium underline">

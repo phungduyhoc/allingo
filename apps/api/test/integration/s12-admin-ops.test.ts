@@ -313,10 +313,11 @@ describe('S12 admin & ops (integration)', () => {
       expect((await register()).status).toBe(201);
     });
 
-    it('văn bản pháp lý có phiên bản (placeholder chờ luật sư) + đồng ý refund_policy', async () => {
+    it('văn bản pháp lý có phiên bản (v1.2 – R1: bản chính thức theo LEGAL_DOCS_STATUS) + đồng ý refund_policy', async () => {
       const p = await inject({ method: 'GET', url: '/legal/policies' });
       expect(p.statusCode).toBe(200);
       expect(p.json().data.map((x: { type: string }) => x.type)).toEqual(['terms', 'privacy', 'refund_policy', 'voice_consent']);
+      expect(p.json().data.every((x: { status: string; note: string | null }) => x.status === 'published' && x.note === null)).toBe(true);
       const u = await register();
       const c = await u.api.call('POST', '/me/consents', { type: 'refund_policy', granted: true });
       expect(c.status).toBe(200);

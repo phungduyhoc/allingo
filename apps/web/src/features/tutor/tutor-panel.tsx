@@ -32,7 +32,7 @@ import {
   Spinner,
   Textarea,
 } from '@allingo/ui';
-import { Link, useRouter } from '@/i18n/navigation';
+import { useRouter } from '@/i18n/navigation';
 import { Markdown } from '@/components/markdown';
 import { aiErrorToApiError } from '@/lib/ai-stream';
 import { getErrorCode } from '@/lib/errors';
@@ -42,7 +42,8 @@ import { useExamLock } from '@/lib/exam-lock';
 import { listThreads } from '@/lib/learning-api';
 import { useAiFeedback } from '@/lib/queries';
 import { useMediaQuery } from '@/lib/use-media-query';
-import { CreditsNotice, QuotaExceededNotice, UPGRADE_HREF, useQuota } from '@/features/quota/quota-ui';
+import { CreditsNotice, QuotaExceededNotice, useQuota } from '@/features/quota/quota-ui';
+import { UpgradeCta, useLaunchAccess } from '@/features/billing/launch';
 import { feedbackStore, readFeedback } from '@/features/review/feedback-memory';
 import { lastAssistant, mergeSuggestions, turnsRemaining, type ChatMessage } from './chat-state';
 import type { TutorPanelModel } from './tutor-provider';
@@ -337,6 +338,8 @@ function ChatBody({
   const t = useTranslations('tutor');
   const te = useTranslations('errors');
   const tq = useTranslations('quota');
+  const tl = useTranslations('launch');
+  const launchYear = useLaunchAccess();
   const { state, send, retry, loadOlder } = chat;
   // S11: kill-switch ff.ai.tutor tắt khi panel đang mở → thông báo + khoá ô nhập (server trả 503)
   const tutorOn = useFlag('ff.ai.tutor');
@@ -476,23 +479,22 @@ function ChatBody({
             <TriangleAlert aria-hidden />
             <AlertTitle>{t('threadLimitTitle')}</AlertTitle>
             <AlertDescription>
+              {/* v1.2 – R1: năm ra mắt – không nhắc "nâng cấp Pro", chỉ mời mở hội thoại mới */}
               <p>
                 {threadLimit.limit !== null
-                  ? t('threadLimitDesc', { limit: threadLimit.limit })
-                  : t('threadLimitDescUnknown')}
+                  ? launchYear.active
+                    ? tl('threadLimitDesc', { limit: threadLimit.limit })
+                    : t('threadLimitDesc', { limit: threadLimit.limit })
+                  : launchYear.active
+                    ? tl('threadLimitDescUnknown')
+                    : t('threadLimitDescUnknown')}
               </p>
               <div className="mt-2 flex flex-wrap gap-2">
                 <Button variant="navy" size="sm" onClick={onNewThread} data-testid="tutor-thread-limit-new">
                   <MessageSquarePlus aria-hidden />
                   {t('newThreadCta')}
                 </Button>
-                <Link
-                  href={UPGRADE_HREF}
-                  className={buttonVariants({ variant: 'gold', size: 'sm' })}
-                  data-testid="upgrade-cta"
-                >
-                  {tq('upgradeCta')}
-                </Link>
+                <UpgradeCta className={buttonVariants({ variant: 'gold', size: 'sm' })}>{tq('upgradeCta')}</UpgradeCta>
               </div>
             </AlertDescription>
           </Alert>

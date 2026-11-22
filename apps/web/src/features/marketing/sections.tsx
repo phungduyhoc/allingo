@@ -1,5 +1,6 @@
 import { ShieldAlert } from 'lucide-react';
 import { getTranslations } from 'next-intl/server';
+import { programDef } from '@allingo/schemas/program/registry';
 import { Badge, cn } from '@allingo/ui';
 
 /** Phần tĩnh dùng chung của trang marketing (server, không JS): 4 chương trình, tuyên bố không liên kết ETS, định dạng đề TOEIC */
@@ -17,15 +18,24 @@ export async function ProgramsSection({ locale }: { locale: string }) {
         <ul className="mt-8 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
           {PROGRAMS.map((code) => {
             const active = code === 'toeic';
+            // v1.2 – R1 (ADR-0055): bản 1.0 mở cả 4 chương trình – nhãn theo registry `content_status` (stable → "Đang mở",
+            // preview JLPT/HSK → "Nội dung đang hoàn thiện")
+            const preview = programDef(code)?.content_status === 'preview';
             return (
-              <li key={code} data-testid={`program-${code}`}>
+              <li key={code} data-testid={`program-${code}`} data-content-status={preview ? 'preview' : 'stable'}>
                 <a
                   href={`/${locale}/${code}`}
                   className={cn('flex h-full min-h-40 flex-col justify-between rounded-2xl border p-5 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/40', active ? 'border-navy bg-navy text-navy-foreground' : 'border-border bg-background text-muted-foreground hover:border-navy/40')}
                 >
                   <span className="flex items-start justify-between gap-2">
                     <span className={cn('text-2xl font-extrabold tracking-tight', active ? 'text-white' : 'text-foreground')}>{tp(code)}</span>
-                    <Badge variant={active ? 'gold' : 'muted'}>{active ? tp('active') : tp('comingSoon')}</Badge>
+                    {preview ? (
+                      <Badge variant="outline" data-testid="program-preview-badge" data-program={code}>
+                        {tp('preview')}
+                      </Badge>
+                    ) : (
+                      <Badge variant={active ? 'gold' : 'muted'}>{tp('active')}</Badge>
+                    )}
                   </span>
                   <span className={cn('mt-4 text-sm leading-relaxed', active ? 'text-white/80' : '')}>{t(`programDesc.${code}`)}</span>
                 </a>

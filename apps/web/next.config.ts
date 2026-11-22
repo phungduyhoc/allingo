@@ -62,6 +62,12 @@ const nextConfig: NextConfig = {
       ],
     },
   ],
+  // v1.2 – R1 (ADR-0055): bản 1.0 không mở beta kín – trang /beta cũ (link trong email mời, bookmark) chuyển vĩnh viễn (308) về
+  // trang chủ cùng ngôn ngữ. Mã API beta giữ nguyên sau cờ ff.growth.beta_gate (tắt); công cụ admin /admin/beta giữ nguyên.
+  redirects: async () => [
+    { source: '/beta', destination: '/', permanent: true },
+    { source: '/:locale(vi|en|ja|ko|th)/beta', destination: '/:locale', permanent: true },
+  ],
 };
 
 export default withNextIntl(nextConfig);

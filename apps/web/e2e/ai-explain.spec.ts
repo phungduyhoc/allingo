@@ -1,6 +1,7 @@
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
 import { freshGuestStorage, REAL, startAsGuest, startTestSet } from './helpers';
 import { adminApi } from './billing-helpers';
+import { launchYearOff } from './launch-helpers';
 
 /**
  * Sprint 5 – giao diện AI: giải thích SSE trong Review (chữ hiện dần → nội dung có cấu trúc, "Giải thích có sẵn" khi cache,
@@ -17,6 +18,9 @@ const EXPLAIN_SET = { mock: 'toeic-p5-mini-01', real: 'toeic-reading-full-01' };
 const QUOTA_SET = { mock: 'toeic-lr-mini-01', real: 'toeic-reading-full-01' };
 const PRO = { email: 'learner_pro@allingo.dev', password: 'Allingo@2026' };
 const FREE_EXPLAIN_LIMIT = 10;
+
+// v1.2 – R1: spec kiểm hạn mức Free + CTA nâng cấp → /pricing (bán hàng) – chạy với năm ra mắt tắt (luồng năm ra mắt: launch.spec)
+launchYearOff();
 
 test.beforeEach(async ({ page }) => {
   await freshGuestStorage(page);

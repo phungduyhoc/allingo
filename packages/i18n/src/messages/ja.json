@@ -101,9 +101,9 @@
     "programsSubtitle": "まずはTOEICから。IELTS、JLPT、HSKは今後のリリースで公開します。",
     "programDesc": {
       "toeic": "Listening & Reading、7つのPart、ミニ模試と200問の本番形式模試。",
-      "ielts": "アカデミック＆ジェネラル、4技能、WritingとSpeakingはバンドで採点。",
-      "jlpt": "N5〜N1：語彙、文法、読解、聴解。",
-      "hsk": "HSK 1〜6：リスニング、リーディング、作文、漢字練習。"
+      "ielts": "IELTS Academicの4技能、AIによるWriting・Speakingのバンド採点。",
+      "jlpt": "JLPT N3：語彙、文法、読解、聴解、日本語スピーキング練習。",
+      "hsk": "HSK 3級の聴解・読解・作文、HSKK初級・中級、ピンイン付きシャドーイング。"
     },
     "benefitsTitle": "教科書ではなく、チューターの役割を果たすAI",
     "benefits": {
@@ -131,7 +131,9 @@
     "jlpt": "JLPT",
     "hsk": "HSK",
     "active": "公開中",
-    "comingSoon": "近日公開"
+    "comingSoon": "近日公開",
+    "preview": "コンテンツ準備中",
+    "previewHint": "すべての方に公開済みです。模試とレッスンを順次追加しています。"
   },
   "auth": {
     "loginTitle": "ログイン",
@@ -878,7 +880,8 @@
       "アカウントの安全管理はお客様の責任です。有料アカウントを共有することはできません。",
       "結果や推定スコアは参考値であり、公式の認定証に代わるものではありません。",
       "AIが生成した内容には誤りが含まれる場合があります。必要に応じて先生にご確認ください。",
-      "有料プラン、返金、AIクレジットは、購入時に公開されている料金ポリシーに従います。"
+      "有料プラン、返金、AIクレジットは、購入時に公開されている料金ポリシーに従います。",
+      "ローンチ期間：登録済みのアカウントは、料金ページに表示される終了日までAllingoの全機能を無料で利用できます。有料プランと料金は、適用の少なくとも30日前に発表します。ローンチ期間中、Allingoは支払い情報を収集せず、自動課金も行いません。有料プラン開始後も学習データはそのまま保持されます。"
     ],
     "privacyTitle": "プライバシーポリシー",
     "privacyBody": [
@@ -896,20 +899,22 @@
     "otherDocs": "その他の文書",
     "refundTitle": "返金ポリシー",
     "refundBody": [
+      "ローンチ期間中、Allingoはプランを販売せず、決済も行わないため、返金の対象となる取引はありません。以下の規定は有料プランの販売開始後に適用されます。",
       "月額・年額のProプランは、アカウント → 請求からいつでも解約できます。支払い済みの期間が終わるまでProをご利用いただけます。",
       "初回のお支払いから7日以内で、その期間のAI利用枠を20%未満しか使用していない場合は、返金を申請できます。サポートページからご依頼ください。",
-      "使用済みのAIクレジットは返金できません。プロモーション・ベータ版のクレジットは現金に交換できません。",
+      "使用済みのAIクレジットは返金できません。プロモーション・ローンチ期間のクレジットは現金に交換できません。",
       "返金時は、法令に従って電子インボイスが調整され、Proの利用は直ちに終了します。",
       "システム障害で利用分が失われた場合は、確認後にサポートが補償クレジットを付与します。"
     ],
     "voiceTitle": "音声データ処理への同意",
     "voiceBody": [
-      "スピーキング練習、シャドーイング、発音採点(近日公開)には、お客様の音声の録音が必要です。",
+      "スピーキング練習、シャドーイング、発音採点には、お客様の音声の録音が必要です。",
       "録音は非公開バケットに保存され、期限付きの署名付きリンクでのみアクセスでき、90日後(Free)または365日後(Pro)に自動削除されます。",
       "音声は、結果を作成する目的に限り音声認識・発音評価の提供事業者に送信され、モデルの学習には使用されません。",
       "同意は設定からいつでも撤回できます。既存の録音は72時間以内に削除されます。",
       "処理は個人データ保護に関する政令13/2023/ND-CPに従います(生体データは機微データです)。"
-    ]
+    ],
+    "inEffect": "施行中"
   },
   "practice": {
     "title": "パート別練習",
@@ -2644,8 +2649,7 @@
       "terms": "利用規約",
       "privacy": "プライバシー",
       "refund": "返金について",
-      "voice": "音声データの同意",
-      "beta": "クローズドベータ"
+      "voice": "音声データの同意"
     },
     "etsTitle": "提携関係はありません",
     "etsBody": "TOEIC®はETS（Educational Testing Service）の登録商標です。Allingoは独立したサービスであり、ETSとの提携・後援・承認関係はありません。練習問題はすべてAllingoが、公開されている試験形式に沿って作成したものです。表示されるスコアは推定値であり、公式スコアではありません。",
@@ -2679,6 +2683,77 @@
       "items": "問題数",
       "itemsCount": "{count, plural, other {#問}}",
       "note": "200問・約120分。Allingoはこの構成に沿って、自作の問題を提供しています。"
+    },
+    "ieltsFormat": {
+      "title": "IELTS Academicの形式（コンピューター受験）",
+      "skill": "技能",
+      "structure": "構成",
+      "time": "時間",
+      "skills": {
+        "listening": "Listening",
+        "reading": "Reading",
+        "writing": "Writing",
+        "speaking": "Speaking"
+      },
+      "parts": {
+        "listening": "{count, plural, other {#パート}}",
+        "reading": "{count, plural, other {#パッセージ}}",
+        "writing": "{count, plural, other {# Task}}",
+        "speaking": "{count, plural, other {# Part}}"
+      },
+      "questions": "{count, plural, other {#問}}",
+      "minutes": "{count, plural, other {#分}}",
+      "minutesApprox": "{count, plural, other {約#分}}",
+      "minutesRange": "{min}–{max}分",
+      "note": "バンド{min}–{max}（{step, number}刻み）。Allingoは独自に作成したコンテンツでこの構成どおりに練習できます。バンドは推定値であり、公式結果ではありません。"
+    },
+    "jlptFormat": {
+      "title": "JLPT N5–N1の構成",
+      "level": "レベル",
+      "pass": "合格点",
+      "passOf": "合格 {pass}/{total}",
+      "sections": {
+        "language_knowledge": "言語知識",
+        "language_reading": "言語知識・読解",
+        "reading": "読解",
+        "listening": "聴解"
+      },
+      "available": "Allingoで受験可",
+      "note": "各得点区分には基準点{min}/{max}があります（N4–N5の言語知識・読解は{minCombined}/{maxCombined}）。現在Allingoにあるフルテスト：{levels}。他のレベルは追加中です。Allingoの得点は推定値であり、公式結果ではありません。"
+    },
+    "hskFormat": {
+      "title": "HSK・HSKKのレベル",
+      "hskTitle": "HSK – 筆記試験",
+      "hskkTitle": "HSKK – 口頭試験",
+      "level": "級",
+      "pass": "合格点",
+      "levelName": "HSK {level}級",
+      "passOf": "合格 {pass}/{total}",
+      "sections": {
+        "listening": "聴解",
+        "reading": "読解",
+        "writing": "作文"
+      },
+      "unscored": "換算なし",
+      "unscoredDesc": "HSK 3.0基準 – Allingoでは未対応",
+      "hskkLevels": {
+        "hskk_beginner": "HSKK 初級",
+        "hskk_intermediate": "HSKK 中級"
+      },
+      "hskkSections": {
+        "hskk_repeat": "聞いて繰り返す",
+        "hskk_listen_answer": "聞いて答える",
+        "hskk_describe_picture": "絵を見て話す",
+        "hskk_answer_question": "質問に答える"
+      },
+      "available": "Allingoで受験可",
+      "note": "HSK 1–6級は2.0基準で、区分ごとの基準点はありません。現在Allingoにあるフルテスト：HSK {levels}級、{hskk}。他のレベルは追加中です。Allingoの得点は推定値であり、公式結果ではありません。"
+    },
+    "programDisclaimer": {
+      "title": "提携関係はありません",
+      "ielts": "IELTSはBritish Council、IDP、Cambridge University Press & Assessmentの商標です。Allingoは独立したサービスであり、これらの団体と提携しておらず、後援や承認も受けていません。練習コンテンツはすべて公開されている試験形式に沿ってAllingoが独自に作成したもので、表示されるバンドは推定値であり、公式結果ではありません。",
+      "jlpt": "JLPT（日本語能力試験）は国際交流基金（Japan Foundation）と日本国際教育支援協会（JEES）が実施しています。Allingoは独立したサービスであり、これらの団体と提携しておらず、後援や承認も受けていません。練習問題はすべて公開されている試験形式に沿ってAllingoが独自に作成したもので、表示される得点は推定値であり、公式結果ではありません。",
+      "hsk": "HSKとHSKKはCenter for Language Education and Cooperation（CLEC）の試験で、Chinese Testing International（CTI）が実施しています。Allingoは独立したサービスであり、これらの団体と提携しておらず、後援や承認も受けていません。練習問題はすべて公開されている試験形式に沿ってAllingoが独自に作成したもので、表示される得点は推定値であり、公式結果ではありません。"
     },
     "fallback": {
       "home": {
@@ -2783,6 +2858,227 @@
         "ctaButton": "無料で始める",
         "seoTitle": "AIで学ぶオンラインTOEIC対策 | Allingo",
         "seoDescription": "本番と同じ7パート形式のTOEIC練習、本番モード、バイリンガルAI解説、間違いノート、目標に合わせたプラン。"
+      },
+      "ielts": {
+        "title": "IELTS Academic 対策",
+        "eyebrow": "IELTS Academic",
+        "heading": "IELTSの4技能を練習、WritingとSpeakingはAIがバンドで採点",
+        "subheading": "ListeningとReadingはコンピューター受験と同じ形式。Writing Task 1–2とSpeaking Part 1–3はAIがバンド基準で採点し、全問題にバイリンガル解説が付きます。",
+        "primaryCta": "無料で登録",
+        "secondaryCta": "利用できる機能を見る",
+        "tryCta": "IELTSを無料で試す",
+        "featuresHeading": "練習できること",
+        "features": [
+          {
+            "icon": "headphones",
+            "title": "コンピューター形式のListening・Reading",
+            "body": "Listening 4パート、Reading 3パッセージ、各40問。True/False/Not Given、Matching Headings、穴埋め、図や地図のラベル付けなど、すべての問題形式に対応。"
+          },
+          {
+            "icon": "pencil-line",
+            "title": "Writing Task 1・Task 2",
+            "body": "本番と同じ60分で、語数カウント付き。各TaskをAIが個別に採点します。"
+          },
+          {
+            "icon": "mic",
+            "title": "Speaking Part 1–3",
+            "body": "パートごとに録音し、Part 2は1分間の準備時間付き。AIが聞いてフィードバックします。"
+          },
+          {
+            "icon": "file-check",
+            "title": "4技能フルテスト",
+            "body": "Listening → Reading → Writing → Speakingを本番モードで通して解き、技能別バンドとオーバーオールバンドを確認できます。"
+          }
+        ],
+        "aiHeading": "AIフィードバックの仕組み",
+        "ai": [
+          {
+            "icon": "sparkles",
+            "title": "全問題を解説",
+            "body": "提出後、AIがベトナム語と英語で、正解の理由と他の選択肢が誤りである理由を解説します。"
+          },
+          {
+            "icon": "chart-line",
+            "title": "バンド基準で採点",
+            "body": "WritingとSpeakingは公開されている4つのバンド基準で採点し、具体的な誤りとより良い表現を提案します。"
+          },
+          {
+            "icon": "route",
+            "title": "次に練習すべきことがわかる",
+            "body": "間違えた問題はミスノートに、新しい単語はFSRS復習カードに。学習計画は目標バンドと試験日に合わせて調整されます。"
+          }
+        ],
+        "pricingHeading": "IELTSプラン",
+        "pricingNote": "Freeは1日あたりの利用枠があり、Proは模試・AI採点・AIチューターの枠が広がります。",
+        "faqHeading": "IELTSのよくある質問",
+        "faq": [
+          {
+            "q": "AllingoのIELTS問題は本物の試験問題ですか？",
+            "a": "いいえ。パッセージ、音声、問題はすべて公開されているIELTS Academicの形式に沿ってAllingoが独自に作成しており、実際の試験問題は使用していません。"
+          },
+          {
+            "q": "AIのバンドは試験官と同じくらい正確ですか？",
+            "a": "AIは公開されたバンド基準で採点し、誤りを一つずつ説明しますが、Allingoのバンドは練習用の推定値であり、公式結果の代わりにはなりません。"
+          },
+          {
+            "q": "4技能のフルテストを受けられますか？",
+            "a": "はい。フルテストはListening、Reading、Writing、Speakingを本番モードで順に実施します。オーバーオールバンドは4技能すべてを終えた場合のみ表示されます。"
+          }
+        ],
+        "ctaHeading": "今日からIELTSの練習を始めましょう",
+        "ctaBody": "無料アカウントを作成すると、解答、推定バンド、学習計画を保存できます。",
+        "ctaButton": "無料で登録",
+        "seoTitle": "AIがWriting・Speakingを採点するオンラインIELTS対策 | Allingo",
+        "seoDescription": "IELTS Academicを4技能で練習：コンピューター形式のListening・Reading、AIによるWriting・Speakingのバンド採点、バイリンガル解説、オーバーオールバンド付きのフルテスト。"
+      },
+      "jlpt": {
+        "title": "JLPT対策",
+        "eyebrow": "JLPT・日本語能力試験",
+        "heading": "本番形式でJLPTを練習、解説はベトナム語で",
+        "subheading": "語彙・文法・読解・聴解を含むJLPT N3フルテスト。ふりがなの表示切替、ディクテーション、AIとの日本語スピーキング練習も。",
+        "primaryCta": "無料で登録",
+        "secondaryCta": "利用できる機能を見る",
+        "tryCta": "JLPTを無料で試す",
+        "featuresHeading": "練習できること",
+        "features": [
+          {
+            "icon": "book-open",
+            "title": "N3フルテストとミニテスト",
+            "body": "語彙・文法・読解・聴解を本番と同じ順序と時間で。短時間で練習できるミニテストもあります。"
+          },
+          {
+            "icon": "languages",
+            "title": "必要なときだけふりがな",
+            "body": "学習中は漢字にふりがなを表示し、読みを確認したいときは非表示にできます。"
+          },
+          {
+            "icon": "headphones",
+            "title": "ディクテーション",
+            "body": "日本語の文を聞いてかなや漢字で入力すると、原文と比較して間違いを示します。"
+          },
+          {
+            "icon": "mic",
+            "title": "スピーキングとシャドーイング",
+            "body": "音読、自己紹介、場面に応じた応答、発音採点付きシャドーイング。JLPTにはない追加練習です。"
+          }
+        ],
+        "aiHeading": "AIフィードバックの仕組み",
+        "ai": [
+          {
+            "icon": "sparkles",
+            "title": "ベトナム語で解説",
+            "body": "AIが全問題を解説し、漢字を含む例文にはふりがなが付くのですぐに読めます。"
+          },
+          {
+            "icon": "chart-line",
+            "title": "レベル別の推定点",
+            "body": "得点区分ごとに0–180の尺度に換算し、JLPTと同じ考え方で合否と基準点を表示します。"
+          },
+          {
+            "icon": "mic",
+            "title": "スピーキングへのフィードバック",
+            "body": "AIが話した内容を聞き、Allingo独自の0–5の尺度で採点し、より自然で丁寧さが適切な言い方を提案します。"
+          }
+        ],
+        "pricingHeading": "JLPTプラン",
+        "pricingNote": "Freeは1日あたりの利用枠があり、Proは模試・AI採点・AIチューターの枠が広がります。",
+        "faqHeading": "JLPTのよくある質問",
+        "faq": [
+          {
+            "q": "AllingoにはどのJLPTレベルがありますか？",
+            "a": "現在はJLPT N3のフルテストとミニテストがあります。他のレベルの問題とレッスンは追加中のため、「コンテンツ準備中」のラベルが付いています。"
+          },
+          {
+            "q": "日本語のスピーキング練習はできますか？",
+            "a": "はい、追加練習としてAIがAllingo独自の0–5の尺度で採点します。実際のJLPTにはスピーキングがないため、推定JLPTスコアには含まれません。"
+          },
+          {
+            "q": "AllingoのJLPT問題は本物の試験問題ですか？",
+            "a": "いいえ。問題は公開されている形式に沿ってAllingoが独自に作成しています。得点と合否は正答数に基づく推定です。"
+          }
+        ],
+        "ctaHeading": "今日からJLPTの練習を始めましょう",
+        "ctaBody": "無料アカウントを作成すると、解答、推定スコア、単語カードを保存できます。",
+        "ctaButton": "無料で登録",
+        "seoTitle": "AIで学ぶオンラインJLPT N3対策 | Allingo",
+        "seoDescription": "本番形式の独自JLPT N3問題：語彙・文法・読解・聴解。ふりがな、ディクテーション、日本語スピーキング練習、ベトナム語のAI解説。"
+      },
+      "hsk": {
+        "title": "HSK・HSKK対策",
+        "eyebrow": "HSK・HSKK",
+        "heading": "AIでHSKとHSKKを練習、全文にピンイン付き",
+        "subheading": "聴解・読解・作文のHSK 3級フルテスト、AIが1問ずつ採点するHSKK初級・中級スピーキングテスト、ピンインと声調付きのシャドーイング。",
+        "primaryCta": "無料で登録",
+        "secondaryCta": "利用できる機能を見る",
+        "tryCta": "HSKを無料で試す",
+        "featuresHeading": "練習できること",
+        "features": [
+          {
+            "icon": "book-open",
+            "title": "HSK 3級フルテストとミニテスト",
+            "body": "聴解・読解・作文を本番と同じ形式と時間で。短時間で練習できるミニテストもあります。"
+          },
+          {
+            "icon": "pencil-line",
+            "title": "漢字を書く",
+            "body": "ピンイン入力で漢字を入力。指定語を使った作文や短い文章はAIが採点し、誤字を指摘します。"
+          },
+          {
+            "icon": "mic",
+            "title": "HSKK初級・中級",
+            "body": "本番と同じく、聞く・準備する・話すを1ステップずつ。各問題に専用のタイマーがあります。"
+          },
+          {
+            "icon": "headphones",
+            "title": "ピンイン付きシャドーイング",
+            "body": "お手本の文を聞いて繰り返し、ピンインと声調を確認。発音は音節ごとに採点されます。"
+          }
+        ],
+        "aiHeading": "AIフィードバックの仕組み",
+        "ai": [
+          {
+            "icon": "sparkles",
+            "title": "ベトナム語で解説",
+            "body": "AIが全問題を解説し、中国語の例文にはピンインと声調記号が付きます。"
+          },
+          {
+            "icon": "chart-line",
+            "title": "級別の推定点",
+            "body": "HSKは各級の尺度に、HSKKは0–100の尺度（60点で合格）に換算します。"
+          },
+          {
+            "icon": "route",
+            "title": "弱点を復習",
+            "body": "間違えた問題はミスノートに、新しい単語はFSRS復習カードに入り、定着を助けます。"
+          }
+        ],
+        "pricingHeading": "HSKプラン",
+        "pricingNote": "Freeは1日あたりの利用枠があり、Proは模試・AI採点・AIチューターの枠が広がります。",
+        "faqHeading": "HSKのよくある質問",
+        "faq": [
+          {
+            "q": "AllingoにはどのHSKレベルがありますか？",
+            "a": "現在はHSK 3級のフルテストとミニテスト、HSKK初級・中級のテストがあります。他のレベルの問題とレッスンは追加中のため、「コンテンツ準備中」のラベルが付いています。"
+          },
+          {
+            "q": "HSKKの練習はどのように行いますか？",
+            "a": "本番と同じく、各問題に聞く・準備する・話す時間が個別に設定され、先に進むことしかできません。AIが1問ずつ採点して0–100の尺度に換算します。推定値であり、公式結果ではありません。"
+          },
+          {
+            "q": "AllingoのHSK問題は本物の試験問題ですか？",
+            "a": "いいえ。問題は公開されている形式に沿ってAllingoが独自に作成しています。表示される得点は正答数に基づく推定です。"
+          }
+        ],
+        "ctaHeading": "今日からHSKの練習を始めましょう",
+        "ctaBody": "無料アカウントを作成すると、解答、推定スコア、単語カードを保存できます。",
+        "ctaButton": "無料で登録",
+        "seoTitle": "AIで学ぶオンラインHSK 3級・HSKK対策 | Allingo",
+        "seoDescription": "聴解・読解・作文の独自HSK 3級問題、AI採点のHSKK初級・中級スピーキングテスト、ピンイン付きシャドーイング、ベトナム語の解説。"
+      },
+      "launchFaq": {
+        "q": "Allingoの{program}はいつまで無料ですか？",
+        "a": "Allingo 1.0のローンチ期間中、登録済みのすべてのアカウントは、料金ページで公表している共通の終了日まで{program}の全機能を無料で利用できます。カード不要、自動課金なし。有料プランの開始前には少なくとも30日前にお知らせし、学習データはそのまま保持されます。",
+        "aDate": "Allingo 1.0のローンチ期間中、登録済みのすべてのアカウントは{date}まで{program}の全機能を無料で利用できます。カード不要、自動課金なし。有料プランの開始前には少なくとも30日前にお知らせし、学習データはそのまま保持されます。"
       }
     },
     "comingSoon": {
@@ -3182,8 +3478,8 @@
   "surveys": {
     "npsTitle": "Allingoを友達にすすめる可能性はどのくらいですか？",
     "npsQuestion": "すすめる可能性（0＝まったくない、10＝ぜひすすめたい）",
-    "npsDescD7": "ベータ版を使って1週間になります。使い心地を教えてください（30秒以内）。",
-    "npsDescD14": "ベータ版を使って2週間になります。今後の改善の参考にさせていただきます。",
+    "npsDescD7": "Allingoを使って1週間になります。使い心地を教えてください（30秒以内）。",
+    "npsDescD14": "Allingoを使って2週間になります。今後の改善の参考にさせていただきます。",
     "scaleLow": "0 – まったくない",
     "scaleHigh": "10 – ぜひすすめたい",
     "reasonPromoter": "いちばん気に入っている点は何ですか？",
@@ -3265,7 +3561,8 @@
     "title": "{program}の対策は近日公開です",
     "desc": "Allingoは{program}のテスト、採点、学習プランを準備中です。ウェイティングリストに登録すると、公開されたらすぐにお知らせします。それまでは、公開中のプログラムで練習を続けましょう。",
     "backTo": "{program}の練習を続ける",
-    "unknownTitle": "このプログラムは見つかりませんでした"
+    "unknownTitle": "このプログラムは見つかりませんでした",
+    "optionPreview": "{program}（コンテンツ準備中）"
   },
   "writing": {
     "title": "Writing練習 – AI採点",
@@ -4408,9 +4705,11 @@
       "pending": "同期待ちの操作：{count}件",
       "synced": "すべて同期済みです",
       "syncNow": "今すぐ同期",
-      "plans": "Webでプランを見る",
       "logout": "ログアウト",
-      "version": "バージョン {version}"
+      "version": "バージョン {version}",
+      "launchTitle": "ローンチ期間 – {date}まで無料",
+      "launchTitleNoDate": "ローンチ期間 – 全機能無料",
+      "launchDesc": "全機能を無料でご利用いただけます。アプリ内での支払いは不要です。"
     },
     "push": {
       "title": "スマートフォンの通知",
@@ -4422,6 +4721,75 @@
         "unsupported": "この端末ではプッシュ通知を受け取れません（エミュレーター）。",
         "no_project": "このアプリのビルドではプッシュ通知が設定されていません。",
         "failed": "通知をオンにできませんでした。接続を確認してもう一度お試しください。"
+      }
+    }
+  },
+  "launch": {
+    "signupCta": "無料で登録",
+    "lockedTitle": "この機能を使うには登録してください",
+    "lockedDesc": "ローンチ期間中は、登録済みのすべてのアカウントが全機能を無料で利用できます。支払いは不要です。",
+    "testLockedHint": "無料登録でこの模試を利用できます",
+    "quotaExhausted": "{period, select, day {今日の利用回数を使い切りました。明日またご利用ください} month {今月の利用回数を使い切りました。来月またご利用ください} other {この機能の利用回数を使い切りました}}",
+    "creditsHint": "ローンチ期間中、AIクレジットは毎月初めに再付与されます。",
+    "threadLimitDesc": "1つの会話で質問できるのは最大{limit}回です。続けるには新しい会話を始めてください。",
+    "threadLimitDescUnknown": "この会話の質問回数を使い切りました。続けるには新しい会話を始めてください。",
+    "voiceQuota": "今月の会話時間を使い切りました。来月またご利用ください。",
+    "banner": {
+      "title": "ローンチ期間：{date}まで全機能を無料でご利用いただけます。",
+      "titleNoDate": "ローンチ期間：全機能を無料でご利用いただけます。",
+      "desc": "支払い不要、自動課金なし、学習データはそのまま保持されます。",
+      "more": "詳しく見る",
+      "dismiss": "閉じる"
+    },
+    "billing": {
+      "title": "ローンチ期間 – {date}まで無料",
+      "titleNoDate": "ローンチ期間 – 全機能無料",
+      "desc": "お客様のアカウントはProの全機能を無料でご利用いただけます。支払いは不要で、自動課金もありません。有料プランを開始する際は、少なくとも30日前にお知らせします。"
+    },
+    "checkout": {
+      "title": "現在お支払いは不要です",
+      "desc": "ローンチ期間中は{date}まで全機能が無料です。購入できるプランはまだありません。",
+      "descNoDate": "ローンチ期間中は全機能が無料です。購入できるプランはまだありません。",
+      "details": "詳細を見る",
+      "back": "ダッシュボードに戻る"
+    },
+    "teaser": {
+      "title": "{date}まで全機能が無料",
+      "titleNoDate": "ローンチ期間中は全機能が無料",
+      "desc": "Allingo 1.0のローンチ期間：登録済みのすべてのアカウントが、TOEIC・IELTS・JLPT・HSKの全機能を無料で利用できます。支払いは不要です。",
+      "cta": "詳細を見る"
+    },
+    "pricing": {
+      "eyebrow": "Allingo 1.0 ローンチ期間",
+      "title": "{date}まで全機能が無料",
+      "titleNoDate": "ローンチ期間中は全機能が無料",
+      "subtitle": "登録済みのすべてのアカウントが、TOEIC・IELTS・JLPT・HSKの全機能を利用できます。カードも支払いも不要です。",
+      "cta": "無料で始める",
+      "ctaApp": "学習を始める",
+      "featuresTitle": "無料で使える機能",
+      "features": [
+        "TOEIC・IELTS・JLPT・HSKの本番形式の模試、ミニテスト、セクション別練習",
+        "全問題のバイリンガルAI解説とAIチューター",
+        "試験官の基準に沿ったWriting・SpeakingのAI採点",
+        "シャドーイング、発音採点、AIとの音声会話",
+        "試験日に合わせた適応型学習プラン",
+        "FSRSによる語彙復習、ミスノート、進捗統計"
+      ],
+      "fairUse": "すべての方に高品質なサービスを提供するため、1日の利用上限はProプランと同じで、AIクレジットは毎月再付与されます。",
+      "faqTitle": "よくある質問",
+      "faq": {
+        "after": {
+          "q": "ローンチ期間の後はどうなりますか？",
+          "a": "有料プランと料金は、適用の少なくとも30日前に発表します。有料プランに移行するか、無料プランを続けるかはお客様が選べます。"
+        },
+        "charge": {
+          "q": "自動的に課金されますか？",
+          "a": "いいえ。ローンチ期間中、Allingoは支払い情報を収集せず、自動課金も行いません。"
+        },
+        "data": {
+          "q": "学習データは保持されますか？",
+          "a": "はい。解答、学習プラン、語彙、統計は有料プラン開始後もそのまま保持されます。"
+        }
       }
     }
   }

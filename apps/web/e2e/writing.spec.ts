@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 import { freshGuestStorage, REAL, startAsGuest } from './helpers';
 import { loginViaUi } from './billing-helpers';
 import { setFlag } from './s12-helpers';
+import { launchYearOff } from './launch-helpers';
 
 /**
  * C4 – Writing có AI chấm: danh sách đề theo chương trình → trình soạn (đếm từ, đồng hồ, nháp) → nộp (202) → chờ chấm
@@ -17,6 +18,9 @@ const ESSAY = Array.from({ length: 9 }, (_, i) =>
     ? 'Many people is convinced that universities should require students to complete unpaid community work before they graduate, because it builds character.'
     : `Paragraph ${i + 1} explains another reason with a clear example from student life, showing how volunteering changes attitudes and builds practical skills for work.`,
 ).join(' ');
+
+// v1.2 – R1: "Free → CTA nâng cấp" là luồng ngoài năm ra mắt (năm ra mắt: khách được mời đăng ký – launch.spec)
+launchYearOff();
 
 test.beforeEach(async ({ page }) => {
   await freshGuestStorage(page);

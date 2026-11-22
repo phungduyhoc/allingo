@@ -101,9 +101,9 @@
     "programsSubtitle": "Bắt đầu với TOEIC. IELTS, JLPT và HSK sẽ mở trong các đợt tiếp theo.",
     "programDesc": {
       "toeic": "Listening & Reading 7 Part, đề mini và đề đầy đủ 200 câu.",
-      "ielts": "Academic & General, 4 kỹ năng, chấm Writing và Speaking theo band.",
-      "jlpt": "N5–N1: từ vựng, ngữ pháp, đọc hiểu, nghe hiểu.",
-      "hsk": "HSK 1–6: nghe, đọc, viết, luyện viết chữ Hán."
+      "ielts": "IELTS Academic đủ 4 kỹ năng, AI chấm Writing và Speaking theo band.",
+      "jlpt": "JLPT N3: từ vựng, ngữ pháp, đọc hiểu, nghe hiểu; luyện nói tiếng Nhật.",
+      "hsk": "HSK 3 nghe – đọc – viết, HSKK Sơ cấp và Trung cấp, shadowing có pinyin."
     },
     "benefitsTitle": "AI làm việc của một gia sư, không phải của một cuốn sách",
     "benefits": {
@@ -131,7 +131,9 @@
     "jlpt": "JLPT",
     "hsk": "HSK",
     "active": "Đang mở",
-    "comingSoon": "Sắp ra mắt"
+    "comingSoon": "Sắp ra mắt",
+    "preview": "Nội dung đang hoàn thiện",
+    "previewHint": "Chương trình đã mở cho mọi người; đề và bài học đang được bổ sung thêm."
   },
   "auth": {
     "loginTitle": "Đăng nhập",
@@ -878,7 +880,8 @@
       "Bạn chịu trách nhiệm bảo mật tài khoản và không chia sẻ tài khoản trả phí cho người khác.",
       "Kết quả và điểm ước tính chỉ mang tính tham khảo, không thay thế chứng chỉ chính thức.",
       "Nội dung do AI tạo có thể sai sót; hãy kiểm tra lại với giáo viên khi cần.",
-      "Gói trả phí, hoàn tiền và credit AI tuân theo chính sách giá công bố tại thời điểm mua."
+      "Gói trả phí, hoàn tiền và credit AI tuân theo chính sách giá công bố tại thời điểm mua.",
+      "Năm ra mắt: mọi tính năng của Allingo được miễn phí cho tài khoản đã đăng ký đến ngày kết thúc công bố trên trang Bảng giá. Allingo sẽ công bố các gói trả phí và giá ít nhất 30 ngày trước khi áp dụng. Trong năm ra mắt, Allingo không thu thông tin thanh toán và không tự động trừ tiền; dữ liệu học tập của bạn được giữ nguyên khi các gói trả phí bắt đầu."
     ],
     "privacyTitle": "Chính sách quyền riêng tư",
     "privacyBody": [
@@ -896,20 +899,22 @@
     "otherDocs": "Văn bản khác",
     "refundTitle": "Chính sách hoàn tiền",
     "refundBody": [
+      "Trong năm ra mắt, Allingo không bán gói và không phát sinh giao dịch thanh toán nào, vì vậy không có khoản tiền cần hoàn. Các quy định dưới đây áp dụng khi các gói trả phí được mở bán.",
       "Gói Pro theo tháng/năm có thể huỷ gia hạn bất cứ lúc nào trong Tài khoản → Thanh toán; bạn vẫn dùng Pro tới hết kỳ đã trả.",
       "Yêu cầu hoàn tiền trong 7 ngày kể từ lần thanh toán đầu tiên nếu bạn chưa dùng quá 20 % hạn mức AI của kỳ – gửi yêu cầu qua trang Hỗ trợ.",
-      "Credit AI đã dùng không được hoàn; credit khuyến mãi/beta không quy đổi thành tiền.",
+      "Credit AI đã dùng không được hoàn; credit khuyến mãi/năm ra mắt không quy đổi thành tiền.",
       "Khi hoàn tiền, hoá đơn điện tử được điều chỉnh theo quy định và quyền Pro kết thúc ngay.",
       "Lỗi hệ thống làm mất lượt dùng sẽ được đội hỗ trợ cấp credit bù sau khi xác minh."
     ],
     "voiceTitle": "Đồng ý xử lý dữ liệu giọng nói",
     "voiceBody": [
-      "Tính năng luyện nói, shadowing và chấm phát âm (sắp ra mắt) cần ghi âm giọng nói của bạn.",
+      "Tính năng luyện nói, shadowing và chấm phát âm cần ghi âm giọng nói của bạn.",
       "Ghi âm được lưu trong kho riêng, chỉ truy cập qua đường dẫn ký có thời hạn và tự xoá sau 90 ngày (Free) hoặc 365 ngày (Pro).",
       "Giọng nói được gửi tới nhà cung cấp nhận dạng/chấm điểm phát âm chỉ để tạo kết quả cho bạn; không dùng để huấn luyện mô hình.",
       "Bạn có thể rút lại đồng ý bất cứ lúc nào trong Cài đặt; các ghi âm đã có sẽ bị xoá trong 72 giờ.",
       "Việc xử lý tuân theo Nghị định 13/2023/NĐ-CP về bảo vệ dữ liệu cá nhân (dữ liệu sinh trắc học là dữ liệu nhạy cảm)."
-    ]
+    ],
+    "inEffect": "Đang có hiệu lực"
   },
   "practice": {
     "title": "Luyện theo Part",
@@ -2896,8 +2901,7 @@
       "terms": "Điều khoản",
       "privacy": "Quyền riêng tư",
       "refund": "Hoàn tiền",
-      "voice": "Đồng ý giọng nói",
-      "beta": "Beta kín"
+      "voice": "Đồng ý giọng nói"
     },
     "etsTitle": "Tuyên bố không liên kết",
     "etsBody": "TOEIC® là nhãn hiệu đã đăng ký của ETS (Educational Testing Service). Allingo là sản phẩm độc lập, không liên kết, không được ETS tài trợ hay chứng thực. Toàn bộ câu hỏi luyện tập do Allingo tự biên soạn theo định dạng đề công khai; điểm hiển thị là ước tính, không phải điểm chính thức.",
@@ -2931,6 +2935,77 @@
       "items": "Số câu",
       "itemsCount": "{count, plural, other {# câu}}",
       "note": "200 câu · khoảng 120 phút. Allingo luyện đúng cấu trúc này với câu hỏi tự biên soạn."
+    },
+    "ieltsFormat": {
+      "title": "Định dạng IELTS Academic (thi trên máy tính)",
+      "skill": "Kỹ năng",
+      "structure": "Cấu trúc",
+      "time": "Thời gian",
+      "skills": {
+        "listening": "Listening",
+        "reading": "Reading",
+        "writing": "Writing",
+        "speaking": "Speaking"
+      },
+      "parts": {
+        "listening": "{count, plural, other {# phần}}",
+        "reading": "{count, plural, other {# bài đọc}}",
+        "writing": "{count, plural, other {# Task}}",
+        "speaking": "{count, plural, other {# Part}}"
+      },
+      "questions": "{count, plural, other {# câu}}",
+      "minutes": "{count, plural, other {# phút}}",
+      "minutesApprox": "{count, plural, other {khoảng # phút}}",
+      "minutesRange": "{min}–{max} phút",
+      "note": "Band {min}–{max}, bước {step, number}. Allingo luyện đúng cấu trúc này với nội dung tự biên soạn; band là ước tính, không phải kết quả chính thức."
+    },
+    "jlptFormat": {
+      "title": "Cấu trúc JLPT N5–N1",
+      "level": "Cấp",
+      "pass": "Điểm đỗ",
+      "passOf": "Đỗ từ {pass}/{total}",
+      "sections": {
+        "language_knowledge": "Kiến thức ngôn ngữ",
+        "language_reading": "Kiến thức ngôn ngữ + Đọc hiểu",
+        "reading": "Đọc hiểu",
+        "listening": "Nghe hiểu"
+      },
+      "available": "Có đề trên Allingo",
+      "note": "Mỗi phần cần đạt điểm sàn {min}/{max} (phần gộp của N4–N5: {minCombined}/{maxCombined}). Đề đầy đủ hiện có trên Allingo: {levels}; các cấp khác đang được bổ sung. Điểm trên Allingo là ước tính, không phải kết quả chính thức."
+    },
+    "hskFormat": {
+      "title": "Cấp độ HSK và HSKK",
+      "hskTitle": "HSK – thi viết",
+      "hskkTitle": "HSKK – thi nói",
+      "level": "Cấp",
+      "pass": "Điểm đạt",
+      "levelName": "HSK {level}",
+      "passOf": "Đạt từ {pass}/{total}",
+      "sections": {
+        "listening": "Nghe",
+        "reading": "Đọc",
+        "writing": "Viết"
+      },
+      "unscored": "Chưa quy đổi",
+      "unscoredDesc": "Chuẩn HSK 3.0 – chưa có trên Allingo",
+      "hskkLevels": {
+        "hskk_beginner": "HSKK Sơ cấp",
+        "hskk_intermediate": "HSKK Trung cấp"
+      },
+      "hskkSections": {
+        "hskk_repeat": "Nghe nhắc lại",
+        "hskk_listen_answer": "Nghe trả lời",
+        "hskk_describe_picture": "Nhìn tranh nói",
+        "hskk_answer_question": "Trả lời câu hỏi"
+      },
+      "available": "Có đề trên Allingo",
+      "note": "HSK 1–6 theo chuẩn 2.0, không có điểm sàn từng phần. Đề đầy đủ hiện có trên Allingo: HSK {levels}, {hskk}; các cấp khác đang được bổ sung. Điểm trên Allingo là ước tính, không phải kết quả chính thức."
+    },
+    "programDisclaimer": {
+      "title": "Tuyên bố không liên kết",
+      "ielts": "IELTS là nhãn hiệu của British Council, IDP và Cambridge University Press & Assessment. Allingo là sản phẩm độc lập, không liên kết, không được các tổ chức này tài trợ hay chứng thực. Toàn bộ nội dung luyện tập do Allingo tự biên soạn theo định dạng đề công khai; band hiển thị là ước tính, không phải kết quả chính thức.",
+      "jlpt": "JLPT (Kỳ thi năng lực tiếng Nhật) do Japan Foundation và Japan Educational Exchanges and Services (JEES) tổ chức. Allingo là sản phẩm độc lập, không liên kết, không được các tổ chức này tài trợ hay chứng thực. Toàn bộ câu hỏi luyện tập do Allingo tự biên soạn theo định dạng đề công khai; điểm hiển thị là ước tính, không phải kết quả chính thức.",
+      "hsk": "HSK và HSKK là các kỳ thi của Center for Language Education and Cooperation (CLEC), do Chinese Testing International (CTI) tổ chức. Allingo là sản phẩm độc lập, không liên kết, không được các tổ chức này tài trợ hay chứng thực. Toàn bộ câu hỏi luyện tập do Allingo tự biên soạn theo định dạng đề công khai; điểm hiển thị là ước tính, không phải kết quả chính thức."
     },
     "fallback": {
       "home": {
@@ -3035,6 +3110,227 @@
         "ctaButton": "Bắt đầu miễn phí",
         "seoTitle": "Luyện thi TOEIC online cùng AI | Allingo",
         "seoDescription": "Đề TOEIC đúng định dạng 7 Part, chế độ thi thật, giải thích AI song ngữ, sổ lỗi và lộ trình theo mục tiêu điểm."
+      },
+      "ielts": {
+        "title": "Luyện thi IELTS Academic",
+        "eyebrow": "IELTS Academic",
+        "heading": "Luyện IELTS đủ 4 kỹ năng, AI chấm Writing và Speaking theo band",
+        "subheading": "Listening và Reading đúng định dạng thi trên máy tính, Writing Task 1–2 và Speaking Part 1–3 được AI chấm theo tiêu chí band, kèm giải thích song ngữ từng câu.",
+        "primaryCta": "Đăng ký miễn phí",
+        "secondaryCta": "Xem quyền lợi tài khoản",
+        "tryCta": "Luyện thử IELTS miễn phí",
+        "featuresHeading": "Luyện gì với IELTS trên Allingo",
+        "features": [
+          {
+            "icon": "headphones",
+            "title": "Listening & Reading trên máy tính",
+            "body": "4 phần nghe, 3 bài đọc, 40 câu mỗi kỹ năng với đủ các dạng câu: True/False/Not Given, Matching Headings, điền từ, ghi nhãn sơ đồ và bản đồ…"
+          },
+          {
+            "icon": "pencil-line",
+            "title": "Writing Task 1 và Task 2",
+            "body": "Viết trong 60 phút như phòng thi, có đếm từ; mỗi Task được AI chấm riêng."
+          },
+          {
+            "icon": "mic",
+            "title": "Speaking Part 1–3",
+            "body": "Ghi âm từng Part, có 1 phút chuẩn bị cho Part 2; AI nghe và nhận xét bài nói."
+          },
+          {
+            "icon": "file-check",
+            "title": "Đề đầy đủ 4 kỹ năng",
+            "body": "Làm liền Listening → Reading → Writing → Speaking ở chế độ thi thật, nhận band từng kỹ năng và band tổng."
+          }
+        ],
+        "aiHeading": "AI phản hồi thế nào",
+        "ai": [
+          {
+            "icon": "sparkles",
+            "title": "Giải thích từng câu",
+            "body": "Sau khi nộp, AI giải thích song ngữ Việt – Anh vì sao đáp án đúng và các lựa chọn khác sai."
+          },
+          {
+            "icon": "chart-line",
+            "title": "Chấm theo tiêu chí band",
+            "body": "Writing và Speaking được chấm theo 4 tiêu chí band công khai, chỉ ra lỗi cụ thể và gợi ý cách viết, cách nói tốt hơn."
+          },
+          {
+            "icon": "route",
+            "title": "Biết cần luyện gì tiếp",
+            "body": "Câu sai vào sổ lỗi, từ mới vào thẻ ôn FSRS; lộ trình bám theo band mục tiêu và ngày thi."
+          }
+        ],
+        "pricingHeading": "Gói luyện IELTS",
+        "pricingNote": "Free có hạn mức mỗi ngày; Pro mở rộng đề, lượt chấm AI và gia sư AI.",
+        "faqHeading": "Hỏi đáp IELTS",
+        "faq": [
+          {
+            "q": "Đề IELTS trên Allingo có phải đề thi thật?",
+            "a": "Không. Bài đọc, bài nghe và câu hỏi do Allingo tự biên soạn theo định dạng IELTS Academic công khai, không sao chép đề thật."
+          },
+          {
+            "q": "Band do AI chấm có chính xác như giám khảo?",
+            "a": "AI chấm theo tiêu chí band công khai và giải thích từng lỗi, nhưng band trên Allingo chỉ là ước tính để luyện tập – không thay cho kết quả chính thức."
+          },
+          {
+            "q": "Tôi có thể làm đề đầy đủ 4 kỹ năng không?",
+            "a": "Có. Đề đầy đủ chạy lần lượt Listening, Reading, Writing, Speaking ở chế độ thi thật; band tổng chỉ được tính khi bạn làm đủ 4 kỹ năng."
+          }
+        ],
+        "ctaHeading": "Bắt đầu luyện IELTS hôm nay",
+        "ctaBody": "Tạo tài khoản miễn phí để lưu bài làm, band ước tính và lộ trình học.",
+        "ctaButton": "Đăng ký miễn phí",
+        "seoTitle": "Luyện thi IELTS online, AI chấm Writing & Speaking | Allingo",
+        "seoDescription": "Luyện IELTS Academic đủ 4 kỹ năng: Listening, Reading đúng định dạng thi máy tính, AI chấm Writing và Speaking theo band, giải thích song ngữ từng câu, đề đầy đủ có band tổng."
+      },
+      "jlpt": {
+        "title": "Luyện thi JLPT",
+        "eyebrow": "JLPT · Kỳ thi năng lực tiếng Nhật",
+        "heading": "Luyện JLPT đúng định dạng, giải thích bằng tiếng Việt",
+        "subheading": "Đề JLPT N3 đầy đủ gồm từ vựng, ngữ pháp, đọc hiểu và nghe hiểu; furigana bật/tắt, nghe chép chính tả và luyện nói tiếng Nhật với AI.",
+        "primaryCta": "Đăng ký miễn phí",
+        "secondaryCta": "Xem quyền lợi tài khoản",
+        "tryCta": "Luyện thử JLPT miễn phí",
+        "featuresHeading": "Luyện gì với JLPT trên Allingo",
+        "features": [
+          {
+            "icon": "book-open",
+            "title": "Đề N3 đầy đủ và đề mini",
+            "body": "Từ vựng, ngữ pháp, đọc hiểu, nghe hiểu theo đúng thứ tự và thời gian của kỳ thi; đề mini để luyện nhanh."
+          },
+          {
+            "icon": "languages",
+            "title": "Furigana khi cần",
+            "body": "Bật furigana trên kanji lúc học, tắt đi khi muốn tự kiểm tra cách đọc."
+          },
+          {
+            "icon": "headphones",
+            "title": "Nghe chép chính tả",
+            "body": "Nghe câu tiếng Nhật rồi gõ lại bằng kana hoặc kanji; bài chép được so với câu gốc và chỉ ra chỗ sai."
+          },
+          {
+            "icon": "mic",
+            "title": "Luyện nói và shadowing",
+            "body": "Đọc to, tự giới thiệu, ứng xử theo tình huống, shadowing có chấm phát âm – phần luyện thêm, không có trong đề JLPT."
+          }
+        ],
+        "aiHeading": "AI phản hồi thế nào",
+        "ai": [
+          {
+            "icon": "sparkles",
+            "title": "Giải thích bằng tiếng Việt",
+            "body": "AI giải thích từng câu; ví dụ có kanji kèm furigana để bạn đọc được ngay."
+          },
+          {
+            "icon": "chart-line",
+            "title": "Điểm ước tính theo cấp",
+            "body": "Quy đổi thang 0–180 theo từng phần, báo đỗ/trượt cùng điểm sàn như cách tính của JLPT."
+          },
+          {
+            "icon": "mic",
+            "title": "Nhận xét bài nói",
+            "body": "AI nghe bài nói, chấm theo thang 0–5 của Allingo và gợi ý cách nói tự nhiên, đúng mức lịch sự."
+          }
+        ],
+        "pricingHeading": "Gói luyện JLPT",
+        "pricingNote": "Free có hạn mức mỗi ngày; Pro mở rộng đề, lượt chấm AI và gia sư AI.",
+        "faqHeading": "Hỏi đáp JLPT",
+        "faq": [
+          {
+            "q": "Allingo hiện có những cấp JLPT nào?",
+            "a": "Hiện có đề đầy đủ và đề mini JLPT N3. Đề và bài học các cấp khác đang được bổ sung – vì vậy chương trình gắn nhãn \"Nội dung đang hoàn thiện\"."
+          },
+          {
+            "q": "Có luyện nói tiếng Nhật không?",
+            "a": "Có, như phần luyện thêm: AI chấm theo thang 0–5 của Allingo. JLPT thật không thi nói nên phần này không tính vào điểm JLPT ước tính."
+          },
+          {
+            "q": "Đề JLPT trên Allingo có phải đề thật?",
+            "a": "Không. Câu hỏi do Allingo tự biên soạn theo định dạng công khai; điểm và kết quả đỗ/trượt là ước tính theo số câu đúng."
+          }
+        ],
+        "ctaHeading": "Bắt đầu luyện JLPT hôm nay",
+        "ctaBody": "Tạo tài khoản miễn phí để lưu bài làm, điểm ước tính và thẻ từ vựng.",
+        "ctaButton": "Đăng ký miễn phí",
+        "seoTitle": "Luyện thi JLPT N3 online cùng AI | Allingo",
+        "seoDescription": "Đề JLPT N3 tự biên soạn đúng định dạng: từ vựng, ngữ pháp, đọc hiểu, nghe hiểu; furigana, nghe chép chính tả, luyện nói tiếng Nhật và giải thích AI bằng tiếng Việt."
+      },
+      "hsk": {
+        "title": "Luyện thi HSK và HSKK",
+        "eyebrow": "HSK · HSKK",
+        "heading": "Luyện HSK và HSKK với AI, có pinyin cho từng câu",
+        "subheading": "Đề HSK 3 đầy đủ nghe – đọc – viết, đề nói HSKK Sơ cấp và Trung cấp được AI chấm từng câu, shadowing có pinyin và thanh điệu.",
+        "primaryCta": "Đăng ký miễn phí",
+        "secondaryCta": "Xem quyền lợi tài khoản",
+        "tryCta": "Luyện thử HSK miễn phí",
+        "featuresHeading": "Luyện gì với HSK trên Allingo",
+        "features": [
+          {
+            "icon": "book-open",
+            "title": "Đề HSK 3 đầy đủ và đề mini",
+            "body": "Nghe, đọc, viết theo đúng định dạng và thời gian của kỳ thi; đề mini để luyện nhanh."
+          },
+          {
+            "icon": "pencil-line",
+            "title": "Viết chữ Hán",
+            "body": "Gõ chữ Hán bằng bộ gõ pinyin; bài đặt câu với từ cho sẵn và đoạn văn ngắn được AI chấm, chỉ ra chữ viết sai."
+          },
+          {
+            "icon": "mic",
+            "title": "HSKK Sơ cấp và Trung cấp",
+            "body": "Làm đề nói từng bước như phòng thi: nghe, chuẩn bị, nói – mỗi câu có đồng hồ riêng."
+          },
+          {
+            "icon": "headphones",
+            "title": "Shadowing có pinyin",
+            "body": "Nghe câu mẫu, nói theo, xem pinyin và thanh điệu; phát âm được chấm theo từng âm tiết."
+          }
+        ],
+        "aiHeading": "AI phản hồi thế nào",
+        "ai": [
+          {
+            "icon": "sparkles",
+            "title": "Giải thích bằng tiếng Việt",
+            "body": "AI giải thích từng câu; ví dụ tiếng Trung kèm pinyin và dấu thanh điệu."
+          },
+          {
+            "icon": "chart-line",
+            "title": "Điểm ước tính theo cấp",
+            "body": "HSK quy đổi theo thang của từng cấp; HSKK theo thang 0–100, đạt từ 60 điểm."
+          },
+          {
+            "icon": "route",
+            "title": "Ôn đúng chỗ yếu",
+            "body": "Câu sai vào sổ lỗi, từ mới vào thẻ ôn FSRS để nhớ lâu."
+          }
+        ],
+        "pricingHeading": "Gói luyện HSK",
+        "pricingNote": "Free có hạn mức mỗi ngày; Pro mở rộng đề, lượt chấm AI và gia sư AI.",
+        "faqHeading": "Hỏi đáp HSK",
+        "faq": [
+          {
+            "q": "Allingo hiện có những cấp HSK nào?",
+            "a": "Hiện có đề đầy đủ và đề mini HSK 3, cùng đề HSKK Sơ cấp và Trung cấp. Đề và bài học các cấp khác đang được bổ sung – vì vậy chương trình gắn nhãn \"Nội dung đang hoàn thiện\"."
+          },
+          {
+            "q": "HSKK trên Allingo luyện thế nào?",
+            "a": "Làm như phòng thi: mỗi câu có thời gian nghe, chuẩn bị và nói riêng, chỉ đi tiếp. AI chấm từng câu rồi quy về thang 0–100 – điểm ước tính, không phải kết quả chính thức."
+          },
+          {
+            "q": "Đề HSK trên Allingo có phải đề thật?",
+            "a": "Không. Câu hỏi do Allingo tự biên soạn theo định dạng công khai; điểm hiển thị là ước tính theo số câu đúng."
+          }
+        ],
+        "ctaHeading": "Bắt đầu luyện HSK hôm nay",
+        "ctaBody": "Tạo tài khoản miễn phí để lưu bài làm, điểm ước tính và thẻ từ vựng.",
+        "ctaButton": "Đăng ký miễn phí",
+        "seoTitle": "Luyện thi HSK 3 và HSKK online cùng AI | Allingo",
+        "seoDescription": "Đề HSK 3 tự biên soạn đúng định dạng nghe – đọc – viết, đề nói HSKK Sơ cấp và Trung cấp chấm bằng AI, shadowing có pinyin và giải thích bằng tiếng Việt."
+      },
+      "launchFaq": {
+        "q": "Luyện {program} trên Allingo miễn phí đến khi nào?",
+        "a": "Trong năm ra mắt Allingo 1.0, mọi tài khoản đăng ký được dùng miễn phí toàn bộ tính năng {program} đến ngày kết thúc chung công bố trên trang Bảng giá. Không cần thẻ, không tự động thu phí; Allingo báo trước ít nhất 30 ngày trước khi có gói trả phí và dữ liệu học được giữ nguyên.",
+        "aDate": "Trong năm ra mắt Allingo 1.0, mọi tài khoản đăng ký được dùng miễn phí toàn bộ tính năng {program} đến {date}. Không cần thẻ, không tự động thu phí; Allingo báo trước ít nhất 30 ngày trước khi có gói trả phí và dữ liệu học được giữ nguyên."
       }
     },
     "comingSoon": {
@@ -3434,8 +3730,8 @@
   "surveys": {
     "npsTitle": "Bạn có sẵn lòng giới thiệu Allingo cho bạn bè không?",
     "npsQuestion": "Mức độ sẵn lòng giới thiệu, từ 0 (không bao giờ) đến 10 (chắc chắn)",
-    "npsDescD7": "Một tuần dùng beta – cho chúng tôi biết cảm nhận của bạn (chưa tới 30 giây).",
-    "npsDescD14": "Hai tuần dùng beta – cảm nhận của bạn giúp quyết định bước tiếp theo.",
+    "npsDescD7": "Một tuần học cùng Allingo – cho chúng tôi biết cảm nhận của bạn (chưa tới 30 giây).",
+    "npsDescD14": "Hai tuần học cùng Allingo – cảm nhận của bạn giúp chúng tôi quyết định bước tiếp theo.",
     "scaleLow": "0 – Không bao giờ",
     "scaleHigh": "10 – Chắc chắn",
     "reasonPromoter": "Điều bạn thích nhất là gì?",
@@ -4211,7 +4507,8 @@
     "title": "Khu luyện {program} sắp ra mắt",
     "desc": "Allingo đang hoàn thiện đề, chấm điểm và lộ trình cho {program}. Đăng ký để nhận thông báo ngay khi mở – trong lúc chờ bạn vẫn luyện các chương trình đang mở.",
     "backTo": "Tiếp tục luyện {program}",
-    "unknownTitle": "Không tìm thấy chương trình này"
+    "unknownTitle": "Không tìm thấy chương trình này",
+    "optionPreview": "{program} (nội dung đang hoàn thiện)"
   },
   "writing": {
     "title": "Luyện Writing – AI chấm",
@@ -5354,9 +5651,11 @@
       "pending": "{count} thao tác chờ đồng bộ",
       "synced": "Đã đồng bộ",
       "syncNow": "Đồng bộ ngay",
-      "plans": "Xem gói trên web",
       "logout": "Đăng xuất",
-      "version": "Phiên bản {version}"
+      "version": "Phiên bản {version}",
+      "launchTitle": "Năm ra mắt – miễn phí đến {date}",
+      "launchTitleNoDate": "Năm ra mắt – miễn phí toàn bộ tính năng",
+      "launchDesc": "Bạn đang dùng miễn phí toàn bộ tính năng. Không cần thanh toán trong ứng dụng."
     },
     "push": {
       "title": "Thông báo trên điện thoại",
@@ -5368,6 +5667,75 @@
         "unsupported": "Thiết bị này không nhận được thông báo đẩy (máy ảo).",
         "no_project": "Bản app này chưa cấu hình thông báo đẩy.",
         "failed": "Chưa bật được thông báo. Kiểm tra mạng rồi thử lại."
+      }
+    }
+  },
+  "launch": {
+    "signupCta": "Đăng ký miễn phí",
+    "lockedTitle": "Đăng ký để dùng tính năng này",
+    "lockedDesc": "Năm ra mắt: mọi tài khoản đã đăng ký được dùng miễn phí toàn bộ tính năng – không cần thanh toán.",
+    "testLockedHint": "Đăng ký miễn phí để mở đề này",
+    "quotaExhausted": "{period, select, day {Bạn đã dùng hết lượt hôm nay – quay lại vào ngày mai} month {Bạn đã dùng hết lượt tháng này – quay lại vào tháng sau} other {Bạn đã dùng hết lượt của tính năng này}}",
+    "creditsHint": "Trong năm ra mắt, credit AI được cấp lại vào đầu mỗi tháng.",
+    "threadLimitDesc": "Mỗi hội thoại có tối đa {limit} lượt hỏi. Bắt đầu hội thoại mới để hỏi tiếp.",
+    "threadLimitDescUnknown": "Hội thoại này đã dùng hết số lượt hỏi. Bắt đầu hội thoại mới để hỏi tiếp.",
+    "voiceQuota": "Bạn đã dùng hết phút hội thoại của tháng này – quay lại vào tháng sau.",
+    "banner": {
+      "title": "Năm ra mắt: bạn được dùng miễn phí toàn bộ tính năng đến {date}.",
+      "titleNoDate": "Năm ra mắt: bạn được dùng miễn phí toàn bộ tính năng.",
+      "desc": "Không cần thanh toán, không tự động thu phí, dữ liệu học được giữ nguyên.",
+      "more": "Tìm hiểu thêm",
+      "dismiss": "Ẩn thông báo"
+    },
+    "billing": {
+      "title": "Năm ra mắt – miễn phí đến {date}",
+      "titleNoDate": "Năm ra mắt – miễn phí toàn bộ tính năng",
+      "desc": "Tài khoản của bạn đang dùng trọn bộ tính năng Pro miễn phí. Không cần thanh toán và không tự động thu phí; Allingo sẽ thông báo trước ít nhất 30 ngày khi có gói trả phí."
+    },
+    "checkout": {
+      "title": "Hiện không cần thanh toán",
+      "desc": "Trong năm ra mắt, mọi tính năng đều miễn phí đến {date} – chưa có gói nào để mua.",
+      "descNoDate": "Trong năm ra mắt, mọi tính năng đều miễn phí – chưa có gói nào để mua.",
+      "details": "Xem chi tiết",
+      "back": "Về bảng điều khiển"
+    },
+    "teaser": {
+      "title": "Miễn phí toàn bộ tính năng đến {date}",
+      "titleNoDate": "Miễn phí toàn bộ tính năng trong năm ra mắt",
+      "desc": "Năm ra mắt Allingo 1.0: mọi tài khoản đăng ký được dùng trọn bộ tính năng cho TOEIC, IELTS, JLPT và HSK – không cần thanh toán.",
+      "cta": "Xem chi tiết"
+    },
+    "pricing": {
+      "eyebrow": "Năm ra mắt Allingo 1.0",
+      "title": "Miễn phí toàn bộ tính năng đến {date}",
+      "titleNoDate": "Miễn phí toàn bộ tính năng trong năm ra mắt",
+      "subtitle": "Mọi tài khoản đăng ký đều được dùng trọn bộ tính năng cho TOEIC, IELTS, JLPT và HSK – không cần thẻ, không cần thanh toán.",
+      "cta": "Bắt đầu miễn phí",
+      "ctaApp": "Vào học ngay",
+      "featuresTitle": "Bạn được dùng miễn phí",
+      "features": [
+        "Đề thi thử đầy đủ, đề mini và luyện theo phần cho TOEIC, IELTS, JLPT, HSK",
+        "Giải thích AI song ngữ từng câu và gia sư AI",
+        "Chấm Writing và Speaking bằng AI theo tiêu chí giám khảo",
+        "Shadowing, chấm phát âm và hội thoại giọng nói với AI",
+        "Lộ trình học thích ứng đến ngày thi",
+        "Từ vựng ôn theo FSRS, sổ lỗi và thống kê tiến bộ"
+      ],
+      "fairUse": "Hạn mức hằng ngày giữ ở mức gói Pro và credit AI được cấp lại mỗi tháng để đảm bảo chất lượng cho mọi người.",
+      "faqTitle": "Câu hỏi thường gặp",
+      "faq": {
+        "after": {
+          "q": "Sau năm ra mắt thì sao?",
+          "a": "Allingo sẽ công bố các gói trả phí và giá ít nhất 30 ngày trước khi áp dụng. Bạn tự chọn chuyển sang gói trả phí hoặc tiếp tục với gói Miễn phí."
+        },
+        "charge": {
+          "q": "Tôi có bị tự động trừ tiền không?",
+          "a": "Không. Trong năm ra mắt Allingo không thu thông tin thanh toán và không có khoản thu tự động nào."
+        },
+        "data": {
+          "q": "Dữ liệu học của tôi có được giữ lại không?",
+          "a": "Có. Bài làm, lộ trình, từ vựng và thống kê được giữ nguyên khi các gói trả phí bắt đầu."
+        }
       }
     }
   }

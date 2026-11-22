@@ -1,7 +1,7 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { isProgramCode, PROGRAM_LIST } from '@allingo/schemas/program/registry';
+import { isProgramCode, PROGRAM_LIST, programDef } from '@allingo/schemas/program/registry';
 import { NativeSelect, cn } from '@allingo/ui';
 import { usePrograms } from '@/lib/queries';
 import { useProgram } from './program-context';
@@ -19,6 +19,8 @@ export function ProgramSwitcher({ className, id, navigate = true }: { className?
   const programs = usePrograms();
   const { switchTo, isPending } = useSwitchProgram();
   const statusOf = (code: string) => programs.data?.find((p) => p.code === code)?.status ?? (code === 'toeic' ? 'available' : 'coming_soon');
+  // v1.2 – R1: chương trình đã mở nhưng nội dung còn bổ sung (JLPT/HSK) → "(nội dung đang hoàn thiện)" trong lựa chọn
+  const previewOf = (code: string) => (programs.data?.find((p) => p.code === code)?.content_status ?? programDef(code)?.content_status) === 'preview';
   return (
     <NativeSelect
       id={id}
@@ -34,7 +36,7 @@ export function ProgramSwitcher({ className, id, navigate = true }: { className?
     >
       {PROGRAM_LIST.map((p) => (
         <option key={p.code} value={p.code}>
-          {statusOf(p.code) === 'available' ? tp(p.code) : t('optionSoon', { program: tp(p.code) })}
+          {statusOf(p.code) !== 'available' ? t('optionSoon', { program: tp(p.code) }) : previewOf(p.code) ? t('optionPreview', { program: tp(p.code) }) : tp(p.code)}
         </option>
       ))}
     </NativeSelect>

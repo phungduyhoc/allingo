@@ -17,7 +17,7 @@ import { QuestionRenderer } from '@/features/attempt/question-renderer';
 import { QuestionStem } from '@/features/attempt/question-stem';
 import { useInvalidatePlan } from '@/features/plan/queries';
 import { useProgram, useProgramHref } from '@/features/program/program-context';
-import { UPGRADE_HREF } from '@/features/quota/quota-ui';
+import { UpgradeCta, useLaunchAccess } from '@/features/billing/launch';
 import { completeLessonStep, getLesson } from '@/lib/lessons-api';
 import { useLocalized } from '@/lib/localized';
 import type { AnswerInput, PublicQuestionContent } from '@/lib/types';
@@ -48,6 +48,8 @@ export function LessonPage({ lessonId }: { lessonId: string }) {
   const lesson = useQuery({ queryKey: lessonKey(lessonId), queryFn: () => getLesson(lessonId) });
   const [results, setResults] = React.useState<Record<number, CheckResult>>({});
   const [earned, setEarned] = React.useState<number | null>(null);
+  const tl = useTranslations('launch');
+  const launch = useLaunchAccess();
 
   const complete = useMutation({
     mutationFn: (v: { stepNo: number; answer?: AnswerInput | null }) => completeLessonStep(lessonId, v.stepNo, v.answer),
@@ -96,12 +98,11 @@ export function LessonPage({ lessonId }: { lessonId: string }) {
       {l.locked ? (
         <Alert data-testid="lesson-locked">
           <Lock aria-hidden />
-          <AlertTitle>{t('lockedTitle')}</AlertTitle>
+          {/* v1.2 – R1: năm ra mắt – bài khoá chỉ còn với khách → mời đăng ký miễn phí */}
+          <AlertTitle>{launch.active ? tl('lockedTitle') : t('lockedTitle')}</AlertTitle>
           <AlertDescription className="space-y-3">
-            <span className="block">{t('lockedDesc')}</span>
-            <Link href={UPGRADE_HREF} className={buttonVariants({ variant: 'gold', size: 'sm' })}>
-              {t('upgrade')}
-            </Link>
+            <span className="block">{launch.active ? tl('lockedDesc') : t('lockedDesc')}</span>
+            <UpgradeCta className={buttonVariants({ variant: 'gold', size: 'sm' })}>{t('upgrade')}</UpgradeCta>
           </AlertDescription>
         </Alert>
       ) : null}

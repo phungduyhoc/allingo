@@ -96,6 +96,9 @@ describe('Đợt 6 – push app mobile', () => {
       '/result/0f8fad5b-d9cb-469f-a165-70867728950e',
     );
     expect(pushTargetRoute('/vi/account/billing')).toBe('/(tabs)/account');
+    // v1.2 – R1: thông báo dẫn tới trang mua → tab Tài khoản (không mở web để mua)
+    expect(pushTargetRoute('/vi/pricing')).toBe('/(tabs)/account');
+    expect(pushTargetRoute('/checkout?price_id=1')).toBe('/(tabs)/account');
     expect(pushTargetRoute('/vi/blog/meo-lam-part-5')).toBeNull();
     expect(pushTargetRoute('https://evil.example')).toBeNull();
     expect(pushTargetRoute(undefined)).toBeNull();

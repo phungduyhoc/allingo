@@ -12,6 +12,7 @@ import { FEATURE_GATES, GATE_KEYS, type GateKey } from '@allingo/schemas/product
 import { Alert, AlertDescription, Badge, Button, buttonVariants, cn, Input, Label, Spinner, Tabs, TabsList, TabsTrigger } from '@allingo/ui';
 import { Link } from '@/i18n/navigation';
 import { useFlag } from '@/features/flags/flags-provider';
+import { useLaunchAccess } from '@/features/billing/launch';
 import { billingKeys, getPaymentProviders, getPlans, redeemPromotion, validatePromotion } from '@/lib/billing-api';
 import { TRIAL_PROMO_CODE, formatVnd, groupPlans, monthlyEquivalent, priceView, promotionReasonOf, type Plan } from '@/lib/billing';
 import { getErrorCode } from '@/lib/errors';
@@ -66,14 +67,16 @@ export function PricingClient() {
     },
     staleTime: 60_000,
   });
+  // v1.2 – R1: năm ra mắt → không mời dùng thử PRO7DAY (server trả already_pro; trang giá đã thay bằng LaunchPricing – chặn thêm ở đây)
+  const launch = useLaunchAccess();
   const trial = useQuery({
     queryKey: ['promotions', 'trial', program, user?.id],
-    enabled: signedIn,
+    enabled: signedIn && !launch.active,
     queryFn: () => validatePromotion({ code: TRIAL_PROMO_CODE, program }),
     staleTime: 60_000,
   });
   // Chưa đăng nhập / khách → nút dẫn đi đăng ký; đã đăng nhập → chỉ hiện khi server nói còn đổi được (chưa dùng thử, chưa Pro)
-  const trialEligible = !signedIn || (!!trial.data && (trial.data.valid || trial.data.reason === 'requires_redeem'));
+  const trialEligible = !launch.active && (!signedIn || (!!trial.data && (trial.data.valid || trial.data.reason === 'requires_redeem')));
 
   const redeem = useMutation({
     mutationFn: (c: string) => redeemPromotion({ code: c, program }),

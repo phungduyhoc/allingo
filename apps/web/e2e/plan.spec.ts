@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 import { freshGuestStorage, REAL } from './helpers';
 import { apiCall, registerNewUser } from './billing-helpers';
 import { createPlanViaApi, taskOfType, TZ, vnDate } from './plan-helpers';
+import { launchYearOff } from './launch-helpers';
 
 /**
  * Sprint 9 – lộ trình & Hôm nay (người học Free, lộ trình 8 tuần không ngày thi, học cả 7 ngày, 300 phút/tuần):
@@ -12,6 +13,8 @@ import { createPlanViaApi, taskOfType, TZ, vnDate } from './plan-helpers';
  */
 
 test.use({ timezoneId: TZ });
+// v1.2 – R1: spec kiểm người học Free (tuần sau khoá + CTA nâng cấp) – năm ra mắt tắt; năm ra mắt (Pro, không khoá): launch.spec
+launchYearOff();
 
 test.beforeEach(async ({ page }) => {
   await freshGuestStorage(page);

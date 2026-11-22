@@ -15,9 +15,10 @@ export interface StaticEntry {
 export const MARKETING_PATHS: StaticEntry[] = [
   { path: '/', changeFrequency: 'weekly', priority: 1 },
   { path: '/toeic', changeFrequency: 'weekly', priority: 0.9 },
-  { path: '/ielts', changeFrequency: 'monthly', priority: 0.5 },
-  { path: '/jlpt', changeFrequency: 'monthly', priority: 0.5 },
-  { path: '/hsk', changeFrequency: 'monthly', priority: 0.5 },
+  // v1.2 – R1: bản 1.0 mở cả 4 chương trình – trang giới thiệu IELTS/JLPT/HSK ngang trang TOEIC (trước là "sắp ra mắt", 0.5)
+  { path: '/ielts', changeFrequency: 'weekly', priority: 0.9 },
+  { path: '/jlpt', changeFrequency: 'weekly', priority: 0.9 },
+  { path: '/hsk', changeFrequency: 'weekly', priority: 0.9 },
   { path: '/pricing', changeFrequency: 'weekly', priority: 0.8 },
   { path: '/blog', changeFrequency: 'daily', priority: 0.8 },
   { path: '/about', changeFrequency: 'monthly', priority: 0.4 },

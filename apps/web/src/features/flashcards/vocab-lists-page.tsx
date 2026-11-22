@@ -12,7 +12,7 @@ import { CardSkeleton, EmptyState, ErrorState } from '@/components/states';
 import { useLocalized } from '@/lib/localized';
 import { getErrorStatus } from '@/lib/errors';
 
-import { UPGRADE_HREF } from '@/features/quota/quota-ui';
+import { UpgradeCta } from '@/features/billing/launch';
 import { useEnrollList, useSrsCounts, useVocabLists } from './queries';
 import { CreateVocabListDialog } from './create-list-dialog';
 import { useProgram, useProgramHref } from '@/features/program/program-context';
@@ -171,10 +171,10 @@ export function VocabListCard({ list, compact = false }: { list: VocabList; comp
         {list.enrolled ? <ListProgress counts={list.counts} label={t('progressLabel', { title })} /> : <p className="text-sm text-muted-foreground">{t('notEnrolled')}</p>}
         <div className="mt-auto flex flex-wrap items-center gap-2">
           {locked ? (
-            <Link href={UPGRADE_HREF} className={buttonVariants({ variant: 'gold', size: 'sm' })}>
+            <UpgradeCta className={buttonVariants({ variant: 'gold', size: 'sm' })} testId="vocab-locked-cta">
               <Lock aria-hidden />
               {t('lockedCta')}
-            </Link>
+            </UpgradeCta>
           ) : action === 'enroll' ? (
             <Button variant="navy" size="sm" onClick={onEnroll} disabled={enroll.isPending} data-testid="vocab-enroll">
               {enroll.isPending ? <Spinner className="size-4" /> : <Plus aria-hidden />}

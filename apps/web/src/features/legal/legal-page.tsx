@@ -7,8 +7,9 @@ import { intlLocaleOf } from '@/lib/intl-locale';
 
 /**
  * Văn bản pháp lý (RSC). S12: phiên bản/ngày hiệu lực/trạng thái duyệt đọc từ `GET /legal/policies` (cache 300 s; lỗi → phiên bản
- * dự phòng); `status = draft_pending_legal_review` → nhãn "Bản nháp chờ luật sư duyệt" (SPEC-ISSUES S131). Nội dung hiển thị
- * (placeholder) ở packages/i18n `legal.*` – API chỉ phục vụ phiên bản.
+ * dự phòng); `status = draft_pending_legal_review` → nhãn "Bản nháp chờ luật sư duyệt" (SPEC-ISSUES S131). Nội dung hiển thị ở
+ * packages/i18n `legal.*` – API chỉ phục vụ phiên bản. v1.2 – R1: `published` (mặc định) → nhãn "Đang có hiệu lực", không ghi chú
+ * bản nháp; điều khoản năm ra mắt nằm trong `legal.termsBody`/`refundBody`.
  */
 export const LEGAL_DOCS = ['terms', 'privacy', 'refund', 'voice-consent'] as const;
 export type LegalDoc = (typeof LEGAL_DOCS)[number];
@@ -35,7 +36,9 @@ export async function LegalPage({ locale, kind }: { locale: string; kind: LegalD
   const title = (policy?.title && (locale === 'vi' ? policy.title.vi : policy.title.en || policy.title.vi)) || t(KEYS[kind].title);
   const version = policy?.version ?? process.env.NEXT_PUBLIC_POLICY_VERSION ?? '2026-11';
   const effective = policy?.effective_date ?? `${version}-01`.slice(0, 10);
-  const draft = !policy || policy.status === 'draft_pending_legal_review';
+  // v1.2 – R1 (ADR-0055): trạng thái theo env LEGAL_DOCS_STATUS của API (mặc định `published`) – chỉ hiện nhãn/ghi chú bản nháp
+  // khi API nói rõ `draft_pending_legal_review`; không tải được danh mục → coi như bản chính thức (mặc định của API)
+  const draft = policy?.status === 'draft_pending_legal_review';
   const date = new Intl.DateTimeFormat(intlLocaleOf(locale), { dateStyle: 'long', timeZone: 'Asia/Ho_Chi_Minh' }).format(new Date(`${effective}T00:00:00+07:00`));
 
   return (
@@ -48,7 +51,9 @@ export async function LegalPage({ locale, kind }: { locale: string; kind: LegalD
               {t('draftPending')}
             </Badge>
           ) : (
-            <Badge variant="success">{t('approved')}</Badge>
+            <Badge variant="success" data-testid="legal-status-badge">
+              {policy?.status === 'approved' ? t('approved') : t('inEffect')}
+            </Badge>
           )}
         </div>
         <h1 className="text-3xl font-bold tracking-tight">{title}</h1>
