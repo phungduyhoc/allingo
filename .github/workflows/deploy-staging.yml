@@ -69,6 +69,9 @@ jobs:
   # ---------------------------------------------------------------------------
   build:
     name: Build & push (${{ matrix.app }})
+    # v1.0 triển khai trên VPS (ADR-0056, workflow deploy-vps.yml): staging Azure chỉ chạy khi bật biến repo AZURE_DEPLOY_ENABLED
+    # – không bật thì mọi job sau (phụ thuộc build) tự bỏ qua khi push tag v*
+    if: vars.AZURE_DEPLOY_ENABLED == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     permissions:

@@ -218,7 +218,7 @@ Log container xoay vòng 5 × 20 MB mỗi service. Log không chứa nội dung 
 | Backblaze B2 (sao lưu ~50–100 GB) | ~0,3–0,6 USD/tháng (6 USD/TB) · R2: 10 GB đầu miễn phí, sau đó 0,015 USD/GB |
 | Cloudflare Free, Gmail, Let's Encrypt, GitHub Actions (repo private: 2 000 phút/tháng miễn phí) | 0 |
 | Tên miền .vn | ~750 000 VND năm đầu, ~500 000 VND/năm sau (.com ~10–12 USD/năm) |
-| AI (Gemini/Claude) + Azure Speech | theo lượng dùng – xem [ai-provider.md](./ai-provider.md) |
+| AI (Claude – chỉ cần khoá Anthropic) + Azure Speech | theo lượng dùng (vd chấm một bài IELTS Writing ≈ 0,04 USD) – xem [ai-provider.md](./ai-provider.md) |
 
 ## 13. Sự cố thường gặp
 
