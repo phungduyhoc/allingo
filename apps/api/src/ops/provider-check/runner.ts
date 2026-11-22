@@ -1,5 +1,6 @@
 import type { Env } from '../../config/env.js';
-import { evaluateStaticRules } from './static-rules.js';
+import { CHECKOUT_FLAG, flagFallback } from '../../modules/billing/index.js';
+import { evaluateStaticRules, type StaticFacts } from './static-rules.js';
 import { GROUP_LABEL, isDeployed, type CheckContext, type CheckGroup, type CheckResult, type ProviderCheck } from './types.js';
 
 export interface RunOptions {
@@ -28,9 +29,29 @@ function describeError(err: unknown): string {
 
 const matches = (only: string[] | undefined, c: { id: string; group: CheckGroup }) => !only?.length || only.includes(c.id) || only.includes(c.group);
 
+/**
+ * v1.0 năm ra mắt (ADR-0055): bán hàng có bật không – đọc dòng `ff.billing.checkout` như FeatureFlagService (tắt nhưng có tester trong
+ * `rules.user_ids` = vẫn bán cho tester → coi là bật). Chưa có dòng hoặc `--static` (không gọi mạng) → mặc định của API theo
+ * APP_ENV (production: tắt). Đọc lỗi → không biết (luật áp chặt như checkout bật).
+ */
+export async function resolveStaticFacts(ctx: CheckContext, staticOnly = false): Promise<StaticFacts> {
+  if (!isDeployed(ctx.env)) return {};
+  const fallback: StaticFacts = { checkoutEnabled: flagFallback(CHECKOUT_FLAG, ctx.env.APP_ENV), checkoutSource: 'default' };
+  if (staticOnly || !ctx.clients.featureFlag) return fallback;
+  try {
+    const row = await withTimeout(ctx.clients.featureFlag(CHECKOUT_FLAG), ctx.timeoutMs);
+    if (!row) return fallback;
+    const testers = Array.isArray(row.rules.user_ids) && row.rules.user_ids.length > 0;
+    return { checkoutEnabled: row.enabled || testers, checkoutSource: 'db' };
+  } catch {
+    return { checkoutSource: 'unknown' };
+  }
+}
+
 /** Chạy luật tĩnh + probe theo nhóm, song song có giới hạn; mỗi probe có hạn giờ riêng */
 export async function runProviderChecks(checks: ProviderCheck[], ctx: CheckContext, opts: RunOptions = {}): Promise<CheckResult[]> {
-  const results: CheckResult[] = evaluateStaticRules(ctx.env).filter((r) => matches(opts.only, r));
+  const facts = await resolveStaticFacts(ctx, opts.staticOnly);
+  const results: CheckResult[] = evaluateStaticRules(ctx.env, facts).filter((r) => matches(opts.only, r));
   if (opts.staticOnly) return results;
   const selected = checks.filter((c) => matches(opts.only, c));
   const out: CheckResult[] = new Array<CheckResult>(selected.length);
@@ -38,10 +59,13 @@ export async function runProviderChecks(checks: ProviderCheck[], ctx: CheckConte
   const worker = async () => {
     for (let i = next++; i < selected.length; i = next++) {
       const c = selected[i]!;
-      const required = isDeployed(ctx.env) && (c.required?.(ctx.env) ?? false);
+      // Cổng thanh toán/hoá đơn chỉ bắt buộc khi bán hàng bật (năm ra mắt: checkout tắt → chưa cấu hình = bỏ qua)
+      const waived = !!c.checkoutOnly && facts.checkoutEnabled === false;
+      const required = isDeployed(ctx.env) && !waived && (c.required?.(ctx.env) ?? false);
       const base = { id: c.id, group: c.group, label: c.label, required };
       if (!c.configured(ctx.env)) {
-        out[i] = { ...base, status: required ? 'fail' : 'skip', detail: required ? 'bắt buộc nhưng chưa cấu hình' : 'chưa cấu hình', ms: 0 };
+        const detail = required ? 'bắt buộc nhưng chưa cấu hình' : waived && c.required?.(ctx.env) ? 'chưa cấu hình – checkout tắt (ADR-0055)' : 'chưa cấu hình';
+        out[i] = { ...base, status: required ? 'fail' : 'skip', detail, ms: 0 };
         continue;
       }
       const started = performance.now();

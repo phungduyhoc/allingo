@@ -479,6 +479,7 @@ function paymentCheck(code: 'vnpay' | 'momo' | 'zalopay', label: string, build: 
     label,
     configured: (e) => build(e, { env: e } as CheckContext).available(),
     required: (e) => e.PAYMENT_PROVIDERS.split(',').map((s) => s.trim().toLowerCase()).includes(code),
+    checkoutOnly: true,
     async run(ctx) {
       const p = build(ctx.env, ctx);
       const mode = p.sandbox ? 'sandbox' : 'production';
@@ -518,6 +519,8 @@ const misa: ProviderCheck = {
   label: 'MISA meInvoice',
   configured: (e) => hasAll(e.MISA_MEINVOICE_APP_ID, e.MISA_MEINVOICE_TAX_CODE, e.MISA_MEINVOICE_USERNAME, e.MISA_MEINVOICE_PASSWORD),
   required: (e) => e.EINVOICE_PROVIDER === 'misa',
+  // Năm ra mắt: production đặt EINVOICE_PROVIDER=misa (API chặn mock ở production) khi chưa có tài khoản MISA
+  checkoutOnly: true,
   async run(ctx) {
     const e = ctx.env;
     const test = e.MISA_MEINVOICE_BASE_URL.includes('testapi');

@@ -1,0 +1,266 @@
+# =============================================================================
+# Deploy production lên MỘT VPS (ADR-0056) – Docker Compose trong infra/vps. Runbook: docs/runbooks/deploy-vps.md
+#
+# Trigger: push tag v* | workflow_dispatch (tag/ref, skip_build để deploy lại/rollback image đã có, with_seed)
+#
+#   resolve (sha) ─► build (api, web -vps, cms, tools → GHCR, tag sha-<commit>) ─► deploy (SSH: chép infra/vps → deploy.sh)
+#
+# ---- Cấu hình trên GitHub (Settings → Environments → production-vps / Secrets and variables → Actions) -------------------
+# Environment `production-vps` (khuyến nghị Required reviewers = chủ dự án; deployment tags: v*)
+# Secrets (environment production-vps)
+#   VPS_HOST          IP hoặc tên máy VPS (SSH trực tiếp – KHÔNG qua Cloudflare proxy)
+#   VPS_USER          deploy
+#   VPS_SSH_KEY       khoá riêng ed25519 dành riêng cho CI (khoá công khai thêm vào ~deploy/.ssh/authorized_keys)
+#   VPS_KNOWN_HOSTS   dòng known_hosts của VPS: `ssh-keyscan -t ed25519 <IP>` (chống giả mạo máy chủ)
+# Variables (repo hoặc environment – public, nhúng vào image web lúc build)
+#   VPS_DOMAIN                   tên miền gốc (vd allingo.vn) → https://app.<miền>, https://api.<miền>/v1
+#   VPS_UI_LOCALES               ngôn ngữ giao diện bật (mặc định vi,en)
+#   VPS_GOOGLE_CLIENT_ID         (tuỳ chọn) trùng GOOGLE_CLIENT_ID của env/api.env trên VPS
+#   VPS_SENTRY_DSN, VPS_COMMUNITY_ZALO_URL, VPS_COMMUNITY_DISCORD_URL, VPS_POLICY_VERSION (tuỳ chọn)
+#   NEXT_PUBLIC_POSTHOG_KEY, NEXT_PUBLIC_TURNSTILE_SITE_KEY (tuỳ chọn, dùng chung với staging)
+#   VPS_PORT (mặc định 22), VPS_KIT_ROOT (mặc định /opt/allingo)
+# GHCR: image private → trên VPS đặt env/ghcr.token (PAT classic read:packages) + GHCR_USER trong env/compose.env.
+# =============================================================================
+name: Deploy VPS
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Tag git (vd v1.0.0) hoặc nhánh/commit cần build và deploy'
+        required: true
+        default: main
+      skip_build:
+        description: 'Không build – deploy image sha-<commit> đã có trên GHCR (deploy lại / quay về bản cũ)'
+        type: boolean
+        default: false
+      with_seed:
+        description: 'Chạy seed core (idempotent – bản phát hành có cờ/prompt mới)'
+        type: boolean
+        default: false
+
+concurrency:
+  group: deploy-vps
+  cancel-in-progress: false # không huỷ giữa chừng một lần deploy/migration
+
+permissions:
+  contents: read
+
+jobs:
+  resolve:
+    name: Xác định commit
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      sha: ${{ steps.sha.outputs.sha }}
+      image_tag: ${{ steps.sha.outputs.image_tag }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+      - id: sha
+        run: |
+          sha="$(git rev-parse HEAD)"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          echo "image_tag=sha-$sha" >> "$GITHUB_OUTPUT"
+
+  # ---------------------------------------------------------------------------
+  # Build & push 4 image (cùng mẫu deploy-staging.yml). Tag: sha-<commit> (bất biến – deploy dùng tag này), <semver>, latest.
+  # Web nhúng NEXT_PUBLIC_* của VPS → hậu tố -vps (khác image web -staging).
+  # ---------------------------------------------------------------------------
+  build:
+    name: Build & push (${{ matrix.app }})
+    needs: resolve
+    if: ${{ !inputs.skip_build }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - app: api
+            file: apps/api/Dockerfile
+            suffix: ''
+          - app: web
+            file: apps/web/Dockerfile
+            suffix: '-vps'
+          - app: cms
+            file: apps/cms/Dockerfile
+            suffix: ''
+          - app: tools
+            file: infra/vps/tools.Dockerfile
+            suffix: ''
+    services:
+      # Chỉ cms cần (next build của Payload nạp payload.config và đọc schema cms)
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: allingo
+          POSTGRES_PASSWORD: allingo
+          POSTGRES_DB: allingo
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U allingo -d allingo"
+          --health-interval 5s --health-timeout 3s --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.resolve.outputs.sha }}
+
+      - name: Tên image (GHCR yêu cầu chữ thường)
+        id: image
+        run: echo "name=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/allingo-${{ matrix.app }}" >> "$GITHUB_OUTPUT"
+
+      - name: Build args
+        id: args
+        env:
+          APP: ${{ matrix.app }}
+          DOMAIN: ${{ vars.VPS_DOMAIN }}
+          UI_LOCALES: ${{ vars.VPS_UI_LOCALES || 'vi,en' }}
+          GOOGLE_CLIENT_ID: ${{ vars.VPS_GOOGLE_CLIENT_ID }}
+          SENTRY_DSN: ${{ vars.VPS_SENTRY_DSN }}
+          COMMUNITY_ZALO_URL: ${{ vars.VPS_COMMUNITY_ZALO_URL }}
+          COMMUNITY_DISCORD_URL: ${{ vars.VPS_COMMUNITY_DISCORD_URL }}
+          POLICY_VERSION: ${{ vars.VPS_POLICY_VERSION }}
+          POSTHOG_KEY: ${{ vars.NEXT_PUBLIC_POSTHOG_KEY }}
+          TURNSTILE_SITE_KEY: ${{ vars.NEXT_PUBLIC_TURNSTILE_SITE_KEY }}
+          SHA: ${{ needs.resolve.outputs.sha }}
+        run: |
+          {
+            echo 'list<<__BUILD_ARGS__'
+            case "$APP" in
+              web)
+                : "${DOMAIN:?Thiếu vars.VPS_DOMAIN}"
+                echo "NEXT_PUBLIC_API_URL=https://api.${DOMAIN}/v1"
+                echo "NEXT_PUBLIC_APP_URL=https://app.${DOMAIN}"
+                echo "NEXT_PUBLIC_DEFAULT_LOCALE=vi"
+                echo "NEXT_PUBLIC_UI_LOCALES=${UI_LOCALES}"
+                echo "NEXT_PUBLIC_GOOGLE_CLIENT_ID=${GOOGLE_CLIENT_ID}"
+                echo "NEXT_PUBLIC_SENTRY_DSN=${SENTRY_DSN}"
+                echo "NEXT_PUBLIC_SENTRY_ENVIRONMENT=production"
+                echo "NEXT_PUBLIC_GIT_SHA=${SHA}"
+                echo "NEXT_PUBLIC_COMMUNITY_ZALO_URL=${COMMUNITY_ZALO_URL}"
+                echo "NEXT_PUBLIC_COMMUNITY_DISCORD_URL=${COMMUNITY_DISCORD_URL}"
+                echo "NEXT_PUBLIC_POLICY_VERSION=${POLICY_VERSION}"
+                echo "NEXT_PUBLIC_POSTHOG_KEY=${POSTHOG_KEY}"
+                echo "NEXT_PUBLIC_TURNSTILE_SITE_KEY=${TURNSTILE_SITE_KEY}"
+                echo "SW_BUILD_ID=${SHA}"
+                ;;
+              cms)
+                # Postgres của service container (giá trị CI, không phải secret); PAYLOAD_SECRET build-only lấy mặc định Dockerfile
+                echo "DATABASE_URL=postgres://allingo:allingo@127.0.0.1:5432/allingo"
+                echo "CMS_PUBLIC_URL=https://cms.${DOMAIN:-localhost}"
+                ;;
+            esac
+            echo '__BUILD_ARGS__'
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Schema cms cho next build (Payload)
+        if: matrix.app == 'cms'
+        run: psql "postgres://allingo:allingo@127.0.0.1:5432/allingo" -v ON_ERROR_STOP=1 -c 'CREATE SCHEMA IF NOT EXISTS cms'
+
+      - uses: docker/setup-buildx-action@v3
+        with:
+          driver-opts: network=host
+          buildkitd-flags: --allow-insecure-entitlement network.host
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ steps.image.outputs.name }}
+          flavor: |
+            latest=false
+            suffix=${{ matrix.suffix }},onlatest=true
+          tags: |
+            type=raw,value=${{ needs.resolve.outputs.image_tag }}
+            type=semver,pattern={{version}}
+            type=raw,value=latest,enable=${{ startsWith(github.ref, 'refs/tags/v') }}
+
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ${{ matrix.file }}
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          build-args: ${{ steps.args.outputs.list }}
+          network: host
+          allow: network.host
+          cache-from: type=gha,scope=vps-${{ matrix.app }}
+          cache-to: type=gha,mode=max,scope=vps-${{ matrix.app }}
+          provenance: mode=min
+
+  # ---------------------------------------------------------------------------
+  # Deploy qua SSH: chép bộ triển khai (infra/vps + rule/dashboard observability) rồi chạy deploy.sh trên VPS.
+  # env/ và state/ trên VPS không bị ghi đè (tar chỉ chứa tệp đã commit; *.env bị .gitignore).
+  # ---------------------------------------------------------------------------
+  deploy:
+    name: Deploy lên VPS
+    needs: [resolve, build]
+    if: ${{ always() && needs.resolve.result == 'success' && (needs.build.result == 'success' || needs.build.result == 'skipped') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    environment: production-vps
+    env:
+      VPS_HOST: ${{ secrets.VPS_HOST }}
+      VPS_USER: ${{ secrets.VPS_USER }}
+      VPS_PORT: ${{ vars.VPS_PORT || '22' }}
+      KIT_ROOT: ${{ vars.VPS_KIT_ROOT || '/opt/allingo' }}
+      IMAGE_TAG: ${{ needs.resolve.outputs.image_tag }}
+      SHA: ${{ needs.resolve.outputs.sha }}
+      WITH_SEED: ${{ inputs.with_seed && '--with-seed' || '' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.resolve.outputs.sha }}
+
+      - name: SSH (khoá + known_hosts cố định)
+        env:
+          SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+        run: |
+          : "${VPS_HOST:?Thiếu secret VPS_HOST}" "${VPS_USER:?Thiếu secret VPS_USER}" "${SSH_KEY:?Thiếu secret VPS_SSH_KEY}" "${KNOWN_HOSTS:?Thiếu secret VPS_KNOWN_HOSTS}"
+          install -d -m 0700 ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_vps
+          chmod 600 ~/.ssh/id_vps
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          printf 'Host vps\n  HostName %s\n  User %s\n  Port %s\n  IdentityFile ~/.ssh/id_vps\n  StrictHostKeyChecking yes\n  ServerAliveInterval 30\n' \
+            "$VPS_HOST" "$VPS_USER" "$VPS_PORT" > ~/.ssh/config
+
+      - name: Chép bộ triển khai
+        run: |
+          infra/vps/scripts/pack-kit.sh --ref HEAD --out kit.tgz
+          scp -q kit.tgz "vps:/tmp/allingo-kit-${SHA}.tgz"
+          # shellcheck disable=SC2029 # cố ý mở rộng biến ở runner (đường dẫn/tag), không phải trên VPS
+          ssh vps "set -e; mkdir -p '$KIT_ROOT'; tar -xzf '/tmp/allingo-kit-${SHA}.tgz' -C '$KIT_ROOT'; rm -f '/tmp/allingo-kit-${SHA}.tgz'"
+
+      - name: deploy.sh ${{ needs.resolve.outputs.image_tag }}
+        run: |
+          set -o pipefail
+          # shellcheck disable=SC2029 # cố ý mở rộng biến ở runner
+          ssh vps "'$KIT_ROOT/infra/vps/scripts/deploy.sh' '$IMAGE_TAG' $WITH_SEED" 2>&1 | tee deploy.log
+
+      - name: Tóm tắt
+        if: always()
+        run: |
+          {
+            echo "### Deploy VPS"
+            echo "- Commit: \`${SHA}\` · image tag: \`${IMAGE_TAG}\`"
+            echo "- Trang: https://app.${{ vars.VPS_DOMAIN }} · API: https://api.${{ vars.VPS_DOMAIN }}/v1/health/ready"
+            echo "- Quay về bản trước: \`ssh ${VPS_USER}@<vps> ${KIT_ROOT}/infra/vps/scripts/rollback.sh\`"
+            echo ""
+            echo '```'
+            tail -n 25 deploy.log 2>/dev/null || echo "(không có log)"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"

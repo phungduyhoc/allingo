@@ -86,6 +86,11 @@ export function createInfraClients(env: Env, timeoutMs: number): InfraClients & 
         t.close();
       }
     },
+    async featureFlag(key) {
+      const sql = (pg ??= createDb({ url: env.DATABASE_URL, max: 1, applicationName: 'allingo-ops-check', idleTimeout: 5 })).sql;
+      const [row] = await sql<Array<{ enabled: boolean; rules: Record<string, unknown> | null }>>`SELECT enabled, rules FROM billing.feature_flags WHERE key = ${key} LIMIT 1`;
+      return row ? { enabled: row.enabled, rules: row.rules ?? {} } : null;
+    },
     async zaloTokenStatus() {
       const s = zaloSource();
       if (!s || s.kind !== 'db') return { stored: false, accessExpiresAt: null, refreshExpiresAt: null, reseeded: false };

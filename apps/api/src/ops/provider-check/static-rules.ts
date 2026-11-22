@@ -13,6 +13,19 @@ interface StaticRule {
   pass(env: Env): boolean;
   /** Gợi ý sửa – không chứa giá trị secret */
   hint: string;
+  /** Chỉ áp khi bán hàng bật (`ff.billing.checkout`) – năm ra mắt tắt checkout nên cổng thanh toán/hoá đơn thật chưa cần (ADR-0055) */
+  checkoutOnly?: true;
+}
+
+/**
+ * Sự thật ngoài env mà luật tĩnh cần – runner đọc trước (DB/mặc định cờ), unit test truyền thẳng.
+ * `checkoutEnabled` = checkout có hiệu lực với ít nhất một người (cờ bật, hoặc tắt nhưng có tester trong `rules.user_ids`);
+ * `undefined` = không biết → luật áp như checkout bật (chặt).
+ */
+export interface StaticFacts {
+  checkoutEnabled?: boolean;
+  /** Nguồn của `checkoutEnabled` để báo cáo: db = dòng cờ trong billing.feature_flags; default = mặc định khi chưa có dòng / --static */
+  checkoutSource?: 'db' | 'default' | 'unknown';
 }
 
 const prod = (env: Env) => env.APP_ENV === 'production';
@@ -55,8 +68,8 @@ export const STATIC_RULES: StaticRule[] = [
   { id: 'ai.keys', label: 'Có khoá AI khi live', level: always('fail'), pass: (e) => e.AI_PROVIDER !== 'live' || !!(e.GOOGLE_GENERATIVE_AI_API_KEY || e.ANTHROPIC_API_KEY || e.OPENAI_API_KEY), hint: 'Cần ít nhất một khoá Gemini/Claude/OpenAI' },
   { id: 'ai.trace_content', label: 'Không ghi nội dung bài làm vào trace', level: (e) => (prod(e) ? 'fail' : deployed(e) ? 'warn' : null), pass: (e) => !e.AI_TRACE_CONTENT, hint: 'AI_TRACE_CONTENT=false (CLAUDE.md §9)' },
   { id: 'speech.azure', label: 'SPEECH_PROVIDER=azure', level: prodFailStagingWarn, pass: (e) => e.SPEECH_PROVIDER === 'azure', hint: 'mock chấm phát âm bằng transcript cố định' },
-  { id: 'payments.no_mock', label: 'Không bật cổng thanh toán giả', level: (e) => (prod(e) ? 'fail' : null), pass: (e) => !e.PAYMENT_PROVIDERS.split(',').map((s) => s.trim()).includes('mock'), hint: 'Bỏ mock khỏi PAYMENT_PROVIDERS' },
-  { id: 'payments.real', label: 'Có cổng thanh toán thật', level: prodFailStagingWarn, pass: (e) => realPayments(e).length > 0, hint: 'PAYMENT_PROVIDERS=vnpay,momo,zalopay' },
+  { id: 'payments.no_mock', label: 'Không bật cổng thanh toán giả', level: (e) => (prod(e) ? 'fail' : null), pass: (e) => !e.PAYMENT_PROVIDERS.split(',').map((s) => s.trim()).includes('mock'), hint: 'Bỏ mock khỏi PAYMENT_PROVIDERS', checkoutOnly: true },
+  { id: 'payments.real', label: 'Có cổng thanh toán thật', level: prodFailStagingWarn, pass: (e) => realPayments(e).length > 0, hint: 'PAYMENT_PROVIDERS=vnpay,momo,zalopay', checkoutOnly: true },
   {
     id: 'payments.callback_https',
     label: 'URL IPN/return HTTPS',
@@ -64,7 +77,7 @@ export const STATIC_RULES: StaticRule[] = [
     pass: (e) => https(e.PAYMENT_CALLBACK_BASE_URL || e.API_PUBLIC_URL),
     hint: 'Cổng thanh toán chỉ gọi IPN qua HTTPS công khai',
   },
-  { id: 'einvoice.real', label: 'Hoá đơn điện tử thật', level: prodFailStagingWarn, pass: (e) => e.EINVOICE_PROVIDER !== 'mock' && e.EINVOICE_SELLER_TAX_CODE !== '0000000000', hint: 'EINVOICE_PROVIDER=misa + MST người bán thật' },
+  { id: 'einvoice.real', label: 'Hoá đơn điện tử thật', level: prodFailStagingWarn, pass: (e) => e.EINVOICE_PROVIDER !== 'mock' && e.EINVOICE_SELLER_TAX_CODE !== '0000000000', hint: 'EINVOICE_PROVIDER=misa + MST người bán thật', checkoutOnly: true },
   { id: 'observability.sentry', label: 'Sentry bật', level: always('warn'), pass: (e) => !!e.SENTRY_DSN, hint: 'Lỗi chỉ nằm trong log' },
   { id: 'observability.otel', label: 'OpenTelemetry bật', level: always('warn'), pass: (e) => e.OTEL_ENABLED, hint: 'Không có trace/metrics tới collector' },
   { id: 'log.level', label: 'LOG_LEVEL không debug ở production', level: (e) => (prod(e) ? 'warn' : null), pass: (e) => !['trace', 'debug'].includes(e.LOG_LEVEL), hint: 'info hoặc warn' },
@@ -73,12 +86,34 @@ export const STATIC_RULES: StaticRule[] = [
   { id: 'ratelimit.redis', label: 'Rate limit dùng Redis', level: always('warn'), pass: (e) => e.RATE_LIMIT_REDIS, hint: 'Nhiều replica cần bộ đếm chung' },
 ];
 
-/** Đánh giá luật tĩnh → kết quả nhóm `config` (development/test: không áp dụng) */
-export function evaluateStaticRules(env: Env): CheckResult[] {
+const SOURCE_LABEL: Record<NonNullable<StaticFacts['checkoutSource']>, string> = { db: 'cờ trong DB', default: 'mặc định khi chưa có dòng cờ', unknown: 'không đọc được cờ' };
+
+/**
+ * Đánh giá luật tĩnh → kết quả nhóm `config` (development/test: không áp dụng). Checkout tắt (`facts.checkoutEnabled === false`)
+ * → luật `checkoutOnly` (mock/thiếu cổng thanh toán thật, hoá đơn điện tử giả) thành `skip`, kèm một dòng nêu trạng thái bán hàng.
+ */
+export function evaluateStaticRules(env: Env, facts: StaticFacts = {}): CheckResult[] {
   const out: CheckResult[] = [];
+  const checkoutOff = facts.checkoutEnabled === false;
+  if (deployed(env) && facts.checkoutEnabled !== undefined) {
+    const source = SOURCE_LABEL[facts.checkoutSource ?? 'default'];
+    out.push({
+      id: 'billing.checkout',
+      group: 'config',
+      label: 'Bán hàng (ff.billing.checkout)',
+      status: 'ok',
+      detail: checkoutOff ? `tắt (${source}) – bỏ qua luật thanh toán/hoá đơn; bật checkout phải chạy lại ops:check` : `bật (${source})`,
+      ms: 0,
+      required: false,
+    });
+  }
   for (const r of STATIC_RULES) {
     const level = r.level(env);
     if (!level) continue;
+    if (r.checkoutOnly && checkoutOff) {
+      out.push({ id: r.id, group: 'config', label: r.label, status: 'skip', detail: 'checkout tắt – năm ra mắt (ADR-0055)', ms: 0, required: false });
+      continue;
+    }
     const passed = r.pass(env);
     out.push({ id: r.id, group: 'config', label: r.label, status: passed ? 'ok' : level, detail: passed ? '' : r.hint, ms: 0, required: level === 'fail' });
   }

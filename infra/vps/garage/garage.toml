@@ -1,0 +1,35 @@
+# Garage v2 – một nút, replication_factor 1 (ADR-0056). Secret KHÔNG nằm ở đây: GARAGE_RPC_SECRET, GARAGE_ADMIN_TOKEN,
+# GARAGE_METRICS_TOKEN lấy từ env/garage.env. Khởi tạo layout/khoá/bucket/CORS: scripts/garage-init.sh.
+metadata_dir = "/var/lib/garage/meta"
+data_dir = "/var/lib/garage/data"
+# LMDB (mặc định, nhanh). Snapshot metadata nhất quán định kỳ (meta/snapshots/) – backup.sh chụp thêm một bản trước restic.
+db_engine = "lmdb"
+metadata_auto_snapshot_interval = "6h"
+metadata_fsync = true
+data_fsync = false
+
+replication_factor = 1
+consistency_mode = "consistent"
+
+# Ghi âm (webm/opus) và media (mp3/ảnh) đã nén sẵn → không nén lại, đỡ CPU
+compression_level = "none"
+block_size = "1M"
+
+rpc_bind_addr = "[::]:3901"
+rpc_public_addr = "127.0.0.1:3901"
+
+[s3_api]
+# Phải trùng S3_REGION của API (SigV4 kiểm vùng trong credential scope)
+s3_region = "garage"
+api_bind_addr = "[::]:3900"
+# Host khác *.s3.garage.internal (vd s3.<DOMAIN>) → kiểu path-style /<bucket>/<key> – không cần chứng chỉ wildcard
+root_domain = ".s3.garage.internal"
+
+[s3_web]
+# Website endpoint: đọc công khai bucket media. Caddy chuyển GET/HEAD không ký tới đây với Host allingo-media.web.garage.internal
+bind_addr = "[::]:3902"
+root_domain = ".web.garage.internal"
+index = "index.html"
+
+[admin]
+api_bind_addr = "[::]:3903"

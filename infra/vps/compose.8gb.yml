@@ -1,0 +1,49 @@
+# Biến thể VPS 8 GB RAM (Contabo Cloud VPS 10) – lib.sh tự thêm tệp này khi env/compose.env có VPS_RAM_GB=8.
+# Tổng trần ≈ 7,3 GB; KHÔNG bật profile observability; swap 4 GB (bootstrap-host.sh) đỡ lúc chạy tools/seed.
+services:
+  postgres:
+    mem_limit: 2g
+    command:
+      - postgres
+      - -c
+      - config_file=/etc/postgresql/postgresql.conf
+      - -c
+      - shared_buffers=512MB
+      - -c
+      - effective_cache_size=1536MB
+      - -c
+      - work_mem=8MB
+      - -c
+      - maintenance_work_mem=128MB
+      - -c
+      - max_connections=80
+  valkey:
+    mem_limit: 512m
+    environment:
+      VALKEY_MAXMEMORY: 384mb
+  meilisearch:
+    mem_limit: 768m
+    environment:
+      MEILI_MAX_INDEXING_MEMORY: 384Mb
+  garage:
+    mem_limit: 384m
+  api:
+    mem_limit: 1g
+    environment:
+      NODE_OPTIONS: --enable-source-maps --max-old-space-size=768
+  worker:
+    mem_limit: 1g
+    environment:
+      NODE_OPTIONS: --enable-source-maps --max-old-space-size=768
+  web:
+    mem_limit: 768m
+    environment:
+      NODE_OPTIONS: --max-old-space-size=512
+  cms:
+    mem_limit: 768m
+    environment:
+      NODE_OPTIONS: --max-old-space-size=512
+  caddy:
+    mem_limit: 128m
+  tools:
+    mem_limit: 1536m

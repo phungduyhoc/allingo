@@ -1,4 +1,4 @@
-# Chạy thử 3 image production (api, worker, web, cms) + postgres/redis/meilisearch/minio cục bộ,
+# Chạy thử 3 image production (api, worker, web, cms) + postgres/redis/meilisearch/garage cục bộ,
 # mô phỏng staging (không có Cloudflare/Key Vault). Dùng để kiểm chứng Dockerfile trước khi đẩy GHCR.
 #
 #   docker compose -f infra/docker/compose.staging-like.yml build
@@ -15,13 +15,18 @@ x-api-env: &api-env
   DATABASE_URL: postgres://allingo:allingo@postgres:5432/allingo
   REDIS_URL: redis://redis:6379
   QUEUE_PREFIX: allingo
-  S3_ENDPOINT: http://minio:9000
-  S3_REGION: auto
-  S3_ACCESS_KEY_ID: minioadmin
-  S3_SECRET_ACCESS_KEY: minioadmin
+  # Garage (S3) – thay MinIO (Docker Hub xoá image, S143) như production VPS (ADR-0056). Khoá chỉ dành cho máy dev.
+  S3_ENDPOINT: http://garage:3900
+  S3_REGION: garage
+  S3_ACCESS_KEY_ID: GKdeadbeefdeadbeefdeadbeef
+  S3_SECRET_ACCESS_KEY: deadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeef
   S3_BUCKET_MEDIA: allingo-media
   S3_BUCKET_RECORDINGS: allingo-recordings
+  S3_BUCKET_INVOICES: allingo-invoices
   S3_FORCE_PATH_STYLE: 'true'
+  # @aws-sdk mới gắn checksum CRC32 vào URL ký PUT → Garage trả 400 InvalidDigest; chỉ tính khi bắt buộc
+  AWS_REQUEST_CHECKSUM_CALCULATION: WHEN_REQUIRED
+  AWS_RESPONSE_CHECKSUM_VALIDATION: WHEN_REQUIRED
   MEILISEARCH_HOST: http://meilisearch:7700
   MEILISEARCH_API_KEY: masterKey-staging-like
   API_PUBLIC_URL: http://localhost:4000
@@ -78,31 +83,41 @@ services:
     volumes:
       - meili:/meili_data
 
-  # CẢNH BÁO: Docker Hub đã xoá minio/minio và minio/mc (11/09/2026) – thay bằng image S3 tương thích chọn qua ADR
-  # trước khi chạy tệp này (SPEC-ISSUES S143).
-  minio:
-    image: minio/minio:latest
-    command: server /data
+  # Object storage S3: Garage v2 (ADR-0056) thay MinIO – Docker Hub đã xoá minio/minio và minio/mc (S143). Cùng garage.toml với VPS.
+  garage:
+    image: dxflrs/garage:v2.5.0
     environment:
-      MINIO_ROOT_USER: minioadmin
-      MINIO_ROOT_PASSWORD: minioadmin
+      GARAGE_RPC_SECRET: cafecafecafecafecafecafecafecafecafecafecafecafecafecafecafecafe
+      GARAGE_ADMIN_TOKEN: staging-like-garage-admin-token
     volumes:
-      - minio:/data
+      - ../vps/garage/garage.toml:/etc/garage.toml:ro
+      - garage-meta:/var/lib/garage/meta
+      - garage-data:/var/lib/garage/data
+    # 3900 để thử URL ký từ máy dev (S3_ENDPOINT trong container là http://garage:3900)
+    ports:
+      - '3900:3900'
     healthcheck:
-      test: ['CMD', 'mc', 'ready', 'local']
+      test: ['CMD', '/garage', 'status']
       interval: 5s
-      timeout: 3s
+      timeout: 5s
       retries: 20
 
-  minio-init:
-    image: minio/mc:latest
+  # Layout + khoá + 3 bucket (media công khai qua website) + CORS/lifecycle qua Admin API (image Garage không có shell)
+  garage-init:
+    image: allingo-api:staging-like
     depends_on:
-      minio:
+      garage:
         condition: service_healthy
-    entrypoint: >
-      /bin/sh -c "
-      mc alias set local http://minio:9000 minioadmin minioadmin &&
-      mc mb -p local/allingo-media local/allingo-recordings && echo 'buckets ready'"
+    entrypoint: ['node', '/app/ops/garage-admin-init.mjs']
+    environment:
+      <<: *api-env
+      GARAGE_ADMIN_URL: http://garage:3903
+      GARAGE_ADMIN_TOKEN: staging-like-garage-admin-token
+      GARAGE_CAPACITY_GB: '10'
+      S3_SETUP_ENDPOINT: http://garage:3900
+      S3_CORS_ORIGINS: http://localhost:3000,http://localhost:3001
+    volumes:
+      - ../vps/scripts/garage-admin-init.mjs:/app/ops/garage-admin-init.mjs:ro
 
   mailpit:
     image: axllent/mailpit:latest
@@ -191,5 +206,6 @@ services:
 
 volumes:
   meili:
-  minio:
+  garage-meta:
+  garage-data:
   cms-media:

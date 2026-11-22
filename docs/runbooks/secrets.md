@@ -1,5 +1,7 @@
 # Runbook: biến môi trường & secret (phương án B – ADR-0023)
 
+> **Production v1.0 trên một VPS (ADR-0056)** không dùng Key Vault/Terraform – xem §5 cuối tệp.
+
 Áp dụng cho `envs/dev` và `envs/staging` (`infra/terraform`). Nguyên tắc (CLAUDE.md §9):
 - Không commit secret; `.env.example` chỉ có giá trị mẫu. `gitleaks` chạy trong CI.
 - Secret runtime nằm trong **Azure Key Vault** (RBAC); Container Apps đọc bằng tham chiếu versionless qua user-assigned identity
@@ -194,3 +196,29 @@ Sau mỗi lần xoay: ghi vào nhật ký vận hành (ai, khi nào, secret nào
 | GitHub variables | Mọi người có quyền đọc repo | Admin repo | Không chứa secret |
 | Cloudflare | Super Admin (CIO), Admin (DevOps) | như bên | 2FA bắt buộc; token Terraform giới hạn zone/account |
 | Developer | Secret trong `.env` cục bộ (giá trị dev) | – | Không có quyền đọc Key Vault staging mặc định |
+
+## 5. Production một VPS (ADR-0056)
+
+Secret nằm trong `/opt/allingo/infra/vps/env/*.env` trên VPS (chmod 600, chủ `deploy`; `.gitignore` chặn commit), sinh bằng
+`infra/vps/scripts/gen-secrets.sh --domain <miền>` từ `env/*.env.example` (hướng dẫn điền: [deploy-vps](deploy-vps.md) §6).
+Giá trị sinh tự động lưu thêm ở `env/.secrets`; **bản sao của cả thư mục `env/` phải nằm trong trình quản lý mật khẩu của chủ dự án**
+(cần để giải mã bản sao lưu – `RESTIC_PASSWORD`, `WALG_LIBSODIUM_KEY` – và để giữ phiên/MFA khi dựng lại máy). restic cũng sao lưu
+`env/` (mã hoá) ra B2/R2.
+
+| Tệp | Nội dung | Dùng ở |
+| --- | --- | --- |
+| `compose.env` | DOMAIN, IMAGE_PREFIX, CADDY_TLS, GHCR_USER, VPS_RAM_GB, OBSERVABILITY (không bí mật) | docker compose, script |
+| `api.env` | toàn bộ env API/worker (`apps/api/src/config/env.ts`): DB `allingo_app`, Valkey, S3 Garage, AUTH/INTERNAL/METRICS, khoá mã hoá riêng, Gmail SMTP, AI, Azure Speech, VAPID | api, worker, opscheck, seedmedia, tools |
+| `web.env` | API_INTERNAL_URL, CMS_URL, WEB_REVALIDATE_SECRET, CSP_* (NEXT_PUBLIC_* nhúng lúc build từ GitHub Variables `VPS_*`) | web |
+| `cms.env` | DATABASE_URL (`allingo_app`), PAYLOAD_SECRET, INTERNAL_API_TOKEN, WEB_REVALIDATE_* | cms, tools |
+| `postgres.env` | admin `allingo_admin` + mật khẩu, mật khẩu `allingo_app`, `DATABASE_URL_MIGRATE` | postgres, migrate, dbtools, tools (seed) |
+| `valkey.env`, `meili.env`, `garage.env` | mật khẩu Valkey, khoá master Meilisearch, RPC/admin/metrics token Garage + khoá S3 của ứng dụng | dịch vụ tương ứng |
+| `backup.env` | kho restic + mật khẩu, khoá B2/R2, wal-g (+ khoá libsodium), email cảnh báo Gmail | postgres (archive_command), restic, script |
+| `ghcr.token` | PAT classic chỉ `read:packages` để kéo image private | deploy.sh |
+
+Xoay vòng: mật khẩu DB → `ALTER ROLE … PASSWORD` (admin: `scripts/dc.sh exec postgres psql -U allingo_admin allingo`) rồi sửa
+`postgres.env` + `DATABASE_URL` trong `api.env`/`cms.env` (`allingo_app`: sửa `APP_DB_PASSWORD` và chạy `scripts/dc.sh run --rm dbtools
+psql -f /opt/allingo/sql/bootstrap-db-roles.sql`), sau đó `scripts/deploy.sh <tag đang chạy> --skip-opscheck`. Secret ứng dụng
+(AUTH_SECRET – đăng xuất mọi người; MFA_ENCRYPTION_KEY/INTEGRATION_ENCRYPTION_KEY – người dùng phải đăng ký MFA/kết nối lại) theo
+§3. Khoá S3: tạo khoá mới bằng `scripts/dc.sh exec garage /garage key create` + `bucket allow`, đổi ở `api.env` + `garage.env`,
+deploy, rồi `garage key delete` khoá cũ. Secret GitHub của VPS (`VPS_SSH_KEY`, `VPS_KNOWN_HOSTS`) nằm ở environment `production-vps`.

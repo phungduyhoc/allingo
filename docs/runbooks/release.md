@@ -47,9 +47,15 @@ dashboard sau ra mắt. Bản dịch ja/ko/th giữ tắt (`NEXT_PUBLIC_UI_LOCAL
 
 ## 5. Production
 
-Điều kiện: hạ tầng production đã chọn (ADR-0023 Azure hoặc VPS – cần ADR riêng), credential thật (T2), cờ năm ra mắt bật với
+Điều kiện: hạ tầng production đã chọn – **v1.0 chạy trên một VPS (ADR-0056)**, credential thật (T2), cờ năm ra mắt bật với
 `ends_at` đúng, `ff.billing.checkout` tắt. Văn bản pháp lý hiển thị bản chính thức theo quyết định chủ dự án (ADR-0055 – chưa qua
-luật sư, S131). Tag `v1.0.0` → *Deploy production* ([deploy-production](deploy-production.md)).
+luật sư, S131).
+
+- **VPS (mặc định v1.0):** làm [deploy-vps](deploy-vps.md) §1–§9 một lần (VPS, Cloudflare, Gmail, env, first-run, sao lưu); sau đó
+  tag `v1.0.0` → workflow *Deploy VPS* (`.github/workflows/deploy-vps.yml`) build image `-vps` và chạy `deploy.sh`. Sao lưu/khôi
+  phục: [backup-restore-vps](backup-restore-vps.md). Push tag `v*` cũng kích hoạt *Deploy staging* (Azure) – tắt workflow đó trong
+  Settings → Actions nếu không dùng staging Azure.
+- **Azure (ADR-0023/0051, khi cần HA):** tag `v1.0.0` → *Deploy production* ([deploy-production](deploy-production.md)).
 
 ## 6. Sau phát hành
 

@@ -1,0 +1,444 @@
+# =============================================================================
+# Allingo production trên MỘT VPS (ADR-0056) – Docker Compose. Runbook: docs/runbooks/deploy-vps.md
+#
+# Luôn chạy qua scripts/dc.sh (gắn --env-file env/compose.env, IMAGE_TAG đang chạy, bản 8 GB nếu VPS_RAM_GB=8):
+#   scripts/dc.sh ps | logs -f api | exec postgres psql -U allingo_admin allingo
+#   scripts/deploy.sh <tag>     scripts/rollback.sh     scripts/backup.sh     scripts/first-run.sh (lần đầu)
+#
+# Thiết kế:
+# - CHỈ caddy mở cổng 80/443 ra Internet (TRUST_PROXY của API tin mọi hop → tuyệt đối không publish 4000/3000/3001).
+# - Mạng `data` là internal (không ra Internet): valkey, meilisearch, garage. Mạng `edge` có Internet (AI, SMTP, wal-g, ACME).
+# - Caddy mang alias app./api./cms./s3.<DOMAIN> trong mạng `edge`: container gọi https://s3.<DOMAIN> (S3_ENDPOINT – cùng host với
+#   URL ký gửi trình duyệt, SigV4 khớp) đi thẳng tới Caddy trên máy, không vòng qua Cloudflare.
+# - Mọi secret nằm trong env/*.env (chmod 600, scripts/gen-secrets.sh sinh) – tệp này không có mật khẩu mặc định.
+# - Giới hạn bộ nhớ cỡ cho VPS 12 GB (tổng trần ≈ 11,3 GB + hệ điều hành; tools/observability chạy khi cần); 8 GB: compose.8gb.yml.
+# - Profile `tools`: migrate, dbtools, opscheck, seedmedia, tools (seed/payload migrate/reindex). `backup`: restic.
+#   `observability`: Prometheus/Alertmanager/Grafana + exporter (tuỳ chọn, ~1 GB).
+# =============================================================================
+name: allingo
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: '20m'
+    max-file: '5'
+
+x-restart: &restart
+  restart: unless-stopped
+  logging: *logging
+
+x-api-image: &api-image ${IMAGE_PREFIX:?Đặt IMAGE_PREFIX trong env/compose.env}/allingo-api:${IMAGE_TAG:?Đặt IMAGE_TAG (scripts/dc.sh đọc state/deployed_tag)}
+
+services:
+  # ---------------------------------------------------------------- dữ liệu
+  postgres:
+    <<: *restart
+    image: ${POSTGRES_IMAGE:-allingo-postgres:16-walg}
+    build: ./postgres
+    command: ['postgres', '-c', 'config_file=/etc/postgresql/postgresql.conf']
+    env_file:
+      - ${ENV_DIR:-./env}/postgres.env
+      # WALG_* / AWS_* cho archive_command + backup-push (trống → không lưu WAL ra ngoài)
+      - ${ENV_DIR:-./env}/backup.env
+    environment:
+      PGDATA: /var/lib/postgresql/data/pgdata
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./postgres/bin:/opt/allingo/bin:ro
+      - ./sql:/opt/allingo/sql:ro
+      - ${BACKUP_DIR:-./backups}:/backups
+    shm_size: 1g
+    stop_grace_period: 60s
+    mem_limit: ${PG_MEM_LIMIT:-3584m}
+    cpus: 3
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}" -h 127.0.0.1']
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+    networks: [data, edge]
+
+  valkey:
+    <<: *restart
+    image: valkey/valkey:8.1.4-alpine
+    # AOF everysec (mất tối đa ~1 s hàng đợi khi sập) + RDB; BullMQ bắt buộc noeviction. Mật khẩu từ env (REDISCLI_AUTH cho healthcheck)
+    command:
+      - sh
+      - -c
+      - >-
+        exec valkey-server --appendonly yes --appendfsync everysec --save 3600 1 --save 300 100
+        --maxmemory $${VALKEY_MAXMEMORY:-768mb} --maxmemory-policy noeviction --requirepass "$${VALKEY_PASSWORD:?}"
+    env_file: ['${ENV_DIR:-./env}/valkey.env']
+    volumes:
+      - valkey:/data
+    mem_limit: ${VALKEY_MEM_LIMIT:-1g}
+    cpus: 1
+    healthcheck:
+      test: ['CMD-SHELL', 'REDISCLI_AUTH="$${VALKEY_PASSWORD}" valkey-cli ping | grep -q PONG']
+      interval: 10s
+      timeout: 3s
+      retries: 10
+    networks: [data]
+
+  meilisearch:
+    <<: *restart
+    # Cùng dòng v1.15 với môi trường dev (SDK meilisearch ^0.62); nâng phiên bản: dump → nâng → nhập (runbook)
+    image: getmeili/meilisearch:v1.15.2
+    env_file: ['${ENV_DIR:-./env}/meili.env']
+    environment:
+      MEILI_ENV: production
+      MEILI_NO_ANALYTICS: 'true'
+      MEILI_MAX_INDEXING_MEMORY: ${MEILI_INDEXING_MEMORY:-512Mb}
+    volumes:
+      - meili:/meili_data
+    mem_limit: ${MEILI_MEM_LIMIT:-1g}
+    cpus: 1
+    healthcheck:
+      test: ['CMD-SHELL', 'wget -qO- http://127.0.0.1:7700/health | grep -q available']
+      interval: 15s
+      timeout: 5s
+      retries: 10
+    networks: [data]
+
+  garage:
+    <<: *restart
+    # Object storage S3 trên chính VPS (MinIO bản cộng đồng đã ngừng phát hành image – S143). Image scratch: chỉ có /garage
+    image: dxflrs/garage:v2.5.0
+    env_file: ['${ENV_DIR:-./env}/garage.env']
+    volumes:
+      - ./garage/garage.toml:/etc/garage.toml:ro
+      - garage-meta:/var/lib/garage/meta
+      - garage-data:/var/lib/garage/data
+    mem_limit: ${GARAGE_MEM_LIMIT:-512m}
+    cpus: 1
+    healthcheck:
+      test: ['CMD', '/garage', 'status']
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 10s
+    networks: [data]
+
+  # ---------------------------------------------------------------- ứng dụng
+  api:
+    <<: *restart
+    image: *api-image
+    env_file: ['${ENV_DIR:-./env}/api.env']
+    environment:
+      APP_ENTRY: dist/main.js
+      OTEL_SERVICE_NAME: allingo-api
+      NODE_OPTIONS: --enable-source-maps --max-old-space-size=${API_HEAP_MB:-1024}
+    depends_on:
+      postgres: { condition: service_healthy }
+      valkey: { condition: service_healthy }
+    mem_limit: ${API_MEM_LIMIT:-1536m}
+    cpus: 2
+    stop_grace_period: 30s
+    healthcheck:
+      test: ['CMD-SHELL', 'wget -qO- http://127.0.0.1:4000/v1/health/live > /dev/null || exit 1']
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 40s
+    networks: [edge, data]
+
+  worker:
+    <<: *restart
+    image: *api-image
+    command: ['node', 'dist/worker.js']
+    env_file: ['${ENV_DIR:-./env}/api.env']
+    environment:
+      APP_ENTRY: dist/worker.js
+      OTEL_SERVICE_NAME: allingo-worker
+      NODE_OPTIONS: --enable-source-maps --max-old-space-size=${WORKER_HEAP_MB:-1024}
+    depends_on:
+      postgres: { condition: service_healthy }
+      valkey: { condition: service_healthy }
+    mem_limit: ${WORKER_MEM_LIMIT:-1536m}
+    cpus: 2
+    # BullMQ hoàn tất job đang chạy khi nhận SIGTERM (tini chuyển tín hiệu)
+    stop_grace_period: 90s
+    healthcheck:
+      # Cổng metrics của worker (WORKER_METRICS_PORT) – sống = process và vòng sự kiện còn phản hồi
+      test:
+        [
+          'CMD-SHELL',
+          'wget -q -O /dev/null --header "Authorization: Bearer $${METRICS_TOKEN:-$${INTERNAL_API_TOKEN}}" http://127.0.0.1:9464/metrics || exit 1',
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 40s
+    networks: [edge, data]
+
+  web:
+    <<: *restart
+    # Image web nhúng NEXT_PUBLIC_* của VPS lúc build (deploy-vps.yml) → hậu tố -vps
+    image: ${IMAGE_PREFIX}/allingo-web:${IMAGE_TAG}${WEB_TAG_SUFFIX:--vps}
+    env_file: ['${ENV_DIR:-./env}/web.env']
+    environment:
+      NODE_OPTIONS: --max-old-space-size=${WEB_HEAP_MB:-768}
+    depends_on:
+      api: { condition: service_started }
+    mem_limit: ${WEB_MEM_LIMIT:-1g}
+    cpus: 1.5
+    healthcheck:
+      test: ['CMD-SHELL', 'wget -qO- http://127.0.0.1:3000/manifest.webmanifest > /dev/null || exit 1']
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    networks: [edge]
+
+  cms:
+    <<: *restart
+    image: ${IMAGE_PREFIX}/allingo-cms:${IMAGE_TAG}
+    env_file: ['${ENV_DIR:-./env}/cms.env']
+    environment:
+      NODE_OPTIONS: --max-old-space-size=${CMS_HEAP_MB:-768}
+    volumes:
+      - cms-media:/app/media
+    depends_on:
+      postgres: { condition: service_healthy }
+    mem_limit: ${CMS_MEM_LIMIT:-1g}
+    cpus: 1
+    healthcheck:
+      test: ['CMD-SHELL', 'wget -qO- http://127.0.0.1:3001/admin/login > /dev/null || exit 1']
+      interval: 20s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+    networks: [edge, data]
+
+  caddy:
+    <<: *restart
+    image: caddy:2.11.9-alpine
+    ports:
+      - '80:80'
+      - '443:443'
+    environment:
+      DOMAIN: ${DOMAIN:?Đặt DOMAIN trong env/compose.env}
+      # Email ACME (Let's Encrypt) – hoặc `internal` (CA nội bộ của Caddy, chỉ dry run cục bộ)
+      CADDY_TLS: ${CADDY_TLS:?Đặt CADDY_TLS (email ACME) trong env/compose.env}
+      S3_MEDIA_BUCKET: ${S3_MEDIA_BUCKET:-allingo-media}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./caddy:/etc/caddy/conf.d:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    mem_limit: ${CADDY_MEM_LIMIT:-256m}
+    cpus: 1
+    healthcheck:
+      test: ['CMD-SHELL', 'wget -q -O /dev/null http://127.0.0.1:2019/reverse_proxy/upstreams || exit 1']
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    networks:
+      edge:
+        aliases:
+          - app.${DOMAIN}
+          - api.${DOMAIN}
+          - cms.${DOMAIN}
+          - s3.${DOMAIN}
+      data: {}
+
+  # ---------------------------------------------------------------- việc một lần (profile tools)
+  migrate:
+    image: *api-image
+    profiles: ['tools']
+    command: ['node', 'migrate.mjs']
+    env_file: ['${ENV_DIR:-./env}/postgres.env']
+    depends_on:
+      postgres: { condition: service_healthy }
+    logging: *logging
+    networks: [data]
+
+  # psql với vai trò admin (vd bootstrap vai trò allingo_app – scripts/first-run.sh, deploy.sh)
+  dbtools:
+    image: ${POSTGRES_IMAGE:-allingo-postgres:16-walg}
+    profiles: ['tools']
+    entrypoint:
+      [
+        'bash',
+        '-c',
+        'export PGHOST=postgres PGUSER="$$POSTGRES_USER" PGPASSWORD="$$POSTGRES_PASSWORD" PGDATABASE="$$POSTGRES_DB"; exec "$$@"',
+        'dbtools',
+      ]
+    command: ['psql']
+    env_file: ['${ENV_DIR:-./env}/postgres.env']
+    volumes:
+      - ./sql:/opt/allingo/sql:ro
+      - ./postgres/bin:/opt/allingo/bin:ro
+    depends_on:
+      postgres: { condition: service_healthy }
+    logging: *logging
+    networks: [data]
+
+  opscheck:
+    image: *api-image
+    profiles: ['tools']
+    entrypoint: ['/sbin/tini', '--', 'node', 'dist/provider-check.js']
+    env_file: ['${ENV_DIR:-./env}/api.env']
+    logging: *logging
+    networks: [edge, data]
+
+  seedmedia:
+    image: *api-image
+    profiles: ['tools']
+    command: ['node', 'dist/seed-media.js']
+    env_file: ['${ENV_DIR:-./env}/api.env']
+    depends_on:
+      postgres: { condition: service_healthy }
+    logging: *logging
+    networks: [edge, data]
+
+  tools:
+    image: ${IMAGE_PREFIX}/allingo-tools:${IMAGE_TAG}
+    profiles: ['tools']
+    # api.env (Redis/Meili/S3/AI cho reindex) + cms.env (PAYLOAD_SECRET, schema cms) + postgres.env (DATABASE_URL_MIGRATE cho seed)
+    env_file:
+      - ${ENV_DIR:-./env}/api.env
+      - ${ENV_DIR:-./env}/cms.env
+      - ${ENV_DIR:-./env}/postgres.env
+    depends_on:
+      postgres: { condition: service_healthy }
+    mem_limit: ${TOOLS_MEM_LIMIT:-2g}
+    logging: *logging
+    networks: [edge, data]
+
+  # Một tiến trình S3 setup (CORS, lifecycle) dùng SDK có sẵn trong image api – garage-init.sh gọi
+  s3setup:
+    image: *api-image
+    profiles: ['tools']
+    entrypoint: ['/sbin/tini', '--', 'node', '/app/ops/s3-setup.mjs']
+    env_file: ['${ENV_DIR:-./env}/api.env']
+    environment:
+      S3_SETUP_ENDPOINT: http://garage:3900
+      DOMAIN: ${DOMAIN}
+    volumes:
+      - ./scripts/s3-setup.mjs:/app/ops/s3-setup.mjs:ro
+    depends_on:
+      garage: { condition: service_healthy }
+    logging: *logging
+    networks: [data]
+
+  # ---------------------------------------------------------------- sao lưu (profile backup)
+  restic:
+    image: restic/restic:0.20.0
+    profiles: ['backup']
+    env_file: ['${ENV_DIR:-./env}/backup.env']
+    environment:
+      RESTIC_CACHE_DIR: /cache
+    volumes:
+      - restic-cache:/cache
+      - ${BACKUP_DIR:-./backups}:/src/backups
+      - ${ENV_DIR:-./env}:/src/env:ro
+      - garage-meta:/src/garage-meta:ro
+      - garage-data:/src/garage-data:ro
+      - cms-media:/src/cms-media:ro
+      - caddy-data:/src/caddy-data:ro
+      - valkey:/src/valkey:ro
+      # Kho restic cục bộ (dry run / ổ gắn thêm): RESTIC_REPOSITORY=/restic-local
+      - ${RESTIC_LOCAL_DIR:-./state/restic-local}:/restic-local
+    logging: *logging
+    networks: [edge]
+
+  # ---------------------------------------------------------------- quan sát (profile observability)
+  prometheus:
+    <<: *restart
+    image: prom/prometheus:v3.5.0
+    profiles: ['observability']
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.retention.time=15d
+      - --storage.tsdb.retention.size=4GB
+    volumes:
+      - ./observability/prometheus.vps.yml:/etc/prometheus/prometheus.yml:ro
+      - ../observability/prometheus/rules:/etc/prometheus/rules:ro
+      - ./state/obs:/etc/prometheus/secrets:ro
+      - prometheus-data:/prometheus
+    mem_limit: 512m
+    networks: [edge, data]
+
+  alertmanager:
+    <<: *restart
+    image: prom/alertmanager:v0.28.1
+    profiles: ['observability']
+    command: [--config.file=/etc/alertmanager/alertmanager.yml, --storage.path=/alertmanager]
+    volumes:
+      # scripts/render-observability.sh sinh từ observability/alertmanager.vps.yml.tmpl (email Gmail SMTP)
+      - ./state/obs/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+      - ./state/obs:/etc/alertmanager/secrets:ro
+      - alertmanager-data:/alertmanager
+    mem_limit: 128m
+    networks: [edge]
+
+  grafana:
+    <<: *restart
+    image: grafana/grafana:12.1.1
+    profiles: ['observability']
+    env_file: ['${ENV_DIR:-./env}/observability.env']
+    environment:
+      GF_USERS_ALLOW_SIGN_UP: 'false'
+      GF_AUTH_ANONYMOUS_ENABLED: 'false'
+      GF_ANALYTICS_REPORTING_ENABLED: 'false'
+    volumes:
+      - ./observability/grafana-datasources.yml:/etc/grafana/provisioning/datasources/datasources.yml:ro
+      - ../observability/grafana/provisioning/dashboards:/etc/grafana/provisioning/dashboards:ro
+      - ../observability/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana-data:/var/lib/grafana
+    # Chỉ nghe trên loopback của VPS – xem qua `ssh -L 3300:127.0.0.1:3300 deploy@<vps>`
+    ports: ['127.0.0.1:3300:3000']
+    mem_limit: 256m
+    networks: [edge]
+
+  node-exporter:
+    <<: *restart
+    image: prom/node-exporter:v1.9.1
+    profiles: ['observability']
+    pid: host
+    command: [--path.rootfs=/host]
+    volumes: ['/:/host:ro,rslave']
+    mem_limit: 64m
+    networks: [edge]
+
+  postgres-exporter:
+    <<: *restart
+    image: quay.io/prometheuscommunity/postgres-exporter:v0.17.1
+    profiles: ['observability']
+    env_file: ['${ENV_DIR:-./env}/postgres.env']
+    entrypoint:
+      ['/bin/sh', '-c', 'DATA_SOURCE_NAME="$${DATABASE_URL_MIGRATE}?sslmode=disable" exec /bin/postgres_exporter']
+    mem_limit: 64m
+    networks: [data]
+
+  redis-exporter:
+    <<: *restart
+    image: oliver006/redis_exporter:v1.75.0
+    profiles: ['observability']
+    # valkey.env có REDIS_PASSWORD (= VALKEY_PASSWORD) – image scratch, không có shell
+    env_file: ['${ENV_DIR:-./env}/valkey.env']
+    environment:
+      REDIS_ADDR: redis://valkey:6379
+    mem_limit: 64m
+    networks: [data]
+
+networks:
+  edge: {}
+  data:
+    internal: true
+
+volumes:
+  pgdata:
+  valkey:
+  meili:
+  garage-meta:
+  garage-data:
+  cms-media:
+  caddy-data:
+  caddy-config:
+  restic-cache:
+  prometheus-data:
+  alertmanager-data:
+  grafana-data:

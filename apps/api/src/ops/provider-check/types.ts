@@ -46,6 +46,8 @@ export interface InfraClients {
   smtpVerify(): Promise<void>;
   zaloTokenStatus?(): Promise<{ stored: boolean; accessExpiresAt: Date | null; refreshExpiresAt: Date | null; reseeded: boolean }>;
   zaloAccessToken?(): Promise<string>;
+  /** Dòng cờ `billing.feature_flags` (chỉ đọc); null = chưa có dòng (API dùng mặc định theo môi trường) */
+  featureFlag?(key: string): Promise<{ enabled: boolean; rules: Record<string, unknown> } | null>;
 }
 
 export interface CheckContext {
@@ -69,6 +71,8 @@ export interface ProviderCheck {
   configured(env: Env): boolean;
   /** Bắt buộc ở staging/production (thiếu = lỗi, không phải bỏ qua) */
   required?(env: Env): boolean;
+  /** Chỉ bắt buộc khi bán hàng bật (`ff.billing.checkout`) – cổng thanh toán, hoá đơn điện tử (năm ra mắt – ADR-0055/0056) */
+  checkoutOnly?: true;
   run(ctx: CheckContext): Promise<ProbeOutcome>;
 }
 
