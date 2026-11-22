@@ -3,10 +3,22 @@
 Định dạng theo [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/); phiên bản theo SemVer. Chi tiết từng gói: `git log`,
 `docs/HANDOFF.md`, ADR trong `docs/adr/`.
 
-## [0.9.0-beta] – chưa phát hành
+## [1.0.0] – Ra mắt chính thức (chưa tag)
 
-Bản beta đầu tiên: đủ tính năng học/luyện thi 4 chương trình, B2B, thanh toán, vận hành. Chưa chạy với hạ tầng và nhà cung cấp
-thật (xem "Đã biết").
+Bản chính thức đầu tiên (gộp toàn bộ phần của 0.9.0-beta – chưa từng phát hành): đủ tính năng học/luyện thi 4 chương trình,
+B2B, vận hành. **Năm ra mắt miễn phí toàn bộ tính năng đến 30/11/2027** (ADR-0055), sau đó mở thu phí theo gói.
+
+### Ra mắt 1.0
+- **Năm ra mắt** (ADR-0055): cờ `ff.billing.launch_access` – mọi tài khoản dùng đủ tính năng Pro ở cả 4 chương trình, quota và
+  credit mức Pro (5 000/tháng, chỉ cấp cho tài khoản đã xác minh); tắt đặt mua và báo giá B2B, tổ chức có 200 ghế miễn phí; web/app
+  không còn nút mua, trang giá thành "Miễn phí toàn bộ tính năng đến …"; JLPT/HSK gắn nhãn "Nội dung đang hoàn thiện".
+- **Bỏ beta**: không còn trang/link "Beta kín", phiên bản 1.0.0 cho web/API/CMS/mobile/bộ cài; văn bản pháp lý hiển thị bản
+  chính thức (thêm điều khoản năm ra mắt, dữ liệu của app).
+- **Trang giới thiệu IELTS, JLPT, HSK** thay "sắp ra mắt" (định dạng đề, FAQ, tuyên bố không liên kết).
+- **Triển khai một VPS** (ADR-0056): `infra/vps` – Docker Compose, Caddy (HTTPS, Cloudflare), Garage S3 trên VPS, Postgres +
+  wal-g, sao lưu restic ra B2/R2, script cài/triển khai/quay lại/khôi phục, CI `deploy-vps.yml`; runbook cho người không chuyên.
+- **PWA và app**: PWA cài được trên Windows/macOS/Android/iOS (icon, ảnh chụp, liên kết app); app iOS/Android sẵn sàng nộp
+  store (EAS, icon/splash, xoá tài khoản trong app, phiên bản tối thiểu); trang công khai xoá tài khoản.
 
 ### Thêm
 - **Luyện thi**: TOEIC L&R + S&W đầy đủ; IELTS 4 kỹ năng trong một đề (computer-delivered, band ước tính); JLPT N3 và HSK 3 (quy đổi
@@ -45,6 +57,8 @@ thật (xem "Đã biết").
   theo chữ (gõ kana được); lời thoại Xem lại có furigana. Sau cờ `ff.grading.speaking_cjk` (tắt ở production chờ duyệt bản ngữ).
 
 ### Đã biết (trước GA)
+- Năm ra mắt không có doanh thu – theo dõi chi phí AI/Azure (S238); chưa có đặt lại mật khẩu (S240); văn bản pháp lý và nội dung
+  JLPT/HSK chưa qua luật sư/người bản ngữ (S236, S237); dữ liệu ở VPS Singapore – Nghị định 53/2022 (S241).
 - Chưa chạy với Azure/Cloudflare và credential thật; `terraform plan/apply` chưa chạy (chỉ `validate`).
 - Nội dung đề và bản dịch ja/ko/th cần người biên soạn/duyệt; văn bản pháp lý (điều khoản, riêng tư, hoàn tiền, giọng nói, B2B) chờ
   luật sư; thang điểm là ước tính.

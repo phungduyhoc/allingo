@@ -1,5 +1,7 @@
 # Báo cáo GATE-2 — Kết thúc GĐ1 (TOEIC L&R) · bản kỹ thuật 08/11/2026
 
+> **Quyết định 20/11/2026 (ADR-0055):** chủ dự án ra mắt chính thức 1.0 KHÔNG qua beta kín 300 người – năm ra mắt miễn phí toàn bộ tính năng; số liệu thật sẽ đo sau ra mắt (S239).
+
 > **Trạng thái: CHƯA ĐỦ ĐIỀU KIỆN THÔNG QUA GATE-2.** Phần mềm GĐ1 đã hoàn thành ở mức mã nguồn (S0–S12, kiểm thử tự động xanh). Các tiêu chí phụ thuộc người dùng thật, nội dung đủ khối lượng, hạ tầng staging, cổng thanh toán/hoá đơn/AI thật **chưa có số liệu**. Báo cáo này là bản kỹ thuật để ban điều hành quyết định các bước còn lại; số liệu beta phải được điền lại sau 2 tuần beta kín thật.
 
 ## 1. Tóm tắt điều hành

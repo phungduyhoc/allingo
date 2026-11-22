@@ -43,6 +43,23 @@ Mọi kiểm tra dưới đây chạy trong phiên cloud: Postgres 16 + pgvector
   - check_question nên dùng model khác họ với model sinh câu khi lên bản thật.
 - Sau khi merge: `pnpm schemas:gen-ai` (đã chạy), `pnpm db:seed --set core` (route `max_tokens`, fallback, `timeout_ms`, giá).
 
+**Bản 1.0 – Ra mắt chính thức + VPS + app (20–22/11/2026).** Chủ dự án: bỏ beta, ra mắt 1.0, năm đầu miễn phí toàn bộ tính
+năng (đến 30/11/2027), sau đó thu phí; triển khai một VPS Contabo Singapore; phát hành PWA + app iOS/Android (tài khoản cá nhân).
+ADR-0055, ADR-0056, A442–A499, S236–S241.
+- Nhánh `feat/release-1.0-launch-free` (nối tiếp `feat/speech-d8-cjk-speaking`), chưa push, chưa tag. Commit:
+  - 179e4c1 phiên bản 1.0.0 + ADR-0055; d0597b3 server năm ra mắt; 5d8e4a0 web/mobile/pháp lý + trang IELTS/JLPT/HSK;
+  - db15231 bộ triển khai VPS (`infra/vps`); c21da6a sửa sau chạy thử (checksum S3, reindex, staging Azure theo biến);
+  - ddeabf0 PWA + app sẵn sàng store.
+- Đã kiểm: chạy thử bộ VPS cục bộ (`DOMAIN=localtest.me`) – first-run, S3 ký + CORS, deploy/rollback, backup → restore khớp
+  180 bảng; test unit/integration/E2E các phần mới xanh (số liệu trong từng commit).
+- **Chủ dự án tự làm** (runbook `deploy-vps.md`, `backup-restore-vps.md`, `mobile-release.md`):
+  - thuê VPS Contabo 12 GB, mua tên miền, Cloudflare (proxy, SSL Full strict, tắt Always Use HTTPS);
+  - Gmail App Password, khoá Claude + Azure Speech, kho B2/R2; environment `production-vps` trên GitHub; lưu bản sao `env/`
+    ngoài VPS;
+  - Apple Developer + Google Play Console (cá nhân): bắt đầu closed testing 12 người × 14 ngày sớm; EAS init/credentials;
+  - hỏi luật sư: văn bản pháp lý (S236) và Nghị định 53/2022 (S241).
+- Sau khi merge: production là DB mới → `first-run.sh` (seed core bật đúng cờ). DB đã có sẵn thì bật/tắt cờ qua `PUT /admin/flags`.
+
 **D8 – Nghe/nói tiếng Nhật, tiếng Trung (19/11/2026).** Chủ dự án chọn: HSK làm đề HSKK đầy đủ, JLPT làm shadowing + bài nói ngắn.
 Kế hoạch đã duyệt, ADR-0054, A412–A441, S231–S235.
 - Nhánh `feat/speech-d8-cjk-speaking` (nối tiếp `fix/ai-gateway-d7-claude-5-5`), chưa push. Commit theo giai đoạn:
