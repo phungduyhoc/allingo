@@ -1,5 +1,5 @@
 import { getTranslations } from 'next-intl/server';
-import { FileText, Scale } from 'lucide-react';
+import { FileText, Scale, UserX } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle, Badge } from '@allingo/ui';
 import { Link } from '@/i18n/navigation';
 import { fetchPoliciesServer, type Policy } from '@/lib/s12-api';
@@ -86,6 +86,13 @@ export async function LegalPage({ locale, kind }: { locale: string; kind: LegalD
               </Link>
             </li>
           ))}
+          {/* v1.2 – R4: hướng dẫn xoá tài khoản (cửa hàng ứng dụng yêu cầu liên kết từ chính sách quyền riêng tư) */}
+          <li>
+            <Link href="/legal/account-deletion" className="inline-flex items-center gap-1.5 text-primary underline-offset-4 hover:underline" data-testid="legal-account-deletion-link">
+              <UserX className="size-4" aria-hidden />
+              {t('accountDeletionLink')}
+            </Link>
+          </li>
         </ul>
       </nav>
     </article>

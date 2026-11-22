@@ -29,6 +29,19 @@
 
 Sprint 11 web không thêm SDK Sentry: báo lỗi + phiên (crash-free) + Web Vitals gửi Envelope HTTP tự viết (`apps/web/src/lib/telemetry/sentry.ts`, như `SentryReporter` của API); Web Vitals qua `next/web-vitals` có sẵn trong Next.
 
+## v1.2 – R4 (PWA + app lên cửa hàng) – `apps/mobile`
+
+| Gói | Phiên bản | Ghi chú |
+| --- | --- | --- |
+| expo | 58.0.26 (từ 58.0.23) | Bản vá theo `expo-doctor` trước build cửa hàng |
+| expo-splash-screen | ~58.0.14 | Config plugin màn khởi động (ảnh `assets/splash-icon.png`, nền sáng/tối) – SDK 52+ dùng plugin |
+| expo-dev-client | ~58.0.21 | Profile `development` của `eas.json` (dev build); không hoạt động trong bản phát hành |
+| expo-asset | ~58.0.21 | Peer dependency bắt buộc của `expo-audio` (expo-doctor: thiếu → có thể crash ngoài Expo Go) |
+| @types/node | ^22.20.5 | devDependency – kiểu `node:fs` cho `app.config.ts` |
+
+Icon/ảnh chụp PWA và bộ asset Expo sinh bằng `apps/web/scripts/build-icons.mjs` + `e2e/store-screenshots.spec.ts` (Chromium của Playwright, mã
+hoá PNG bằng `node:zlib`) – không thêm `sharp`/`@resvg/resvg-js`. Các gói trên đều giấy phép MIT.
+
 ## Sprint 12 – không thêm thư viện; overrides bảo mật (`package.json` gốc `pnpm.overrides`)
 
 | Gói (bắc cầu) | Ép lên | Lý do |

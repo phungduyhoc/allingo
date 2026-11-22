@@ -762,6 +762,19 @@ export function s12Mock<R>(d: S12Deps<R>) {
       persist();
       return json(200, { user_id: u.id, status: 'active' });
     }),
+    // v1.2 – R4: người dùng tự xoá tài khoản (như API: 202 + due_at 72 giờ, thu hồi mọi phiên; đã có yêu cầu → 409 kèm due_at)
+    route('DELETE', '/me', () => {
+      const u = requireUser();
+      if (u instanceof Response) return u;
+      const prev = s().deletions[u.id];
+      if (prev) return error(409, 'conflict', 'Deletion already requested', { request_id: prev.request_id, due_at: prev.due_at });
+      const due = new Date(Date.now() + 72 * HOUR).toISOString();
+      s().deletions[u.id] = { request_id: uuid(), due_at: due, reason: 'self_service' };
+      audit('user.deletion_requested', u, 'user', u.id, { due_at: due });
+      state.sessionUserId = null;
+      persist();
+      return json(202, { status: 'scheduled', due_at: due, request_id: s().deletions[u.id]!.request_id });
+    }),
     route('POST', '/admin/users/{userId}/deletion', ({ params, body }) => {
       const a = requireAdmin();
       if (a instanceof Response) return a;

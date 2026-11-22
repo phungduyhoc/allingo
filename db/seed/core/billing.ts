@@ -9,7 +9,7 @@ import {
   iamRoles,
   learnBadges,
 } from '../../drizzle/schema/index.js';
-import { DEFAULT_QUOTAS, FEATURE_CODES, LAUNCH_ACCESS_DEFAULT_ENDS_AT, LAUNCH_ACCESS_DEFAULTS, LAUNCH_ACCESS_FLAG } from '@allingo/schemas';
+import { APP_MIN_VERSION_DEFAULTS, APP_MIN_VERSION_FLAG, DEFAULT_QUOTAS, FEATURE_CODES, LAUNCH_ACCESS_DEFAULT_ENDS_AT, LAUNCH_ACCESS_DEFAULTS, LAUNCH_ACCESS_FLAG } from '@allingo/schemas';
 
 /** Gói & giá theo PRD mục 4 (VND). Giá là số tạm cho dev/beta, chỉnh trong admin trước khi bán. */
 type PlanSeed = {
@@ -233,6 +233,9 @@ const FLAGS: Array<{ key: string; enabled: boolean; rules?: Record<string, unkno
   { key: 'ff.catalog.program.jlpt', enabled: true },
   { key: 'ff.catalog.program.hsk', enabled: true },
   { key: 'ff.grading.speaking_cjk', enabled: true },
+  // v1.2 – R4: phiên bản app mobile tối thiểu (bản đầu tiên trên cửa hàng) – nâng bằng PUT /admin/flags/ff.app.min_version khi
+  // phải buộc cập nhật (rules.config {ios, android, message?, ios_store_url?, android_store_url?})
+  { key: APP_MIN_VERSION_FLAG, enabled: true, rules: { config: { ...APP_MIN_VERSION_DEFAULTS } } },
 ];
 
 /**

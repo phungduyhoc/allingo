@@ -6,8 +6,19 @@ import { staticSecurityHeaders } from './src/lib/security/csp';
 /**
  * S10: biến SERVER-ONLY của web (webhook revalidate CMS, URL CMS) đọc từ `.env` gốc repo khi chưa có trong môi trường (Next chỉ tự
  * nạp `.env` của apps/web). Không nạp NEXT_PUBLIC_* ở đây (giữ nguyên cách inline lúc build). Biến đã đặt sẵn luôn thắng.
+ * v1.2 – R4: biến liên kết app (/.well-known/*) và app trên cửa hàng (manifest `related_applications`) – đọc lúc chạy.
  */
-const ROOT_ENV_KEYS = ['WEB_REVALIDATE_SECRET', 'CMS_URL', 'CMS_PUBLIC_URL'];
+const ROOT_ENV_KEYS = [
+  'WEB_REVALIDATE_SECRET',
+  'CMS_URL',
+  'CMS_PUBLIC_URL',
+  'IOS_TEAM_ID',
+  'IOS_BUNDLE_ID',
+  'ANDROID_PACKAGE',
+  'ANDROID_SHA256_CERT_FINGERPRINTS',
+  'PLAY_STORE_APP_ID',
+  'APP_STORE_URL',
+];
 function loadRootEnv(): void {
   let text = '';
   try {

@@ -43,6 +43,10 @@ export default defineConfig({
           NEXT_PUBLIC_API_MOCK: useMock ? '1' : '0',
           NEXT_PUBLIC_API_URL: process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000/v1',
           NEXT_PUBLIC_APP_URL: baseURL,
+          // v1.2 – R4: giá trị thử cho /.well-known/* (Universal Links / App Links) – không phải tài khoản thật
+          IOS_TEAM_ID: process.env.IOS_TEAM_ID ?? 'E2ETEAM001',
+          ANDROID_SHA256_CERT_FINGERPRINTS:
+            process.env.ANDROID_SHA256_CERT_FINGERPRINTS ?? '00:11:22:33:44:55:66:77:88:99:AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99:AA:BB:CC:DD:EE:FF',
         },
       },
 });

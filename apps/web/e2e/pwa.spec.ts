@@ -88,6 +88,122 @@ test('manifest hợp lệ: tên, start_url, standalone, theme, icon 192/512 PNG 
   }
 });
 
+/** Kích thước + kiểu màu PNG từ IHDR (2 = RGB không alpha, 6 = RGBA) */
+function pngInfo(buf: Buffer): { width: number; height: number; colorType: number } {
+  expect(buf.subarray(1, 4).toString('ascii')).toBe('PNG');
+  return { width: buf.readUInt32BE(16), height: buf.readUInt32BE(20), colorType: buf[25]! };
+}
+
+test('v1.2 – R4: manifest sẵn sàng cài đặt/PWABuilder – start_url không ghi cứng, any orientation, ảnh chụp đúng kích thước, icon đủ cỡ', async ({ request }) => {
+  const m = (await (await request.get('/manifest.webmanifest')).json()) as {
+    id: string;
+    start_url: string;
+    scope: string;
+    orientation: string;
+    display_override?: string[];
+    launch_handler?: { client_mode: string | string[] };
+    prefer_related_applications?: boolean;
+    icons: { src: string; sizes: string; purpose?: string }[];
+    screenshots?: { src: string; sizes: string; form_factor?: string; label?: string }[];
+    shortcuts?: { url: string }[];
+  };
+  expect(m.id).toBe('/');
+  expect(m.start_url).toBe('/start?source=pwa');
+  expect(m.scope).toBe('/');
+  expect(m.orientation).toBe('any');
+  expect(m.display_override).not.toContain('window-controls-overlay');
+  expect(m.launch_handler?.client_mode).toContain('navigate-existing');
+  expect(m.prefer_related_applications).toBe(false);
+  // Icon PNG đúng cỡ khai báo; maskable là ảnh đặc (RGB – vùng an toàn trong nền navy)
+  for (const icon of m.icons.filter((i) => i.src.endsWith('.png'))) {
+    const info = pngInfo(await (await request.get(icon.src)).body());
+    expect(`${info.width}x${info.height}`, icon.src).toBe(icon.sizes);
+    if (icon.purpose === 'maskable') expect(info.colorType, icon.src).toBe(2);
+  }
+  expect(m.icons.filter((i) => i.purpose === 'maskable').map((i) => i.sizes).sort()).toEqual(['192x192', '512x512']);
+  // Ảnh chụp: ít nhất một wide (desktop) và một narrow (điện thoại), kích thước thật khớp khai báo, có nhãn
+  const shots = m.screenshots ?? [];
+  expect(shots.some((s) => s.form_factor === 'wide')).toBe(true);
+  expect(shots.some((s) => s.form_factor === 'narrow')).toBe(true);
+  for (const s of shots) {
+    const r = await request.get(s.src);
+    expect(r.ok(), s.src).toBe(true);
+    const info = pngInfo(await r.body());
+    expect(`${info.width}x${info.height}`, s.src).toBe(s.sizes);
+    expect(s.label?.length).toBeGreaterThan(5);
+  }
+  for (const s of m.shortcuts ?? []) expect(s.url).toMatch(/^\/start\?to=/);
+});
+
+test('v1.2 – R4: iOS apple-touch-icon 180×180 đặc (không alpha) + favicon.ico; trang có link manifest/apple-touch-icon', async ({ page, request }) => {
+  const apple = pngInfo(await (await request.get('/icons/apple-touch-icon.png')).body());
+  expect(apple).toEqual({ width: 180, height: 180, colorType: 2 });
+  const ico = await request.get('/favicon.ico');
+  expect(ico.ok()).toBe(true);
+  expect((await ico.body()).readUInt16LE(2)).toBe(1); // kiểu ICO
+  await page.goto('/vi');
+  await expect(page.locator('link[rel="manifest"]')).toHaveAttribute('href', '/manifest.webmanifest');
+  await expect(page.locator('link[rel="apple-touch-icon"]')).toHaveAttribute('href', '/icons/apple-touch-icon.png');
+  await expect(page.locator('meta[name="apple-mobile-web-app-title"]')).toHaveAttribute('content', 'Allingo');
+});
+
+test('v1.2 – R4: /start (start_url của PWA) – chưa đăng nhập → trang chủ; khách → bảng điều khiển; shortcut ?to=test-sets', async ({ page }) => {
+  await page.goto('/start?source=pwa');
+  await expect(page).toHaveURL(/\/vi\/?$/, { timeout: 20_000 });
+  await page.getByRole('button', { name: 'Luyện thử miễn phí' }).first().click();
+  await expect(page).toHaveURL(/\/vi\/toeic\/dashboard/);
+  await page.goto('/vi/start?source=pwa');
+  await expect(page).toHaveURL(/\/vi\/toeic\/dashboard$/, { timeout: 20_000 });
+  await page.goto('/vi/start?to=test-sets&source=pwa-shortcut');
+  await expect(page).toHaveURL(/\/vi\/toeic\/test-sets$/, { timeout: 20_000 });
+});
+
+test('v1.2 – R4: banner cài đặt cũng hiện trên trang marketing (lần truy cập thứ 2), ẩn khi đang chạy như app đã cài', async ({ context, page }) => {
+  await page.goto('/vi');
+  await fireInstallPrompt(page);
+  await expect(page.getByTestId('install-banner')).toHaveCount(0);
+  const second = await context.newPage();
+  await second.goto('/vi/toeic');
+  const banner = second.getByTestId('install-banner');
+  // Trang marketing hydrate chậm hơn khu học (bản dev) – phát lại sự kiện tới khi banner đã mount và nhận được
+  await expect(async () => {
+    await fireInstallPrompt(second);
+    await expect(banner).toBeVisible({ timeout: 1_000 });
+  }).toPass({ timeout: 30_000 });
+  await expect(banner).toHaveAttribute('data-placement', 'marketing');
+  await expect(banner).toHaveAttribute('data-mode', 'prompt');
+  // Đang chạy như PWA (display-mode: standalone) → không gợi ý cài nữa
+  const installed = await context.newPage();
+  await installed.addInitScript(() => {
+    const orig = window.matchMedia.bind(window);
+    window.matchMedia = (q: string) => {
+      const mql = orig(q);
+      if (q.includes('display-mode: standalone')) Object.defineProperty(mql, 'matches', { value: true });
+      return mql;
+    };
+  });
+  await installed.goto('/vi/blog');
+  await fireInstallPrompt(installed);
+  await installed.waitForTimeout(500);
+  await expect(installed.getByTestId('install-banner')).toHaveCount(0);
+});
+
+test('v1.2 – R4: /.well-known/* phục vụ JSON trực tiếp (không chuyển hướng, không qua proxy locale)', async ({ request }) => {
+  for (const path of ['/.well-known/apple-app-site-association', '/.well-known/assetlinks.json']) {
+    const r = await request.get(path, { maxRedirects: 0 });
+    // Máy chủ e2e có env thử (playwright.config) → 200; máy chủ dùng lại không có env → 404 "Not configured"
+    expect([200, 404], path).toContain(r.status());
+    if (r.status() === 404) {
+      test.info().annotations.push({ type: 'well-known', description: `${path}: chưa cấu hình env trên máy chủ đang chạy` });
+      continue;
+    }
+    expect(r.headers()['content-type']).toBe('application/json');
+    const body = (await r.json()) as unknown;
+    if (path.endsWith('assetlinks.json')) expect((body as Array<{ target: { package_name: string } }>)[0]!.target.package_name).toBe('vn.allingo.app');
+    else expect((body as { applinks: { details: Array<{ appIDs: string[] }> } }).applinks.details[0]!.appIDs[0]).toMatch(/^[A-Z0-9]{10}\.vn\.allingo\.app$/);
+  }
+});
+
 test('SW đăng ký → cache không có API; mất mạng → trang offline + đề đã xem; có mạng lại → tải lại', async ({
   page,
   context,
@@ -201,6 +317,14 @@ test('Web Push: quyền đã cấp → bật thông báo (đăng ký VAPID + POS
   await page.goto('/vi/settings/notifications');
   const card = page.getByTestId('push-card');
   await expect(card).toHaveAttribute('data-support', 'supported');
+  // v1.2 – R4: phụ thuộc môi trường – Chromium headless trong WSL (máy dev không có dịch vụ thông báo của hệ điều hành) trả
+  // Notification.permission = "denied" dù context đã grantPermissions(['notifications']). Chỉ bỏ qua ở máy local (không CI) khi
+  // trình duyệt từ chối quyền ĐÃ CẤP; CI (Linux runner) vẫn phải chạy đủ.
+  const browserPermission = await page.evaluate(() => Notification.permission);
+  test.skip(
+    !process.env.CI && browserPermission === 'denied',
+    'Môi trường local (vd WSL) từ chối quyền thông báo đã cấp cho Chromium headless – kiểm tra Web Push chạy ở CI',
+  );
   await expect(card).toHaveAttribute('data-permission', 'granted');
 
   // 1) Thử pushManager.subscribe thật (Chrome headless có thể không có dịch vụ push → ghi rõ)

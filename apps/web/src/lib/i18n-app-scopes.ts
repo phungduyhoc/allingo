@@ -49,7 +49,7 @@ export const APP_PAGE_MESSAGES = {
   "(shell)/referral": ["common","errors","referral"],
   "(shell)/settings/integrations": ["common","errors","integrations"],
   "(shell)/settings/notifications": ["common","errors","nav","notifications"],
-  "(shell)/settings": ["account","common","errors","nav","notifications","programArea","programs","settings"],
+  "(shell)/settings": ["account","accountDeletion.action","accountDeletion.dialog","common","errors","nav","notifications","programArea","programs","settings"],
   "(shell)/settings/security": ["common","errors","security"],
   "(shell)/submissions/[id]": ["badges","common","errors","examLock","launch","notifications","quota","speaking","speechCommon","writing"],
   "(shell)/support": ["common","errors","support"],

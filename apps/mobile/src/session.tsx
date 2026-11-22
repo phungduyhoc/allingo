@@ -13,6 +13,7 @@ import { API_URL } from './config';
 import { MobileTokenStore, type SecureKV } from './auth/token-store';
 import { classifyStatus, OfflineQueue, type OfflineJob } from './offline/queue';
 import { registerPush, unregisterPush, type PushApi, type PushRegisterResult } from './push';
+import { deleteAccountFlow } from './account-deletion';
 
 export type Api = ReturnType<typeof createApiClient>;
 
@@ -40,6 +41,10 @@ interface SessionValue {
   refreshPending: () => Promise<void>;
   /** Đợt 6: bật thông báo đẩy (hỏi quyền hệ thống) */
   enablePush: () => Promise<PushRegisterResult>;
+  /** v1.2 – R4: xoá tài khoản (DELETE /me – 72 giờ) rồi đăng xuất trên máy; lỗi → ném, giữ phiên */
+  deleteAccount: () => Promise<void>;
+  /** v1.2 – R4: vừa gửi yêu cầu xoá → hạn xoá (ISO, hoặc '' khi API không trả) để màn đăng nhập thông báo; null = không có */
+  deletionNotice: string | null;
 }
 
 const SessionContext = React.createContext<SessionValue | null>(null);
@@ -77,6 +82,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
   const [locale, setLocale] = React.useState<AppLocale>(deviceLocale);
   const [program, setProgram] = React.useState<ProgramCode>('toeic');
   const [pending, setPending] = React.useState(0);
+  const [deletionNotice, setDeletionNotice] = React.useState<string | null>(null);
 
   const api = React.useMemo(
     () =>
@@ -186,10 +192,29 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
         expires_in?: number;
       };
       await store.setTokens(body);
+      setDeletionNotice(null);
       await loadMe();
     },
     [api, store, loadMe],
   );
+
+  // v1.2 – R4: xoá tài khoản – push trước (phiên còn hiệu lực), DELETE /me thu hồi mọi phiên, rồi xoá token trên máy
+  const deleteAccount = React.useCallback(async () => {
+    const { dueAt } = await deleteAccountFlow({
+      unregisterPush: () => unregisterPush(pushApi),
+      requestDeletion: async () => {
+        const r = await api.DELETE('/me');
+        return { status: r.response.status, body: r.data ?? r.error ?? null };
+      },
+      clearSession: async () => {
+        await store.setTokens(null);
+        queryClient.clear();
+      },
+    });
+    setDeletionNotice(dueAt ?? '');
+    setUser(null);
+    setStatus('signedOut');
+  }, [api, store, pushApi]);
 
   const logout = React.useCallback(async () => {
     // Đợt 6: thiết bị không nhận thông báo của tài khoản đã đăng xuất
@@ -216,6 +241,8 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     pending,
     refreshPending,
     enablePush,
+    deleteAccount,
+    deletionNotice,
   };
   return (
     <SessionContext.Provider value={value}>

@@ -15,6 +15,9 @@ Thống kê từ `pnpm licenses list --json` trên toàn workspace (prod + dev).
 
 Không có gói GPL/AGPL trong cây phụ thuộc.
 
+v1.2 – R4 (`apps/mobile`): thêm `expo-splash-screen`, `expo-dev-client`, `expo-asset` (MIT, Expo) và `@types/node` (MIT, dev) – không đổi nhóm
+giấy phép. Icon thương hiệu/ảnh chụp PWA tự vẽ từ logo Allingo (`apps/web/scripts/build-icons.mjs`), không dùng tài nguyên bên thứ ba.
+
 ## Dịch vụ & mô hình bên ngoài (theo điều khoản riêng, cần rà trước khi bán)
 
 | Thành phần | Điều khoản | Lưu ý |

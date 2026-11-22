@@ -5,6 +5,7 @@ import { SiteHeader } from '@/components/site-header';
 import { SiteFooter } from '@/components/site-footer';
 import { HydrateLater } from '@/features/marketing/blocks';
 import { CookieBanner } from '@/features/consent/cookie-banner';
+import { InstallBanner } from '@/features/pwa/install-banner';
 
 export default async function MarketingLayout({ children, params }: { children: React.ReactNode; params: Promise<{ locale: string }> }) {
   const { locale } = await params;
@@ -24,6 +25,8 @@ export default async function MarketingLayout({ children, params }: { children: 
       <HydrateLater>
         <SiteFooter />
       </HydrateLater>
+      {/* v1.2 – R4: gợi ý cài PWA cả trên trang công khai (từ lần truy cập thứ 2, ẩn khi đã chạy như app, "Để sau" 14 ngày) */}
+      <InstallBanner placement="marketing" />
     </div>
     </NextIntlClientProvider>
   );

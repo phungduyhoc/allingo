@@ -28,6 +28,8 @@ export const MARKETING_PATHS: StaticEntry[] = [
   { path: '/legal/privacy', changeFrequency: 'yearly', priority: 0.2 },
   { path: '/legal/refund', changeFrequency: 'yearly', priority: 0.2 },
   { path: '/legal/voice-consent', changeFrequency: 'yearly', priority: 0.2 },
+  // v1.2 – R4: hướng dẫn xoá tài khoản (URL khai báo ở cửa hàng ứng dụng)
+  { path: '/legal/account-deletion', changeFrequency: 'yearly', priority: 0.2 },
 ];
 
 export function buildSitemap(input: { base: string; pages?: StaticEntry[]; posts: Array<{ slug: string; updatedAt?: string | null; publishedAt?: string | null }>; now?: Date }): MetadataRoute.Sitemap {

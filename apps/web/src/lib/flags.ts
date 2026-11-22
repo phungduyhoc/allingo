@@ -29,6 +29,8 @@ export const PUBLIC_FLAG_KEYS = [
   'ff.grading.speaking_cjk',
   /** v1.2 – R1 (ADR-0055): năm ra mắt – mọi tài khoản dùng miễn phí toàn bộ tính năng tới `launch_access_ends_at`, không bán gói */
   'ff.billing.launch_access',
+  /** v1.2 – R4: phiên bản app mobile tối thiểu (`app_min_version` trong GET /flags) – web không dùng, giữ cho khớp danh sách API */
+  'ff.app.min_version',
 ] as const;
 export type FlagKey = (typeof PUBLIC_FLAG_KEYS)[number];
 
@@ -54,6 +56,7 @@ export const FLAG_DEFAULTS: Record<FlagKey, boolean> = {
   'ff.catalog.program.jlpt': false,
   'ff.catalog.program.hsk': false,
   'ff.grading.speaking_cjk': false,
+  'ff.app.min_version': false,
 };
 
 export interface PublicFlags {

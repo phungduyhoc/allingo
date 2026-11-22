@@ -18,6 +18,8 @@ import {
   deadLetterSchema,
   invoiceReconciliationSchema,
   isoDateSchema,
+  APP_MIN_VERSION_FLAG,
+  appMinVersionConfigInputSchema,
   LAUNCH_ACCESS_FLAG,
   launchAccessConfigInputSchema,
   ledgerEntrySchema,
@@ -168,6 +170,11 @@ export class BillingAdminController {
     if (p.key === LAUNCH_ACCESS_FLAG && body.rules?.config) {
       const r = launchAccessConfigInputSchema.safeParse(body.rules.config);
       if (!r.success) throw new ValidationFailed({ reason: 'invalid_launch_config', issues: r.error.issues.map((i) => ({ path: ['rules', 'config', ...i.path.map(String)].join('.'), message: i.message, code: i.code })) });
+    }
+    // v1.2 – R4: phiên bản app tối thiểu – semver x.y.z, URL cửa hàng hợp lệ (đọc vẫn khoan dung – parseAppMinVersion)
+    if (p.key === APP_MIN_VERSION_FLAG && body.rules?.config) {
+      const r = appMinVersionConfigInputSchema.safeParse(body.rules.config);
+      if (!r.success) throw new ValidationFailed({ reason: 'invalid_min_version_config', issues: r.error.issues.map((i) => ({ path: ['rules', 'config', ...i.path.map(String)].join('.'), message: i.message, code: i.code })) });
     }
     return this.flags.set(p.key, body, user, meta(req));
   }

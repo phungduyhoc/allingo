@@ -885,10 +885,12 @@
     ],
     "privacyTitle": "Chính sách quyền riêng tư",
     "privacyBody": [
-      "Chúng tôi thu thập email/số điện thoại, tiến độ học, bài làm, ghi âm (khi bạn đồng ý xử lý giọng nói) để cung cấp dịch vụ.",
+      "Chúng tôi thu thập email/số điện thoại, tên hiển thị, tiến độ học, bài làm, bài viết và ghi âm (khi bạn đồng ý xử lý giọng nói) để cung cấp dịch vụ trên web và ứng dụng Allingo (iOS, Android).",
+      "Ứng dụng di động lưu mã đăng nhập trong kho bảo mật của máy (Keychain/Keystore). Khi bạn bật thông báo, chúng tôi lưu mã thông báo đẩy (push token) của thiết bị kèm nền tảng, phiên bản ứng dụng và ngôn ngữ để gửi nhắc học và kết quả chấm; đăng xuất hoặc xoá tài khoản sẽ xoá mã này.",
+      "Ghi âm được gửi tới Microsoft Azure AI Speech để chấm phát âm và chép lời; bài viết, câu trả lời và bản chép lời được gửi tới nhà cung cấp mô hình AI (Google, Anthropic, OpenAI) để chấm điểm và giải thích. Nội dung gửi đi không kèm họ tên, email, số điện thoại hay mã người dùng.",
       "Bài viết và ghi âm được lưu trong kho riêng, chỉ truy cập qua đường dẫn ký có thời hạn, tự xoá sau 90 ngày (Free) hoặc 365 ngày (Pro).",
-      "Nội dung gửi tới mô hình AI không kèm họ tên, email hay số điện thoại.",
-      "Bạn có thể tải xuống hoặc yêu cầu xoá tài khoản trong Cài đặt; việc xoá hoàn tất trong 72 giờ, hồ sơ thanh toán được giữ ở dạng ẩn danh theo quy định.",
+      "Số liệu sử dụng được ghi ở máy chủ với mã người dùng đã băm một chiều, không kèm email hay số điện thoại; cookie phân tích trên web chỉ bật khi bạn đồng ý. Ứng dụng không dùng mã quảng cáo và không theo dõi bạn trên ứng dụng hay website của bên khác.",
+      "Bạn có thể yêu cầu xoá tài khoản trong Cài đặt (web), mục Tài khoản (ứng dụng) hoặc theo hướng dẫn ở trang \"Xoá tài khoản và dữ liệu\". Bạn bị đăng xuất khỏi mọi thiết bị ngay; việc xoá hoàn tất trong 72 giờ; hồ sơ thanh toán được giữ ở dạng ẩn danh theo quy định.",
       "Chúng tôi tuân thủ Nghị định 13/2023/NĐ-CP về bảo vệ dữ liệu cá nhân."
     ],
     "draftPending": "Bản nháp chờ luật sư duyệt",
@@ -914,7 +916,8 @@
       "Bạn có thể rút lại đồng ý bất cứ lúc nào trong Cài đặt; các ghi âm đã có sẽ bị xoá trong 72 giờ.",
       "Việc xử lý tuân theo Nghị định 13/2023/NĐ-CP về bảo vệ dữ liệu cá nhân (dữ liệu sinh trắc học là dữ liệu nhạy cảm)."
     ],
-    "inEffect": "Đang có hiệu lực"
+    "inEffect": "Đang có hiệu lực",
+    "accountDeletionLink": "Xoá tài khoản và dữ liệu"
   },
   "practice": {
     "title": "Luyện theo Part",
@@ -2901,7 +2904,8 @@
       "terms": "Điều khoản",
       "privacy": "Quyền riêng tư",
       "refund": "Hoàn tiền",
-      "voice": "Đồng ý giọng nói"
+      "voice": "Đồng ý giọng nói",
+      "accountDeletion": "Xoá tài khoản"
     },
     "etsTitle": "Tuyên bố không liên kết",
     "etsBody": "TOEIC® là nhãn hiệu đã đăng ký của ETS (Educational Testing Service). Allingo là sản phẩm độc lập, không liên kết, không được ETS tài trợ hay chứng thực. Toàn bộ câu hỏi luyện tập do Allingo tự biên soạn theo định dạng đề công khai; điểm hiển thị là ước tính, không phải điểm chính thức.",
@@ -5568,8 +5572,11 @@
       "submit": "Đăng nhập",
       "failed": "Email hoặc mật khẩu không đúng.",
       "network": "Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.",
-      "noAccount": "Chưa có tài khoản? Đăng ký và chọn gói trên web Allingo.",
-      "register": "Đăng ký trên web"
+      "noAccount": "Chưa có tài khoản? Đăng ký miễn phí trên web Allingo.",
+      "register": "Đăng ký trên web",
+      "forgot": "Quên mật khẩu?",
+      "forgotHint": "Đăng nhập bằng mã gửi qua email trên web Allingo.",
+      "deletionScheduled": "Đã nhận yêu cầu xoá tài khoản. Tài khoản và dữ liệu sẽ bị xoá vĩnh viễn trước {date}."
     },
     "today": {
       "title": "Chào {name}",
@@ -5655,7 +5662,17 @@
       "version": "Phiên bản {version}",
       "launchTitle": "Năm ra mắt – miễn phí đến {date}",
       "launchTitleNoDate": "Năm ra mắt – miễn phí toàn bộ tính năng",
-      "launchDesc": "Bạn đang dùng miễn phí toàn bộ tính năng. Không cần thanh toán trong ứng dụng."
+      "launchDesc": "Bạn đang dùng miễn phí toàn bộ tính năng. Không cần thanh toán trong ứng dụng.",
+      "legalTitle": "Pháp lý & quyền riêng tư",
+      "terms": "Điều khoản sử dụng",
+      "privacy": "Chính sách quyền riêng tư",
+      "deletionInfo": "Xoá tài khoản và dữ liệu",
+      "delete": "Xoá tài khoản",
+      "deleteTitle": "Xoá tài khoản?",
+      "deleteBody": "Bạn sẽ bị đăng xuất khỏi mọi thiết bị ngay. Trong 72 giờ, tài khoản và dữ liệu học (bài viết, ghi âm, ghi chú) bị xoá vĩnh viễn, không khôi phục được.",
+      "deleteConfirm": "Xoá vĩnh viễn",
+      "deleteCancel": "Huỷ",
+      "deleteFailed": "Không gửi được yêu cầu xoá. Kiểm tra mạng rồi thử lại."
     },
     "push": {
       "title": "Thông báo trên điện thoại",
@@ -5668,6 +5685,12 @@
         "no_project": "Bản app này chưa cấu hình thông báo đẩy.",
         "failed": "Chưa bật được thông báo. Kiểm tra mạng rồi thử lại."
       }
+    },
+    "update": {
+      "title": "Cần cập nhật Allingo",
+      "body": "Phiên bản {current} không còn được hỗ trợ. Hãy cập nhật lên {min} trở lên để tiếp tục học.",
+      "cta": "Cập nhật ngay",
+      "retry": "Kiểm tra lại"
     }
   },
   "launch": {
@@ -5737,6 +5760,51 @@
           "a": "Có. Bài làm, lộ trình, từ vựng và thống kê được giữ nguyên khi các gói trả phí bắt đầu."
         }
       }
+    }
+  },
+  "accountDeletion": {
+    "dialog": {
+      "title": "Xoá tài khoản Allingo?",
+      "desc": "Bạn sẽ bị đăng xuất khỏi mọi thiết bị ngay. Trong 72 giờ, tài khoản cùng bài viết, ghi âm, ghi chú và hội thoại với gia sư AI bị xoá vĩnh viễn; hồ sơ thanh toán được giữ ở dạng ẩn danh theo quy định.",
+      "ack": "Tôi hiểu yêu cầu xoá không thể huỷ và dữ liệu không khôi phục được.",
+      "confirm": "Xoá tài khoản",
+      "cancel": "Huỷ",
+      "failed": "Không gửi được yêu cầu xoá. Kiểm tra mạng rồi thử lại."
+    },
+    "action": {
+      "cardTitle": "Xoá tài khoản",
+      "cardDesc": "Xoá vĩnh viễn tài khoản và dữ liệu học của bạn – hoàn tất trong 72 giờ.",
+      "button": "Xoá tài khoản",
+      "learnMore": "Dữ liệu nào bị xoá?",
+      "signInPrompt": "Đăng nhập để gửi yêu cầu xoá tài khoản ngay trên web.",
+      "signIn": "Đăng nhập",
+      "scheduledTitle": "Đã nhận yêu cầu xoá tài khoản",
+      "scheduledDesc": "Bạn đã được đăng xuất khỏi mọi thiết bị. Tài khoản và dữ liệu sẽ bị xoá vĩnh viễn trước {date}."
+    },
+    "page": {
+      "title": "Xoá tài khoản và dữ liệu",
+      "intro": "Bạn có thể xoá tài khoản Allingo cùng dữ liệu cá nhân bất cứ lúc nào, trên web hoặc trong ứng dụng iOS/Android, không cần cài lại ứng dụng.",
+      "howTitle": "Cách yêu cầu xoá",
+      "how": [
+        "Trong ứng dụng Allingo: mở mục Tài khoản → Xoá tài khoản → xác nhận.",
+        "Trên web: đăng nhập → Cài đặt → Xoá tài khoản, hoặc dùng nút ở cuối trang này.",
+        "Không đăng nhập được: gửi yêu cầu qua trang Liên hệ kèm email đã đăng ký – chúng tôi xác minh chủ tài khoản rồi thực hiện."
+      ],
+      "deletedTitle": "Dữ liệu bị xoá",
+      "deleted": [
+        "Hồ sơ: email, số điện thoại, tên hiển thị, ảnh đại diện, liên kết đăng nhập Google/Apple, mật khẩu, phiên đăng nhập.",
+        "Bài viết, bản ghi âm, ảnh đã tải lên, ghi chú, hội thoại với gia sư AI và các đồng ý đã ghi nhận.",
+        "Đăng ký thông báo (push token của ứng dụng, Web Push) và liên kết lịch."
+      ],
+      "keptTitle": "Dữ liệu được giữ lại ở dạng ẩn danh",
+      "kept": [
+        "Hồ sơ thanh toán, hoá đơn và sổ credit – giữ theo quy định kế toán, thuế, gắn với mã đã ẩn danh (không còn email, tên).",
+        "Kết quả làm bài trắc nghiệm dưới mã đã ẩn danh, chỉ dùng thống kê chất lượng đề – không liên kết được với bạn."
+      ],
+      "timelineTitle": "Thời gian xử lý",
+      "timeline": "Ngay khi gửi yêu cầu, bạn bị đăng xuất khỏi mọi thiết bị. Việc xoá hoàn tất trong 72 giờ và bạn nhận email xác nhận. Sau khi gửi, yêu cầu không huỷ được.",
+      "contact": "Liên hệ hỗ trợ",
+      "privacy": "Chính sách quyền riêng tư"
     }
   }
 }

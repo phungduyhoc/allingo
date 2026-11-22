@@ -885,11 +885,13 @@
     ],
     "privacyTitle": "Privacy Policy",
     "privacyBody": [
-      "We collect your email/phone, study progress, answers and recordings (when you consent to voice processing) to provide the service.",
+      "We collect your email/phone, display name, study progress, answers, essays and recordings (when you consent to voice processing) to provide the service on the web and in the Allingo app (iOS, Android).",
+      "The mobile app keeps your sign-in token in the device’s secure storage (Keychain/Keystore). When you turn on notifications we store the device push token with its platform, app version and language to send study reminders and grading results; signing out or deleting your account removes it.",
+      "Recordings are sent to Microsoft Azure AI Speech for pronunciation scoring and transcription; essays, answers and transcripts are sent to AI model providers (Google, Anthropic, OpenAI) for grading and explanations. What we send never includes your name, email, phone number or user ID.",
       "Essays and recordings are stored in a private bucket, accessed only via short-lived signed URLs, and deleted after 90 days (Free) or 365 days (Pro).",
-      "Content sent to AI models never includes your name, email or phone number.",
-      "You can request account deletion in Settings; deletion completes within 72 hours, and billing records are retained in anonymized form as required by law.",
-      "We comply with Vietnam's Decree 13/2023/ND-CP on personal data protection."
+      "Usage analytics are recorded on our servers with a one-way hashed user ID, without your email or phone number; analytics cookies on the web are only enabled with your consent. The app uses no advertising ID and does not track you across other companies’ apps or websites.",
+      "You can request account deletion in Settings (web), Account (app) or by following the \"Delete your account and data\" page. You are signed out of every device immediately; deletion completes within 72 hours, and billing records are retained in anonymized form as required by law.",
+      "We comply with Vietnam’s Decree 13/2023/ND-CP on personal data protection."
     ],
     "draftPending": "Draft pending legal review",
     "draftPendingDesc": "This text is being reviewed by counsel and may change before Allingo's public launch.",
@@ -914,7 +916,8 @@
       "You can withdraw consent at any time in Settings; existing recordings are deleted within 72 hours.",
       "Processing follows Decree 13/2023/ND-CP on personal data protection (biometric data is sensitive data)."
     ],
-    "inEffect": "In effect"
+    "inEffect": "In effect",
+    "accountDeletionLink": "Delete your account and data"
   },
   "practice": {
     "title": "Practice by Part",
@@ -2901,7 +2904,8 @@
       "terms": "Terms",
       "privacy": "Privacy",
       "refund": "Refunds",
-      "voice": "Voice consent"
+      "voice": "Voice consent",
+      "accountDeletion": "Delete account"
     },
     "etsTitle": "No affiliation",
     "etsBody": "TOEIC® is a registered trademark of ETS (Educational Testing Service). Allingo is an independent product and is not affiliated with, sponsored or endorsed by ETS. All practice items are written by Allingo in the publicly known test format; scores shown are estimates, not official scores.",
@@ -5568,8 +5572,11 @@
       "submit": "Sign in",
       "failed": "Incorrect email or password.",
       "network": "Could not reach the server. Check your connection and try again.",
-      "noAccount": "No account yet? Sign up and choose a plan on the Allingo website.",
-      "register": "Sign up on the web"
+      "noAccount": "No account yet? Sign up for free on the Allingo website.",
+      "register": "Sign up on the web",
+      "forgot": "Forgot password?",
+      "forgotHint": "Sign in with a code sent to your email on the Allingo website.",
+      "deletionScheduled": "Account deletion requested. Your account and data will be permanently deleted before {date}."
     },
     "today": {
       "title": "Hi {name}",
@@ -5655,7 +5662,17 @@
       "version": "Version {version}",
       "launchTitle": "Launch year – free until {date}",
       "launchTitleNoDate": "Launch year – all features free",
-      "launchDesc": "You have every feature for free. No payment is needed in the app."
+      "launchDesc": "You have every feature for free. No payment is needed in the app.",
+      "legalTitle": "Legal & privacy",
+      "terms": "Terms of use",
+      "privacy": "Privacy policy",
+      "deletionInfo": "Delete your account and data",
+      "delete": "Delete account",
+      "deleteTitle": "Delete account?",
+      "deleteBody": "You will be signed out of every device right away. Within 72 hours your account and study data (essays, recordings, notes) are permanently deleted and cannot be recovered.",
+      "deleteConfirm": "Delete permanently",
+      "deleteCancel": "Cancel",
+      "deleteFailed": "Could not send the deletion request. Check your connection and try again."
     },
     "push": {
       "title": "Phone notifications",
@@ -5668,6 +5685,12 @@
         "no_project": "Push notifications are not configured in this app build.",
         "failed": "Could not turn on notifications. Check your connection and try again."
       }
+    },
+    "update": {
+      "title": "Please update Allingo",
+      "body": "Version {current} is no longer supported. Update to {min} or later to keep studying.",
+      "cta": "Update now",
+      "retry": "Check again"
     }
   },
   "launch": {
@@ -5737,6 +5760,51 @@
           "a": "Yes. Your attempts, study plan, vocabulary and stats stay as they are when paid plans start."
         }
       }
+    }
+  },
+  "accountDeletion": {
+    "dialog": {
+      "title": "Delete your Allingo account?",
+      "desc": "You will be signed out of every device right away. Within 72 hours your account, essays, recordings, notes and AI tutor chats are permanently deleted; billing records are kept in anonymized form as required by law.",
+      "ack": "I understand the request cannot be cancelled and my data cannot be recovered.",
+      "confirm": "Delete account",
+      "cancel": "Cancel",
+      "failed": "Could not send the deletion request. Check your connection and try again."
+    },
+    "action": {
+      "cardTitle": "Delete account",
+      "cardDesc": "Permanently delete your account and study data – completed within 72 hours.",
+      "button": "Delete account",
+      "learnMore": "What gets deleted?",
+      "signInPrompt": "Sign in to request account deletion right here on the web.",
+      "signIn": "Sign in",
+      "scheduledTitle": "Account deletion requested",
+      "scheduledDesc": "You have been signed out of every device. Your account and data will be permanently deleted before {date}."
+    },
+    "page": {
+      "title": "Delete your account and data",
+      "intro": "You can delete your Allingo account and personal data at any time, on the web or in the iOS/Android app – no need to reinstall the app.",
+      "howTitle": "How to request deletion",
+      "how": [
+        "In the Allingo app: open Account → Delete account → confirm.",
+        "On the web: sign in → Settings → Delete account, or use the button at the bottom of this page.",
+        "Can’t sign in: send a request through the Contact page with your registered email – we verify ownership and then delete the account."
+      ],
+      "deletedTitle": "What gets deleted",
+      "deleted": [
+        "Profile: email, phone number, display name, avatar, Google/Apple sign-in links, password and sessions.",
+        "Essays, recordings, uploaded photos, notes, AI tutor chats and recorded consents.",
+        "Notification registrations (app push tokens, Web Push) and calendar links."
+      ],
+      "keptTitle": "What is kept in anonymized form",
+      "kept": [
+        "Payment records, invoices and the credit ledger – kept for accounting and tax rules, tied to an anonymized ID (no email or name).",
+        "Multiple-choice test results under an anonymized ID, used only for question-quality statistics – they cannot be linked back to you."
+      ],
+      "timelineTitle": "Timeline",
+      "timeline": "As soon as you submit the request you are signed out of every device. Deletion completes within 72 hours and you receive a confirmation email. Once submitted, the request cannot be cancelled.",
+      "contact": "Contact support",
+      "privacy": "Privacy policy"
     }
   }
 }

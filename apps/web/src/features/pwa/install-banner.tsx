@@ -18,8 +18,10 @@ import {
 /**
  * Gợi ý cài PWA sau 2 lần truy cập: Chrome/Edge/Android → nút "Cài đặt" (beforeinstallprompt.prompt()); iOS Safari →
  * hướng dẫn Chia sẻ → "Thêm vào MH chính". "Để sau" ẩn 14 ngày. Không tự hỏi quyền thông báo ở đây.
+ * v1.2 – R4: hiện cả trên trang marketing (`placement = marketing` – không có thanh điều hướng dưới nên sát đáy màn hình); đếm lượt
+ * và "Để sau" dùng chung với khu học; đang chạy như app đã cài (display-mode standalone) → không hiện.
  */
-export function InstallBanner() {
+export function InstallBanner({ placement = 'app' }: { placement?: 'app' | 'marketing' }) {
   const t = useTranslations('pwa');
   const prompt = React.useSyncExternalStore(
     installStore.subscribe,
@@ -58,9 +60,10 @@ export function InstallBanner() {
   return (
     <section
       aria-label={mode === 'ios' ? t('iosTitle') : t('installTitle')}
-      className="fixed inset-x-3 bottom-20 z-40 mx-auto flex max-w-md items-start gap-3 rounded-xl border border-border bg-card p-3 shadow-xl md:right-4 md:bottom-4 md:left-auto md:mx-0"
+      className={`fixed inset-x-3 ${placement === 'app' ? 'bottom-20' : 'bottom-4'} z-40 mx-auto flex max-w-md items-start gap-3 rounded-xl border border-border bg-card p-3 shadow-xl md:right-4 md:bottom-4 md:left-auto md:mx-0`}
       data-testid="install-banner"
       data-mode={mode}
+      data-placement={placement}
     >
       <LogoMark className="size-10 shrink-0" />
       <div className="min-w-0 flex-1 text-sm">

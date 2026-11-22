@@ -6,10 +6,11 @@
     "version": "1.0.0",
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
+    "icon": "./assets/icon.png",
     "ios": {
       "bundleIdentifier": "vn.allingo.app",
       "buildNumber": "1",
-      "supportsTablet": true,
+      "supportsTablet": false,
       "infoPlist": {
         "NSMicrophoneUsageDescription": "Allingo dùng micro để ghi âm bài Speaking và luyện phát âm khi bạn bấm ghi âm."
       }
@@ -17,11 +18,30 @@
     "android": {
       "package": "vn.allingo.app",
       "versionCode": 1,
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon-foreground.png",
+        "backgroundImage": "./assets/adaptive-icon-background.png",
+        "monochromeImage": "./assets/adaptive-icon-monochrome.png",
+        "backgroundColor": "#0B1F4B"
+      },
       "permissions": ["RECORD_AUDIO"]
     },
     "plugins": [
       "expo-router",
       "expo-secure-store",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 160,
+          "resizeMode": "contain",
+          "backgroundColor": "#F6F7FB",
+          "dark": {
+            "image": "./assets/splash-icon.png",
+            "backgroundColor": "#0A1026"
+          }
+        }
+      ],
       [
         "expo-audio",
         {
@@ -31,6 +51,7 @@
       [
         "expo-notifications",
         {
+          "icon": "./assets/notification-icon.png",
           "color": "#0B1F4B",
           "defaultChannel": "default"
         }
@@ -39,10 +60,7 @@
     ],
     "extra": {
       "apiUrl": "http://10.0.2.2:4000/v1",
-      "webUrl": "https://allingo.vn",
-      "eas": {
-        "projectId": ""
-      }
+      "webUrl": "http://10.0.2.2:3000"
     }
   }
 }

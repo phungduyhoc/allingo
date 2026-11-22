@@ -52,6 +52,8 @@ export const PUBLIC_FLAG_KEYS = [
   'ff.grading.speaking_cjk',
   /** v1.2 – R1: năm ra mắt – mọi tài khoản dùng Pro miễn phí tới `ends_at` (GET /flags: true chỉ khi cờ bật VÀ chưa qua ends_at) */
   'ff.billing.launch_access',
+  /** v1.2 – R4: phiên bản app mobile tối thiểu – bật → GET /flags kèm `app_min_version` từ rules.config {ios, android, message?…} */
+  'ff.app.min_version',
 ] as const;
 
 /**
@@ -75,6 +77,8 @@ export const FLAG_FALLBACKS: Record<string, boolean> = {
   'ff.catalog.program.jlpt': true,
   'ff.catalog.program.hsk': true,
   'ff.grading.speaking_cjk': true,
+  // v1.2 – R4: chưa có dòng cờ (DB chưa seed) → không buộc cập nhật app
+  'ff.app.min_version': false,
 };
 
 /**

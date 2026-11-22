@@ -22,3 +22,4 @@ export * from './lessons.js';
 export * from './admin-plans.js';
 export * from './b2b.js';
 export * from './voice.js';
+export * from './app-version.js';

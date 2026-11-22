@@ -33,6 +33,7 @@ import { FeatureGate } from '@/features/flags/flags-provider';
 import { useProgram } from '@/features/program/program-context';
 import { programDef } from '@allingo/schemas/program/registry';
 import { ProgramSwitcher } from '@/features/program/program-switcher';
+import { DeleteAccountCard } from '@/features/account/account-deletion';
 
 const LOCALES: Locale[] = ['vi', 'en', 'ja', 'ko', 'th'];
 const WEB_LOCALES = routing.locales as readonly string[];
@@ -199,6 +200,9 @@ export function SettingsPage() {
             </Button>
           </CardContent>
         </Card>
+
+        {/* v1.2 – R4: tự xoá tài khoản (DELETE /me – hoàn tất trong 72 giờ; App Store/Google Play yêu cầu) */}
+        <DeleteAccountCard />
       </div>
     </div>
   );

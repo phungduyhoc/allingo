@@ -6,7 +6,8 @@ import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { WEB_URL } from '@/config';
 import { configureForegroundPush, pushTargetRoute } from '@/push';
-import { SessionProvider } from '@/session';
+import { MinVersionGate } from '@/app-version';
+import { SessionProvider, useSession } from '@/session';
 
 configureForegroundPush();
 
@@ -27,6 +28,16 @@ function usePushNavigation() {
   }, []);
 }
 
+/** v1.2 – R4: phiên bản app thấp hơn `ff.app.min_version` → màn "Cần cập nhật" thay toàn bộ điều hướng */
+function GatedStack() {
+  const { api, locale } = useSession();
+  return (
+    <MinVersionGate api={api} locale={locale}>
+      <Stack screenOptions={{ headerShown: false }} />
+    </MinVersionGate>
+  );
+}
+
 /** Gốc app: phiên (token bearer, API, i18n, hàng đợi ngoại tuyến) + điều hướng ngăn xếp + điều hướng từ thông báo */
 export default function RootLayout() {
   usePushNavigation();
@@ -34,7 +45,7 @@ export default function RootLayout() {
     <SafeAreaProvider>
       <SessionProvider>
         <StatusBar style="dark" />
-        <Stack screenOptions={{ headerShown: false }} />
+        <GatedStack />
       </SessionProvider>
     </SafeAreaProvider>
   );

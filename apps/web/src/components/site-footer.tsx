@@ -18,6 +18,8 @@ const LINKS = [
   ['/legal/privacy', 'privacy'],
   ['/legal/refund', 'refund'],
   ['/legal/voice-consent', 'voice'],
+  // v1.2 – R4: trang công khai xoá tài khoản (URL khai báo ở Google Play/App Store)
+  ['/legal/account-deletion', 'accountDeletion'],
 ] as const;
 
 export function SiteFooter() {

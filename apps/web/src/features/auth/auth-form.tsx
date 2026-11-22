@@ -38,7 +38,11 @@ export function AuthForm({ mode }: { mode: Mode }) {
   const [values, setValues] = React.useState({ email: '', password: '', display_name: '' });
   const [acceptTerms, setAcceptTerms] = React.useState(false);
   const [marketing, setMarketing] = React.useState(false);
-  const [useOtp, setUseOtp] = React.useState(false);
+  // v1.2 – R4: `?method=otp` (nút "Quên mật khẩu?" của app mobile – hệ thống chưa có đặt lại mật khẩu) → mở sẵn đăng nhập bằng mã email
+  const otpFromQuery = useClientValue(() => new URLSearchParams(window.location.search).get('method') === 'otp', false);
+  const [otpChoice, setOtpChoice] = React.useState<boolean | null>(null);
+  const useOtp = otpChoice ?? otpFromQuery;
+  const setUseOtp = (fn: (v: boolean) => boolean) => setOtpChoice(fn(useOtp));
   const [fieldErrors, setFieldErrors] = React.useState<Record<string, string>>({});
   const [formError, setFormError] = React.useState<string | null>(null);
   const hasGuest = useClientValue(() => !!getGuestToken(), false);
