@@ -134,12 +134,13 @@ send_mail() {
 }
 
 # curl tới Caddy trên chính máy này theo tên host thật (kiểm cả TLS + định tuyến); CA nội bộ (dry run) → -k
-# site_curl <host con> <đường dẫn> <tệp body> → in mã HTTP
+# site_curl <host con> <đường dẫn> <tệp body> → in mã HTTP. Cổng: SMOKE_HTTPS_PORT (compose.env, mặc định 443; Windows Server/WSL:
+# Caddy trong compose chỉ định tuyến nội bộ trên 127.0.0.1:9443 – ADR-0057)
 site_curl() {
   local host="$1.$DOMAIN" path="$2" out="$3"
-  local args=(-sS --max-time 20 --resolve "$host:443:127.0.0.1" -o "$out" -w '%{http_code}')
+  local args=(-sS --max-time 20 --resolve "$host:$SMOKE_HTTPS_PORT:127.0.0.1" -o "$out" -w '%{http_code}')
   [ "$CADDY_TLS_MODE" = "internal" ] && args+=(-k)
-  curl "${args[@]}" "https://$host$path" || true
+  curl "${args[@]}" "https://$host:$SMOKE_HTTPS_PORT$path" || true
 }
 
 # ------------------------------------------------------------------ khởi tạo (cần env/compose.env)
@@ -151,6 +152,7 @@ if [ -n "${LIB_NO_COMPOSE:-}" ]; then return 0; fi
 PROJECT="$(compose_env COMPOSE_PROJECT_NAME allingo)"
 DOMAIN="$(compose_env DOMAIN)"
 CADDY_TLS_MODE="$(compose_env CADDY_TLS)"
+SMOKE_HTTPS_PORT="$(compose_env SMOKE_HTTPS_PORT 443)"
 mkdir -p "$STATE_DIR" "$BACKUP_DIR"
 
 # Tag image đang chạy (deploy.sh ghi); IMAGE_TAG trong môi trường thắng

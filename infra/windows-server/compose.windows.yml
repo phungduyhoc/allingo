@@ -1,0 +1,58 @@
+# =============================================================================
+# Override của infra/vps/compose.prod.yml cho Windows Server 2022 + WSL2 (ADR-0057). lib.sh nạp qua env/compose.env:
+#   COMPOSE_EXTRA_FILES=../windows-server/compose.windows.yml        (Deploy-AllingoFirst.ps1 tự đặt)
+# Đường dẫn tương đối tính theo thư mục dự án = /opt/allingo/infra/vps.
+#
+# - Cửa vào Internet là Caddy cho Windows (Caddyfile.windows): api/web/cms/Garage publish cổng trên ${ALLINGO_BIND} (mặc định
+#   0.0.0.0) của WSL. WSL trên Server 2022 chỉ có NAT → chỉ máy Windows tới được các cổng này (Windows Firewall chỉ mở 80/443).
+#   Đổi cổng bằng ALLINGO_*_PORT trong env/compose.env (chạy thử -TestMode dùng cổng 1xxxx để không đụng máy dev).
+# - Caddy trong compose KHÔNG mở 80/443 nữa: chỉ còn là bộ định tuyến NỘI BỘ – alias app./api./cms./s3.<DOMAIN> trong mạng `edge`
+#   (CADDY_TLS=internal) để container gọi https://s3.<DOMAIN> (S3_ENDPOINT = host ký SigV4 của URL gửi trình duyệt) như trên VPS,
+#   không vòng qua Cloudflare/Windows. 127.0.0.1:${ALLINGO_INTERNAL_HTTPS_PORT} cho kiểm khói của deploy.sh/healthwatch.sh
+#   (SMOKE_HTTPS_PORT).
+# - Container Node tin CA nội bộ của Caddy trong compose: deploy.sh chép root CA ra state/caddy-root.crt khi CADDY_TLS=internal
+#   (Deploy-AllingoFirst.ps1 tạo sẵn tệp rỗng trước lần chạy đầu để Docker không tạo thư mục thay tệp).
+# =============================================================================
+x-trust-caddy-ca: &trust-caddy-ca
+  NODE_EXTRA_CA_CERTS: /etc/ssl/caddy-root.crt
+
+x-caddy-ca-volume: &caddy-ca-volume ./state/caddy-root.crt:/etc/ssl/caddy-root.crt:ro
+
+services:
+  caddy:
+    ports: !override
+      - '127.0.0.1:${ALLINGO_INTERNAL_HTTPS_PORT:-9443}:443'
+
+  api:
+    environment: *trust-caddy-ca
+    volumes: [*caddy-ca-volume]
+    ports: ['${ALLINGO_BIND:-0.0.0.0}:${ALLINGO_API_PORT:-4000}:4000']
+  worker:
+    environment: *trust-caddy-ca
+    volumes: [*caddy-ca-volume]
+  web:
+    environment: *trust-caddy-ca
+    volumes: [*caddy-ca-volume]
+    ports: ['${ALLINGO_BIND:-0.0.0.0}:${ALLINGO_WEB_PORT:-3000}:3000']
+  cms:
+    environment: *trust-caddy-ca
+    volumes: [*caddy-ca-volume]
+    ports: ['${ALLINGO_BIND:-0.0.0.0}:${ALLINGO_CMS_PORT:-3001}:3001']
+
+  # Mạng `data` là internal (không publish được cổng) → Garage gắn thêm `edge` để Caddy cho Windows tới S3 API (3900) và website
+  # endpoint đọc công khai media (3902)
+  garage:
+    ports:
+      - '${ALLINGO_BIND:-0.0.0.0}:${ALLINGO_S3_PORT:-3900}:3900'
+      - '${ALLINGO_BIND:-0.0.0.0}:${ALLINGO_S3WEB_PORT:-3902}:3902'
+    networks: [data, edge]
+
+  opscheck:
+    environment: *trust-caddy-ca
+    volumes: [*caddy-ca-volume]
+  seedmedia:
+    environment: *trust-caddy-ca
+    volumes: [*caddy-ca-volume]
+  tools:
+    environment: *trust-caddy-ca
+    volumes: [*caddy-ca-volume]

@@ -2,6 +2,8 @@
 # Deploy production lên MỘT VPS (ADR-0056) – Docker Compose trong infra/vps. Runbook: docs/runbooks/deploy-vps.md
 #
 # Trigger: push tag v* | workflow_dispatch (tag/ref, skip_build để deploy lại/rollback image đã có, with_seed)
+#          | workflow_call (release-windows-server.yml: build_only – chỉ build image cho bộ Windows Server, ADR-0057)
+# Production là Windows Server (ADR-0057): đặt repo variable DEPLOY_TARGET=windows-server → job deploy SSH lên VPS bị bỏ qua.
 #
 #   resolve (sha) ─► build (api, web -vps, cms, tools → GHCR, tag sha-<commit>) ─► deploy (SSH: chép infra/vps → deploy.sh)
 #
@@ -40,6 +42,24 @@ on:
         description: 'Chạy seed core (idempotent – bản phát hành có cờ/prompt mới)'
         type: boolean
         default: false
+  # release-windows-server.yml gọi lại để build image (ADR-0057) – build_only: không deploy lên VPS
+  workflow_call:
+    inputs:
+      tag:
+        description: 'Tag git / ref cần build'
+        type: string
+        required: true
+      build_only:
+        description: 'Chỉ build + push image, bỏ job deploy SSH'
+        type: boolean
+        default: true
+    outputs:
+      sha:
+        description: 'Commit đã build'
+        value: ${{ jobs.resolve.outputs.sha }}
+      image_tag:
+        description: 'Tag image sha-<commit>'
+        value: ${{ jobs.resolve.outputs.image_tag }}
 
 concurrency:
   group: deploy-vps
@@ -51,6 +71,9 @@ permissions:
 jobs:
   resolve:
     name: Xác định commit
+    # Tag v* khi production là Windows Server (DEPLOY_TARGET=windows-server): release-windows-server.yml gọi lại workflow này
+    # (build_only) → lượt chạy push trực tiếp bỏ qua để image không bị build hai lần
+    if: ${{ inputs.build_only || github.event_name != 'push' || vars.DEPLOY_TARGET != 'windows-server' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
@@ -205,10 +228,12 @@ jobs:
   # Deploy qua SSH: chép bộ triển khai (infra/vps + rule/dashboard observability) rồi chạy deploy.sh trên VPS.
   # env/ và state/ trên VPS không bị ghi đè (tar chỉ chứa tệp đã commit; *.env bị .gitignore).
   # ---------------------------------------------------------------------------
+  # Không chạy khi được gọi để chỉ build (build_only) hoặc khi production là Windows Server (repo variable
+  # DEPLOY_TARGET=windows-server – ADR-0057: image vẫn build/push, bộ Windows do release-windows-server.yml dựng)
   deploy:
     name: Deploy lên VPS
     needs: [resolve, build]
-    if: ${{ always() && needs.resolve.result == 'success' && (needs.build.result == 'success' || needs.build.result == 'skipped') }}
+    if: ${{ always() && !inputs.build_only && vars.DEPLOY_TARGET != 'windows-server' && needs.resolve.result == 'success' && (needs.build.result == 'success' || needs.build.result == 'skipped') }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     environment: production-vps

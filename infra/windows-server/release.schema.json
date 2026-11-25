@@ -1,0 +1,87 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/phungduyhoc/allingo/infra/windows-server/release.schema.json",
+  "title": "Allingo – release.json của bộ triển khai Windows Server (ADR-0057)",
+  "description": "build-kit.sh sinh từ release.base.json + tham số CI; Test-AllingoRelease (AllingoCommon.psm1) kiểm cùng các ràng buộc này.",
+  "type": "object",
+  "required": ["schema_version", "version", "git_tag", "repository", "images", "requirements", "ubuntu_rootfs", "caddy", "docker"],
+  "properties": {
+    "schema_version": { "const": 1 },
+    "product": { "const": "allingo" },
+    "version": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+(-[0-9A-Za-z.-]+)?$" },
+    "git_tag": { "type": "string", "minLength": 1 },
+    "git_commit": { "type": ["string", "null"], "pattern": "^[0-9a-f]{40}$", "description": "null khi dựng từ thư mục làm việc (--worktree)" },
+    "repository": { "type": "string", "pattern": "^https://github\\.com/[^/]+/[^/]+$" },
+    "built_at": { "type": "string", "description": "thời gian commit (ISO 8601) – giữ zip xác định" },
+    "images": {
+      "type": "object",
+      "required": ["prefix", "tag", "api", "web", "cms", "tools"],
+      "properties": {
+        "prefix": { "type": "string", "pattern": "^[a-z0-9.-]+(:[0-9]+)?(/[a-z0-9._-]+)+$" },
+        "tag": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$" },
+        "web_suffix": { "type": "string", "description": "hậu tố tag image web trên GHCR (-vps)" },
+        "web_domain": { "type": "string", "description": "DOMAIN mà image web -vps được build cho; khác DOMAIN máy chủ → build web trên máy" },
+        "api": { "$ref": "#/$defs/image" },
+        "web": { "$ref": "#/$defs/image" },
+        "cms": { "$ref": "#/$defs/image" },
+        "tools": { "$ref": "#/$defs/image" }
+      }
+    },
+    "requirements": {
+      "type": "object",
+      "required": ["min_wsl_version"],
+      "properties": {
+        "windows_build": { "type": "integer" },
+        "min_wsl_version": { "type": "string", "pattern": "^[0-9]+(\\.[0-9]+){1,3}$" },
+        "tested_wsl_version": { "type": "string" },
+        "min_ram_gb": { "type": "integer" },
+        "recommended_ram_gb": { "type": "integer" },
+        "min_free_disk_gb": { "type": "integer" }
+      }
+    },
+    "wsl": {
+      "type": "object",
+      "properties": { "msi": { "$ref": "#/$defs/download", "description": "dự phòng khi wsl --update lỗi" } }
+    },
+    "ubuntu_rootfs": {
+      "allOf": [{ "$ref": "#/$defs/download" }],
+      "properties": {
+        "release": { "type": "string" },
+        "fallback": { "type": "array", "items": { "$ref": "#/$defs/download" } }
+      }
+    },
+    "caddy": {
+      "allOf": [{ "$ref": "#/$defs/download" }],
+      "required": ["version"],
+      "properties": { "version": { "type": "string" } }
+    },
+    "docker": {
+      "type": "object",
+      "required": ["apt_url", "gpg_fingerprint"],
+      "properties": {
+        "apt_url": { "type": "string", "pattern": "^https://" },
+        "gpg_fingerprint": { "type": "string", "pattern": "^[0-9A-F]{40}$" },
+        "channel": { "type": "string" }
+      }
+    }
+  },
+  "$defs": {
+    "image": {
+      "type": "object",
+      "required": ["ref"],
+      "properties": {
+        "ref": { "type": "string", "pattern": "^[a-z0-9.-]+(:[0-9]+)?(/[a-z0-9._-]+)+:[A-Za-z0-9._-]+$" },
+        "digest": { "type": ["string", "null"], "pattern": "^sha256:[0-9a-f]{64}$" }
+      }
+    },
+    "download": {
+      "type": "object",
+      "required": ["url", "sha256"],
+      "properties": {
+        "url": { "type": "string", "pattern": "^https://" },
+        "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "version": { "type": "string" }
+      }
+    }
+  }
+}

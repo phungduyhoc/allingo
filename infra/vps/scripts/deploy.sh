@@ -132,9 +132,9 @@ smoke() {
     return 1
   }
   rm -f "$body"
-  local apex=(-sS --max-time 10 --resolve "$DOMAIN:443:127.0.0.1" -o /dev/null -w '%{http_code} %{redirect_url}')
+  local apex=(-sS --max-time 10 --resolve "$DOMAIN:$SMOKE_HTTPS_PORT:127.0.0.1" -o /dev/null -w '%{http_code} %{redirect_url}')
   [ "$CADDY_TLS_MODE" = "internal" ] && apex+=(-k)
-  log "Smoke OK: api ready (db, redis), app /vi 200, cms /admin/login 200; $DOMAIN → $(curl "${apex[@]}" "https://$DOMAIN/" || true)"
+  log "Smoke OK: api ready (db, redis), app /vi 200, cms /admin/login 200; $DOMAIN → $(curl "${apex[@]}" "https://$DOMAIN:$SMOKE_HTTPS_PORT/" || true)"
 }
 
 if ! smoke; then
