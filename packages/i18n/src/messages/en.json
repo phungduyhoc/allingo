@@ -79,7 +79,8 @@
     "security": "Security",
     "feedback": "Feedback",
     "contentAdmin": "Content admin",
-    "org": "Organization"
+    "org": "Organization",
+    "download": "Get the app"
   },
   "landing": {
     "heroTitle": "Languages for everyone",
@@ -744,7 +745,10 @@
     "orgLink": "Schools & centers",
     "integrationsTitle": "Integrations",
     "integrationsDesc": "Sync your study schedule with Google Calendar.",
-    "integrationsLink": "Manage integrations"
+    "integrationsLink": "Manage integrations",
+    "appsTitle": "Allingo apps",
+    "appsDesc": "Install Allingo on your computer, Android phone or iPhone/iPad – same account, same progress.",
+    "appsLink": "Get the app"
   },
   "errors": {
     "title": "Something went wrong",
@@ -1227,7 +1231,8 @@
     "later": "Later",
     "iosTitle": "Add Allingo to your Home Screen",
     "iosDesc": "In Safari: tap the Share button, then choose “Add to Home Screen”.",
-    "dismiss": "Dismiss"
+    "dismiss": "Dismiss",
+    "moreOptions": "Other ways to install"
   },
   "push": {
     "study_reminder": {
@@ -2905,7 +2910,8 @@
       "privacy": "Privacy",
       "refund": "Refunds",
       "voice": "Voice consent",
-      "accountDeletion": "Delete account"
+      "accountDeletion": "Delete account",
+      "download": "Get the app"
     },
     "etsTitle": "No affiliation",
     "etsBody": "TOEIC® is a registered trademark of ETS (Educational Testing Service). Allingo is an independent product and is not affiliated with, sponsored or endorsed by ETS. All practice items are written by Allingo in the publicly known test format; scores shown are estimates, not official scores.",
@@ -5805,6 +5811,112 @@
       "timeline": "As soon as you submit the request you are signed out of every device. Deletion completes within 72 hours and you receive a confirmation email. Once submitted, the request cannot be cancelled.",
       "contact": "Contact support",
       "privacy": "Privacy policy"
+    }
+  },
+  "download": {
+    "metaTitle": "Download the Allingo app – Windows, macOS, Android, iPhone",
+    "metaDescription": "Install Allingo for free on Windows/macOS computers, Android phones and iPhone/iPad. The app updates itself and shares your account and progress with the web version.",
+    "title": "Download the Allingo app",
+    "lead": "Prepare for your exam on any device: install Allingo on your computer, Android phone or iPhone/iPad. The app is free and shares your account and progress with the web version.",
+    "detected": "Your device: {platform}. The best way to install is shown first.",
+    "detectedUnknown": "We couldn’t recognise your device – pick the option that suits you below.",
+    "recommended": "Best for your device",
+    "newTab": "(opens in a new tab)",
+    "platform": {
+      "windows": "Windows",
+      "macos": "macOS",
+      "android": "Android",
+      "ios": "iPhone/iPad",
+      "linux": "Linux",
+      "other": "Other"
+    },
+    "standalone": {
+      "title": "You’re using the Allingo app",
+      "desc": "Allingo is installed on this device and updates itself – there’s nothing to download again. Happy studying!",
+      "cta": "Continue studying"
+    },
+    "pwa": {
+      "install": "Install the app",
+      "installed": "Allingo is installed. Open it from the Start menu, Dock/Launchpad or your home screen.",
+      "installedHere": "Allingo is already installed on this device."
+    },
+    "desktop": {
+      "title": "Install on your computer (Windows/macOS)",
+      "desc": "Allingo runs in its own window, has an icon on your desktop/Dock and sends study reminders.",
+      "autoUpdate": "The app updates itself whenever there’s a new version of Allingo – no need to download or reinstall.",
+      "manualTitle": "Install from your browser",
+      "manualAltTitle": "Or install manually",
+      "yourBrowser": "Your browser",
+      "firefox": "Firefox can’t install web apps yet. Open this page in Microsoft Edge, Google Chrome or Safari.",
+      "edge": {
+        "name": "Microsoft Edge",
+        "steps": [
+          "Click the … (Settings and more) button in the top-right corner.",
+          "Choose Apps → Install this site as an app.",
+          "Click Install. Allingo appears in the Start menu and can be pinned to the taskbar."
+        ]
+      },
+      "chrome": {
+        "name": "Google Chrome",
+        "steps": [
+          "Click the install icon at the end of the address bar (or open the ⋮ menu).",
+          "Choose Cast, save and share → Install page as app.",
+          "Click Install."
+        ]
+      },
+      "safari": {
+        "name": "Safari on macOS",
+        "steps": [
+          "Open this page in Safari 17 or later (macOS Sonoma 14+).",
+          "Choose File → Add to Dock (or the Share button → Add to Dock).",
+          "Click Add. Allingo appears in the Dock and Launchpad."
+        ]
+      }
+    },
+    "android": {
+      "title": "Android",
+      "desc": "Install from Google Play for automatic updates, download the APK directly from Allingo, or install straight from your browser.",
+      "play": "Get it on Google Play",
+      "apkTitle": "APK for direct install",
+      "apkDownload": "Download APK",
+      "version": "Version",
+      "size": "Size",
+      "published": "Released",
+      "sha256": "SHA-256 checksum",
+      "copy": "Copy SHA-256 checksum",
+      "copied": "SHA-256 checksum copied",
+      "copyFailed": "Couldn’t copy – please select and copy it manually.",
+      "notes": "What’s new:",
+      "loading": "Checking for the APK…",
+      "verifyNote": "Compare this checksum with the downloaded file’s checksum to make sure it is the original Allingo app.",
+      "guideTitle": "How to install the APK",
+      "guide": [
+        "Tap Download APK and wait for the download to finish.",
+        "Open the downloaded file from the download notification or the Files app.",
+        "If Android asks, allow your browser or the Files app to “Install unknown apps” (Settings → Apps → Special app access), then go back.",
+        "Tap Install. Once it’s installed you can turn that permission off again."
+      ],
+      "apkUpdateNote": "The APK doesn’t update itself through a store – when a new version is out, download it again from this page.",
+      "noNative": "A dedicated Android app isn’t available yet. You can still install Allingo from your browser as shown below.",
+      "browserTitle": "Install from your browser",
+      "browserDesc": "Lightweight, no installer file, and it updates itself.",
+      "browserSteps": [
+        "Open this page in Chrome.",
+        "Tap the ⋮ menu → Add to Home screen (or Install app).",
+        "Tap Install."
+      ]
+    },
+    "ios": {
+      "title": "iPhone/iPad",
+      "desc": "Install from the App Store, or add Allingo to your Home Screen from Safari – it opens full screen like an app.",
+      "appStore": "Download on the App Store",
+      "pwaTitle": "Add to Home Screen from Safari",
+      "pwaDesc": "Allingo opens full screen, updates itself and can send notifications (iOS 16.4 or later).",
+      "steps": [
+        "Open this page in Safari.",
+        "Tap the Share button (the square with an up arrow).",
+        "Choose Add to Home Screen, then tap Add."
+      ]
     }
   }
 }

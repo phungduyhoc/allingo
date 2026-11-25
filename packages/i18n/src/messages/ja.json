@@ -79,7 +79,8 @@
     "security": "セキュリティ",
     "feedback": "フィードバック",
     "contentAdmin": "コンテンツ管理",
-    "org": "組織"
+    "org": "組織",
+    "download": "アプリをダウンロード"
   },
   "landing": {
     "heroTitle": "すべての人に外国語を",
@@ -744,7 +745,10 @@
     "orgLink": "学校・センター",
     "integrationsTitle": "連携",
     "integrationsDesc": "学習スケジュールをGoogleカレンダーと同期します。",
-    "integrationsLink": "連携を管理"
+    "integrationsLink": "連携を管理",
+    "appsTitle": "Allingoアプリ",
+    "appsDesc": "パソコン、Androidスマートフォン、iPhone/iPadにAllingoをインストール。アカウントも学習の進捗も共通です。",
+    "appsLink": "アプリをダウンロード"
   },
   "errors": {
     "title": "問題が発生しました",
@@ -1227,7 +1231,8 @@
     "later": "あとで",
     "iosTitle": "Allingoをホーム画面に追加",
     "iosDesc": "Safariで共有ボタンをタップし、「ホーム画面に追加」を選んでください。",
-    "dismiss": "閉じる"
+    "dismiss": "閉じる",
+    "moreOptions": "その他のインストール方法"
   },
   "push": {
     "study_reminder": {
@@ -2653,7 +2658,8 @@
       "privacy": "プライバシー",
       "refund": "返金について",
       "voice": "音声データの同意",
-      "accountDeletion": "アカウント削除"
+      "accountDeletion": "アカウント削除",
+      "download": "アプリをダウンロード"
     },
     "etsTitle": "提携関係はありません",
     "etsBody": "TOEIC®はETS（Educational Testing Service）の登録商標です。Allingoは独立したサービスであり、ETSとの提携・後援・承認関係はありません。練習問題はすべてAllingoが、公開されている試験形式に沿って作成したものです。表示されるスコアは推定値であり、公式スコアではありません。",
@@ -4859,6 +4865,112 @@
       "timeline": "申請と同時にすべての端末からログアウトされます。削除は72時間以内に完了し、確認メールが届きます。送信後の申請は取り消せません。",
       "contact": "サポートに問い合わせる",
       "privacy": "プライバシーポリシー"
+    }
+  },
+  "download": {
+    "metaTitle": "Allingoアプリをダウンロード – Windows・macOS・Android・iPhone",
+    "metaDescription": "Windows/macOSのパソコン、Androidスマートフォン、iPhone/iPadにAllingoを無料でインストール。アプリは自動で更新され、Web版とアカウント・学習の進捗を共有します。",
+    "title": "Allingoアプリをダウンロード",
+    "lead": "どのデバイスでも試験対策：パソコン、Androidスマートフォン、iPhone/iPadにAllingoをインストールしましょう。アプリは無料で、Web版とアカウント・学習の進捗を共有します。",
+    "detected": "お使いのデバイス：{platform}。最適なインストール方法を先頭に表示しています。",
+    "detectedUnknown": "お使いのデバイスを判別できませんでした。下から合う方法を選んでください。",
+    "recommended": "お使いのデバイスにおすすめ",
+    "newTab": "（新しいタブで開きます）",
+    "platform": {
+      "windows": "Windows",
+      "macos": "macOS",
+      "android": "Android",
+      "ios": "iPhone/iPad",
+      "linux": "Linux",
+      "other": "その他"
+    },
+    "standalone": {
+      "title": "Allingoアプリを使用中です",
+      "desc": "このデバイスにはAllingoがインストール済みで、自動で更新されます。再ダウンロードは不要です。学習を楽しんでください！",
+      "cta": "学習を続ける"
+    },
+    "pwa": {
+      "install": "アプリをインストール",
+      "installed": "Allingoをインストールしました。スタートメニュー、Dock/Launchpad、またはホーム画面から開けます。",
+      "installedHere": "このデバイスにはAllingoがインストール済みです。"
+    },
+    "desktop": {
+      "title": "パソコンにインストール（Windows/macOS）",
+      "desc": "Allingoは専用ウィンドウで動作し、デスクトップ/Dockにアイコンが置かれ、学習リマインダーも届きます。",
+      "autoUpdate": "新しいバージョンが出ると自動で更新されます。再ダウンロードや再インストールは不要です。",
+      "manualTitle": "ブラウザからインストール",
+      "manualAltTitle": "または手動でインストール",
+      "yourBrowser": "お使いのブラウザ",
+      "firefox": "Firefoxはまだウェブアプリのインストールに対応していません。Microsoft Edge、Google Chrome、Safariでこのページを開いてください。",
+      "edge": {
+        "name": "Microsoft Edge",
+        "steps": [
+          "右上の …（設定など）ボタンをクリックします。",
+          "［アプリ］→［このサイトをアプリとしてインストール］を選びます。",
+          "［インストール］をクリックします。Allingoがスタートメニューに追加され、タスクバーにピン留めできます。"
+        ]
+      },
+      "chrome": {
+        "name": "Google Chrome",
+        "steps": [
+          "アドレスバー右端のインストールアイコンをクリックします（または ⋮ メニューを開きます）。",
+          "［キャスト、保存、共有］→［ページをアプリとしてインストール］を選びます。",
+          "［インストール］をクリックします。"
+        ]
+      },
+      "safari": {
+        "name": "macOSのSafari",
+        "steps": [
+          "Safari 17以降（macOS Sonoma 14以降）でこのページを開きます。",
+          "［ファイル］→［Dockに追加］を選びます（または共有ボタン→［Dockに追加］）。",
+          "［追加］をクリックします。AllingoがDockとLaunchpadに表示されます。"
+        ]
+      }
+    },
+    "android": {
+      "title": "Android",
+      "desc": "自動で更新されるGoogle Playからインストールするか、AllingoからAPKを直接ダウンロード、またはブラウザからすぐにインストールできます。",
+      "play": "Google Playで手に入れよう",
+      "apkTitle": "直接インストール用のAPK",
+      "apkDownload": "APKをダウンロード",
+      "version": "バージョン",
+      "size": "サイズ",
+      "published": "公開日",
+      "sha256": "SHA-256チェックサム",
+      "copy": "SHA-256チェックサムをコピー",
+      "copied": "SHA-256チェックサムをコピーしました",
+      "copyFailed": "コピーできませんでした。選択して手動でコピーしてください。",
+      "notes": "新機能：",
+      "loading": "APKを確認しています…",
+      "verifyNote": "ダウンロードしたファイルのチェックサムと比較して、Allingoの正規ファイルであることを確認してください。",
+      "guideTitle": "APKのインストール方法",
+      "guide": [
+        "［APKをダウンロード］をタップし、ダウンロードが終わるまで待ちます。",
+        "ダウンロード通知またはファイルアプリから、ダウンロードしたファイルを開きます。",
+        "確認された場合は、ブラウザまたはファイルアプリに「不明なアプリのインストール」を許可し（設定→アプリ→特別なアプリアクセス）、元の画面に戻ります。",
+        "［インストール］をタップします。インストール後、この許可は再びオフにできます。"
+      ],
+      "apkUpdateNote": "APKはストア経由で自動更新されません。新しいバージョンが出たら、このページから再度ダウンロードしてください。",
+      "noNative": "Android専用アプリはまだ提供されていません。下の手順でブラウザからAllingoをインストールできます。",
+      "browserTitle": "ブラウザからインストール",
+      "browserDesc": "軽量で、インストールファイルは不要、自動で更新されます。",
+      "browserSteps": [
+        "Chromeでこのページを開きます。",
+        "⋮ メニュー →［ホーム画面に追加］（または［アプリをインストール］）をタップします。",
+        "［インストール］をタップします。"
+      ]
+    },
+    "ios": {
+      "title": "iPhone/iPad",
+      "desc": "App Storeからインストールするか、SafariからAllingoをホーム画面に追加すると、アプリのように全画面で開けます。",
+      "appStore": "App Storeからダウンロード",
+      "pwaTitle": "Safariからホーム画面に追加",
+      "pwaDesc": "Allingoは全画面で開き、自動で更新され、通知も受け取れます（iOS 16.4以降）。",
+      "steps": [
+        "Safariでこのページを開きます。",
+        "共有ボタン（上向き矢印の付いた四角）をタップします。",
+        "［ホーム画面に追加］を選び、［追加］をタップします。"
+      ]
     }
   }
 }

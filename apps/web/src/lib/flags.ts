@@ -29,7 +29,10 @@ export const PUBLIC_FLAG_KEYS = [
   'ff.grading.speaking_cjk',
   /** v1.2 – R1 (ADR-0055): năm ra mắt – mọi tài khoản dùng miễn phí toàn bộ tính năng tới `launch_access_ends_at`, không bán gói */
   'ff.billing.launch_access',
-  /** v1.2 – R4: phiên bản app mobile tối thiểu (`app_min_version` trong GET /flags) – web không dùng, giữ cho khớp danh sách API */
+  /**
+   * v1.2 – R4: phiên bản app mobile tối thiểu (`app_min_version` trong GET /flags) – web không dùng giá trị cờ, chỉ đọc URL cửa hàng
+   * trong `app_min_version` cho trang "Tải ứng dụng" (`PublicFlags.storeUrls`); giữ cho khớp danh sách API
+   */
   'ff.app.min_version',
 ] as const;
 export type FlagKey = (typeof PUBLIC_FLAG_KEYS)[number];
@@ -66,6 +69,39 @@ export interface PublicFlags {
   evaluatedAt: string | null;
   /** v1.2 – R1: mốc kết thúc năm ra mắt (ISO) khi `ff.billing.launch_access` đang chạy cho người gọi; không chạy/không rõ → null */
   launchAccessEndsAt?: string | null;
+  /** v1.2 – R4: trang cửa hàng của app gốc (`app_min_version.ios_store_url|android_store_url`) cho trang "Tải ứng dụng"; chưa có → null */
+  storeUrls?: StoreUrls;
+}
+
+export interface StoreUrls {
+  ios: string | null;
+  android: string | null;
+}
+
+/**
+ * v1.2 – R4: URL cửa hàng dùng được trên web (thẻ `<a>` mở ở mọi máy): https giữ nguyên; deep link của app (`itms-apps://` App Store,
+ * `market://details?id=` Google Play – hợp lệ theo `appMinVersionConfigInputSchema`) đổi sang trang https tương ứng; còn lại → null.
+ */
+export function webStoreUrl(raw: unknown): string | null {
+  if (typeof raw !== 'string' || raw.length > 500) return null;
+  let u: URL;
+  try {
+    u = new URL(raw.trim());
+  } catch {
+    return null;
+  }
+  if (u.protocol === 'https:') return u.toString();
+  if (u.protocol === 'itms-apps:' && /^(apps|itunes)\.apple\.com$/.test(u.hostname)) return `https://apps.apple.com${u.pathname}${u.search}`;
+  if (u.protocol === 'market:') {
+    const id = u.searchParams.get('id');
+    if (id && /^[a-zA-Z][\w]*(\.[a-zA-Z][\w]*)+$/.test(id)) return `https://play.google.com/store/apps/details?id=${id}`;
+  }
+  return null;
+}
+
+function parseStoreUrls(v: unknown): StoreUrls {
+  const o = v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : {};
+  return { ios: webStoreUrl(o.ios_store_url), android: webStoreUrl(o.android_store_url) };
 }
 
 /** TTL mặc định khi API không trả `ttl_sec` hợp lệ; chặn [5, 300] s để không dồn request / không giữ quá lâu */
@@ -75,7 +111,7 @@ const clampTtl = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? 
 /** Đọc thân `GET /flags` (kiểm tra thủ công – không kéo Zod vào mọi trang); sai dạng → null */
 export function parsePublicFlags(body: unknown): PublicFlags | null {
   if (!body || typeof body !== 'object') return null;
-  const b = body as { flags?: unknown; ttl_sec?: unknown; evaluated_at?: unknown; launch_access_ends_at?: unknown };
+  const b = body as { flags?: unknown; ttl_sec?: unknown; evaluated_at?: unknown; launch_access_ends_at?: unknown; app_min_version?: unknown };
   if (!b.flags || typeof b.flags !== 'object' || Array.isArray(b.flags)) return null;
   const flags: Record<string, boolean> = {};
   for (const [k, v] of Object.entries(b.flags as Record<string, unknown>)) if (typeof v === 'boolean' && /^ff\.[a-z0-9_.]+$/.test(k)) flags[k] = v;
@@ -86,6 +122,8 @@ export function parsePublicFlags(body: unknown): PublicFlags | null {
     evaluatedAt: typeof b.evaluated_at === 'string' ? b.evaluated_at : null,
     // v1.2 – R1: chỉ nhận chuỗi ngày hợp lệ (API cũ không có trường → null)
     launchAccessEndsAt: typeof endsAt === 'string' && Number.isFinite(Date.parse(endsAt)) ? endsAt : null,
+    // v1.2 – R4: cờ `ff.app.min_version` tắt / API cũ → `app_min_version` null/thiếu → không có nút cửa hàng
+    storeUrls: parseStoreUrls(b.app_min_version),
   };
 }
 

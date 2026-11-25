@@ -21,6 +21,8 @@ export const MARKETING_PATHS: StaticEntry[] = [
   { path: '/hsk', changeFrequency: 'weekly', priority: 0.9 },
   { path: '/pricing', changeFrequency: 'weekly', priority: 0.8 },
   { path: '/blog', changeFrequency: 'daily', priority: 0.8 },
+  // v1.2 – R4: trang Tải ứng dụng (PWA, APK, cửa hàng)
+  { path: '/download', changeFrequency: 'monthly', priority: 0.6 },
   { path: '/about', changeFrequency: 'monthly', priority: 0.4 },
   { path: '/contact', changeFrequency: 'yearly', priority: 0.3 },
   // S12: văn bản pháp lý ở /legal/* (/terms, /privacy chuyển hướng vĩnh viễn)

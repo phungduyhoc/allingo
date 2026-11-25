@@ -5,7 +5,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { useTheme } from 'next-themes';
 import { toast } from 'sonner';
 import { z } from 'zod';
-import { Bell, Building2, CalendarDays, CreditCard, Gift, KeyRound, LifeBuoy, ShieldCheck } from 'lucide-react';
+import { Bell, Building2, CalendarDays, CreditCard, Download, Gift, KeyRound, LifeBuoy, ShieldCheck } from 'lucide-react';
 import { isAdmin } from '@/features/admin/is-admin';
 import {
   Alert,
@@ -118,6 +118,20 @@ export function SettingsPage() {
             <Link href="/settings/integrations" className={buttonVariants({ variant: 'outline' })} data-testid="settings-integrations-link">
               <CalendarDays aria-hidden />
               {t('integrationsLink')}
+            </Link>
+          </CardContent>
+        </Card>
+
+        {/* v1.2 – R4: cài app trên máy tính/Android/iPhone (trang công khai /download) */}
+        <Card className="lg:col-span-2">
+          <CardHeader>
+            <CardTitle>{t('appsTitle')}</CardTitle>
+            <CardDescription>{t('appsDesc')}</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Link href="/download" className={buttonVariants({ variant: 'outline' })} data-testid="settings-download-link">
+              <Download aria-hidden />
+              {t('appsLink')}
             </Link>
           </CardContent>
         </Card>

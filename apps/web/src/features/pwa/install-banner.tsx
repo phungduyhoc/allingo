@@ -5,6 +5,7 @@ import { Download, Share, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { Button } from '@allingo/ui';
 import { LogoMark } from '@/components/logo';
+import { Link, usePathname } from '@/i18n/navigation';
 import {
   countVisit,
   installStore,
@@ -23,6 +24,7 @@ import {
  */
 export function InstallBanner({ placement = 'app' }: { placement?: 'app' | 'marketing' }) {
   const t = useTranslations('pwa');
+  const onDownloadPage = usePathname() === '/download';
   const prompt = React.useSyncExternalStore(
     installStore.subscribe,
     installStore.getSnapshot,
@@ -89,6 +91,12 @@ export function InstallBanner({ placement = 'app' }: { placement?: 'app' | 'mark
             </Button>
           </div>
         ) : null}
+        {/* v1.2 – R4: liên kết phụ tới trang Tải ứng dụng (APK/Google Play/App Store, hướng dẫn từng trình duyệt) – ẩn khi đang ở đó */}
+        {onDownloadPage ? null : (
+          <Link href="/download" className="mt-1.5 inline-block text-xs font-medium text-primary underline-offset-4 hover:underline" data-testid="install-more">
+            {t('moreOptions')}
+          </Link>
+        )}
       </div>
       <Button variant="ghost" size="icon-sm" className="-mt-1 -mr-1" onClick={dismiss} aria-label={t('dismiss')}>
         <X aria-hidden />

@@ -23,6 +23,10 @@ export function SiteHeader() {
           <Link href="/blog" prefetch={false} className={buttonVariants({ variant: 'ghost', size: 'sm' })}>
             {t('blog')}
           </Link>
+          {/* v1.2 – R4: trang Tải ứng dụng (PWA máy tính, Android APK/Google Play, iPhone/iPad) */}
+          <Link href="/download" prefetch={false} className={buttonVariants({ variant: 'ghost', size: 'sm' })} data-testid="nav-download">
+            {t('download')}
+          </Link>
           {/* v1.2 – R1: năm ra mắt – không bán gói → ẩn "Bảng giá" */}
           <SellingOnly>
             <Link href="/pricing" prefetch={false} className={buttonVariants({ variant: 'ghost', size: 'sm' })} data-testid="nav-pricing">

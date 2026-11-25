@@ -10,6 +10,8 @@ import { LogoMark } from './logo';
 const LINKS = [
   ['/toeic', 'toeic'],
   ['/blog', 'blog'],
+  // v1.2 – R4: trang Tải ứng dụng
+  ['/download', 'download'],
   ['/pricing', 'pricing'],
   ['/about', 'about'],
   ['/contact', 'contact'],

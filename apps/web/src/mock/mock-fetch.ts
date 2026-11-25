@@ -2,6 +2,7 @@ import { attemptEventSchema, attemptUiStateSchema, timedDrillBudgetSeconds, type
 import { aiFeedbackInputSchema, type AttemptAiDiagnosis, type Entitlements, type Explanation, type Stats, type User } from '@allingo/schemas/api/core';
 import { ATTEMPT_GRACE_SECONDS, DEFAULT_QUOTAS, XP_RULES } from '@allingo/schemas/product';
 import { LAUNCH_ACCESS_DEFAULT_ENDS_AT } from '@allingo/schemas/api/billing';
+import { APP_MIN_VERSION_DEFAULTS, APP_MIN_VERSION_FLAG, parseAppMinVersion, type AppMinVersion } from '@allingo/schemas/api/app-version';
 import { answerInputSchema, isAnswered } from '@allingo/schemas/question/answer';
 import { correctAnswerOf, grade } from '@allingo/schemas/question/grade';
 import { isSpokenTextSection, redactSpokenText, toPublicContent } from '@allingo/schemas/question/public';
@@ -141,9 +142,20 @@ function mockPasswordIssue(password: string, context: Array<string | undefined>)
  * vai API development → `ff.grading.speaking_cjk` bật (DEV_FLAG_FALLBACKS của API).
  * v1.2 – R1: năm ra mắt `ff.billing.launch_access` BẬT như API 1.0 (E2E cũ cần bán hàng/Free tắt nó bằng `launchYearOff()`);
  * `ff.billing.checkout` giữ BẬT ở máy chủ giả (luồng mua/checkout E2E khi tắt năm ra mắt), chương trình chưa ra mắt giữ tắt.
+ * v1.2 – R4: `ff.app.min_version` BẬT như seed API (1.0.0/1.0.0, chưa có URL cửa hàng) – GET /flags kèm `app_min_version`.
  */
-const MOCK_FLAG_DEFAULTS: Record<string, boolean> = { ...FLAG_DEFAULTS, 'ff.grading.speaking_cjk': true, 'ff.billing.checkout': true, 'ff.billing.launch_access': true };
+const MOCK_FLAG_DEFAULTS: Record<string, boolean> = { ...FLAG_DEFAULTS, 'ff.grading.speaking_cjk': true, 'ff.billing.checkout': true, 'ff.billing.launch_access': true, [APP_MIN_VERSION_FLAG]: true };
 const LAUNCH_FLAG = 'ff.billing.launch_access';
+
+/**
+ * v1.2 – R4: `rules.config` của `ff.app.min_version` ở "máy chủ" giả = seed API (`APP_MIN_VERSION_DEFAULTS`, không URL cửa hàng);
+ * E2E ghi đè/bổ sung bằng init script `window.__ALLINGO_MOCK_APP_MIN_VERSION__ = { ios_store_url, android_store_url, … }` (trang
+ * Tải ứng dụng hiện nút App Store/Google Play). Đọc khoan dung như API (`parseAppMinVersion` – trường sai bỏ qua).
+ */
+function mockAppMinVersion(): AppMinVersion | null {
+  const extra = typeof window === 'undefined' ? undefined : (window as unknown as { __ALLINGO_MOCK_APP_MIN_VERSION__?: unknown }).__ALLINGO_MOCK_APP_MIN_VERSION__;
+  return parseAppMinVersion({ ...APP_MIN_VERSION_DEFAULTS, ...(extra && typeof extra === 'object' ? extra : {}) });
+}
 
 /**
  * E2E: mặc định cờ của "máy chủ" giả đặt trước khi trang chạy (init script `window.__ALLINGO_MOCK_FLAG_DEFAULTS__ = { key: bool }`)
@@ -1553,10 +1565,11 @@ export function createMockFetch(): typeof fetch {
       ),
     ),
     // v1.2 – R1: `ff.billing.launch_access` = cờ bật VÀ chưa qua mốc; kèm `launch_access_ends_at` (cả khách – thông điệp công khai)
+    // v1.2 – R4: `ff.app.min_version` bật → kèm `app_min_version` (phần công khai: mức iOS/Android, thông điệp, URL cửa hàng)
     route('GET', '/flags', () =>
       json(
         200,
-        { flags: { ...Object.fromEntries(PUBLIC_FLAG_KEYS.map((k) => [k, mockFlagOn(k)])), [LAUNCH_FLAG]: launchOn() }, ttl_sec: 30, evaluated_at: nowIso(), launch_access_ends_at: launchOn() ? new Date(LAUNCH_ACCESS_DEFAULT_ENDS_AT).toISOString() : null },
+        { flags: { ...Object.fromEntries(PUBLIC_FLAG_KEYS.map((k) => [k, mockFlagOn(k)])), [LAUNCH_FLAG]: launchOn() }, ttl_sec: 30, evaluated_at: nowIso(), launch_access_ends_at: launchOn() ? new Date(LAUNCH_ACCESS_DEFAULT_ENDS_AT).toISOString() : null, app_min_version: mockFlagOn(APP_MIN_VERSION_FLAG) ? mockAppMinVersion() : null },
         { 'Cache-Control': 'private, no-cache' },
       ),
     ),

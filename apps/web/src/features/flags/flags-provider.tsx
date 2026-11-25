@@ -27,6 +27,8 @@ export function programFlagsSignature(flags: PublicFlags | null | undefined): st
 
 function sameFlags(a: PublicFlags, b: PublicFlags): boolean {
   if (a.ttlSec !== b.ttlSec || (a.launchAccessEndsAt ?? null) !== (b.launchAccessEndsAt ?? null)) return false;
+  // v1.2 – R4: URL cửa hàng (trang Tải ứng dụng) đổi ở admin → phải dựng lại
+  if ((a.storeUrls?.ios ?? null) !== (b.storeUrls?.ios ?? null) || (a.storeUrls?.android ?? null) !== (b.storeUrls?.android ?? null)) return false;
   const ka = Object.keys(a.flags);
   return ka.length === Object.keys(b.flags).length && ka.every((k) => a.flags[k] === b.flags[k]);
 }

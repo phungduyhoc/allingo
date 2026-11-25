@@ -79,7 +79,8 @@
     "security": "Bảo mật",
     "feedback": "Góp ý",
     "contentAdmin": "Quản trị nội dung",
-    "org": "Tổ chức"
+    "org": "Tổ chức",
+    "download": "Tải ứng dụng"
   },
   "landing": {
     "heroTitle": "Ngoại ngữ cho tất cả",
@@ -744,7 +745,10 @@
     "orgLink": "Trường & trung tâm",
     "integrationsTitle": "Tích hợp",
     "integrationsDesc": "Đồng bộ lịch học với Google Calendar.",
-    "integrationsLink": "Quản lý tích hợp"
+    "integrationsLink": "Quản lý tích hợp",
+    "appsTitle": "Ứng dụng Allingo",
+    "appsDesc": "Cài Allingo trên máy tính, điện thoại Android hoặc iPhone/iPad – cùng tài khoản, cùng tiến độ học.",
+    "appsLink": "Tải ứng dụng"
   },
   "errors": {
     "title": "Có lỗi xảy ra",
@@ -1227,7 +1231,8 @@
     "later": "Để sau",
     "iosTitle": "Thêm Allingo vào màn hình chính",
     "iosDesc": "Trên Safari: nhấn nút Chia sẻ rồi chọn “Thêm vào MH chính”.",
-    "dismiss": "Đóng"
+    "dismiss": "Đóng",
+    "moreOptions": "Cách cài khác"
   },
   "push": {
     "study_reminder": {
@@ -2905,7 +2910,8 @@
       "privacy": "Quyền riêng tư",
       "refund": "Hoàn tiền",
       "voice": "Đồng ý giọng nói",
-      "accountDeletion": "Xoá tài khoản"
+      "accountDeletion": "Xoá tài khoản",
+      "download": "Tải ứng dụng"
     },
     "etsTitle": "Tuyên bố không liên kết",
     "etsBody": "TOEIC® là nhãn hiệu đã đăng ký của ETS (Educational Testing Service). Allingo là sản phẩm độc lập, không liên kết, không được ETS tài trợ hay chứng thực. Toàn bộ câu hỏi luyện tập do Allingo tự biên soạn theo định dạng đề công khai; điểm hiển thị là ước tính, không phải điểm chính thức.",
@@ -5805,6 +5811,112 @@
       "timeline": "Ngay khi gửi yêu cầu, bạn bị đăng xuất khỏi mọi thiết bị. Việc xoá hoàn tất trong 72 giờ và bạn nhận email xác nhận. Sau khi gửi, yêu cầu không huỷ được.",
       "contact": "Liên hệ hỗ trợ",
       "privacy": "Chính sách quyền riêng tư"
+    }
+  },
+  "download": {
+    "metaTitle": "Tải ứng dụng Allingo – Windows, macOS, Android, iPhone",
+    "metaDescription": "Cài Allingo miễn phí trên máy tính Windows/macOS, điện thoại Android và iPhone/iPad. Ứng dụng tự cập nhật, dùng chung tài khoản và tiến độ học với bản web.",
+    "title": "Tải ứng dụng Allingo",
+    "lead": "Luyện thi trên mọi thiết bị: cài Allingo trên máy tính, điện thoại Android hoặc iPhone/iPad. Ứng dụng miễn phí, dùng chung tài khoản và tiến độ học với bản web.",
+    "detected": "Thiết bị của bạn: {platform}. Cách cài phù hợp nhất được đưa lên đầu.",
+    "detectedUnknown": "Chưa nhận ra thiết bị của bạn – hãy chọn cách cài phù hợp bên dưới.",
+    "recommended": "Phù hợp với thiết bị của bạn",
+    "newTab": "(mở trong thẻ mới)",
+    "platform": {
+      "windows": "Windows",
+      "macos": "macOS",
+      "android": "Android",
+      "ios": "iPhone/iPad",
+      "linux": "Linux",
+      "other": "Khác"
+    },
+    "standalone": {
+      "title": "Bạn đang dùng ứng dụng Allingo",
+      "desc": "Allingo đã được cài trên thiết bị này và tự cập nhật – không cần tải lại. Chúc bạn học tốt!",
+      "cta": "Tiếp tục học"
+    },
+    "pwa": {
+      "install": "Cài ứng dụng",
+      "installed": "Đã cài Allingo. Mở ứng dụng từ menu Start, Dock/Launchpad hoặc màn hình chính.",
+      "installedHere": "Allingo đã được cài trên thiết bị này."
+    },
+    "desktop": {
+      "title": "Cài trên máy tính (Windows/macOS)",
+      "desc": "Allingo chạy trong cửa sổ riêng, có biểu tượng trên màn hình nền/Dock và gửi thông báo nhắc học.",
+      "autoUpdate": "Ứng dụng tự cập nhật mỗi khi Allingo có phiên bản mới – không cần tải hay cài lại.",
+      "manualTitle": "Cài theo trình duyệt",
+      "manualAltTitle": "Hoặc cài thủ công",
+      "yourBrowser": "Trình duyệt của bạn",
+      "firefox": "Firefox chưa hỗ trợ cài ứng dụng web. Hãy mở trang này bằng Microsoft Edge, Google Chrome hoặc Safari.",
+      "edge": {
+        "name": "Microsoft Edge",
+        "steps": [
+          "Nhấn nút … (Cài đặt và các mục khác) ở góc trên bên phải.",
+          "Chọn Ứng dụng → Cài đặt trang web này dưới dạng ứng dụng.",
+          "Nhấn Cài đặt. Allingo xuất hiện trong menu Start và có thể ghim vào thanh tác vụ."
+        ]
+      },
+      "chrome": {
+        "name": "Google Chrome",
+        "steps": [
+          "Nhấn biểu tượng Cài đặt ở cuối thanh địa chỉ (hoặc mở menu ⋮).",
+          "Chọn Truyền, lưu và chia sẻ → Cài đặt trang dưới dạng ứng dụng.",
+          "Nhấn Cài đặt."
+        ]
+      },
+      "safari": {
+        "name": "Safari trên macOS",
+        "steps": [
+          "Mở trang này bằng Safari 17 trở lên (macOS Sonoma 14+).",
+          "Chọn menu Tệp → Thêm vào Dock (hoặc nút Chia sẻ → Thêm vào Dock).",
+          "Nhấn Thêm. Allingo có trong Dock và Launchpad."
+        ]
+      }
+    },
+    "android": {
+      "title": "Android",
+      "desc": "Cài từ Google Play để tự cập nhật, tải tệp APK trực tiếp từ Allingo, hoặc cài ngay từ trình duyệt.",
+      "play": "Tải trên Google Play",
+      "apkTitle": "Tệp APK cài trực tiếp",
+      "apkDownload": "Tải APK",
+      "version": "Phiên bản",
+      "size": "Dung lượng",
+      "published": "Ngày phát hành",
+      "sha256": "Mã SHA-256",
+      "copy": "Sao chép mã SHA-256",
+      "copied": "Đã sao chép mã SHA-256",
+      "copyFailed": "Không sao chép được – hãy chọn và sao chép thủ công.",
+      "notes": "Có gì mới:",
+      "loading": "Đang kiểm tra bản APK…",
+      "verifyNote": "So sánh mã này với mã của tệp đã tải để chắc chắn đó là bản gốc của Allingo.",
+      "guideTitle": "Cách cài tệp APK",
+      "guide": [
+        "Nhấn Tải APK và chờ tải xong.",
+        "Mở tệp vừa tải từ thông báo tải xuống hoặc ứng dụng Tệp.",
+        "Nếu Android hỏi, cho phép trình duyệt hoặc ứng dụng Tệp “Cài ứng dụng không rõ nguồn gốc” (Cài đặt → Ứng dụng → Quyền truy cập đặc biệt), rồi quay lại.",
+        "Nhấn Cài đặt. Sau khi cài xong, bạn có thể tắt lại quyền này."
+      ],
+      "apkUpdateNote": "Bản APK không tự cập nhật qua cửa hàng – khi có phiên bản mới, hãy tải lại tại trang này.",
+      "noNative": "Bản cài Android riêng chưa sẵn sàng. Bạn vẫn có thể cài Allingo từ trình duyệt như hướng dẫn dưới đây.",
+      "browserTitle": "Cài từ trình duyệt",
+      "browserDesc": "Nhẹ, không cần tệp cài đặt và tự cập nhật.",
+      "browserSteps": [
+        "Mở trang này bằng Chrome.",
+        "Nhấn menu ⋮ → Thêm vào màn hình chính (hoặc Cài đặt ứng dụng).",
+        "Nhấn Cài đặt."
+      ]
+    },
+    "ios": {
+      "title": "iPhone/iPad",
+      "desc": "Cài từ App Store, hoặc thêm Allingo vào màn hình chính từ Safari – mở toàn màn hình như ứng dụng.",
+      "appStore": "Tải trên App Store",
+      "pwaTitle": "Thêm vào MH chính từ Safari",
+      "pwaDesc": "Allingo mở toàn màn hình, tự cập nhật và nhận được thông báo (iOS 16.4 trở lên).",
+      "steps": [
+        "Mở trang này bằng Safari.",
+        "Nhấn nút Chia sẻ (hình vuông có mũi tên lên).",
+        "Chọn Thêm vào MH chính, rồi nhấn Thêm."
+      ]
     }
   }
 }
