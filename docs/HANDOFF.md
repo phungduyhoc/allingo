@@ -46,7 +46,8 @@ Mọi kiểm tra dưới đây chạy trong phiên cloud: Postgres 16 + pgvector
 **Bản 1.0 – Ra mắt chính thức + VPS + app (20–22/11/2026).** Chủ dự án: bỏ beta, ra mắt 1.0, năm đầu miễn phí toàn bộ tính
 năng (đến 30/11/2027), sau đó thu phí; triển khai một VPS Contabo Singapore; phát hành PWA + app iOS/Android (tài khoản cá nhân).
 ADR-0055, ADR-0056, A442–A499, S236–S241.
-- Nhánh `feat/release-1.0-launch-free` (nối tiếp `feat/speech-d8-cjk-speaking`), chưa push, chưa tag. Commit:
+- Nhánh `feat/release-1.0-launch-free` (nối tiếp `feat/speech-d8-cjk-speaking`), **đã push tới 5b0a273** (22/11), chưa tag.
+  Commit:
   - 179e4c1 phiên bản 1.0.0 + ADR-0055; d0597b3 server năm ra mắt; 5d8e4a0 web/mobile/pháp lý + trang IELTS/JLPT/HSK;
   - db15231 bộ triển khai VPS (`infra/vps`); c21da6a sửa sau chạy thử (checksum S3, reindex, staging Azure theo biến);
   - ddeabf0 PWA + app sẵn sàng store.
@@ -59,6 +60,31 @@ ADR-0055, ADR-0056, A442–A499, S236–S241.
   - Apple Developer + Google Play Console (cá nhân): bắt đầu closed testing 12 người × 14 ngày sớm; EAS init/credentials;
   - hỏi luật sư: văn bản pháp lý (S236) và Nghị định 53/2022 (S241).
 - Sau khi merge: production là DB mới → `first-run.sh` (seed core bật đúng cờ). DB đã có sẵn thì bật/tắt cờ qua `PUT /admin/flags`.
+
+**Windows Server 2022 + trang Tải ứng dụng (25/11/2026).** Chủ dự án đổi máy chủ production sang **Windows Server 2022**
+(thay VPS Linux, `infra/vps` giữ làm dự phòng), nền Linux **WSL2**, gói nhỏ tải phần mềm khi cài; Windows/macOS dùng PWA + trang
+tải app. Kế hoạch đã duyệt, ADR-0057, A500–A525.
+- Commit (sau 5b0a273, **chưa push**): cffec37 trang `/[locale]/download`; bc35aec bộ `infra/windows-server` + CI
+  `release-windows-server.yml` + runbook `deploy-windows-server.md`; commit tài liệu này.
+- Bộ triển khai: `bash infra/windows-server/build-kit.sh --version 1.0.0` → `dist/windows-server/Allingo-Deploy-1.0.0.zip`
+  (gitignore; bản chép ra Windows ở `D:\Projects\Claude\Projects\Allingo\dist\windows-server\`). Trong zip: `scripts\`
+  (Install-AllingoPrereqs, Deploy-AllingoFirst, Update-Allingo, Get-AllingoStatus, Backup/Rollback, Publish-AllingoApk,
+  watchdog), `kit\` (infra/vps + override Windows), `release.json` (phiên bản ghim + SHA-256), `HUONG-DAN.md`, `CHECKSUMS.sha256`.
+- Đã kiểm trên máy Windows 11 (`-TestMode`, distro `Allingo-Test`, `DOMAIN=localtest.me`, Caddy 8080/8443): cài WSL distro +
+  Docker + Caddy, deploy lần đầu 9/9 kiểm khói, update lên bản thử, update ép lỗi → tự rollback, Rollback-Allingo, watchdog bật
+  lại sau `wsl --terminate` (12 s, email cảnh báo + đã ổn); Pester 40/40, PSScriptAnalyzer 0, shellcheck, actionlint.
+  Sự cố khi thử: Docker của distro thử xoá `docker0` của distro `Ubuntu` (chung network namespace) – đã khôi phục, TestMode dùng
+  bridge riêng (A518).
+- **Chưa kiểm được**: bật tính năng Windows / service Caddy / Firewall / Event Log / tác vụ chạy khi không đăng nhập trên
+  Server 2022 thật qua nhiều lần khởi động lại, Let's Encrypt thật qua Cloudflare, pull GHCR, `-ImageSource build` trên máy
+  chủ, sao lưu B2/R2, workflow CI thật.
+- **Deploy thật cần tag `v1.0.0` trên GitHub**: `-ImageSource build` clone mã nguồn theo tag (kiểm đúng commit trong
+  `release.json`); `-ImageSource ghcr` cần CI đã build image. Đặt repo variable `DEPLOY_TARGET=windows-server` (tag chỉ build
+  image một lần, bỏ job SSH lên VPS) và `VPS_DOMAIN` = tên miền (image web nhúng `NEXT_PUBLIC_*` đúng tên miền).
+- **Chủ dự án tự làm** (runbook `deploy-windows-server.md`): Windows Update + bật ảo hoá, NAT cổng 80/443 vào máy; PowerShell
+  admin chạy Install → Deploy; Cloudflare 5 bản ghi A (Proxied), SSL Full (strict), tắt Always Use HTTPS; chép
+  `secrets-backup` ra ngoài máy chủ, cấu hình B2/R2; theo dõi WSL 2–4 tuần đầu (tắt thường xuyên → chuyển Hyper-V/VPS).
+- Dọn tay trên máy dev: `E:\AllingoServerTest` (1,7 GB, distro thử đã gỡ); image build thử trong distro `Ubuntu`.
 
 **D8 – Nghe/nói tiếng Nhật, tiếng Trung (19/11/2026).** Chủ dự án chọn: HSK làm đề HSKK đầy đủ, JLPT làm shadowing + bài nói ngắn.
 Kế hoạch đã duyệt, ADR-0054, A412–A441, S231–S235.

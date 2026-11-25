@@ -19,6 +19,14 @@ B2B, vận hành. **Năm ra mắt miễn phí toàn bộ tính năng đến 30/1
   wal-g, sao lưu restic ra B2/R2, script cài/triển khai/quay lại/khôi phục, CI `deploy-vps.yml`; runbook cho người không chuyên.
 - **PWA và app**: PWA cài được trên Windows/macOS/Android/iOS (icon, ảnh chụp, liên kết app); app iOS/Android sẵn sàng nộp
   store (EAS, icon/splash, xoá tài khoản trong app, phiên bản tối thiểu); trang công khai xoá tài khoản.
+- **Trang "Tải ứng dụng"** (`/download`): nhận diện thiết bị – nút cài PWA (Windows/macOS/Android) hoặc hướng dẫn Safari, tải APK
+  Android (phiên bản, dung lượng, SHA-256 từ `/downloads/manifest.json`), link App Store/Google Play khi có; link ở header,
+  footer, Cài đặt.
+- **Triển khai Windows Server 2022** (ADR-0057, thay VPS làm chính): bộ `Allingo-Deploy-<version>.zip` – PowerShell
+  `Install-AllingoPrereqs.ps1` (kiểm máy + cài WSL2/Ubuntu 24.04/Docker/Caddy, tác vụ giữ WSL chạy + watchdog),
+  `Deploy-AllingoFirst.ps1` (hỏi thông tin, sinh secret, image GHCR hoặc build trên máy, khởi tạo DB, kiểm khói, bản ghi DNS),
+  `Update-Allingo.ps1` (sao lưu trước, gộp env, lỗi → tự quay lại bản trước), script trạng thái/sao lưu/quay lại/đăng APK;
+  CI `release-windows-server.yml` đính zip vào GitHub Release; runbook `deploy-windows-server.md`.
 
 ### Thêm
 - **Luyện thi**: TOEIC L&R + S&W đầy đủ; IELTS 4 kỹ năng trong một đề (computer-delivered, band ước tính); JLPT N3 và HSK 3 (quy đổi
