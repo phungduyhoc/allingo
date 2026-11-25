@@ -1,0 +1,7 @@
+# Báo nhầm đã xác minh (22/11/2026): khoá cache TanStack Query `queryKey: s12Keys.*` trong commit f17bbc23 (đã có trên main từ
+# 08/11/2026) – tên định danh, không phải secret. Allowlist dòng trong .gitleaks.toml không áp dụng ở chế độ quét lịch sử cho
+# commit này nên ghi theo vân tay (commit:tệp:luật:dòng).
+f17bbc23099652af79aa2af2061696dbc5928055:apps/web/src/features/beta/beta-onboarding-page.tsx:generic-api-key:105
+f17bbc23099652af79aa2af2061696dbc5928055:apps/web/src/features/support/ticket-page.tsx:generic-api-key:98
+f17bbc23099652af79aa2af2061696dbc5928055:apps/web/src/features/support/support-page.tsx:generic-api-key:90
+f17bbc23099652af79aa2af2061696dbc5928055:apps/web/src/features/surveys/survey-prompts.tsx:generic-api-key:77

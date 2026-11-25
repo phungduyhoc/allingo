@@ -20,4 +20,12 @@ regexes = [
   '''\b[A-Z0-9_]*KEY\s*=\s*['"]allingo[a-z0-9_.:-]*['"]''',
   # C3: khoá định danh nội dung đề tự biên soạn (key/group_key của câu, nhóm, passage IELTS) – không phải secret
   '''\b(group_)?key:\s*['"]ielts-[a-z0-9-]+['"]''',
+  # D8: cùng loại khoá định danh nội dung cho JLPT/HSK/HSKK/shadowing CJK (jlpt-n3-speak-…, hskk-…, cjk-shadow-…)
+  '''\b(group_)?key:\s*['"](jlpt|hsk|hskk|cjk)-[a-z0-9-]+['"]''',
+  # Dòng eval kiểm khói tự viết (eval/data/*.jsonl): khoá định danh mẫu + tên dạng câu, không có giá trị bí mật
+  '''\{"key":"(jlpt|hskk|hsk|ielts|toeic)_[a-z0-9_]+","vars":\{''',
+  # Tham chiếu biến môi trường dạng e.X (provider-check: key1: e.ZALOPAY_KEY1 || undefined)
+  '''\be\.[A-Z0-9_]+(\s*\|\|\s*undefined)?''',
+  # Khoá cache TanStack Query (queryKey: s12Keys.myTickets) – tên định danh, không phải secret
+  '''queryKey:\s*[a-zA-Z0-9]+Keys\.[a-zA-Z0-9]+''',
 ]
