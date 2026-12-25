@@ -262,7 +262,9 @@ describe('C4 – Writing: nộp, chấm AI (mock), Upgrade your phrasing (integr
 
     // Exam Mode: attempt exam in_progress → nộp Writing và phrasing-fix bị khoá
     const sets = await c.call('GET', '/programs/toeic/test-sets?kind=full');
-    const attempt = await c.call('POST', '/attempts', { program: 'toeic', test_set_id: sets.body.data[0].id, mode: 'exam' });
+    // Chọn đích danh đề Reading: danh sách xếp theo id ngẫu nhiên, đề Speaking đầy đủ cần thêm quyền grade_speaking (403)
+    const reading = sets.body.data.find((t: { code: string }) => t.code === 'toeic-reading-full-01');
+    const attempt = await c.call('POST', '/attempts', { program: 'toeic', test_set_id: reading.id, mode: 'exam' });
     expect(attempt.status).toBe(201);
     const locked = await c.call('POST', '/submissions', { program: 'ielts', kind: 'writing', prompt_ref_type: 'question', prompt_ref_id: t2.question_version_id, text_body: ESSAY_T2 });
     expect(locked.status).toBe(403);
