@@ -59,6 +59,9 @@ const nextConfig: NextConfig = {
   turbopack: {},
   // S11: không lộ "X-Powered-By: Next.js"
   poweredByHeader: false,
+  // Luôn inline cờ API giả lập, kể cả khi biến KHÔNG khai báo lúc build (CI, Docker): Next chỉ thay hằng số cho NEXT_PUBLIC_* đã
+  // đặt → thiếu dòng này mã `src/mock/**` không bị tree-shake và lọt vào bản production (vượt ngân sách JS)
+  env: { NEXT_PUBLIC_API_MOCK: process.env.NEXT_PUBLIC_API_MOCK ?? '' },
   // S11: source map trình duyệt cho Sentry/phân tích hiệu năng – chỉ khi build với WEB_SOURCE_MAPS=1 (CI tải lên Sentry rồi xoá *.map
   // trước khi đóng gói; mặc định không phát hành mã nguồn)
   productionBrowserSourceMaps: process.env.WEB_SOURCE_MAPS === '1',

@@ -27,6 +27,10 @@ Thay đổi: thân hộp thoại step-up MFA và đồng ý giọng nói (lớp 
 rảnh) và hộp thoại bắt đầu đề (chỉ khi bấm). So S141 (09/11, 991 KB raw): dashboard đã tăng lại ~55 KB qua Đợt 1–5 trước khi
 có ngân sách – từ nay CI chặn tăng quá ngân sách.
 
+**25/12/2026 – mã giả lập lọt vào bản production:** build không khai báo `NEXT_PUBLIC_API_MOCK` (CI, `apps/web/Dockerfile`) không
+tree-shake `src/mock/**` → mọi trang +4 KB gzip (3 trang vượt ngân sách) và thêm chunk 276 KB gzip. Sửa: `next.config.ts` luôn
+inline cờ này (`env`). Sau sửa số đo về như bảng trên; ngân sách giữ nguyên.
+
 ## 2. Thành phần JS lần đầu của dashboard (bộ phân tích Turbopack, gzip ước tính, kể cả CSS)
 
 | Thành phần | gzip KB | Ghi chú |
