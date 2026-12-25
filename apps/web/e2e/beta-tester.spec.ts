@@ -38,6 +38,10 @@ async function inviteViaAdminUi(admin: Page, email: string): Promise<void> {
 }
 
 test('tester: mời → gate chặn → nhập mã → khảo sát → đề mini → báo lỗi câu → góp ý có ảnh → ticket → admin trả lời → thông báo', async ({ page, browser, isMobile }) => {
+  // v1.2 – R1 (ADR-0055): bản 1.0 không mở beta kín – trang /beta (nơi gate chuyển tới để nhập mã) đã bỏ, chuyển 308 về trang chủ
+  // (launch.spec.ts). Mã API beta giữ nguyên sau cờ ff.growth.beta_gate (tắt) và vẫn được integration test API kiểm; bật lại beta
+  // kín thì khôi phục trang /beta rồi gỡ dòng skip này.
+  test.skip(true, 'ADR-0055: trang /beta đã bỏ ở bản 1.0 (beta kín không mở)');
   test.skip(isMobile, 'Cờ toàn cục – chạy một lần (desktop)');
   test.setTimeout(300_000);
   const email = uniqueEmail('beta-tester');
@@ -219,10 +223,10 @@ test('tester: mời → gate chặn → nhập mã → khảo sát → đề min
   }
 });
 
-test('beta gate: landing + /beta xem được khi chưa đăng nhập; trang beta mời đăng ký giữ mã', async ({ page }) => {
+// v1.2 – R1 (ADR-0055): trang beta kín đã bỏ – link mời cũ `/beta?code=` về trang chủ (không lỗi, không trang beta)
+test('beta kín đã bỏ: /beta?code=… (link mời cũ) chuyển về trang chủ, landing xem được', async ({ page }) => {
   await page.goto('/vi/beta?code=ALG-ABCD-2345');
-  await expect(page.getByTestId('beta-page')).toBeVisible();
-  await expect(page.getByTestId('beta-signin')).toBeVisible();
-  await expect(page.getByTestId('beta-signup')).toHaveAttribute('href', /\/vi\/signup\?next=%2Fbeta%3Fcode%3DALG-ABCD-2345/);
-  await expect(page.getByRole('heading', { level: 1 })).toContainText('beta kín');
+  await expect(page).toHaveURL(/\/vi\?code=ALG-ABCD-2345$/);
+  await expect(page.getByTestId('beta-page')).toHaveCount(0);
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
 });

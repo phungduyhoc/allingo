@@ -29,17 +29,25 @@ describe('webhook revalidate – chữ ký HMAC', () => {
 });
 
 describe('payload → kế hoạch làm mới', () => {
-  it('đường dẫn CMS (không locale) → /vi + /en; sitemap giữ nguyên; thêm /blog khi bài đổi', () => {
+  it('đường dẫn CMS (không locale) → /vi + /en (+ ja/ko/th đọc bản en – Đợt 5); sitemap giữ nguyên; thêm /blog khi bài đổi', () => {
     const p = revalidatePayloadSchema.parse(JSON.parse(body));
     const plan = revalidationPlan(p);
-    expect(plan.paths).toEqual(['/vi/blog/meo-toeic-part-5', '/en/blog/meo-toeic-part-5', '/vi/blog', '/en/blog', '/sitemap.xml']);
+    const loc = (path: string) => ['vi', 'en', 'ja', 'ko', 'th'].map((l) => `/${l}${path}`);
+    expect(plan.paths).toEqual([...loc('/blog/meo-toeic-part-5'), ...loc('/blog'), '/sitemap.xml']);
     expect(plan.tags).toEqual(['posts', 'sitemap', 'post:meo-toeic-part-5']);
   });
 
-  it('trang chủ "/" → /vi, /en; thẻ pages', () => {
+  it('trang chủ "/" → mọi locale giao diện (Đợt 5: + ja/ko/th); thẻ pages', () => {
     const plan = revalidationPlan(revalidatePayloadSchema.parse({ event: 'update', collection: 'pages', id: '1', slug: 'home', paths: ['/', '/sitemap.xml'], tags: ['pages', 'sitemap', 'page:home'] }));
-    expect(plan.paths).toEqual(['/vi', '/en', '/sitemap.xml']);
+    expect(plan.paths).toEqual(['/vi', '/en', '/ja', '/ko', '/th', '/sitemap.xml']);
     expect(plan.tags).toContain('page:home');
+  });
+
+  it('Đợt 5: đổi bản en → làm mới cả trang ja/ko/th (hiển thị bản en của CMS); đổi bản vi → chỉ /vi', () => {
+    const en = revalidationPlan(revalidatePayloadSchema.parse({ event: 'update', collection: 'pages', id: '1', slug: 'toeic', locales: ['en'], paths: ['/toeic'], tags: ['pages'] }));
+    expect(en.paths).toEqual(['/en/toeic', '/ja/toeic', '/ko/toeic', '/th/toeic']);
+    const vi = revalidationPlan(revalidatePayloadSchema.parse({ event: 'update', collection: 'pages', id: '1', slug: 'toeic', locales: ['vi'], paths: ['/toeic'], tags: ['pages'] }));
+    expect(vi.paths).toEqual(['/vi/toeic']);
   });
 
   it('chặn đường dẫn/thẻ lạ (.., query, script)', () => {

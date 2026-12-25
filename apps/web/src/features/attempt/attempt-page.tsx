@@ -1,5 +1,14 @@
 'use client';
 
+import { isProgramCode, programDef, skillOfSection } from '@allingo/schemas/program/registry';
+import { ProgramProvider } from '@/features/program/program-context';
+
+/** Đợt 4: chú âm theo ngôn ngữ thi – JLPT furigana, HSK pinyin, chương trình khác không có */
+const rubyKindOf = (program: string): 'furigana' | 'pinyin' | null => {
+  const lang = programDef(program)?.target_language;
+  return lang === 'ja' ? 'furigana' : lang === 'zh' ? 'pinyin' : null;
+};
+
 import * as React from 'react';
 import { ChevronLeft, ChevronRight, CloudOff, LayoutGrid, RefreshCw } from 'lucide-react';
 import { useTranslations } from 'next-intl';
@@ -39,9 +48,13 @@ import { useDraftSaver, useOnlineStatus, type DraftSaver } from './use-draft-sav
 import { useExamClock } from './use-exam-clock';
 import { FONT_SCALES, SPLIT_MAX, SPLIT_MIN, stepFont, useExamPrefs } from './exam-prefs';
 import { useMediaUrls } from './use-media-urls';
-import { buildIeltsListeningProgram, buildListeningProgram, ieltsAudioPlays, toServerCursor } from './listening/program';
+import {
+  buildIeltsListeningProgram,
+  buildListeningProgram,
+  ieltsAudioPlays,
+  toServerCursor,
+} from './listening/program';
 import { markGridItems, markInfoOf, totalMarks, subItemSelector } from './numbering';
-import { skillOfSection } from '@allingo/schemas/program/registry';
 import { useExamListening } from './listening/use-exam-listening';
 import { ListeningBar, ListeningGate } from './listening/listening-bar';
 import { AudioGroupHeader } from './listening/audio-group-header';
@@ -52,6 +65,8 @@ import { QuestionCountdown } from './question-countdown';
 import { useExamLock } from '@/lib/exam-lock';
 import { LookupLayer } from '@/features/dictionary/lookup-layer';
 import { recordViewed } from '@/features/offline/viewed-store';
+import { SwExamRunner } from '@/features/toeic-sw/sw-exam-page';
+import { IeltsFullRunner } from '@/features/ielts-full/ielts-full-runner';
 import {
   answerOrEmpty,
   attemptReducer,
@@ -75,9 +90,15 @@ export function AttemptPage({ attemptId }: { attemptId: string }) {
   const onClosed = React.useCallback(() => setClosed(true), []);
   // C3: section server báo đã hết giờ (409 section_locked) – runner khoá câu của các section này
   const [serverLocked, setServerLocked] = React.useState<readonly string[]>([]);
-  const questionSections = React.useMemo(() => new Map((query.data?.questions ?? []).map((q) => [q.question_id, q.section_code])), [query.data?.questions]);
+  const questionSections = React.useMemo(
+    () => new Map((query.data?.questions ?? []).map((q) => [q.question_id, q.section_code])),
+    [query.data?.questions],
+  );
   const sectionOf = React.useCallback((qid: string) => questionSections.get(qid), [questionSections]);
-  const onSectionLocked = React.useCallback((codes: string[]) => setServerLocked((prev) => [...new Set([...prev, ...codes])]), []);
+  const onSectionLocked = React.useCallback(
+    (codes: string[]) => setServerLocked((prev) => [...new Set([...prev, ...codes])]),
+    [],
+  );
   const saver = useDraftSaver(attemptId, { enabled: inProgress, onClosed, sectionOf, onSectionLocked });
 
   if (query.isPending || (inProgress && !saver.ready)) {
@@ -110,7 +131,18 @@ export function AttemptPage({ attemptId }: { attemptId: string }) {
       </div>
     );
   }
-  return <AttemptRunner attempt={query.data} saver={saver} closed={closed} serverLocked={serverLocked} />;
+  // Đợt 2: đề IELTS 4 kỹ năng – Listening → Reading (runner thường, từng kỹ năng) rồi Writing → Speaking theo bước
+  if (query.data.sw_format?.kind === 'ielts_ws')
+    return <IeltsFullRunner attempt={query.data} saver={saver} closed={closed} serverLocked={serverLocked} />;
+  // C7: đề TOEIC Speaking/Writing đầy đủ – runner riêng theo bước (chuẩn bị/nói/viết), chỉ đi tiếp
+  if (query.data.sw_format) return <SwExamRunner attempt={query.data} />;
+  const runner = <AttemptRunner attempt={query.data} saver={saver} closed={closed} serverLocked={serverLocked} />;
+  // Đợt 4: renderer cần chương trình của bài làm (ngôn ngữ ô nhập – chép chính tả tiếng Nhật/Trung)
+  return isProgramCode(query.data.program) ? (
+    <ProgramProvider program={query.data.program}>{runner}</ProgramProvider>
+  ) : (
+    runner
+  );
 }
 
 /** C3: mốc hết giờ theo section (kỹ năng) – các `ends_at` khác nhau theo thứ tự thời gian; rỗng → một đồng hồ chung */
@@ -119,7 +151,29 @@ function sectionDeadlines(attempt: Attempt): string[] {
   return [...new Set(ends)].sort((a, b) => Date.parse(a) - Date.parse(b));
 }
 
-function AttemptRunner({ attempt, saver, closed, serverLocked }: { attempt: Attempt; saver: DraftSaver; closed: boolean; serverLocked: readonly string[] }) {
+/**
+ * Đợt 2 – một phần (kỹ năng) của đề IELTS 4 kỹ năng: "Nộp bài" / hết giờ / hết Listening → `onFinish` (sang kỹ năng kế hoặc phần
+ * Writing) thay vì nộp cả đề; nhãn nút + hộp thoại theo phần.
+ */
+export interface AttemptPhase {
+  onFinish: () => Promise<void>;
+  submitLabel: string;
+  dialog: { title: string; desc: string; confirm: string; working: string; timeUpDesc: string };
+}
+
+export function AttemptRunner({
+  attempt,
+  saver,
+  closed,
+  serverLocked,
+  phase,
+}: {
+  attempt: Attempt;
+  saver: DraftSaver;
+  closed: boolean;
+  serverLocked: readonly string[];
+  phase?: AttemptPhase;
+}) {
   const t = useTranslations('attempt');
   const L = useLocalized();
   const sectionLabel = useSectionLabel();
@@ -137,19 +191,28 @@ function AttemptRunner({ attempt, saver, closed, serverLocked }: { attempt: Atte
   const marks = React.useMemo(() => markInfoOf(questions), [questions]);
   const markTotal = React.useMemo(() => totalMarks(marks), [marks]);
   const numberOf = React.useCallback((i: number) => marks[i]?.start ?? i + 1, [marks]);
-  const lastNumberOf = React.useCallback((i: number) => (marks[i] ? marks[i].start + marks[i].count - 1 : i + 1), [marks]);
+  const lastNumberOf = React.useCallback(
+    (i: number) => (marks[i] ? marks[i].start + marks[i].count - 1 : i + 1),
+    [marks],
+  );
   // C3: định dạng thi IELTS trên máy tính (Listening liên tục theo part, đọc trước/xem lại)
   const format = attempt.exam_format?.kind === 'ielts_cbt' ? attempt.exam_format : null;
-  const isListeningSection = React.useCallback((code: string) => skillOfSection(attempt.program, code) === 'listening', [attempt.program]);
+  const isListeningSection = React.useCallback(
+    (code: string) => skillOfSection(attempt.program, code) === 'listening',
+    [attempt.program],
+  );
   // C3: đồng hồ theo section – các mốc `ends_at` theo thời gian; section hết giờ bị khoá (server từ chối lưu – 409 section_locked)
   // (server mở đồng hồ kỹ năng kế khi nhận part_switch – ends_at mới có sau khi tải lại attempt)
   const [timeLocked, setTimeLocked] = React.useState<readonly string[]>([]);
   const lockedSections = React.useMemo(
-    () => new Set([...attempt.sections.filter((s) => s.locked).map((s) => s.section_code), ...timeLocked, ...serverLocked]),
+    () =>
+      new Set([...attempt.sections.filter((s) => s.locked).map((s) => s.section_code), ...timeLocked, ...serverLocked]),
     [attempt.sections, serverLocked, timeLocked],
   );
   const deadlines = React.useMemo(() => sectionDeadlines(attempt), [attempt]);
-  const openDeadlines = deadlines.filter((d) => attempt.sections.some((s) => s.ends_at === d && !lockedSections.has(s.section_code)));
+  const openDeadlines = deadlines.filter((d) =>
+    attempt.sections.some((s) => s.ends_at === d && !lockedSections.has(s.section_code)),
+  );
   const multiClock = deadlines.length > 0 && deadlines.some((d) => d !== attempt.expires_at);
   const clockTarget = multiClock ? (openDeadlines[0] ?? attempt.expires_at) : attempt.expires_at;
   // Mốc cuối: không còn mốc section mở nào sau mốc hiện tại (và trùng hạn bài) → hết giờ = tự nộp
@@ -243,7 +306,8 @@ function AttemptRunner({ attempt, saver, closed, serverLocked }: { attempt: Atte
   const listening = useExamListening({
     attemptId: attempt.id,
     program,
-    audioPlays: program && format ? ieltsAudioPlays(program, format.listening_parts, attempt.audio_plays) : attempt.audio_plays,
+    audioPlays:
+      program && format ? ieltsAudioPlays(program, format.listening_parts, attempt.audio_plays) : attempt.audio_plays,
     resolveUrl: media.resolveLatest,
     refreshUrls: media.refresh,
     urlsVersion: media.resolve,
@@ -311,7 +375,12 @@ function AttemptRunner({ attempt, saver, closed, serverLocked }: { attempt: Atte
   // ---------------------------------------------------------------- Trả lời / đánh dấu / điều hướng
   const setAnswerFor = React.useCallback(
     (q: QuestionPublic, answer: AnswerInput) => {
-      if (isLocked(q.question_id) || lockedSections.has(q.section_code) || !answerable(indexOfId.get(q.question_id) ?? -1)) return;
+      if (
+        isLocked(q.question_id) ||
+        lockedSections.has(q.section_code) ||
+        !answerable(indexOfId.get(q.question_id) ?? -1)
+      )
+        return;
       dispatch({ type: 'answer', questionId: q.question_id, answer });
       saver.enqueue({ question_id: q.question_id, answer, flagged: state.flags[q.question_id] });
       // Practice: trắc nghiệm một đáp án → lưu ngay và hiện đúng/sai (không chờ debounce/10 s)
@@ -350,11 +419,22 @@ function AttemptRunner({ attempt, saver, closed, serverLocked }: { attempt: Atte
         sendAttemptEvent(attempt.id, {
           type: 'part_switch',
           // C3: `section_code` – server mở đồng hồ của kỹ năng kế (đề full Exam Mode) và khoá kỹ năng trước
-          meta: { from: current.section_code, to: next.section_code, section_code: next.section_code, question_id: next.question_id },
+          meta: {
+            from: current.section_code,
+            to: next.section_code,
+            section_code: next.section_code,
+            question_id: next.question_id,
+          },
         });
         // Sang kỹ năng khác ở đề có đồng hồ theo kỹ năng → tải lại attempt để nhận ends_at/locked mới
-        if (multiClock && skillOfSection(attempt.program, next.section_code) !== skillOfSection(attempt.program, current.section_code))
-          window.setTimeout(() => void qc.invalidateQueries({ queryKey: queryKeys.attempt(attempt.id), exact: true }), 800);
+        if (
+          multiClock &&
+          skillOfSection(attempt.program, next.section_code) !== skillOfSection(attempt.program, current.section_code)
+        )
+          window.setTimeout(
+            () => void qc.invalidateQueries({ queryKey: queryKeys.attempt(attempt.id), exact: true }),
+            800,
+          );
       }
       saver.setMeta({
         ui_state: { current_question_id: next.question_id, current_section_code: next.section_code },
@@ -365,7 +445,19 @@ function AttemptRunner({ attempt, saver, closed, serverLocked }: { attempt: Atte
       void saver.flushNow();
       setGridOpen(false);
     },
-    [attempt.id, attempt.program, current, multiClock, qc, questions, saver, sectionElapsed, state.answers, state.currentIndex, setGridOpen],
+    [
+      attempt.id,
+      attempt.program,
+      current,
+      multiClock,
+      qc,
+      questions,
+      saver,
+      sectionElapsed,
+      state.answers,
+      state.currentIndex,
+      setGridOpen,
+    ],
   );
   React.useEffect(() => {
     navigateRef.current = goTo;
@@ -393,7 +485,9 @@ function AttemptRunner({ attempt, saver, closed, serverLocked }: { attempt: Atte
         const el = document.querySelector<HTMLElement>(subItemSelector(qid, subKey));
         if (!el) return;
         el.scrollIntoView({ block: 'center' });
-        const target = el.matches('input,select,button,textarea') ? el : el.querySelector<HTMLElement>('input,select,button,textarea');
+        const target = el.matches('input,select,button,textarea')
+          ? el
+          : el.querySelector<HTMLElement>('input,select,button,textarea');
         target?.focus({ preventScroll: true });
       }, 60);
     },
@@ -441,6 +535,9 @@ function AttemptRunner({ attempt, saver, closed, serverLocked }: { attempt: Atte
   const [submitOpen, setSubmitOpen] = React.useState(false);
   const [forced, setForced] = React.useState(false);
   const [syncBlocked, setSyncBlocked] = React.useState(false);
+  // Đợt 2: kết thúc một phần của đề 4 kỹ năng (không nộp cả đề)
+  const [finishing, setFinishing] = React.useState(false);
+  const [finishError, setFinishError] = React.useState<unknown>(null);
   const goToResult = React.useCallback(() => router.replace(`/attempts/${attempt.id}/result`), [attempt.id, router]);
   const doSubmit = React.useCallback(
     async (opts: { force?: boolean } = {}) => {
@@ -452,6 +549,17 @@ function AttemptRunner({ attempt, saver, closed, serverLocked }: { attempt: Atte
         setSyncBlocked(true);
         return;
       }
+      if (phase) {
+        setFinishing(true);
+        setFinishError(null);
+        try {
+          await phase.onFinish();
+        } catch (err) {
+          setFinishError(err);
+          setFinishing(false);
+        }
+        return;
+      }
       submit.mutate(undefined, {
         onSuccess: () => {
           void saver.queue.clear();
@@ -459,7 +567,7 @@ function AttemptRunner({ attempt, saver, closed, serverLocked }: { attempt: Atte
         },
       });
     },
-    [goToResult, saver, sectionElapsed, submit],
+    [goToResult, phase, saver, sectionElapsed, submit],
   );
   React.useEffect(() => {
     submitRef.current = doSubmit;
@@ -661,7 +769,10 @@ function AttemptRunner({ attempt, saver, closed, serverLocked }: { attempt: Atte
 
   // ---------------------------------------------------------------- Dữ liệu hiển thị
   // C3: lưới/tiến độ theo SỐ câu hỏi (IELTS: câu catalog nhiều mục → nhiều ô; TOEIC: mỗi câu một ô như trước)
-  const gridItems = React.useMemo(() => markGridItems(questions, marks, state.answers, state.flags), [marks, questions, state.answers, state.flags]);
+  const gridItems = React.useMemo(
+    () => markGridItems(questions, marks, state.answers, state.flags),
+    [marks, questions, state.answers, state.flags],
+  );
   const partItems = React.useMemo(
     () =>
       ranges.map((r) => {
@@ -670,7 +781,10 @@ function AttemptRunner({ attempt, saver, closed, serverLocked }: { attempt: Atte
       }),
     [gridItems, ranges],
   );
-  const unanswered = markTotal > questions.length ? gridItems.filter((g) => !g.answered).length : countUnanswered(questions, state.answers);
+  const unanswered =
+    markTotal > questions.length
+      ? gridItems.filter((g) => !g.answered).length
+      : countUnanswered(questions, state.answers);
   const title =
     attempt.test_set && typeof attempt.test_set === 'object' && 'title' in attempt.test_set && attempt.test_set.title
       ? L(attempt.test_set.title as Record<string, string>) || t('examTitle')
@@ -696,7 +810,14 @@ function AttemptRunner({ attempt, saver, closed, serverLocked }: { attempt: Atte
     if (!answerable(index)) return 'upcoming';
     const cur = listening.current;
     // C3 – IELTS: đang đọc trước câu hỏi của part chứa câu này (đã mở chọn đáp án, audio sắp phát)
-    if (cur?.kind === 'pause' && cur.phase === 'preread' && listening.phase !== 'gate' && index >= cur.groupStart && index <= cur.groupEnd) return 'preread';
+    if (
+      cur?.kind === 'pause' &&
+      cur.phase === 'preread' &&
+      listening.phase !== 'gate' &&
+      index >= cur.groupStart &&
+      index <= cur.groupEnd
+    )
+      return 'preread';
     if (
       cur?.kind === 'audio' &&
       listening.phase !== 'gate' &&
@@ -783,7 +904,7 @@ function AttemptRunner({ attempt, saver, closed, serverLocked }: { attempt: Atte
         </Button>
       ) : (
         <Button variant="gold" onClick={() => setSubmitOpen(true)} data-testid="next-button">
-          {t('submit')}
+          {phase?.submitLabel ?? t('submit')}
         </Button>
       )}
     </div>
@@ -803,7 +924,10 @@ function AttemptRunner({ attempt, saver, closed, serverLocked }: { attempt: Atte
 
   const highlight = markersInStem(content && 'stem' in content ? content.stem : null);
   const rangeLabel = inGroup
-    ? t('groupRange', { from: numberOf(groupItems[0]!.index), to: lastNumberOf(groupItems[groupItems.length - 1]!.index) })
+    ? t('groupRange', {
+        from: numberOf(groupItems[0]!.index),
+        to: lastNumberOf(groupItems[groupItems.length - 1]!.index),
+      })
     : undefined;
   // Part 3/4: passage audio_script không có chữ khi đang làm bài → đầu nhóm (trạng thái nghe / trình phát practice), không chia đôi màn hình
   const audioPassage = passage?.kind === 'audio_script' ? passage : null;
@@ -812,7 +936,9 @@ function AttemptRunner({ attempt, saver, closed, serverLocked }: { attempt: Atte
   if (audioPassage) {
     const groupStart = groupItems[0]!.index;
     // C3: part IELTS đã nghe xong (server – played, không còn URL) → "đã phát"
-    const playedPart = format?.listening_parts.some((p) => p.section_code === groupItems[0]!.q.section_code && p.played) && traits.examLike;
+    const playedPart =
+      format?.listening_parts.some((p) => p.section_code === groupItems[0]!.q.section_code && p.played) &&
+      traits.examLike;
     const groupStatus = listenStatusOf(groupStart) ?? (playedPart ? 'played' : null);
     const groupTranscript = traits.feedback
       ? (groupItems
@@ -821,7 +947,10 @@ function AttemptRunner({ attempt, saver, closed, serverLocked }: { attempt: Atte
       : null;
     const audioRange =
       inGroup || lastNumberOf(groupStart) > numberOf(groupStart)
-        ? t('audioGroupRange', { from: numberOf(groupStart), to: lastNumberOf(groupItems[groupItems.length - 1]!.index) })
+        ? t('audioGroupRange', {
+            from: numberOf(groupStart),
+            to: lastNumberOf(groupItems[groupItems.length - 1]!.index),
+          })
         : undefined;
     body = (
       <div className="space-y-4">
@@ -870,7 +999,13 @@ function AttemptRunner({ attempt, saver, closed, serverLocked }: { attempt: Atte
         start={
           // key theo nhóm: đổi nhóm → cuộn đoạn văn về đầu; cùng nhóm → giữ vị trí đang đọc
           // C2/a11y: vùng cuộn đoạn văn dài (IELTS) phải nhận focus bàn phím để cuộn được (axe scrollable-region-focusable)
-          <div key={group?.key} className="h-full overflow-y-auto pr-2 pb-4 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/40" tabIndex={0} role="region" aria-label={t('passageTitle')}>
+          <div
+            key={group?.key}
+            className="h-full overflow-y-auto pr-2 pb-4 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/40"
+            tabIndex={0}
+            role="region"
+            aria-label={t('passageTitle')}
+          >
             <PassagePane
               passage={textPassage}
               zoom={zoom}
@@ -907,18 +1042,26 @@ function AttemptRunner({ attempt, saver, closed, serverLocked }: { attempt: Atte
     : format && listenStep.kind === 'pause' && listenStep.phase === 'review'
       ? t('ieltsNowReview')
       : format && listenStep.kind === 'pause' && listenStep.phase === 'preread'
-        ? t('ieltsNowPreread', { part: ieltsPart, from: numberOf(listenStep.groupStart), to: lastNumberOf(listenStep.groupEnd) })
+        ? t('ieltsNowPreread', {
+            part: ieltsPart,
+            from: numberOf(listenStep.groupStart),
+            to: lastNumberOf(listenStep.groupEnd),
+          })
         : format && listenStep.kind === 'audio'
-          ? t('ieltsNowPart', { part: ieltsPart, from: numberOf(listenStep.groupStart), to: lastNumberOf(listenStep.groupEnd) })
+          ? t('ieltsNowPart', {
+              part: ieltsPart,
+              from: numberOf(listenStep.groupStart),
+              to: lastNumberOf(listenStep.groupEnd),
+            })
           : listenStep.kind === 'audio' && listenStep.role === 'group'
-      ? t('listeningNowGroup', {
-          title: listenQ?.passage?.title ?? t('audioGroupTitle'),
-          from: numberOf(listenStep.groupStart),
-          to: lastNumberOf(listenStep.groupEnd),
-        })
-      : listenStep.kind === 'pause'
-        ? t('listeningNowAnswer', { number: numberOf(listenStep.questionIndex) })
-        : t('listeningNowQuestion', { number: numberOf(listenStep.questionIndex) });
+            ? t('listeningNowGroup', {
+                title: listenQ?.passage?.title ?? t('audioGroupTitle'),
+                from: numberOf(listenStep.groupStart),
+                to: lastNumberOf(listenStep.groupEnd),
+              })
+            : listenStep.kind === 'pause'
+              ? t('listeningNowAnswer', { number: numberOf(listenStep.questionIndex) })
+              : t('listeningNowQuestion', { number: numberOf(listenStep.questionIndex) });
   const listeningPartLabel = listenQ
     ? `${sectionLabel(listenQ.section_code)} · ${t('listeningQuestionCount', { count: format ? gridItems.filter((g) => program?.unlockStep.has(g.index)).length : (program?.unlockStep.size ?? 0) })}`
     : '';
@@ -956,9 +1099,15 @@ function AttemptRunner({ attempt, saver, closed, serverLocked }: { attempt: Atte
             saveStatus={saver.status}
             pending={saver.pending}
             onSubmit={() => setSubmitOpen(true)}
-            submitting={submit.isPending}
+            submitting={submit.isPending || finishing}
+            {...(phase ? { submitLabel: phase.submitLabel } : {})}
           />
-          <ExamToolbar font={prefs.font} onFont={changeFont} onFocus={() => setFocusMode(true)}>
+          <ExamToolbar
+            font={prefs.font}
+            onFont={changeFont}
+            onFocus={() => setFocusMode(true)}
+            ruby={rubyKindOf(attempt.program)}
+          >
             {ranges.length > 1 ? <PartBar items={partItems} activeIndex={sectionIdx} onSelect={goToPart} /> : null}
           </ExamToolbar>
         </>
@@ -1054,10 +1203,15 @@ function AttemptRunner({ attempt, saver, closed, serverLocked }: { attempt: Atte
             >
               <ChevronLeft aria-hidden />
             </Button>
-            <Button variant="outline" size="sm" onClick={() => setGridOpen(true)} aria-label={t('gridOpen')}>
+            {/* WCAG 2.5.3: tên truy cập phải chứa chữ hiển thị (tiến độ) – nhãn đặt bằng chữ ẩn thay cho aria-label */}
+            <Button variant="outline" size="sm" onClick={() => setGridOpen(true)}>
               <LayoutGrid aria-hidden />
+              <span className="sr-only">{t('gridOpen')}: </span>
               <span className="tabular">
-                {t('progress', { answered: gridItems.length - gridItems.filter((g) => !g.answered).length, total: gridItems.length })}
+                {t('progress', {
+                  answered: gridItems.length - gridItems.filter((g) => !g.answered).length,
+                  total: gridItems.length,
+                })}
               </span>
             </Button>
             <Button
@@ -1086,9 +1240,10 @@ function AttemptRunner({ attempt, saver, closed, serverLocked }: { attempt: Atte
         onOpenChange={setSubmitOpen}
         unanswered={unanswered}
         onConfirm={() => void doSubmit()}
-        submitting={submit.isPending}
-        error={submit.error ?? (syncBlocked ? new TypeError('draft not synced') : null)}
+        submitting={submit.isPending || finishing}
+        error={submit.error ?? finishError ?? (syncBlocked ? new TypeError('draft not synced') : null)}
         forced={forced}
+        {...(phase ? { labels: phase.dialog } : {})}
       />
       {traits.feedback ? (
         <LookupLayer enabled={lookupEnabled} source={{ type: 'passage', attemptId: attempt.id }} />

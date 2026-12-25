@@ -1,8 +1,8 @@
 'use client';
 
 import { useMutation, useQuery, useQueryClient, type UseQueryOptions } from '@tanstack/react-query';
-import type { SrsDueList, VocabEnrollResult, VocabList } from '@allingo/schemas/api/learning-s10';
-import { enrollVocabList, getSrsDue, getVocabLists } from '@/lib/s10-api';
+import type { SrsDueList, VocabEnrollResult, VocabList, VocabListCreate } from '@allingo/schemas/api/learning-s10';
+import { createVocabList, enrollVocabList, getSrsDue, getVocabLists } from '@/lib/s10-api';
 import { PROGRAM } from '@/features/plan/queries';
 
 /**
@@ -35,6 +35,15 @@ export function useInvalidateVocab() {
     void qc.invalidateQueries({ queryKey: ['me', 'stats', program] });
     void qc.invalidateQueries({ queryKey: ['me', 'plan', program] });
   };
+}
+
+/** Đợt 1 – tạo bộ từ của tôi */
+export function useCreateVocabList(program = PROGRAM) {
+  const invalidate = useInvalidateVocab();
+  return useMutation<VocabList, Error, VocabListCreate>({
+    mutationFn: (input) => createVocabList(input),
+    onSuccess: () => invalidate(program),
+  });
 }
 
 export function useEnrollList(program = PROGRAM) {

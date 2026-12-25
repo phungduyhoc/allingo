@@ -125,5 +125,6 @@ describe('explainEvalLineSchema – dòng eval IELTS (S169)', () => {
       const bad = lines.map((l) => explainEvalLineSchema.safeParse(JSON.parse(l))).filter((r) => !r.success);
       expect(bad, f).toHaveLength(0);
     }
-  });
+    // import động eval.service kéo cả cây module NestJS (biên dịch swc lần đầu) → > 5 s khi máy chạy song song nhiều bộ test
+  }, 30_000);
 });

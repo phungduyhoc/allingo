@@ -1,6 +1,7 @@
 import type { ExamFormat } from '@allingo/schemas/api/attempt';
 import { numberMarks } from '@allingo/schemas/question/marks';
 import { IELTS_CBT, programDef, skillOfSection } from '@allingo/schemas/program/registry';
+import { isIeltsWsSection } from '@allingo/schemas/api/ielts-ws';
 import type { MockQuestion, MockSegment, MockTestSet } from './fixtures';
 import type { MockAttemptRecord } from './state';
 
@@ -13,10 +14,20 @@ import type { MockAttemptRecord } from './state';
 /** Dung sai sau thời lượng audio trước khi coi là đã nghe xong (mock không biết thời lượng → theo sự kiện audio_ended) */
 const PLAY_WINDOW_SLACK_MS = 60_000;
 
-export function mockNumbering(program: string, qs: readonly MockQuestion[]): Map<string, { number_start: number; mark_count: number }> {
+/** Đợt 2 – `perSkill` (đề IELTS 4 kỹ năng): mỗi kỹ năng đánh số riêng từ 1 như API; đề khác đánh số liên tục */
+export function mockNumbering(program: string, qs: readonly MockQuestion[], perSkill = false): Map<string, { number_start: number; mark_count: number }> {
   const marking = programDef(program)?.marking ?? 'per_question';
-  const nums = numberMarks(qs.map((q) => q.content), marking);
-  return new Map(qs.map((q, i) => [q.question_id, nums[i]!]));
+  const groups = new Map<string, MockQuestion[]>();
+  for (const q of qs) {
+    const k = perSkill ? (skillOfSection(program, q.section_code) ?? '') : '';
+    groups.set(k, [...(groups.get(k) ?? []), q]);
+  }
+  const out = new Map<string, { number_start: number; mark_count: number }>();
+  for (const list of groups.values()) {
+    const nums = numberMarks(list.map((q) => q.content), marking);
+    list.forEach((q, i) => out.set(q.question_id, nums[i]!));
+  }
+  return out;
 }
 
 const isIelts = (a: Pick<MockAttemptRecord, 'program'>) => a.program === 'ielts';
@@ -62,7 +73,10 @@ export function mockSectionClock(a: MockAttemptRecord, ts: MockTestSet | undefin
     for (const c of codes) out.set(c, { skill: skillOf(c), ends_at: null, locked: false });
     return out;
   }
-  const skills = [...new Set(codes.map(skillOf))];
+  // Đợt 2: Writing/Speaking của đề 4 kỹ năng làm theo bước (sw_format) – không chạy đồng hồ kỹ năng; sang Writing → L/R khoá
+  const steps = a.sw?.kind === 'ielts_ws' ? a.sw : null;
+  const stepsStarted = !!steps && !!steps.started_at[steps.steps[0]!.key];
+  const skills = [...new Set(codes.filter((c) => !isIeltsWsSection(c)).map(skillOf))];
   const startOf = (skill: string | null, i: number): number | null => {
     if (i === 0) return Date.parse(a.started_at);
     const ev = a.events.find((e) => e.type === 'part_switch' && typeof e.meta?.section_code === 'string' && skillOf(e.meta.section_code) === skill);
@@ -73,10 +87,14 @@ export function mockSectionClock(a: MockAttemptRecord, ts: MockTestSet | undefin
     const start = startOf(skill, i);
     const sec = ts.sections.filter((s) => s.skill === skill).reduce((n, s) => n + (s.duration_sec ?? 0), 0);
     const nextStarted = i < skills.length - 1 && startOf(skills[i + 1]!, i + 1) !== null;
-    const ends = start === null ? null : i === skills.length - 1 || !sec ? a.expires_at! : new Date(Math.min(start + sec * 1000, Date.parse(a.expires_at!))).toISOString();
-    info.set(skill, { ends, locked: nextStarted || (!!ends && ends !== a.expires_at && Date.now() > Date.parse(ends)) });
+    const ends = start === null ? null : (i === skills.length - 1 && !steps) || !sec ? a.expires_at! : new Date(Math.min(start + sec * 1000, Date.parse(a.expires_at!))).toISOString();
+    info.set(skill, { ends, locked: nextStarted || stepsStarted || (!!ends && ends !== a.expires_at && Date.now() > Date.parse(ends)) });
   });
   for (const c of codes) {
+    if (isIeltsWsSection(c)) {
+      out.set(c, { skill: skillOf(c), ends_at: null, locked: false });
+      continue;
+    }
     const s = info.get(skillOf(c));
     out.set(c, { skill: skillOf(c), ends_at: s?.ends ?? null, locked: s?.locked ?? false });
   }

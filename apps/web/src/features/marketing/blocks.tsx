@@ -1,8 +1,10 @@
 import { Suspense, type ReactNode } from 'react';
-import { BookOpen, ChartLine, Check, FileCheck, Headphones, Image as ImageIcon, Layers, NotebookPen, PencilLine, Quote, Route, Sparkles, type LucideIcon } from 'lucide-react';
+import { BookOpen, ChartLine, Check, FileCheck, Headphones, Image as ImageIcon, Languages, Layers, Mic, NotebookPen, PencilLine, Quote, Route, Sparkles, type LucideIcon } from 'lucide-react';
 import { getTranslations } from 'next-intl/server';
 import { Badge, buttonVariants, cn } from '@allingo/ui';
 import { normalizeCmsHref } from '@/lib/cms/links';
+import { SellingOnly } from '@/features/billing/launch-core';
+import { LaunchPricingTeaser } from '@/features/pricing/launch-teaser';
 import { pickText, type CmsBlock, type CmsCta, type CtaBlock, type FaqBlock, type FeaturesBlock, type HeroBlock, type PricingBlock, type TestimonialBlock } from '@/lib/cms/types';
 
 /**
@@ -11,10 +13,13 @@ import { pickText, type CmsBlock, type CmsCta, type CtaBlock, type FaqBlock, typ
  * pricing chỉ là phần giới thiệu – giá thật ở /pricing (billing là nguồn sự thật, ADR-0019). Testimonial chỉ hiện khi có đồng ý.
  */
 
-const ICONS: Record<string, LucideIcon> = { 'file-check': FileCheck, sparkles: Sparkles, route: Route, 'notebook-pen': NotebookPen, layers: Layers, 'chart-line': ChartLine, image: ImageIcon, headphones: Headphones, 'pencil-line': PencilLine, 'book-open': BookOpen };
+// v1.2 – R1: + mic (Speaking/HSKK), languages (furigana/pinyin) cho trang giới thiệu IELTS/JLPT/HSK
+const ICONS: Record<string, LucideIcon> = { 'file-check': FileCheck, sparkles: Sparkles, route: Route, 'notebook-pen': NotebookPen, layers: Layers, 'chart-line': ChartLine, image: ImageIcon, headphones: Headphones, 'pencil-line': PencilLine, 'book-open': BookOpen, mic: Mic, languages: Languages };
 
 export interface BlockContext {
   locale: string;
+  /** Nhãn đặt TRÊN tiêu đề hero (vd "Nội dung đang hoàn thiện" của JLPT/HSK) */
+  heroBadge?: ReactNode;
   /** Nút bổ sung đặt TRƯỚC CTA của hero (vd "Luyện thử miễn phí" – tạo khách) */
   heroActions?: ReactNode;
   /** Cột phải của hero (vd câu mẫu tương tác) */
@@ -40,6 +45,7 @@ function Hero({ b, ctx }: { b: HeroBlock; ctx: BlockContext }) {
   return (
     <section className={cn('mx-auto grid max-w-6xl gap-10 px-4 pt-12 pb-14 sm:px-6 lg:items-center lg:gap-16 lg:pt-20 lg:pb-20', ctx.heroAside ? 'lg:grid-cols-[1.05fr_0.95fr]' : '')} data-testid="block-hero">
       <div className="max-w-2xl">
+        {ctx.heroBadge}
         <h1 className="text-navy dark:text-foreground">
           {eyebrow ? <span className="mb-3 block text-sm font-semibold tracking-wide text-accent-foreground uppercase dark:text-accent">{eyebrow}</span> : null}
           <span className="block text-4xl font-extrabold tracking-tight sm:text-5xl lg:text-6xl">{pickText(b.heading, ctx.locale)}</span>
@@ -83,7 +89,7 @@ async function Pricing({ b, locale }: { b: PricingBlock; locale: string }) {
   const free = t.raw('freeItems') as string[];
   const pro = t.raw('proItems') as string[];
   const pricingHref = normalizeCmsHref('/pricing', locale)!.href;
-  return (
+  const table = (
     <section className="border-y border-border bg-card" data-testid="block-pricing">
       <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
         <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">{pickText(b.heading, locale) || t('heading')}</h2>
@@ -118,6 +124,8 @@ async function Pricing({ b, locale }: { b: PricingBlock; locale: string }) {
       </div>
     </section>
   );
+  // v1.2 – R1 (ADR-0055): năm ra mắt → khối "Miễn phí toàn bộ tính năng đến <ngày>" thay so sánh Free/Pro (không mời nâng cấp)
+  return <SellingOnly fallback={<LaunchPricingTeaser href={pricingHref} />}>{table}</SellingOnly>;
 }
 
 function Faq({ b, locale }: { b: FaqBlock; locale: string }) {

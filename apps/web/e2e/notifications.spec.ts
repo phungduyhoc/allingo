@@ -1,12 +1,16 @@
 import { expect, test } from '@playwright/test';
 import { freshGuestStorage, REAL } from './helpers';
 import { apiCall, currentUserId, manageToken, registerNewUser } from './billing-helpers';
+import { launchYearOff } from './launch-helpers';
 
 /**
  * Sprint 8 – thông báo: chuông trong header có số chưa đọc cập nhật realtime (Socket.IO `notification.new`; mock: sự kiện window),
  * nội dung dịch theo template_code, "Đánh dấu đã đọc tất cả"; trang /notifications/manage?token= (không cần đăng nhập) huỷ
  * nhận email một loại; cài đặt thông báo theo loại × kênh.
  */
+
+// v1.2 – R1: dùng thử PRO7DAY + banner gói chỉ có ngoài năm ra mắt (năm ra mắt: server trả already_pro, banner ẩn)
+launchYearOff();
 
 test.beforeEach(async ({ page }) => {
   await freshGuestStorage(page);

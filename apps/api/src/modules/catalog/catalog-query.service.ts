@@ -19,6 +19,10 @@ function deepFreeze<T>(o: T): T {
 
 const { catalogPrograms, catalogSections, catalogSkills, catalogTestSets, catalogTestSetItems, catalogTestSetSections, catalogQuestions, catalogQuestionVersions, catalogPassages, catalogPassageParts, catalogMediaAssets, catalogQuestionSubskills, catalogSubskills, catalogTopics } = schema;
 
+const { catalogVideos, catalogVideoSentences } = schema;
+export type ShadowingSetRow = typeof catalogVideos.$inferSelect & { sentence_count: number };
+export type ShadowingSentenceRow = typeof catalogVideoSentences.$inferSelect;
+
 /** B5/S24: một văn bản của passage nhiều đoạn (catalog.passage_parts) */
 export interface LoadedPassagePart {
   id: string;
@@ -103,14 +107,14 @@ export function assetIdsOfContent(content: QuestionContent): string[] {
   return ids.filter((x): x is string => typeof x === 'string' && x.length > 0);
 }
 
-/** media_assets.transcript: mảng [{start_ms,end_ms,text,speaker}] (TTS/DDL), {text} (seed Sprint 0) hoặc chuỗi */
+/** media_assets.transcript: mảng [{start_ms,end_ms,text,speaker,ruby?}] (TTS/DDL; D8: `ruby` = bản chú âm của lời thoại JLPT), {text} (seed Sprint 0) hoặc chuỗi */
 export function normalizeTranscript(raw: unknown): { text: string; segments?: TranscriptHighlight['segments'] } | null {
   if (!raw) return null;
   if (typeof raw === 'string') return raw.trim() ? { text: raw.trim() } : null;
   if (Array.isArray(raw)) {
     const segments = raw
       .filter((x): x is Record<string, unknown> => !!x && typeof x === 'object' && typeof (x as { text?: unknown }).text === 'string')
-      .map((x) => ({ start_ms: typeof x.start_ms === 'number' ? Math.round(x.start_ms) : null, end_ms: typeof x.end_ms === 'number' ? Math.round(x.end_ms) : null, text: String(x.text), speaker: typeof x.speaker === 'string' ? x.speaker : null }));
+      .map((x) => ({ start_ms: typeof x.start_ms === 'number' ? Math.round(x.start_ms) : null, end_ms: typeof x.end_ms === 'number' ? Math.round(x.end_ms) : null, text: String(x.text), speaker: typeof x.speaker === 'string' ? x.speaker : null, ...(typeof x.ruby === 'string' && x.ruby ? { ruby: x.ruby } : {}) }));
     const text = segments.map((x) => x.text).join(' ').trim();
     return text ? { text, segments } : null;
   }
@@ -174,8 +178,14 @@ export class CatalogQueryService {
           phase: def?.phase ?? 3,
           sort_order: r.sortOrder,
           skills: [...(def?.skills ?? [])],
+          // D8: kỹ năng chỉ luyện tập (JLPT speaking) – tách khỏi `skills` để thang điểm/mục tiêu/đề không đổi
+          practice_skills: [...(def?.practice_skills ?? [])],
+          // D8: kỹ năng làm theo bước ở Exam Mode (đề chứa kỹ năng này chỉ mở mode = exam – TOEIC S/W, IELTS W/S, HSKK)
+          step_skills: [...(def?.step_skills ?? [])],
           published_test_sets: n,
           question_types: [...(def?.question_types ?? [])],
+          // v1.2 – R1: độ hoàn thiện nội dung (registry) – JLPT/HSK `preview`
+          content_status: def?.content_status ?? 'stable',
         };
       }),
     );
@@ -332,6 +342,44 @@ export class CatalogQueryService {
       }
     }
     return out;
+  }
+
+  // ------------------------------------------------------------------ C6: bộ câu shadowing (catalog.videos đã phát hành)
+  /** Bộ câu shadowing đã phát hành của chương trình (lọc category, tìm theo tiêu đề) – kèm số câu */
+  async shadowingSets(program: string, opts: { category?: string; q?: string; viewerId?: string | null } = {}): Promise<ShadowingSetRow[]> {
+    const rows = await this.dbs.db
+      .select({ v: catalogVideos, n: sql<number>`(select count(*)::int from catalog.video_sentences vs where vs.video_id = "videos"."id")` })
+      .from(catalogVideos)
+      .where(
+        and(
+          eq(catalogVideos.programCode, program),
+          // Đợt 1: + video nháp người xem tự dán (chỉ chủ video thấy)
+          opts.viewerId ? sql`(${catalogVideos.status} = 'published' or ${catalogVideos.submittedBy} = ${opts.viewerId}::uuid)` : eq(catalogVideos.status, 'published'),
+          opts.category ? sql`${catalogVideos.category}::text = ${opts.category}` : sql`true`,
+          opts.q ? sql`${catalogVideos.title} ilike ${`%${opts.q.replace(/[%_\\]/g, (c) => `\\${c}`)}%`}` : sql`true`,
+        ),
+      )
+      .orderBy(sql`case when ${catalogVideos.status} = 'published' then 1 else 0 end`, asc(catalogVideos.level), asc(catalogVideos.title), asc(catalogVideos.id));
+    return rows.map((r) => ({ ...r.v, sentence_count: Number(r.n) }));
+  }
+
+  /** Một bộ câu đã phát hành + các câu theo thứ tự (null nếu không có / chưa phát hành) */
+  async shadowingSet(id: string, viewerId: string | null = null): Promise<{ set: ShadowingSetRow; sentences: ShadowingSentenceRow[] } | null> {
+    const [v] = await this.dbs.db.select().from(catalogVideos).where(and(eq(catalogVideos.id, id), viewerId ? sql`(${catalogVideos.status} = 'published' or ${catalogVideos.submittedBy} = ${viewerId}::uuid)` : eq(catalogVideos.status, 'published'))).limit(1);
+    if (!v) return null;
+    const sentences = await this.dbs.db.select().from(catalogVideoSentences).where(eq(catalogVideoSentences.videoId, id)).orderBy(asc(catalogVideoSentences.sortOrder));
+    return { set: { ...v, sentence_count: sentences.length }, sentences };
+  }
+
+  /** Một câu shadowing của bộ đã phát hành */
+  async shadowingSentence(id: string, viewerId: string | null = null): Promise<{ sentence: ShadowingSentenceRow; set: typeof catalogVideos.$inferSelect } | null> {
+    const [row] = await this.dbs.db
+      .select({ s: catalogVideoSentences, v: catalogVideos })
+      .from(catalogVideoSentences)
+      .innerJoin(catalogVideos, eq(catalogVideos.id, catalogVideoSentences.videoId))
+      .where(and(eq(catalogVideoSentences.id, id), viewerId ? sql`(${catalogVideos.status} = 'published' or ${catalogVideos.submittedBy} = ${viewerId}::uuid)` : eq(catalogVideos.status, 'published')))
+      .limit(1);
+    return row ? { sentence: row.s, set: row.v } : null;
   }
 
   /** Nạp theo question_version_id (review/explain) */
@@ -494,8 +542,13 @@ export class CatalogQueryService {
    * Ngân hàng câu đã phát hành (bản hiện hành) của chương trình theo section – đầu vào generateMiniTest.
    * group_key = passage_id; order = số câu gốc trong metadata (nếu có).
    */
-  async publishedBank(program: string, sectionCodes: string[]): Promise<BankRow[]> {
+  async publishedBank(program: string, sectionCodes: string[], opts: { excludeTestSetKinds?: Array<'full' | 'mini' | 'part_drill' | 'diagnostic' | 'topic_pack'> } = {}): Promise<BankRow[]> {
     if (sectionCodes.length === 0) return [];
+    // C7: bỏ câu thuộc đề đã phát hành của các loại đề chỉ định (vd đề S&W đầy đủ – không lộ vào danh sách luyện lẻ)
+    const kinds = opts.excludeTestSetKinds ?? [];
+    const notInSets = kinds.length
+      ? sql`not exists (select 1 from catalog.test_set_items tsi join catalog.test_sets ts on ts.id = tsi.test_set_id where tsi.question_id = ${catalogQuestions.id} and ts.status = 'published' and ts.kind::text in (${sql.join(kinds.map((k) => sql`${k}`), sql`, `)}))`
+      : sql`true`;
     const rows = await this.dbs.db
       .select({
         question_id: catalogQuestions.id,
@@ -507,8 +560,21 @@ export class CatalogQueryService {
       .from(catalogQuestions)
       .innerJoin(catalogQuestionVersions, eq(catalogQuestionVersions.id, catalogQuestions.currentVersionId))
       .innerJoin(catalogSections, eq(catalogSections.id, catalogQuestions.sectionId))
-      .where(and(eq(catalogQuestions.programCode, program), eq(catalogQuestions.status, 'published'), inArray(catalogSections.code, sectionCodes)));
+      .where(and(eq(catalogQuestions.programCode, program), eq(catalogQuestions.status, 'published'), inArray(catalogSections.code, sectionCodes), notInSets));
     return rows.map((r) => ({ ...r, group_key: r.group_key ?? null, order: r.order === null || r.order === undefined ? null : Number(r.order) }));
+  }
+
+  /** C7: mã phần thi có câu trong từng đề (TestSetSummary.skills – đề chỉ Speaking/Writing) */
+  async sectionCodesOfTestSets(testSetIds: string[]): Promise<Map<string, string[]>> {
+    const out = new Map<string, string[]>();
+    if (testSetIds.length === 0) return out;
+    const rows = await this.dbs.db
+      .selectDistinct({ testSetId: catalogTestSetItems.testSetId, code: catalogSections.code })
+      .from(catalogTestSetItems)
+      .innerJoin(catalogSections, eq(catalogSections.id, catalogTestSetItems.sectionId))
+      .where(inArray(catalogTestSetItems.testSetId, testSetIds));
+    for (const r of rows) out.set(r.testSetId, [...(out.get(r.testSetId) ?? []), r.code]);
+    return out;
   }
 
   /** Asset id của các phiên bản câu (content + passage) – nhẹ, dùng cho GET /attempts/{id}/media */
@@ -776,7 +842,7 @@ export class CatalogQueryService {
       where l.program_code = ${program} and l.status = 'published'
       order by l.sort_order, l.id`);
     const vocabLists = await this.dbs.db.execute<{ id: string; title: LocalizedText }>(sql`
-      select v.id, v.title from catalog.vocab_lists v where v.program_code = ${program} order by v.sort_order, v.id`);
+      select v.id, v.title from catalog.vocab_lists v where v.program_code = ${program} and v.owner_user_id is null order by v.sort_order, v.id`);
     return {
       sections: [...sectionRows].map((r) => ({ id: r.id, code: r.code, skill: r.skill, skill_id: r.skill_id, name: r.name, sort_order: r.sort_order, published_questions: Number(r.published) })),
       testSets: [...testSets].map((r) => ({ id: r.id, code: r.code, kind: r.kind as 'full' | 'mini' | 'part_drill', title: r.title, duration_sec: r.duration_sec, is_free: r.is_free, question_count: Number(r.question_count), sections: r.sections ?? [] })),
@@ -810,19 +876,49 @@ export class CatalogQueryService {
     return row;
   }
 
-  async lessons(program: string) {
-    return this.dbs.db.select().from(schema.catalogLessons).where(and(eq(schema.catalogLessons.programCode, program), eq(schema.catalogLessons.status, 'published'))).orderBy(schema.catalogLessons.sortOrder);
+  /**
+   * Đợt 1: bài học `published` theo chương trình (+ lọc loại/kỹ năng), kèm mã kỹ năng + số bước; cursor theo (sort_order, id).
+   * Tiến độ/khoá theo người học do learning (LessonsService) ghép – catalog không đọc bảng learn.
+   */
+  async lessons(program: string, opts: { kind?: string; skill?: string; after?: { s: number; id: string } | null; limit?: number } = {}) {
+    const L = schema.catalogLessons;
+    const conds = [eq(L.programCode, program), eq(L.status, 'published')];
+    if (opts.kind) conds.push(sql`${L.kind}::text = ${opts.kind}`);
+    if (opts.skill) conds.push(eq(schema.catalogSkills.code, opts.skill));
+    if (opts.after) conds.push(sql`(${L.sortOrder}, ${L.id}) > (${opts.after.s}, ${opts.after.id}::uuid)`);
+    const q = this.dbs.db
+      .select({
+        lesson: L,
+        skillCode: schema.catalogSkills.code,
+        stepCount: sql<number>`(select count(*) from catalog.lesson_steps s where s.lesson_id = ${L.id})`.mapWith(Number),
+      })
+      .from(L)
+      .leftJoin(schema.catalogSkills, eq(schema.catalogSkills.id, L.skillId))
+      .where(and(...conds))
+      .orderBy(L.sortOrder, L.id);
+    return opts.limit ? q.limit(opts.limit) : q;
   }
 
+  /** Đợt 1: bài học `published` + các bước theo thứ tự (bản nháp/đã gỡ → null = 404) */
   async lessonWithSteps(id: string) {
-    const [lesson] = await this.dbs.db.select().from(schema.catalogLessons).where(eq(schema.catalogLessons.id, id)).limit(1);
-    if (!lesson) return null;
+    const [row] = await this.dbs.db
+      .select({ lesson: schema.catalogLessons, skillCode: schema.catalogSkills.code })
+      .from(schema.catalogLessons)
+      .leftJoin(schema.catalogSkills, eq(schema.catalogSkills.id, schema.catalogLessons.skillId))
+      .where(and(eq(schema.catalogLessons.id, id), eq(schema.catalogLessons.status, 'published')))
+      .limit(1);
+    if (!row) return null;
     const steps = await this.dbs.db.select().from(schema.catalogLessonSteps).where(eq(schema.catalogLessonSteps.lessonId, id)).orderBy(schema.catalogLessonSteps.sortOrder);
-    return { lesson, steps };
+    return { lesson: row.lesson, skillCode: row.skillCode ?? null, steps };
   }
 
+  /** Bộ từ HỆ THỐNG (không gồm bộ tự tạo của người học – Đợt 1) */
   async vocabLists(program: string) {
-    return this.dbs.db.select().from(schema.catalogVocabLists).where(eq(schema.catalogVocabLists.programCode, program)).orderBy(schema.catalogVocabLists.sortOrder, schema.catalogVocabLists.id);
+    return this.dbs.db
+      .select()
+      .from(schema.catalogVocabLists)
+      .where(and(eq(schema.catalogVocabLists.programCode, program), sql`${schema.catalogVocabLists.ownerUserId} is null`))
+      .orderBy(schema.catalogVocabLists.sortOrder, schema.catalogVocabLists.id);
   }
 
   /** S10: bộ từ hệ thống + của người dùng (owner_user_id) theo chương trình */

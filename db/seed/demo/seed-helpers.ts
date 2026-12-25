@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { eq, inArray, sql } from 'drizzle-orm';
+import { and, eq, inArray, sql } from 'drizzle-orm';
 import { questionContentSchema, validateTestSetStructure, type QuestionContent } from '@allingo/schemas';
 import type { Db } from '../../src/client.js';
 import {
@@ -43,7 +43,8 @@ export interface SectionSpecRow {
   sort_order: number;
 }
 
-export async function loadSectionSpecs(db: Db, program = 'toeic'): Promise<SectionSpecRow[]> {
+/** Đợt 4: `level` lọc phần thi theo cấp (JLPT/HSK – mỗi cấp một bộ phần thi cùng mã) */
+export async function loadSectionSpecs(db: Db, program = 'toeic', level?: string): Promise<SectionSpecRow[]> {
   const rows = await db
     .select({
       code: catalogSections.code,
@@ -53,7 +54,11 @@ export async function loadSectionSpecs(db: Db, program = 'toeic'): Promise<Secti
     })
     .from(catalogSections)
     .innerJoin(catalogSkills, eq(catalogSkills.id, catalogSections.skillId))
-    .where(eq(catalogSections.programCode, program));
+    .where(
+      level
+        ? and(eq(catalogSections.programCode, program), eq(catalogSections.level, level))
+        : eq(catalogSections.programCode, program),
+    );
   return rows.map((s) => ({
     code: s.code,
     skill: s.skill,
@@ -121,7 +126,11 @@ export interface SeedQuestionInput {
   number: number;
   section: string;
   passageId: string | null;
-  difficulty: Difficulty;
+  /**
+   * D8: + cấp JLPT (catalog.difficulty có N5–N1) – luyện nói JLPT gắn cấp qua difficulty_target (biến `level` của prompt);
+   * + HSK2 / HSK4 – độ khó từ vựng của câu HSKK Sơ cấp (≈ HSK 1–2) / Trung cấp (≈ HSK 3–4)
+   */
+  difficulty: Difficulty | 'N5' | 'N4' | 'N3' | 'N2' | 'N1' | 'HSK2' | 'HSK4';
   topic?: string;
   subskill?: string;
   content: QuestionContent;

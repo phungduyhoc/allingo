@@ -1,6 +1,12 @@
 import type { ProgramCode } from '../common.js';
 import type { AnswerInput } from './answer.js';
-import { QUESTION_TYPE_CODES, questionContentSchema, type QuestionContent, type QuestionContentInput, type QuestionTypeCode } from './content.js';
+import {
+  QUESTION_TYPE_CODES,
+  questionContentSchema,
+  type QuestionContent,
+  type QuestionContentInput,
+  type QuestionTypeCode,
+} from './content.js';
 import { RL_MCQ_MULTI_CHOOSE_TWO, RL_RAW } from './fixtures-rl.js';
 import type { RL_QUESTION_TYPE_CODES } from './rl-types.js';
 
@@ -45,7 +51,10 @@ const BASE_RAW: Record<Exclude<QuestionTypeCode, (typeof RL_QUESTION_TYPE_CODES)
           { key: 'D', text: 'has presented' },
         ],
         answer_key: { correct: 'B' },
-        explanation: { vi: 'Có mốc thời gian tương lai "next Monday" → thì tương lai đơn.', en: 'Future time marker "next Monday" → simple future.' },
+        explanation: {
+          vi: 'Có mốc thời gian tương lai "next Monday" → thì tương lai đơn.',
+          en: 'Future time marker "next Monday" → simple future.',
+        },
         evidence: 'next Monday',
         tags: ['grammar:tense', 'part5'],
       },
@@ -567,7 +576,12 @@ const BASE_RAW: Record<Exclude<QuestionTypeCode, (typeof RL_QUESTION_TYPE_CODES)
         type: 'dictation',
         stem: 'Listen and type what you hear.',
         media: { audio_asset_id: U(2), listen_policy: 'free' },
-        answer_key: { text: 'The shipment will arrive on Thursday morning.', max_edit_distance_per_token: 1, ignore_punctuation: true, pass_ratio: 0.9 },
+        answer_key: {
+          text: 'The shipment will arrive on Thursday morning.',
+          max_edit_distance_per_token: 1,
+          ignore_punctuation: true,
+          pass_ratio: 0.9,
+        },
         tags: [],
       },
       correct_answer: { type: 'dictation', text: 'the shipment will arive on thursday morning' },
@@ -581,7 +595,12 @@ const BASE_RAW: Record<Exclude<QuestionTypeCode, (typeof RL_QUESTION_TYPE_CODES)
         type: 'dictation',
         stem: 'Listen to the announcement and write down the sentence.',
         media: { audio_asset_id: U(21), listen_policy: 'once', pause_ms: 8000 },
-        answer_key: { text: 'Please keep your receipt until the end of the month.', max_edit_distance_per_token: 0, ignore_punctuation: true, pass_ratio: 1 },
+        answer_key: {
+          text: 'Please keep your receipt until the end of the month.',
+          max_edit_distance_per_token: 0,
+          ignore_punctuation: true,
+          pass_ratio: 1,
+        },
         tags: ['listening:dictation'],
       },
       correct_answer: { type: 'dictation', text: 'please keep your receipt until the end of the month' },
@@ -596,7 +615,12 @@ const BASE_RAW: Record<Exclude<QuestionTypeCode, (typeof RL_QUESTION_TYPE_CODES)
         type: 'dictation',
         stem: '听录音，写出你听到的句子（拼音）。',
         media: { audio_asset_id: U(22), listen_policy: 'free' },
-        answer_key: { text: 'wo mingtian qu gongsi kaihui', max_edit_distance_per_token: 1, ignore_punctuation: true, pass_ratio: 0.75 },
+        answer_key: {
+          text: 'wo mingtian qu gongsi kaihui',
+          max_edit_distance_per_token: 1,
+          ignore_punctuation: true,
+          pass_ratio: 0.75,
+        },
         tags: ['hsk2', 'listening'],
       },
       correct_answer: { type: 'dictation', text: 'wo mingtian qu gongsi kaihui' },
@@ -635,7 +659,10 @@ const BASE_RAW: Record<Exclude<QuestionTypeCode, (typeof RL_QUESTION_TYPE_CODES)
         time_limit_sec: 480,
         rubric_code: 'grade_writing_toeic',
         image_asset_id: U(31),
-        answer_key: { model_answer: 'A courier is delivering a package to the front desk.', notes: 'Phải dùng cả hai từ, một câu đúng ngữ pháp.' },
+        answer_key: {
+          model_answer: 'A courier is delivering a package to the front desk.',
+          notes: 'Phải dùng cả hai từ, một câu đúng ngữ pháp.',
+        },
         tags: ['writing:q1_5'],
       },
       correct_answer: { type: 'essay', text: 'The man is delivering a large package to the office.' },
@@ -654,7 +681,10 @@ const BASE_RAW: Record<Exclude<QuestionTypeCode, (typeof RL_QUESTION_TYPE_CODES)
         answer_key: {},
         tags: ['writing:email'],
       },
-      correct_answer: { type: 'essay', text: 'Hi Minh, thanks for letting me know. Would Tuesday at 10 a.m. or Wednesday at 2 p.m. work for you? ...' },
+      correct_answer: {
+        type: 'essay',
+        text: 'Hi Minh, thanks for letting me know. Would Tuesday at 10 a.m. or Wednesday at 2 p.m. work for you? ...',
+      },
       wrong_answer: { type: 'essay', text: 'ok' },
       expected: { correct: null, wrong: null },
     },
@@ -728,21 +758,10 @@ const BASE_RAW: Record<Exclude<QuestionTypeCode, (typeof RL_QUESTION_TYPE_CODES)
         answer_key: { stroke_count: 4 },
         tags: [],
       },
-      correct_answer: {
-        type: 'handwriting',
-        strokes: [
-          [
-            [0.1, 0.1],
-            [0.9, 0.1],
-          ],
-          [
-            [0.5, 0.1],
-            [0.5, 0.9],
-          ],
-        ],
-      },
-      wrong_answer: { type: 'handwriting', strokes: [] },
-      expected: { correct: null, wrong: null },
+      // Đợt 4: trả lời bằng bộ gõ → tự chấm
+      correct_answer: { type: 'handwriting', text: '书' },
+      wrong_answer: { type: 'handwriting', text: '节' },
+      expected: { correct: 1, wrong: 0 },
     },
     {
       program: 'jlpt',
@@ -756,35 +775,9 @@ const BASE_RAW: Record<Exclude<QuestionTypeCode, (typeof RL_QUESTION_TYPE_CODES)
         answer_key: { stroke_count: 3 },
         tags: ['n5', 'kanji'],
       },
-      correct_answer: {
-        type: 'handwriting',
-        strokes: [
-          [
-            [0.5, 0.1],
-            [0.5, 0.8],
-          ],
-          [
-            [0.1, 0.3],
-            [0.1, 0.8],
-            [0.9, 0.8],
-          ],
-          [
-            [0.9, 0.3],
-            [0.9, 0.8],
-          ],
-        ],
-        image_key: 'handwriting/demo/yama.png',
-      },
-      wrong_answer: {
-        type: 'handwriting',
-        strokes: [
-          [
-            [0.1, 0.5],
-            [0.9, 0.5],
-          ],
-        ],
-      },
-      expected: { correct: null, wrong: null },
+      correct_answer: { type: 'handwriting', text: '山' },
+      wrong_answer: { type: 'handwriting', text: '川' },
+      expected: { correct: 1, wrong: 0 },
     },
     {
       program: 'hsk',
@@ -798,37 +791,28 @@ const BASE_RAW: Record<Exclude<QuestionTypeCode, (typeof RL_QUESTION_TYPE_CODES)
         answer_key: {},
         tags: ['hsk1', 'hanzi'],
       },
-      correct_answer: {
-        type: 'handwriting',
-        strokes: [
-          [
-            [0.2, 0.2],
-            [0.1, 0.4],
-          ],
-          [
-            [0.3, 0.2],
-            [0.4, 0.4],
-          ],
-          [
-            [0.6, 0.2],
-            [0.9, 0.2],
-            [0.9, 0.8],
-          ],
-        ],
-      },
-      wrong_answer: { type: 'handwriting', strokes: [] },
-      expected: { correct: null, wrong: null },
+      correct_answer: { type: 'handwriting', text: '公司' },
+      wrong_answer: { type: 'handwriting', text: '工司' },
+      expected: { correct: 1, wrong: 0 },
     },
   ],
 };
 
-const RAW: Record<QuestionTypeCode, RawFixture[]> = { ...BASE_RAW, mcq_multi: [...BASE_RAW.mcq_multi, RL_MCQ_MULTI_CHOOSE_TWO], ...RL_RAW };
+const RAW: Record<QuestionTypeCode, RawFixture[]> = {
+  ...BASE_RAW,
+  mcq_multi: [...BASE_RAW.mcq_multi, RL_MCQ_MULTI_CHOOSE_TWO],
+  ...RL_RAW,
+};
 
 /** Toàn bộ fixture, đã parse qua questionContentSchema (default được áp), ≥ 3 fixture/dạng */
 export const QUESTION_FIXTURES_ALL: Record<QuestionTypeCode, QuestionFixture[]> = Object.fromEntries(
   QUESTION_TYPE_CODES.map((type) => [
     type,
-    RAW[type].map((f, i) => ({ ...f, id: `${type}-${String(i + 1).padStart(2, '0')}`, content: questionContentSchema.parse(f.content) })),
+    RAW[type].map((f, i) => ({
+      ...f,
+      id: `${type}-${String(i + 1).padStart(2, '0')}`,
+      content: questionContentSchema.parse(f.content),
+    })),
   ]),
 ) as Record<QuestionTypeCode, QuestionFixture[]>;
 
@@ -838,4 +822,6 @@ export const QUESTION_FIXTURES: Record<QuestionTypeCode, QuestionFixture> = Obje
 ) as Record<QuestionTypeCode, QuestionFixture>;
 
 /** Danh sách phẳng mọi fixture (36+) */
-export const QUESTION_FIXTURE_LIST: readonly QuestionFixture[] = QUESTION_TYPE_CODES.flatMap((type) => QUESTION_FIXTURES_ALL[type]);
+export const QUESTION_FIXTURE_LIST: readonly QuestionFixture[] = QUESTION_TYPE_CODES.flatMap(
+  (type) => QUESTION_FIXTURES_ALL[type],
+);

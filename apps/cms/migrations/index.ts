@@ -4,6 +4,7 @@ import * as migration_20261108_022258_s12_content_reports from './20261108_02225
 import * as migration_20261108_201805_b5_passage_parts_blueprint from './20261108_201805_b5_passage_parts_blueprint';
 import * as migration_20261108_223554_c2_ielts_question_types from './20261108_223554_c2_ielts_question_types';
 import * as migration_20261109_020756_c3_ielts_module from './20261109_020756_c3_ielts_module';
+import * as migration_20261116_085739_d1_lesson_step_types from './20261116_085739_d1_lesson_step_types';
 
 export const migrations = [
   {
@@ -34,6 +35,11 @@ export const migrations = [
   {
     up: migration_20261109_020756_c3_ielts_module.up,
     down: migration_20261109_020756_c3_ielts_module.down,
-    name: '20261109_020756_c3_ielts_module'
+    name: '20261109_020756_c3_ielts_module',
+  },
+  {
+    up: migration_20261116_085739_d1_lesson_step_types.up,
+    down: migration_20261116_085739_d1_lesson_step_types.down,
+    name: '20261116_085739_d1_lesson_step_types'
   },
 ];

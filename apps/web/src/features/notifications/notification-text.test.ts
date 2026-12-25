@@ -47,6 +47,15 @@ describe('dịch thông báo theo template_code', () => {
     expect(en.body).toBe('TOEIC Pro – Monthly – ₫159,200 was paid.');
   });
 
+  it('Đợt 3 (B2B): lời mời tổ chức (có/không lớp) + bài được giao dịch ở web', () => {
+    const inv = base({ template_code: 'b2b.org_invite', category: 'learning', payload: { data: { org_name: 'Trung tâm ABC', class_name: 'TOEIC sáng', role: 'learner', inviter: 'Cô Hương' } } });
+    expect(notificationText(inv, tr('vi'), 'vi')).toMatchObject({ source: 'web', title: 'Lời mời tham gia Trung tâm ABC', body: 'Bạn được mời làm học viên lớp TOEIC sáng. Bấm để xem và chấp nhận.' });
+    const staff = base({ template_code: 'b2b.org_invite', category: 'learning', payload: { data: { org_name: 'Trung tâm ABC', class_name: '', role: 'teacher' } } });
+    expect(notificationText(staff, tr('en'), 'en').body).toBe("You're invited as a teacher. Tap to review and accept.");
+    const a = base({ template_code: 'b2b.assignment_new', category: 'learning', payload: { data: { title: 'Luyện Part 5', class_name: 'TOEIC sáng', due_at: '' } } });
+    expect(notificationText(a, tr('vi'), 'vi')).toMatchObject({ title: 'Bài mới: Luyện Part 5', body: 'Lớp TOEIC sáng vừa giao bài cho bạn.' });
+  });
+
   it('referral: select theo vai trò + mốc thưởng', () => {
     const n = base({ template_code: 'growth.referral_rewarded', category: 'billing', payload: { data: { credits: 500, stage: 'upgraded', is_referrer: true } } });
     expect(notificationText(n, tr('vi'), 'vi')).toMatchObject({ title: 'Thưởng giới thiệu +500 credit', body: 'Bạn bè của bạn đã nâng cấp Pro.' });

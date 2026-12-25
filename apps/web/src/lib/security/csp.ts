@@ -105,7 +105,8 @@ export function buildCsp(o: CspOptions): string {
     'media-src': uniq(["'self'", 'data:', 'blob:', api, ...media]),
     'worker-src': ["'self'", 'blob:'],
     'manifest-src': ["'self'"],
-    'frame-src': uniq(["'self'", google && `${google}/gsi/`]),
+    // Đợt 1: video shadowing YouTube nhúng ở chế độ riêng tư (youtube-nocookie – ADR-0016 chỉ nhúng)
+    'frame-src': uniq(["'self'", google && `${google}/gsi/`, 'https://www.youtube-nocookie.com']),
     // Dev: service worker làm nóng trang offline trong iframe ẩn cùng origin (sw-registrar) → 'self'; production 'none'
     'frame-ancestors': [o.dev ? "'self'" : "'none'"],
     'base-uri': ["'self'"],

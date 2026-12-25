@@ -1,6 +1,6 @@
 import { type AttemptMode } from '@allingo/schemas/api/attempt';
 import { type Stats } from '@allingo/schemas/api/core';
-import { scorePartOf, type Forecast } from '@allingo/schemas/api/learning-s10';
+import { CUSTOM_VOCAB_LIMITS, parseHeadwords, scorePartOf, vocabListCreateSchema, type Forecast } from '@allingo/schemas/api/learning-s10';
 import { isAnswered } from '@allingo/schemas/question/answer';
 import { correctAnswerOf, grade } from '@allingo/schemas/question/grade';
 import { MOCK_DICTIONARY, type MockDictEntry } from './dictionary';
@@ -186,6 +186,10 @@ export function s10Mock<R>(d: S10Deps<R>) {
     const mastered = mine.filter((c) => c.state === 'review' && (c.stability ?? 0) >= MASTERED_DAYS).length;
     return { total: words.length, new: mine.filter((c) => c.state === 'new').length, learning: mine.filter((c) => c.state !== 'new' && !(c.state === 'review' && (c.stability ?? 0) >= MASTERED_DAYS)).length, due: mine.filter((c) => c.state !== 'new' && Date.parse(c.due_at) <= now).length, mastered, enrolled: mine.length };
   };
+
+  /** Đợt 1: bộ tự tạo của người học (chỉ chủ bộ thấy) */
+  const customOf = (u: MockUserRecord) => (state.customVocabLists ?? []).filter((l) => l.owner_id === u.id);
+  const findList = (u: MockUserRecord, id: string) => MOCK_S10_LISTS.find((x) => x.id === id) ?? customOf(u).find((x) => x.id === id);
 
   const listDto = (u: MockUserRecord, l: (typeof MOCK_S10_LISTS)[number], locale: string) => {
     const counts = listCounts(u, l.words);
@@ -547,12 +551,28 @@ export function s10Mock<R>(d: S10Deps<R>) {
     route('GET', '/vocab/lists', ({ locale }) => {
       const u = requireUser();
       if (u instanceof Response) return u;
-      return json(200, MOCK_S10_LISTS.map((l) => listDto(u, l, locale)));
+      return json(200, [...MOCK_S10_LISTS, ...customOf(u)].map((l) => listDto(u, l, locale)));
+    }),
+    // Đợt 1 – bộ từ của tôi: như API (hạn mức theo gói, trùng bỏ qua); mock chỉ nhận từ có trong từ điển giả lập
+    route('POST', '/vocab/lists', ({ body, locale }) => {
+      const u = requireUser();
+      if (u instanceof Response) return u;
+      const parsed = vocabListCreateSchema.safeParse(body);
+      if (!parsed.success) return error(400, 'validation_failed', 'Invalid body', { issues: parsed.error.issues.map((i) => i.path.join('.')) });
+      const limits = CUSTOM_VOCAB_LIMITS[d.isPro(u) ? 'pro' : 'free'];
+      const words = parseHeadwords(parsed.data.headwords.join('\n'));
+      if (words.length > limits.words) return error(400, 'validation_failed', 'Too many words', { reason: 'too_many_words', max_words: limits.words, word_count: words.length });
+      if (customOf(u).length >= limits.lists) return error(403, 'forbidden', 'Custom vocab list limit reached', { reason: 'custom_list_limit', limit: limits.lists, upgrade: !d.isPro(u) });
+      const ids = [...new Set(words.map((w) => MOCK_DICTIONARY.find((e) => e.headword.toLowerCase() === w.toLowerCase())?.id).filter((x): x is string => !!x))];
+      const list = { id: uuid(), owner_id: u.id, title: { vi: parsed.data.title, en: parsed.data.title }, kind: 'custom' as const, topic: null, is_free: true as const, sort_order: 1000, words: ids };
+      (state.customVocabLists ??= []).push(list);
+      persist();
+      return json(201, listDto(u, list, locale));
     }),
     route('GET', '/vocab/lists/{listId}/items', ({ params, url }) => {
       const u = requireUser();
       if (u instanceof Response) return u;
-      const l = MOCK_S10_LISTS.find((x) => x.id === params.listId);
+      const l = findList(u, params.listId!);
       if (!l) return error(404, 'not_found', 'vocab list not found');
       const mine = new Map(cardsOf(u).filter((c) => c.card_type === 'vocab').map((c) => [c.ref_id, c]));
       const items = l.words.map((id, i) => {
@@ -565,7 +585,7 @@ export function s10Mock<R>(d: S10Deps<R>) {
     route('POST', '/vocab/lists/{listId}/enroll', ({ params }) => {
       const u = requireUser();
       if (u instanceof Response) return u;
-      const l = MOCK_S10_LISTS.find((x) => x.id === params.listId);
+      const l = findList(u, params.listId!);
       if (!l) return error(404, 'not_found', 'vocab list not found');
       if (!l.is_free && !d.isPro(u)) return error(403, 'forbidden', 'Pro list', { upgrade: true });
       const mine = new Map(cardsOf(u).filter((c) => c.card_type === 'vocab').map((c) => [c.ref_id, c]));

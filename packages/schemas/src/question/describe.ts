@@ -2,6 +2,7 @@ import type { AnswerInput } from './answer.js';
 import { gapIdsOf, type QuestionContent, type QuestionTypeCode } from './content.js';
 import { correctAnswerOf } from './grade.js';
 import { GAP_SPLIT_RE, type WordLimit } from './rl-types.js';
+import { rubyToParen } from './ruby.js';
 
 /**
  * C2 – mô tả một câu hỏi (mọi dạng) thành văn bản phẳng cho prompt AI (explain_mcq, tutor_chat, diagnose): đề, lựa chọn dùng chung,
@@ -54,15 +55,19 @@ function blankOut(text: string, order: ReadonlyMap<string, number>): string {
     .join('');
 }
 
-const TF_LABEL = { tfng: { true: 'TRUE', false: 'FALSE', not_given: 'NOT GIVEN' }, ynng: { true: 'YES', false: 'NO', not_given: 'NOT GIVEN' } } as const;
+const TF_LABEL = {
+  tfng: { true: 'TRUE', false: 'FALSE', not_given: 'NOT GIVEN' },
+  ynng: { true: 'YES', false: 'NO', not_given: 'NOT GIVEN' },
+} as const;
 
 /** Chuỗi đáp án → tóm tắt "k: v; …" */
 const summary = (items: readonly QuestionDescriptionItem[], pick: 'correct' | 'chosen') =>
-  items
-    .map((i, idx) => `${idx + 1}: ${(pick === 'correct' ? i.correct : i.chosen) ?? '—'}`)
-    .join('; ');
+  items.map((i, idx) => `${idx + 1}: ${(pick === 'correct' ? i.correct : i.chosen) ?? '—'}`).join('; ');
 
-function answerMap(answer: AnswerInput | null | undefined, field: 'pairs' | 'gaps' | 'values' | 'blanks'): Record<string, string> {
+function answerMap(
+  answer: AnswerInput | null | undefined,
+  field: 'pairs' | 'gaps' | 'values' | 'blanks',
+): Record<string, string> {
   if (!answer) return {};
   const v = (answer as unknown as Record<string, unknown>)[field];
   return v && typeof v === 'object' ? (v as Record<string, string>) : {};
@@ -70,21 +75,39 @@ function answerMap(answer: AnswerInput | null | undefined, field: 'pairs' | 'gap
 
 export function describeQuestion(content: QuestionContent, answer?: AnswerInput | null): QuestionDescription {
   const a = answer && answer.type === content.type ? answer : null;
-  const base = { format: content.type, instructions: null as string | null, stem: content.stem ?? '', options: [] as Array<{ key: string; text: string }>, items: [] as QuestionDescriptionItem[] };
+  const base = {
+    format: content.type,
+    instructions: null as string | null,
+    stem: content.stem ?? '',
+    options: [] as Array<{ key: string; text: string }>,
+    items: [] as QuestionDescriptionItem[],
+  };
+  // Đợt 4: chú âm `{chữ|đọc}` → "chữ（đọc）" cho AI (giữ thông tin cách đọc, không lộ cú pháp nội bộ)
   const finish = (d: typeof base, correct?: string, chosen?: string | null): QuestionDescription => ({
     ...d,
-    items: d.items.map((i) => ({ ...i, text: cut(i.text) })),
-    options: d.options.map((o) => ({ key: o.key, text: cut(o.text, 200) })),
+    stem: rubyToParen(d.stem),
+    items: d.items.map((i) => ({ ...i, text: cut(rubyToParen(i.text)) })),
+    options: d.options.map((o) => ({ key: o.key, text: cut(rubyToParen(o.text), 200) })),
     correct_text: correct ?? summary(d.items, 'correct'),
     chosen_text: chosen !== undefined ? chosen : a ? summary(d.items, 'chosen') : null,
   });
 
   switch (content.type) {
     case 'mcq_single':
-      return finish({ ...base, options: content.options }, content.answer_key.correct, a?.type === 'mcq_single' ? a.selected : null);
+      return finish(
+        { ...base, options: content.options },
+        content.answer_key.correct,
+        a?.type === 'mcq_single' ? a.selected : null,
+      );
     case 'mcq_multi':
       return finish(
-        { ...base, instructions: content.select_count ? `Choose ${NUMBER_WORDS[content.select_count - 1] ?? content.select_count} letters` : null, options: content.options },
+        {
+          ...base,
+          instructions: content.select_count
+            ? `Choose ${NUMBER_WORDS[content.select_count - 1] ?? content.select_count} letters`
+            : null,
+          options: content.options,
+        },
         content.answer_key.correct.join(', '),
         a?.type === 'mcq_multi' ? a.selected.join(', ') || null : null,
       );
@@ -94,7 +117,12 @@ export function describeQuestion(content: QuestionContent, answer?: AnswerInput 
       return finish({
         ...base,
         options: (['true', 'false', 'not_given'] as const).map((k) => ({ key: k, text: labels[k] })),
-        items: content.statements.map((s) => ({ key: s.key, text: s.text, correct: labels[content.answer_key.values[s.key] ?? 'not_given'], chosen: chosen[s.key] ? labels[chosen[s.key]!] : null })),
+        items: content.statements.map((s) => ({
+          key: s.key,
+          text: s.text,
+          correct: labels[content.answer_key.values[s.key] ?? 'not_given'],
+          chosen: chosen[s.key] ? labels[chosen[s.key]!] : null,
+        })),
       });
     }
     case 'matching':
@@ -109,7 +137,14 @@ export function describeQuestion(content: QuestionContent, answer?: AnswerInput 
       return finish({
         ...base,
         options: right,
-        items: left.filter((i) => i.key !== example).map((i) => ({ key: i.key, text: i.text, correct: content.answer_key.pairs[i.key] ?? '—', chosen: chosen[i.key] ?? null })),
+        items: left
+          .filter((i) => i.key !== example)
+          .map((i) => ({
+            key: i.key,
+            text: i.text,
+            correct: content.answer_key.pairs[i.key] ?? '—',
+            chosen: chosen[i.key] ?? null,
+          })),
       });
     }
     case 'summary_word_bank': {
@@ -122,16 +157,28 @@ export function describeQuestion(content: QuestionContent, answer?: AnswerInput 
         ...base,
         stem: [content.stem, content.title, blankOut(content.text, order)].filter(Boolean).join('\n'),
         options: content.bank,
-        items: ids.map((id) => ({ key: id, text: `gap ${order.get(id)}`, correct: label(content.answer_key.gaps[id]) ?? '—', chosen: label(chosen[id]) })),
+        items: ids.map((id) => ({
+          key: id,
+          text: `gap ${order.get(id)}`,
+          correct: label(content.answer_key.gaps[id]) ?? '—',
+          chosen: label(chosen[id]),
+        })),
       });
     }
     case 'plan_map_labelling': {
       const chosen = answerMap(a, 'values');
       return finish({
         ...base,
-        stem: [content.stem, content.title, `Image (${content.kind}): ${cut(content.image_alt, 600)}`].filter(Boolean).join('\n'),
+        stem: [content.stem, content.title, `Image (${content.kind}): ${cut(content.image_alt, 600)}`]
+          .filter(Boolean)
+          .join('\n'),
         options: content.markers.map((m) => ({ key: m.key, text: m.description ?? `position ${m.key}` })),
-        items: content.items.map((i) => ({ key: i.key, text: i.text, correct: content.answer_key.values[i.key] ?? '—', chosen: chosen[i.key] ?? null })),
+        items: content.items.map((i) => ({
+          key: i.key,
+          text: i.text,
+          correct: content.answer_key.values[i.key] ?? '—',
+          chosen: chosen[i.key] ?? null,
+        })),
       });
     }
     case 'fill_blank': {
@@ -140,7 +187,12 @@ export function describeQuestion(content: QuestionContent, answer?: AnswerInput 
       return finish({
         ...base,
         stem: blankOut(content.stem, order),
-        items: content.blanks.map((b) => ({ key: b.id, text: `blank ${order.get(b.id)}`, correct: b.accepted.join(' / '), chosen: chosen[b.id] || null })),
+        items: content.blanks.map((b) => ({
+          key: b.id,
+          text: `blank ${order.get(b.id)}`,
+          correct: b.accepted.join(' / '),
+          chosen: chosen[b.id] || null,
+        })),
       });
     }
     case 'sentence_completion':
@@ -192,26 +244,53 @@ export function describeQuestion(content: QuestionContent, answer?: AnswerInput 
         ...base,
         instructions: wordLimitInstruction(content.word_limit),
         stem: [content.stem, ...head].filter(Boolean).join('\n'),
-        items: ids.map((id) => ({ key: id, text: contextOf(id) || `gap ${order.get(id)}`, correct: (correct[id] ?? []).join(' / '), chosen: chosen[id]?.trim() || null })),
+        items: ids.map((id) => ({
+          key: id,
+          text: contextOf(id) || `gap ${order.get(id)}`,
+          correct: (correct[id] ?? []).join(' / '),
+          chosen: chosen[id]?.trim() || null,
+        })),
       });
     }
     case 'drag_drop': {
       const chosen = answerMap(a, 'placements' as 'pairs');
-      return finish({ ...base, options: content.items, items: content.slots.map((s) => ({ key: s.key, text: s.label, correct: content.answer_key.placements[s.key] ?? '—', chosen: chosen[s.key] ?? null })) });
+      return finish({
+        ...base,
+        options: content.items,
+        items: content.slots.map((s) => ({
+          key: s.key,
+          text: s.label,
+          correct: content.answer_key.placements[s.key] ?? '—',
+          chosen: chosen[s.key] ?? null,
+        })),
+      });
     }
     case 'map_label': {
       const chosen = answerMap(a, 'positions' as 'pairs');
-      return finish({ ...base, options: content.labels, items: content.positions.map((p) => ({ key: p.key, text: `position ${p.key}`, correct: content.answer_key.positions[p.key] ?? '—', chosen: chosen[p.key] ?? null })) });
+      return finish({
+        ...base,
+        options: content.labels,
+        items: content.positions.map((p) => ({
+          key: p.key,
+          text: `position ${p.key}`,
+          correct: content.answer_key.positions[p.key] ?? '—',
+          chosen: chosen[p.key] ?? null,
+        })),
+      });
     }
     case 'ordering':
-      return finish({ ...base, options: content.items }, content.answer_key.order.join(' → '), a?.type === 'ordering' ? a.order.join(' → ') || null : null);
+      return finish(
+        { ...base, options: content.items },
+        content.answer_key.order.join(' → '),
+        a?.type === 'ordering' ? a.order.join(' → ') || null : null,
+      );
     case 'dictation':
       return finish(base, content.answer_key.text, a?.type === 'dictation' ? a.text || null : null);
     case 'essay':
     case 'speaking':
       return finish(base, content.answer_key.model_answer ?? '', null);
     case 'handwriting':
-      return finish(base, content.target, null);
+      return finish(base, content.target, a?.type === 'handwriting' ? a.text || null : null);
   }
 }
 
@@ -220,14 +299,21 @@ export function describeQuestion(content: QuestionContent, answer?: AnswerInput 
  * trong hàng chờ duyệt/CMS (hiển thị câu như người học thấy, điền sẵn đáp án) và kiểm thử. Dạng chấm thủ công → null.
  */
 export function keyAnswerOf(content: QuestionContent): AnswerInput | null {
-  const firstAccepted = (acc: readonly string[]) => (acc[0] ?? '').replace(/\(([^()]*)\)\s*/g, '').replace(/\s+/g, ' ').trim();
+  const firstAccepted = (acc: readonly string[]) =>
+    (acc[0] ?? '')
+      .replace(/\(([^()]*)\)\s*/g, '')
+      .replace(/\s+/g, ' ')
+      .trim();
   switch (content.type) {
     case 'mcq_single':
       return { type: 'mcq_single', selected: content.answer_key.correct };
     case 'mcq_multi':
       return { type: 'mcq_multi', selected: [...content.answer_key.correct] };
     case 'fill_blank':
-      return { type: 'fill_blank', blanks: Object.fromEntries(content.blanks.map((b) => [b.id, firstAccepted(b.accepted)])) };
+      return {
+        type: 'fill_blank',
+        blanks: Object.fromEntries(content.blanks.map((b) => [b.id, firstAccepted(b.accepted)])),
+      };
     case 'matching':
       return { type: 'matching', pairs: { ...content.answer_key.pairs } };
     case 'drag_drop':
@@ -253,14 +339,20 @@ export function keyAnswerOf(content: QuestionContent): AnswerInput | null {
     case 'form_completion':
     case 'short_answer':
     case 'diagram_labelling':
-      return { type: content.type, gaps: Object.fromEntries(gapIdsOf(content).map((id) => [id, firstAccepted(content.answer_key.gaps[id]?.accepted ?? [])])) };
+      return {
+        type: content.type,
+        gaps: Object.fromEntries(
+          gapIdsOf(content).map((id) => [id, firstAccepted(content.answer_key.gaps[id]?.accepted ?? [])]),
+        ),
+      };
     case 'summary_word_bank':
       return { type: 'summary_word_bank', gaps: { ...content.answer_key.gaps } };
     case 'plan_map_labelling':
       return { type: 'plan_map_labelling', values: { ...content.answer_key.values } };
+    case 'handwriting':
+      return { type: 'handwriting', text: content.target };
     case 'essay':
     case 'speaking':
-    case 'handwriting':
       return null;
   }
 }

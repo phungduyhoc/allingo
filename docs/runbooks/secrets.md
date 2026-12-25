@@ -1,5 +1,7 @@
 # Runbook: biến môi trường & secret (phương án B – ADR-0023)
 
+> **Production v1.0 trên một VPS (ADR-0056)** không dùng Key Vault/Terraform – xem §5 cuối tệp.
+
 Áp dụng cho `envs/dev` và `envs/staging` (`infra/terraform`). Nguyên tắc (CLAUDE.md §9):
 - Không commit secret; `.env.example` chỉ có giá trị mẫu. `gitleaks` chạy trong CI.
 - Secret runtime nằm trong **Azure Key Vault** (RBAC); Container Apps đọc bằng tham chiếu versionless qua user-assigned identity
@@ -66,8 +68,12 @@ dùng mặc định trong `apps/*/src/**/env.ts`. Cột **Dùng ở**: a = api, 
 | `OTP_DEV_FIXED_CODE` | config | **chỉ dev** (`api_extra_env`); rỗng ở staging/prod | a | |
 | `OTP_SENDER` | config | TF `auto` | a | |
 | `OTP_TTL_SECONDS`, `OTP_MAX_ATTEMPTS`, `OTP_LOCK_MINUTES`, `OTP_REQUEST_LIMIT`, `OTP_REQUEST_WINDOW_MINUTES` | config | mặc định (300 / 5 / 30 / 3 / 15) | a | §9 |
-| `ESMS_API_KEY` | secret | KV:`esms-api-key` *(tay)* | a w | |
-| `ZALO_ZNS_ACCESS_TOKEN` | secret | KV:`zalo-zns-access-token` *(tay)* | a w | Access token Zalo hết hạn ngắn → cần job làm mới (chưa có) |
+| `ESMS_API_KEY`, `ESMS_SECRET_KEY` | secret | KV:`esms-api-key`, `esms-secret-key` *(tay)* | a w | Đợt 6: SMS brandname OTP; `pnpm ops:check --only=esms` kiểm khoá + số dư |
+| `ESMS_BRANDNAME`, `ESMS_SMS_TYPE`, `ESMS_OTP_TEMPLATE`, `ESMS_SANDBOX` | config | TF | a w | Mẫu nội dung phải khớp mẫu brandname đã duyệt (không dấu, `{code}`, `{minutes}`) |
+| `ZALO_APP_ID`, `ZALO_ZNS_OTP_TEMPLATE_ID`, `ZALO_ZNS_OTP_PARAM`, `ZALO_ZNS_MODE` | config | TF | a w | Đợt 6: ZNS OTP; production `ZALO_ZNS_MODE=production` |
+| `ZALO_APP_SECRET`, `ZALO_ZNS_REFRESH_TOKEN` | secret | KV:`zalo-app-secret`, `zalo-zns-refresh-token` *(tay)* | a w | Refresh token chỉ là token **ban đầu**: API tự làm mới và lưu token đã xoay (mã hoá) ở `ops.provider_tokens`. Đổi giá trị secret = cấp lại token (runbook credentials §3) |
+| `ZALO_ZNS_ACCESS_TOKEN` | secret | không đặt trên cloud | – | Chỉ thử nhanh cục bộ (token cố định ~25 giờ) |
+| `OTP_ZALO_FALLBACK_SMS`, `OTP_PROVIDER_TIMEOUT_MS` | config | mặc định | a w | Zalo lỗi → gửi lại qua SMS |
 | `OAUTH_MOCK` | config | TF `false` | a | |
 | `POLICY_VERSION`, `PURGE_DELAY_MINUTES`, `PURGE_SCAN_INTERVAL_SECONDS` | config | mặc định | a w | Xoá tài khoản 72 giờ |
 | `TURNSTILE_SECRET` | secret | KV:`turnstile-secret` *(tay)* | a | |
@@ -125,6 +131,8 @@ dùng mặc định trong `apps/*/src/**/env.ts`. Cột **Dùng ở**: a = api, 
 | `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID` | GH variable | OIDC `azure/login`, Terraform | Không phải secret; không có client secret |
 | `TFSTATE_*`, `TFVARS_STAGING`, `STAGING_*` | GH variable | workflow | `TFVARS_STAGING` không được chứa secret |
 | `GITHUB_TOKEN` | tự cấp | push GHCR | `packages: write` chỉ ở job build |
+
+> Kiểm tra sau khi đặt/xoay secret: `pnpm ops:check` (hoặc job `opscheck` trên Container Apps) – xem [credentials.md](credentials.md).
 
 ## 2. Thao tác thường gặp
 
@@ -188,3 +196,29 @@ Sau mỗi lần xoay: ghi vào nhật ký vận hành (ai, khi nào, secret nào
 | GitHub variables | Mọi người có quyền đọc repo | Admin repo | Không chứa secret |
 | Cloudflare | Super Admin (CIO), Admin (DevOps) | như bên | 2FA bắt buộc; token Terraform giới hạn zone/account |
 | Developer | Secret trong `.env` cục bộ (giá trị dev) | – | Không có quyền đọc Key Vault staging mặc định |
+
+## 5. Production một VPS (ADR-0056)
+
+Secret nằm trong `/opt/allingo/infra/vps/env/*.env` trên VPS (chmod 600, chủ `deploy`; `.gitignore` chặn commit), sinh bằng
+`infra/vps/scripts/gen-secrets.sh --domain <miền>` từ `env/*.env.example` (hướng dẫn điền: [deploy-vps](deploy-vps.md) §6).
+Giá trị sinh tự động lưu thêm ở `env/.secrets`; **bản sao của cả thư mục `env/` phải nằm trong trình quản lý mật khẩu của chủ dự án**
+(cần để giải mã bản sao lưu – `RESTIC_PASSWORD`, `WALG_LIBSODIUM_KEY` – và để giữ phiên/MFA khi dựng lại máy). restic cũng sao lưu
+`env/` (mã hoá) ra B2/R2.
+
+| Tệp | Nội dung | Dùng ở |
+| --- | --- | --- |
+| `compose.env` | DOMAIN, IMAGE_PREFIX, CADDY_TLS, GHCR_USER, VPS_RAM_GB, OBSERVABILITY (không bí mật) | docker compose, script |
+| `api.env` | toàn bộ env API/worker (`apps/api/src/config/env.ts`): DB `allingo_app`, Valkey, S3 Garage, AUTH/INTERNAL/METRICS, khoá mã hoá riêng, Gmail SMTP, AI, Azure Speech, VAPID | api, worker, opscheck, seedmedia, tools |
+| `web.env` | API_INTERNAL_URL, CMS_URL, WEB_REVALIDATE_SECRET, CSP_* (NEXT_PUBLIC_* nhúng lúc build từ GitHub Variables `VPS_*`) | web |
+| `cms.env` | DATABASE_URL (`allingo_app`), PAYLOAD_SECRET, INTERNAL_API_TOKEN, WEB_REVALIDATE_* | cms, tools |
+| `postgres.env` | admin `allingo_admin` + mật khẩu, mật khẩu `allingo_app`, `DATABASE_URL_MIGRATE` | postgres, migrate, dbtools, tools (seed) |
+| `valkey.env`, `meili.env`, `garage.env` | mật khẩu Valkey, khoá master Meilisearch, RPC/admin/metrics token Garage + khoá S3 của ứng dụng | dịch vụ tương ứng |
+| `backup.env` | kho restic + mật khẩu, khoá B2/R2, wal-g (+ khoá libsodium), email cảnh báo Gmail | postgres (archive_command), restic, script |
+| `ghcr.token` | PAT classic chỉ `read:packages` để kéo image private | deploy.sh |
+
+Xoay vòng: mật khẩu DB → `ALTER ROLE … PASSWORD` (admin: `scripts/dc.sh exec postgres psql -U allingo_admin allingo`) rồi sửa
+`postgres.env` + `DATABASE_URL` trong `api.env`/`cms.env` (`allingo_app`: sửa `APP_DB_PASSWORD` và chạy `scripts/dc.sh run --rm dbtools
+psql -f /opt/allingo/sql/bootstrap-db-roles.sql`), sau đó `scripts/deploy.sh <tag đang chạy> --skip-opscheck`. Secret ứng dụng
+(AUTH_SECRET – đăng xuất mọi người; MFA_ENCRYPTION_KEY/INTEGRATION_ENCRYPTION_KEY – người dùng phải đăng ký MFA/kết nối lại) theo
+§3. Khoá S3: tạo khoá mới bằng `scripts/dc.sh exec garage /garage key create` + `bucket allow`, đổi ở `api.env` + `garage.env`,
+deploy, rồi `garage key delete` khoá cũ. Secret GitHub của VPS (`VPS_SSH_KEY`, `VPS_KNOWN_HOSTS`) nằm ở environment `production-vps`.

@@ -1,0 +1,608 @@
+# =============================================================================
+# Deploy production – Đợt 6 (T3), phương án B (ADR-0023). Runbook: docs/runbooks/deploy-production.md
+#
+# Trigger: CHỈ workflow_dispatch với một tag phát hành (vd v0.9.0-beta) ĐÃ deploy staging thành công.
+# Nguyên tắc: không build lại api/cms – dùng đúng image sha-<commit> đã chạy trên staging; chỉ build web vì
+# NEXT_PUBLIC_* của production nhúng lúc build.
+#
+#   verify ─┬─► build-web ──────────────┐
+#           └─► terraform-plan ─► terraform-apply* ─┴─► preflight (opscheck image mới) ─► migrate [duyệt 1]
+#        ─► canary (api/web/cms nhận CANARY_PERCENT %) ─► canary-check (N phút: health + tỉ lệ 5xx)
+#        ─► promote [duyệt 2] (100 %, worker, tắt revision cũ) ─► smoke (+ opscheck)
+#   rollback: tự chạy khi canary/canary-check/promote/smoke lỗi → traffic về revision cũ
+#   (* chỉ khi apply_infra = true)
+#
+# ---- Cấu hình GitHub (giống deploy-staging.yml, tiền tố PRODUCTION) -------------------------------------
+# Environments
+#   production-plan : không reviewer; deployment tags: v*                        (plan – chỉ đọc)
+#   production      : Required reviewers ≥ 2 (Tech Lead + chủ sản phẩm); prevent self-review; tags v*
+# Repository variables
+#   AZURE_CLIENT_ID_PRODUCTION (federated credential repo:<owner>/<repo>:environment:production[-plan]),
+#   AZURE_TENANT_ID, AZURE_SUBSCRIPTION_ID_PRODUCTION (mặc định = AZURE_SUBSCRIPTION_ID)
+#   TFSTATE_RESOURCE_GROUP, TFSTATE_STORAGE_ACCOUNT, TFSTATE_CONTAINER
+#   TFVARS_PRODUCTION, PRODUCTION_RESOURCE_GROUP (allingo-production-rg), PRODUCTION_NAME_PREFIX (allingo-production)
+#   PRODUCTION_API_ORIGIN / PRODUCTION_APP_ORIGIN / PRODUCTION_CMS_ORIGIN (= terraform output github_variables)
+#   PRODUCTION_APPINSIGHTS_APP_ID (tuỳ chọn – canary-check đọc tỉ lệ lỗi; trống → chỉ health)
+#   NEXT_PUBLIC_POSTHOG_KEY_PRODUCTION, NEXT_PUBLIC_TURNSTILE_SITE_KEY_PRODUCTION, NEXT_PUBLIC_SENTRY_DSN_PRODUCTION
+# Environment secrets (production-plan + production)
+#   CLOUDFLARE_API_TOKEN, GHCR_PULL_TOKEN, ORIGIN_CERT_PFX_BASE64, ORIGIN_CERT_PASSWORD
+# =============================================================================
+name: Deploy production
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Tag phát hành đã deploy staging thành công (vd v0.9.0-beta)'
+        type: string
+        required: true
+      apply_infra:
+        description: 'terraform apply (sau phê duyệt environment production)'
+        type: boolean
+        default: false
+      bootstrap_db_roles:
+        description: 'Chạy job dbtools (lần đầu / sau khi xoay mật khẩu DB)'
+        type: boolean
+        default: false
+      canary_percent:
+        description: '% traffic cho revision mới trong giai đoạn canary'
+        type: choice
+        options: ['10', '25', '50']
+        default: '10'
+      canary_minutes:
+        description: 'Thời gian theo dõi canary (phút)'
+        type: choice
+        options: ['5', '10', '20', '30']
+        default: '10'
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  TF_VERSION: '~1.13.0'
+  RESOURCE_GROUP: ${{ vars.PRODUCTION_RESOURCE_GROUP || 'allingo-production-rg' }}
+  NAME_PREFIX: ${{ vars.PRODUCTION_NAME_PREFIX || 'allingo-production' }}
+
+jobs:
+  # ---------------------------------------------------------------------------
+  # (0) Tag hợp lệ, đã deploy staging thành công, image api/cms sha-<commit> tồn tại
+  # ---------------------------------------------------------------------------
+  verify:
+    name: Kiểm tra phiên bản
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+      packages: read
+    outputs:
+      sha: ${{ steps.ref.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.version }}
+          fetch-depth: 1
+
+      - name: Tag → commit
+        id: ref
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          [[ "$VERSION" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]] || { echo "::error::version phải là tag semver v*"; exit 1; }
+          git fetch --depth=1 origin "refs/tags/${VERSION}:refs/tags/${VERSION}"
+          sha="$(git rev-list -n 1 "refs/tags/${VERSION}")"
+          echo "sha=${sha}" >> "$GITHUB_OUTPUT"
+          echo "### Deploy production – ${VERSION} (\`${sha::7}\`)" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Staging đã deploy thành công commit này
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ steps.ref.outputs.sha }}
+        run: |
+          set -euo pipefail
+          ok="$(gh run list --repo "$GITHUB_REPOSITORY" --workflow deploy-staging.yml --commit "$SHA" --status success --json databaseId --jq 'length')"
+          if [ "${ok:-0}" -lt 1 ]; then
+            echo "::error::Chưa có lần 'Deploy staging' thành công cho ${SHA::7} – deploy staging trước (runbook deploy-production §1)"
+            exit 1
+          fi
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Image api/cms đã có
+        env:
+          SHA: ${{ steps.ref.outputs.sha }}
+        run: |
+          set -euo pipefail
+          for app in api cms; do
+            ref="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/allingo-${app}:sha-${SHA}"
+            docker buildx imagetools inspect "$ref" > /dev/null || { echo "::error::Không thấy $ref"; exit 1; }
+            echo "- \`${ref}\`" >> "$GITHUB_STEP_SUMMARY"
+          done
+
+  # ---------------------------------------------------------------------------
+  # (a) Build web production (NEXT_PUBLIC_* của production) – tag sha-<commit>-production
+  # ---------------------------------------------------------------------------
+  build-web:
+    name: Build web (production)
+    needs: [verify]
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.verify.outputs.sha }}
+
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build args
+        id: args
+        env:
+          API_ORIGIN: ${{ vars.PRODUCTION_API_ORIGIN }}
+          APP_ORIGIN: ${{ vars.PRODUCTION_APP_ORIGIN }}
+          POSTHOG_KEY: ${{ vars.NEXT_PUBLIC_POSTHOG_KEY_PRODUCTION }}
+          TURNSTILE_SITE_KEY: ${{ vars.NEXT_PUBLIC_TURNSTILE_SITE_KEY_PRODUCTION }}
+          SENTRY_DSN: ${{ vars.NEXT_PUBLIC_SENTRY_DSN_PRODUCTION }}
+          SHA: ${{ needs.verify.outputs.sha }}
+        run: |
+          : "${API_ORIGIN:?Thiếu vars.PRODUCTION_API_ORIGIN}" "${APP_ORIGIN:?Thiếu vars.PRODUCTION_APP_ORIGIN}"
+          {
+            echo 'list<<__BUILD_ARGS__'
+            echo "NEXT_PUBLIC_API_URL=${API_ORIGIN%/}/v1"
+            echo "NEXT_PUBLIC_APP_URL=${APP_ORIGIN%/}"
+            echo "NEXT_PUBLIC_DEFAULT_LOCALE=vi"
+            # ja/ko/th là bản dịch nháp – chỉ bật sau khi người bản ngữ duyệt (S219)
+            echo "NEXT_PUBLIC_UI_LOCALES=vi,en"
+            echo "NEXT_PUBLIC_POSTHOG_KEY=${POSTHOG_KEY}"
+            echo "NEXT_PUBLIC_TURNSTILE_SITE_KEY=${TURNSTILE_SITE_KEY}"
+            echo "NEXT_PUBLIC_SENTRY_DSN=${SENTRY_DSN}"
+            echo "SW_BUILD_ID=${SHA}"
+            echo '__BUILD_ARGS__'
+          } >> "$GITHUB_OUTPUT"
+
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: apps/web/Dockerfile
+          push: true
+          tags: ghcr.io/${{ github.repository_owner }}/allingo-web:sha-${{ needs.verify.outputs.sha }}-production
+          build-args: ${{ steps.args.outputs.list }}
+          cache-from: type=gha,scope=web-production
+          cache-to: type=gha,mode=max,scope=web-production
+          provenance: mode=min
+
+  # ---------------------------------------------------------------------------
+  # (b) Terraform plan / apply (envs/production)
+  # ---------------------------------------------------------------------------
+  terraform-plan:
+    name: Terraform plan
+    needs: [verify]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: production-plan
+    permissions:
+      contents: read
+      id-token: write
+    defaults:
+      run:
+        working-directory: infra/terraform/envs/production
+    env:
+      ARM_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID_PRODUCTION || vars.AZURE_CLIENT_ID }}
+      ARM_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
+      ARM_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID_PRODUCTION || vars.AZURE_SUBSCRIPTION_ID }}
+      ARM_USE_OIDC: 'true'
+      TF_IN_AUTOMATION: 'true'
+      TF_INPUT: 'false'
+      TF_VAR_image_tag: sha-${{ needs.verify.outputs.sha }}
+      TF_VAR_cloudflare_api_token: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      TF_VAR_ghcr_pull_token: ${{ secrets.GHCR_PULL_TOKEN }}
+      TF_VAR_origin_certificate_pfx_base64: ${{ secrets.ORIGIN_CERT_PFX_BASE64 }}
+      TF_VAR_origin_certificate_password: ${{ secrets.ORIGIN_CERT_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.verify.outputs.sha }}
+
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: ${{ env.TF_VERSION }}
+          terraform_wrapper: false
+
+      - name: tfvars từ GitHub Variable
+        env:
+          TFVARS: ${{ vars.TFVARS_PRODUCTION }}
+        run: |
+          if [ -z "$TFVARS" ]; then echo "::error::Thiếu vars.TFVARS_PRODUCTION"; exit 1; fi
+          printf '%s\n' "$TFVARS" > ci.auto.tfvars
+
+      - name: terraform init
+        run: >-
+          terraform init -input=false -no-color
+          -backend-config="resource_group_name=${{ vars.TFSTATE_RESOURCE_GROUP }}"
+          -backend-config="storage_account_name=${{ vars.TFSTATE_STORAGE_ACCOUNT }}"
+          -backend-config="container_name=${{ vars.TFSTATE_CONTAINER || 'tfstate' }}"
+          -backend-config="use_oidc=true"
+
+      - run: terraform validate -no-color
+
+      - name: terraform plan
+        id: plan
+        run: |
+          set +e
+          terraform plan -input=false -no-color -lock-timeout=5m -detailed-exitcode -out=tfplan > plan.log 2>&1
+          code=$?
+          set -e
+          cat plan.log
+          if [ "$code" -eq 1 ]; then echo "::error::terraform plan lỗi"; exit 1; fi
+          echo "has_changes=$([ "$code" -eq 2 ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+          # Production: cảnh báo nếu plan có destroy/replace (cần đọc kỹ trước khi duyệt apply)
+          if grep -Eq '# .* (must be replaced|will be destroyed)' plan.log; then echo "::warning::Plan có tài nguyên bị xoá/thay thế"; fi
+
+      - name: Tóm tắt plan
+        if: always() && steps.plan.outcome != 'skipped'
+        run: |
+          {
+            echo "### Terraform plan – production (thay đổi: ${{ steps.plan.outputs.has_changes || 'không rõ' }})"
+            echo '```'
+            if [ -f tfplan ]; then terraform show -no-color tfplan | tail -c 60000; else tail -c 60000 plan.log; fi
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  terraform-apply:
+    name: Terraform apply
+    needs: [verify, terraform-plan]
+    if: inputs.apply_infra
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    environment: production
+    permissions:
+      contents: read
+      id-token: write
+    defaults:
+      run:
+        working-directory: infra/terraform/envs/production
+    env:
+      ARM_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID_PRODUCTION || vars.AZURE_CLIENT_ID }}
+      ARM_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
+      ARM_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID_PRODUCTION || vars.AZURE_SUBSCRIPTION_ID }}
+      ARM_USE_OIDC: 'true'
+      TF_IN_AUTOMATION: 'true'
+      TF_INPUT: 'false'
+      TF_VAR_image_tag: sha-${{ needs.verify.outputs.sha }}
+      TF_VAR_cloudflare_api_token: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      TF_VAR_ghcr_pull_token: ${{ secrets.GHCR_PULL_TOKEN }}
+      TF_VAR_origin_certificate_pfx_base64: ${{ secrets.ORIGIN_CERT_PFX_BASE64 }}
+      TF_VAR_origin_certificate_password: ${{ secrets.ORIGIN_CERT_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.verify.outputs.sha }}
+
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: ${{ env.TF_VERSION }}
+          terraform_wrapper: false
+
+      - name: tfvars từ GitHub Variable
+        env:
+          TFVARS: ${{ vars.TFVARS_PRODUCTION }}
+        run: printf '%s\n' "$TFVARS" > ci.auto.tfvars
+
+      - name: terraform init
+        run: >-
+          terraform init -input=false -no-color
+          -backend-config="resource_group_name=${{ vars.TFSTATE_RESOURCE_GROUP }}"
+          -backend-config="storage_account_name=${{ vars.TFSTATE_STORAGE_ACCOUNT }}"
+          -backend-config="container_name=${{ vars.TFSTATE_CONTAINER || 'tfstate' }}"
+          -backend-config="use_oidc=true"
+
+      - name: terraform apply
+        run: |
+          terraform plan -input=false -no-color -lock-timeout=5m -out=tfplan
+          terraform apply -input=false -no-color -lock-timeout=10m tfplan
+
+  # ---------------------------------------------------------------------------
+  # (c) Preflight: chạy ops:check bằng image api MỚI với cấu hình production (job opscheck) – lỗi thì dừng trước migration
+  # ---------------------------------------------------------------------------
+  preflight:
+    name: Preflight (ops:check)
+    needs: [verify, build-web, terraform-plan, terraform-apply]
+    if: >-
+      always() && needs.verify.result == 'success' && needs.build-web.result == 'success' &&
+      needs.terraform-plan.result == 'success' &&
+      (needs.terraform-apply.result == 'success' || needs.terraform-apply.result == 'skipped')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: production-plan
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.verify.outputs.sha }}
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID_PRODUCTION || vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID_PRODUCTION || vars.AZURE_SUBSCRIPTION_ID }}
+      - run: az extension add --name containerapp --upgrade --yes --only-show-errors
+      - name: Job opscheck (image mới)
+        env:
+          SHA: ${{ needs.verify.outputs.sha }}
+        run: |
+          image="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/allingo-api:sha-${SHA}"
+          bash infra/scripts/aca.sh job-run "$RESOURCE_GROUP" "${NAME_PREFIX}-opscheck" "$image"
+
+  # ---------------------------------------------------------------------------
+  # (d) Migration [duyệt 1] – tương thích ngược (expand → contract): revision cũ còn nhận traffic trong canary
+  # ---------------------------------------------------------------------------
+  migrate:
+    name: Migrate DB
+    needs: [verify, preflight]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: production
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.verify.outputs.sha }}
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID_PRODUCTION || vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID_PRODUCTION || vars.AZURE_SUBSCRIPTION_ID }}
+      - run: az extension add --name containerapp --upgrade --yes --only-show-errors
+      - name: Chạy job migrate
+        env:
+          SHA: ${{ needs.verify.outputs.sha }}
+        run: |
+          image="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/allingo-api:sha-${SHA}"
+          bash infra/scripts/aca.sh job-run "$RESOURCE_GROUP" "${NAME_PREFIX}-migrate" "$image"
+      - name: Tạo/cập nhật vai trò allingo_app (dbtools)
+        if: inputs.bootstrap_db_roles
+        run: bash infra/scripts/aca.sh job-run "$RESOURCE_GROUP" "${NAME_PREFIX}-dbtools"
+
+  # ---------------------------------------------------------------------------
+  # (e) Canary: api, web, cms – revision mới nhận canary_percent %; worker giữ bản cũ tới promote
+  # ---------------------------------------------------------------------------
+  canary:
+    name: Canary (${{ inputs.canary_percent }} %)
+    needs: [verify, migrate]
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    environment: production-plan
+    permissions:
+      contents: read
+      id-token: write
+    outputs:
+      suffix: ${{ steps.deploy.outputs.suffix }}
+      prev_api: ${{ steps.deploy.outputs.prev_api }}
+      prev_web: ${{ steps.deploy.outputs.prev_web }}
+      prev_cms: ${{ steps.deploy.outputs.prev_cms }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.verify.outputs.sha }}
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID_PRODUCTION || vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID_PRODUCTION || vars.AZURE_SUBSCRIPTION_ID }}
+      - run: az extension add --name containerapp --upgrade --yes --only-show-errors
+      - name: Revision mới (canary)
+        id: deploy
+        env:
+          SHA: ${{ needs.verify.outputs.sha }}
+          PCT: ${{ inputs.canary_percent }}
+        run: |
+          set -euo pipefail
+          prefix="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/allingo"
+          suffix="p${GITHUB_RUN_NUMBER}-${GITHUB_RUN_ATTEMPT}-${SHA::7}"
+          echo "suffix=${suffix}" >> "$GITHUB_OUTPUT"
+          declare -A image=([api]="${prefix}-api:sha-${SHA}" [web]="${prefix}-web:sha-${SHA}-production" [cms]="${prefix}-cms:sha-${SHA}")
+          {
+            echo "### Canary ${PCT} % – revision \`${suffix}\`"
+            echo "| app | revision mới | revision trước |"
+            echo "| --- | --- | --- |"
+          } >> "$GITHUB_STEP_SUMMARY"
+          for app in api web cms; do
+            name="${NAME_PREFIX}-${app}"
+            prev="$(bash infra/scripts/aca.sh app-canary "$RESOURCE_GROUP" "$name" "${image[$app]}" "$suffix" "$PCT")"
+            echo "prev_${app}=${prev}" >> "$GITHUB_OUTPUT"
+            echo "| ${app} | \`${name}--${suffix}\` | \`${prev}\` |" >> "$GITHUB_STEP_SUMMARY"
+          done
+
+  # ---------------------------------------------------------------------------
+  # (f) Theo dõi canary: health liên tục + tỉ lệ 5xx (App Insights) không vượt ngưỡng
+  # ---------------------------------------------------------------------------
+  canary-check:
+    name: Theo dõi canary (${{ inputs.canary_minutes }} phút)
+    needs: [canary]
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    environment: production-plan
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      API_ORIGIN: ${{ vars.PRODUCTION_API_ORIGIN }}
+      APP_ORIGIN: ${{ vars.PRODUCTION_APP_ORIGIN }}
+      APPINSIGHTS_APP_ID: ${{ vars.PRODUCTION_APPINSIGHTS_APP_ID }}
+      MINUTES: ${{ inputs.canary_minutes }}
+    steps:
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID_PRODUCTION || vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID_PRODUCTION || vars.AZURE_SUBSCRIPTION_ID }}
+      - name: Health trong thời gian canary
+        run: |
+          set -euo pipefail
+          end=$(( $(date +%s) + MINUTES * 60 ))
+          fails=0; total=0
+          while [ "$(date +%s)" -lt "$end" ]; do
+            for url in "${API_ORIGIN%/}/v1/health/ready" "${APP_ORIGIN%/}/vi"; do
+              total=$((total + 1))
+              curl -fsS -o /dev/null --max-time 10 "$url" || { fails=$((fails + 1)); echo "::warning::lỗi $url"; }
+            done
+            sleep 15
+          done
+          echo "health: ${fails}/${total} lỗi"
+          echo "- Health canary: ${fails}/${total} lỗi" >> "$GITHUB_STEP_SUMMARY"
+          # > 2 % lần gọi lỗi → dừng (rollback tự chạy)
+          [ $((fails * 100)) -le $((total * 2)) ] || { echo "::error::Canary không ổn định"; exit 1; }
+      - name: Tỉ lệ 5xx (App Insights, 15 phút)
+        if: env.APPINSIGHTS_APP_ID != ''
+        run: |
+          set -euo pipefail
+          az extension add --name application-insights --yes --only-show-errors
+          q="requests | where timestamp > ago(15m) and cloud_RoleName in ('allingo-api') | summarize total=count(), err=countif(toint(resultCode) >= 500)"
+          read -r total err < <(az monitor app-insights query --app "$APPINSIGHTS_APP_ID" --analytics-query "$q" --query "tables[0].rows[0]" -o tsv)
+          echo "5xx: ${err}/${total}"
+          echo "- 5xx API 15 phút: ${err}/${total}" >> "$GITHUB_STEP_SUMMARY"
+          # Ngưỡng 1 % (SLO lỗi 0,1 % đo theo tuần – canary dùng ngưỡng rộng hơn để tránh dao động khi ít request)
+          [ "${total:-0}" -eq 0 ] || [ $(( ${err:-0} * 100 )) -le "${total}" ] || { echo "::error::5xx vượt 1 %"; exit 1; }
+
+  # ---------------------------------------------------------------------------
+  # (g) Promote [duyệt 2]: 100 % traffic, cập nhật worker, tắt revision cũ
+  # ---------------------------------------------------------------------------
+  promote:
+    name: Promote 100 %
+    needs: [verify, canary, canary-check]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment:
+      name: production
+      url: ${{ vars.PRODUCTION_APP_ORIGIN }}
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.verify.outputs.sha }}
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID_PRODUCTION || vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID_PRODUCTION || vars.AZURE_SUBSCRIPTION_ID }}
+      - run: az extension add --name containerapp --upgrade --yes --only-show-errors
+      - name: 100 % + worker + tắt revision cũ
+        env:
+          SHA: ${{ needs.verify.outputs.sha }}
+          SUFFIX: ${{ needs.canary.outputs.suffix }}
+        run: |
+          set -euo pipefail
+          for app in api web cms; do
+            name="${NAME_PREFIX}-${app}"
+            bash infra/scripts/aca.sh promote "$RESOURCE_GROUP" "$name" "${name}--${SUFFIX}"
+          done
+          image="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/allingo-api:sha-${SHA}"
+          prev_worker="$(bash infra/scripts/aca.sh app-deploy "$RESOURCE_GROUP" "${NAME_PREFIX}-worker" "$image" "$SUFFIX")"
+          for app in api web cms; do
+            name="${NAME_PREFIX}-${app}"
+            bash infra/scripts/aca.sh deactivate-old "$RESOURCE_GROUP" "$name" "${name}--${SUFFIX}"
+          done
+          {
+            echo "### Promote – 100 % revision \`${SUFFIX}\`"
+            echo "Worker: \`${NAME_PREFIX}-worker--${SUFFIX}\` (trước: \`${prev_worker}\`)"
+            echo "Rollback tay: \`infra/scripts/aca.sh rollback $RESOURCE_GROUP <app> <revision trước>\` (docs/runbooks/deploy-production.md)"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  # ---------------------------------------------------------------------------
+  # (h) Smoke sau promote + ops:check với bản đang chạy
+  # ---------------------------------------------------------------------------
+  smoke:
+    name: Smoke + ops:check
+    needs: [verify, promote]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: production-plan
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      API_ORIGIN: ${{ vars.PRODUCTION_API_ORIGIN }}
+      APP_ORIGIN: ${{ vars.PRODUCTION_APP_ORIGIN }}
+      CMS_ORIGIN: ${{ vars.PRODUCTION_CMS_ORIGIN }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.verify.outputs.sha }}
+      - name: API ready, web, cms
+        run: |
+          set -euo pipefail
+          body="$(curl -fsS --max-time 10 --retry 10 --retry-all-errors --retry-delay 6 "${API_ORIGIN%/}/v1/health/ready")"
+          echo "$body" | jq -e '.status == "ok" and .checks.db == true and .checks.redis == true' > /dev/null
+          curl -fsS -o /dev/null -w "web /vi → %{http_code}\n" --max-time 20 --retry 5 --retry-all-errors --retry-delay 5 "${APP_ORIGIN%/}/vi"
+          curl -fsS -o /dev/null -w "cms /admin/login → %{http_code}\n" --max-time 30 --retry 5 --retry-all-errors --retry-delay 5 "${CMS_ORIGIN%/}/admin/login"
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID_PRODUCTION || vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID_PRODUCTION || vars.AZURE_SUBSCRIPTION_ID }}
+      - run: az extension add --name containerapp --upgrade --yes --only-show-errors
+      - name: ops:check sau triển khai
+        run: bash infra/scripts/aca.sh job-run "$RESOURCE_GROUP" "${NAME_PREFIX}-opscheck"
+
+  # ---------------------------------------------------------------------------
+  # (r) Rollback tự động: canary/check/promote/smoke lỗi → 100 % về revision trước (DB không rollback – migration
+  #     tương thích ngược; xem runbook nếu cần khôi phục dữ liệu)
+  # ---------------------------------------------------------------------------
+  rollback:
+    name: Rollback
+    needs: [canary, canary-check, promote, smoke]
+    if: >-
+      always() && needs.canary.outputs.suffix != '' &&
+      (needs.canary.result == 'failure' || needs.canary-check.result == 'failure' ||
+       needs.promote.result == 'failure' || needs.smoke.result == 'failure')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: production-plan
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID_PRODUCTION || vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID_PRODUCTION || vars.AZURE_SUBSCRIPTION_ID }}
+      - run: az extension add --name containerapp --upgrade --yes --only-show-errors
+      - name: Traffic về revision trước
+        env:
+          PREV_API: ${{ needs.canary.outputs.prev_api }}
+          PREV_WEB: ${{ needs.canary.outputs.prev_web }}
+          PREV_CMS: ${{ needs.canary.outputs.prev_cms }}
+        run: |
+          set -uo pipefail
+          status=0
+          for pair in "api:$PREV_API" "web:$PREV_WEB" "cms:$PREV_CMS"; do
+            app="${pair%%:*}"; prev="${pair#*:}"
+            [ -n "$prev" ] || continue
+            bash infra/scripts/aca.sh rollback "$RESOURCE_GROUP" "${NAME_PREFIX}-${app}" "$prev" || status=1
+          done
+          echo "### ⚠ Rollback về revision trước (worker: kiểm tra tay nếu promote đã chạy)" >> "$GITHUB_STEP_SUMMARY"
+          exit $status

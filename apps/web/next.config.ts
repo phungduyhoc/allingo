@@ -6,8 +6,19 @@ import { staticSecurityHeaders } from './src/lib/security/csp';
 /**
  * S10: biến SERVER-ONLY của web (webhook revalidate CMS, URL CMS) đọc từ `.env` gốc repo khi chưa có trong môi trường (Next chỉ tự
  * nạp `.env` của apps/web). Không nạp NEXT_PUBLIC_* ở đây (giữ nguyên cách inline lúc build). Biến đã đặt sẵn luôn thắng.
+ * v1.2 – R4: biến liên kết app (/.well-known/*) và app trên cửa hàng (manifest `related_applications`) – đọc lúc chạy.
  */
-const ROOT_ENV_KEYS = ['WEB_REVALIDATE_SECRET', 'CMS_URL', 'CMS_PUBLIC_URL'];
+const ROOT_ENV_KEYS = [
+  'WEB_REVALIDATE_SECRET',
+  'CMS_URL',
+  'CMS_PUBLIC_URL',
+  'IOS_TEAM_ID',
+  'IOS_BUNDLE_ID',
+  'ANDROID_PACKAGE',
+  'ANDROID_SHA256_CERT_FINGERPRINTS',
+  'PLAY_STORE_APP_ID',
+  'APP_STORE_URL',
+];
 function loadRootEnv(): void {
   let text = '';
   try {
@@ -48,6 +59,9 @@ const nextConfig: NextConfig = {
   turbopack: {},
   // S11: không lộ "X-Powered-By: Next.js"
   poweredByHeader: false,
+  // Luôn inline cờ API giả lập, kể cả khi biến KHÔNG khai báo lúc build (CI, Docker): Next chỉ thay hằng số cho NEXT_PUBLIC_* đã
+  // đặt → thiếu dòng này mã `src/mock/**` không bị tree-shake và lọt vào bản production (vượt ngân sách JS)
+  env: { NEXT_PUBLIC_API_MOCK: process.env.NEXT_PUBLIC_API_MOCK ?? '' },
   // S11: source map trình duyệt cho Sentry/phân tích hiệu năng – chỉ khi build với WEB_SOURCE_MAPS=1 (CI tải lên Sentry rồi xoá *.map
   // trước khi đóng gói; mặc định không phát hành mã nguồn)
   productionBrowserSourceMaps: process.env.WEB_SOURCE_MAPS === '1',
@@ -61,6 +75,12 @@ const nextConfig: NextConfig = {
         { key: 'Service-Worker-Allowed', value: '/' },
       ],
     },
+  ],
+  // v1.2 – R1 (ADR-0055): bản 1.0 không mở beta kín – trang /beta cũ (link trong email mời, bookmark) chuyển vĩnh viễn (308) về
+  // trang chủ cùng ngôn ngữ. Mã API beta giữ nguyên sau cờ ff.growth.beta_gate (tắt); công cụ admin /admin/beta giữ nguyên.
+  redirects: async () => [
+    { source: '/beta', destination: '/', permanent: true },
+    { source: '/:locale(vi|en|ja|ko|th)/beta', destination: '/:locale', permanent: true },
   ],
 };
 

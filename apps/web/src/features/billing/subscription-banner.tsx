@@ -9,8 +9,9 @@ import { Link } from '@/i18n/navigation';
 import { billingKeys, listSubscriptions } from '@/lib/billing-api';
 import { useLocalized } from '@/lib/localized';
 import { useMe } from '@/lib/queries';
-import { useNowMinute } from '@/features/quota/quota-ui';
+import { useNowMinute } from '@/lib/use-now-minute';
 import { pickBanner } from './banner';
+import { useLaunchAccess } from './launch';
 
 const DISMISS_KEY = 'allingo.sub-banner.dismissed';
 function readDismissed(): string | null {
@@ -21,13 +22,17 @@ function readDismissed(): string | null {
   }
 }
 
-/** Banner trong AppShell: dùng thử còn N ngày / sắp hết hạn / vừa hết hạn – CTA về /pricing; ẩn được trong phiên */
+/**
+ * Banner trong AppShell: dùng thử còn N ngày / sắp hết hạn / vừa hết hạn – CTA về /pricing; ẩn được trong phiên.
+ * v1.2 – R1: năm ra mắt → không hiện (mọi tài khoản vẫn dùng Pro miễn phí tới mốc chung – lời nhắc gia hạn/nâng cấp gây hiểu lầm).
+ */
 export function SubscriptionBanner() {
   const t = useTranslations('billing.banner');
   const loc = useLocalized();
   const me = useMe();
   const now = useNowMinute();
-  const enabled = !!me.data && !me.data.is_guest;
+  const launch = useLaunchAccess();
+  const enabled = !!me.data && !me.data.is_guest && !launch.active;
   const subs = useQuery({ queryKey: billingKeys.subscriptions, queryFn: listSubscriptions, enabled, staleTime: 60_000 });
   const [dismissed, setDismissed] = React.useState<string | null>(() => (typeof window === 'undefined' ? null : readDismissed()));
   if (!enabled || !subs.data || !now) return null;

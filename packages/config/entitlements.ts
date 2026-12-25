@@ -28,7 +28,10 @@ export type GateFeatureCode =
   | 'shadowing'
   | 'study_plan'
   | 'srs_new_cards'
-  | 'streak_freeze';
+  | 'streak_freeze'
+  | 'phrasing_fix'
+  | 'video_translate'
+  | 'voice_minutes';
 
 /** Mã tác vụ AI tính credit (ai.prompt_templates.code / ai.model_routes.task_code) */
 export type GateCreditTask =
@@ -38,9 +41,13 @@ export type GateCreditTask =
   | 'segment_translate'
   | 'grade_writing_ielts'
   | 'grade_writing_toeic'
+  | 'grade_writing_hsk'
   | 'grade_speaking_ielts'
   | 'grade_speaking_toeic'
-  | 'plan_adjust';
+  | 'grade_speaking_jlpt'
+  | 'grade_speaking_hskk'
+  | 'plan_adjust'
+  | 'upgrade_phrasing';
 
 export interface FeatureGate {
   /** Quyền phải có (Free lấy từ `plans.features` của gói `free`, Pro từ `billing.v_active_entitlements`); null = ai cũng dùng được */
@@ -120,21 +127,28 @@ export const FEATURE_GATES = {
     entitlement: 'grade_writing',
     quota: 'grade_writing',
     creditTask: 'grade_writing_ielts',
-    endpoints: ['POST /submissions (writing) – S9'],
-    note: 'Chấm Writing AI – chỉ Pro (endpoint làm ở sprint chấm bài)',
+    endpoints: ['POST /submissions (kind = writing)', 'POST /submissions/{submissionId}/redo'],
+    note: 'Chấm Writing AI (C4) – chỉ Pro; credit theo tác vụ: grade_writing_ielts (route) hoặc grade_writing_toeic (40/8 câu = 5 mỗi câu – WRITING_TASKS.credits), trừ khi chấm xong',
+  },
+  phrasing_fix: {
+    entitlement: 'grade_writing',
+    quota: 'phrasing_fix',
+    creditTask: 'upgrade_phrasing',
+    endpoints: ['POST /grading-results/{resultId}/phrasing-fixes'],
+    note: 'Upgrade your phrasing (C4) – người học tự sửa lỗi trong bài đã chấm; cần quyền chấm Writing, quota ngày (Pro 50) + credit upgrade_phrasing',
   },
   grade_speaking: {
     entitlement: 'grade_speaking',
     quota: 'grade_speaking',
     creditTask: 'grade_speaking_ielts',
-    endpoints: ['POST /submissions (speaking) – S9'],
-    note: 'Chấm Speaking AI – chỉ Pro (endpoint làm ở sprint chấm bài)',
+    endpoints: ['POST /submissions (kind = speaking)', 'POST /submissions/{submissionId}/redo (speaking)'],
+    note: 'Chấm Speaking AI (C5) – chỉ Pro; STT + đánh giá phát âm (SpeechProvider) rồi grade_speaking_ielts (route) hoặc grade_speaking_toeic (80/11 câu = 7 mỗi câu – SPEAKING_TASKS.credits); D8: luyện nói JLPT grade_speaking_jlpt (đọc to 3, còn lại 5 – SPEAKING_TASKS.credits, quyền/quota grade_speaking theo chương trình jlpt, thêm cờ ff.grading.speaking_cjk); D8: HSKK grade_speaking_hskk (nhắc lại/nghe trả lời 2, trả lời câu hỏi/nhìn tranh 7 – luyện lẻ và đề đầy đủ HSKK theo bước, quyền grade_speaking của hsk, cờ ff.grading.speaking_cjk), trừ khi chấm xong',
   },
   shadowing: {
     entitlement: 'shadowing',
     quota: 'shadowing',
-    endpoints: ['POST /shadowing/score – S9'],
-    note: 'Shadowing & chấm phát âm – chỉ Pro',
+    endpoints: ['POST /shadowing/score', 'POST /pronunciation/score'],
+    note: 'Shadowing & chấm phát âm theo từ/âm vị (C6) – chỉ Pro; không dùng AI sinh văn bản nên không tính credit (chi phí Azure Speech)',
   },
   study_plan: {
     entitlement: 'study_plan',
@@ -154,6 +168,19 @@ export const FEATURE_GATES = {
     quota: null,
     endpoints: ['learning: tự dùng "đóng băng" khi lỡ 1 ngày (attempt.graded / hoạt động học) – GET /me/stats.streak.freeze_available'],
     note: 'Đóng băng chuỗi ngày học – chỉ Pro, tối đa 1 lần / 7 ngày (A139)',
+  },
+  video_translate: {
+    entitlement: null,
+    quota: 'video_translate',
+    creditTask: 'segment_translate',
+    endpoints: ['POST /videos/{videoId}/translate'],
+    note: 'Đợt 1 – dịch phụ đề video shadowing YouTube (bản dịch lưu theo câu, dùng chung) – Free 3/ngày, Pro 30/ngày; video đã có bản dịch ngôn ngữ đó không tiêu lượt',
+  },
+  voice_realtime: {
+    entitlement: null,
+    quota: 'voice_minutes',
+    endpoints: ['POST /ai/realtime/token', 'POST /ai/realtime/sessions/{sessionId}/end', 'POST /webhooks/livekit'],
+    note: 'Đợt 5 – hội thoại giọng nói thời gian thực: cấp token cần còn ≥ 1 phút; phút tiêu khi phiên kết thúc (làm tròn lên, ≤ max_seconds) – Free 5/tháng, Pro 60/tháng (A371)',
   },
   notes: {
     entitlement: null,

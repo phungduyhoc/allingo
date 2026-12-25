@@ -173,7 +173,8 @@ describe('AzureSpeechProvider (REST, fetch giả)', () => {
     const cfgHeader = JSON.parse(Buffer.from(call.init.headers['Pronunciation-Assessment']!, 'base64').toString('utf8')) as Record<string, unknown>;
     expect(cfgHeader).toMatchObject({ ReferenceText: 'Good morning everyone.', GradingSystem: 'HundredMark', Dimension: 'Comprehensive' });
     expect(r).toMatchObject({ provider: 'azure', accuracy: 91, fluency: 88, prosody: 84, completeness: 100, pronScore: 90.2, durationMs: 2100 });
-    expect(r.words[1]).toEqual({ word: 'morning', accuracy: 55, errorType: 'Mispronunciation', offsetMs: 800, durationMs: 500 });
+    // C6: Granularity=Phoneme – phản hồi không có Phonemes → mảng rỗng
+    expect(r.words[1]).toEqual({ word: 'morning', accuracy: 55, errorType: 'Mispronunciation', offsetMs: 800, durationMs: 500, phonemes: [] });
     // Dạng điểm phẳng (API cũ) và NoMatch
     expect(parseAssessmentResponse({ RecognitionStatus: 'Success', NBest: [{ AccuracyScore: 70, FluencyScore: 60, CompletenessScore: 90 }] }).prosody).toBeNull();
     expect(() => parseAssessmentResponse({ RecognitionStatus: 'NoMatch' })).toThrow(/NoMatch/);

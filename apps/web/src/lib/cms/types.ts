@@ -1,3 +1,5 @@
+import { viOrEn } from '@allingo/i18n/locales';
+
 /**
  * Kiểu tài liệu CMS marketing (Payload REST công khai – apps/cms/src/collections/marketing.ts): văn bản song ngữ group {vi, en},
  * blocks trang (hero, features, pricing, faq, testimonial, cta), bài blog (Lexical song ngữ, ảnh, chuyên mục, tác giả, SEO),
@@ -145,7 +147,7 @@ export interface CmsRedirect {
 /** Chọn chuỗi theo locale: đúng locale → en → vi (CLAUDE.md §5.11) */
 export function pickText(t: CmsText, locale: string): string {
   if (!t) return '';
-  const l = locale === 'en' ? 'en' : 'vi';
+  const l = viOrEn(locale);
   return (t[l] || t.en || t.vi || '').trim();
 }
 

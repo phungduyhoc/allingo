@@ -4,6 +4,7 @@ import { Check } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { cn } from '@allingo/ui';
 import type { AnswerInputOf, PublicQuestionContent } from '@/lib/types';
+import { RubyText } from '@/components/ruby-text';
 import type { RendererProps } from './types';
 
 type Content = Extract<PublicQuestionContent, { type: 'mcq_multi' }>;
@@ -55,7 +56,9 @@ export function McqMulti({ content, answer, onChange, disabled, review, question
             <span className="omr-bubble rounded-md" aria-hidden>
               {isSelected ? <Check className="size-4" /> : o.key}
             </span>
-            <span className="leading-snug">{o.text}</span>
+            <span className="leading-snug">
+              <RubyText text={o.text} />
+            </span>
           </button>
         );
       })}

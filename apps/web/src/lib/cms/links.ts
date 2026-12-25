@@ -1,4 +1,5 @@
 import { isDangerousLinkTarget } from '@allingo/schemas/api/learning-tools';
+import { isAppLocale } from '@allingo/i18n/locales';
 
 /**
  * Liên kết từ nội dung CMS (CTA, Lexical): chỉ http(s)/mailto/tel/đường dẫn nội bộ/neo; đường dẫn nội bộ (không tiền tố locale
@@ -52,6 +53,6 @@ export function normalizeCmsHref(raw: string | null | undefined, locale: string)
   const next = url.searchParams.get('next');
   if (next && next.startsWith('/') && !next.startsWith('//')) url.searchParams.set('next', aliasPath(next));
   const path = aliasPath(url.pathname);
-  const loc = locale === 'en' ? 'en' : 'vi';
+  const loc = isAppLocale(locale) ? locale : 'vi';
   return { href: `/${loc}${path === '/' ? '' : path}${url.search}${url.hash}`, external: false };
 }

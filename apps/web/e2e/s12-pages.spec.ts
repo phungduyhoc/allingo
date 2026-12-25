@@ -5,8 +5,8 @@ import { ADMIN, apiCall, loginViaUi, logoutViaUi, registerNewUser } from './bill
 import { mockHook } from './s12-helpers';
 
 /**
- * S12 – trang mới & hoàn thiện: văn bản pháp lý (/legal/* đọc phiên bản từ GET /legal/policies, nhãn "Bản nháp chờ luật sư duyệt",
- * /terms|/privacy chuyển hướng, chân trang), tuyên bố không liên kết ETS ở chân trang khu vực học, NPS in-app (mock: ép đến hạn) không
+ * S12 – trang mới & hoàn thiện: văn bản pháp lý (/legal/* đọc phiên bản từ GET /legal/policies, v1.2 – R1: bản chính thức theo
+ * LEGAL_DOCS_STATUS – không nhãn bản nháp, /terms|/privacy chuyển hướng, chân trang), tuyên bố không liên kết ETS ở chân trang khu vực học, NPS in-app (mock: ép đến hạn) không
  * hiện khi Exam Mode, "Để sau" 24 giờ, gửi điểm + lý do; axe WCAG 2.1 AA 0 serious/critical trên các trang/hộp thoại S12; mobile
  * không tràn ngang.
  */
@@ -41,7 +41,7 @@ test.beforeEach(async ({ page }) => {
   await freshGuestStorage(page);
 });
 
-test('pháp lý: 4 văn bản có phiên bản + nhãn bản nháp chờ luật sư; /terms chuyển hướng; chân trang liên kết', async ({ page }) => {
+test('pháp lý: 4 văn bản có phiên bản, bản chính thức (v1.2 – R1: không nhãn bản nháp); /terms chuyển hướng; chân trang liên kết', async ({ page }) => {
   for (const [doc, title] of [
     ['terms', 'Điều khoản sử dụng'],
     ['privacy', 'Chính sách quyền riêng tư'],
@@ -50,16 +50,19 @@ test('pháp lý: 4 văn bản có phiên bản + nhãn bản nháp chờ luật 
   ] as const) {
     await page.goto(`/vi/legal/${doc}`);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(title);
-    await expect(page.getByTestId('legal-draft-badge')).toHaveText('Bản nháp chờ luật sư duyệt');
+    // v1.2 – R1 (ADR-0055): LEGAL_DOCS_STATUS mặc định `published` → nhãn "Đang có hiệu lực", không nhãn/ghi chú bản nháp
+    await expect(page.getByTestId('legal-status-badge')).toHaveText('Đang có hiệu lực');
+    await expect(page.getByTestId('legal-draft-badge')).toHaveCount(0);
     await expect(page.getByTestId('legal-version')).toContainText(/Phiên bản 2026-11/);
   }
   // API thật: trạng thái đọc từ GET /legal/policies (không phải phiên bản dự phòng)
-  if (REAL) await expect(page.getByTestId('legal-page')).toHaveAttribute('data-status', 'draft_pending_legal_review');
+  if (REAL) await expect(page.getByTestId('legal-page')).toHaveAttribute('data-status', 'published');
   await page.goto('/vi/terms');
   await expect(page).toHaveURL(/\/vi\/legal\/terms$/);
   await page.goto('/en/legal/refund');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Refund Policy');
-  await expect(page.getByTestId('legal-draft-badge')).toHaveText('Draft pending legal review');
+  await expect(page.getByTestId('legal-status-badge')).toHaveText('In effect');
+  await expect(page.getByTestId('legal-draft-badge')).toHaveCount(0);
   // Chân trang marketing
   await page.goto('/vi/toeic');
   await expect(page.getByTestId('ets-disclaimer')).toBeVisible();
@@ -136,17 +139,10 @@ test('NPS ngày 7: không hiện khi đang thi; "Để sau" ẩn 24 giờ; gửi
   await expect(page.getByTestId('nps-card')).toHaveCount(0);
 });
 
-test('a11y + mobile: /beta, onboarding beta, hỗ trợ + ticket, bảo mật, hộp thoại góp ý & báo lỗi câu', async ({ page, isMobile }) => {
+// v1.2 – R1 (ADR-0055): trang /beta đã bỏ (308 về trang chủ – kiểm ở launch.spec.ts); onboarding beta (khảo sát) giữ nguyên
+test('a11y + mobile: onboarding beta, hỗ trợ + ticket, bảo mật, hộp thoại góp ý & báo lỗi câu', async ({ page, isMobile }) => {
   test.setTimeout(180_000);
-  await page.goto('/vi/beta');
-  await expect(page.getByTestId('beta-signin')).toBeVisible();
-  await expectNoSeriousViolations(page, '/beta (khách)');
-  await expectNoHorizontalOverflow(page, '/beta');
-
   await registerNewUser(page, 'a11y-s12');
-  await page.goto('/vi/beta');
-  await expect(page.getByTestId('beta-redeem').or(page.getByTestId('beta-has-access'))).toBeVisible();
-  await expectNoSeriousViolations(page, '/beta (đăng nhập)');
 
   await page.goto('/vi/onboarding/beta');
   await expect(page.getByTestId('beta-survey-form')).toBeVisible();
@@ -232,9 +228,9 @@ test('trang S12: không thiếu thông điệp (MISSING_MESSAGE) và không vi p
       await page.waitForLoadState('networkidle');
     }
   };
-  await visit(['/vi/beta', '/en/beta', '/vi/legal/terms', '/en/legal/voice-consent']);
+  await visit(['/vi/pricing', '/en/pricing', '/vi/legal/terms', '/en/legal/voice-consent']);
   await registerNewUser(page, 'msg-s12');
-  await visit(['/vi/support', '/vi/onboarding/beta', '/vi/settings/security', '/en/support', '/vi/beta']);
+  await visit(['/vi/support', '/vi/onboarding/beta', '/vi/settings/security', '/en/support', '/vi/account/billing']);
   await logoutViaUi(page);
   await loginViaUi(page, ADMIN.email, ADMIN.password);
   await visit(['/vi/admin', '/vi/admin/beta', '/vi/admin/beta?tab=invites', '/vi/admin/beta?tab=report', '/vi/admin/feedback', '/vi/admin/content', '/vi/admin/content?tab=stats', '/vi/admin/support', '/vi/admin/users', '/vi/admin/ai', '/vi/admin/system', '/vi/admin/system?tab=flags', '/vi/admin/audit', '/en/admin/system', '/vi/admin/billing']);

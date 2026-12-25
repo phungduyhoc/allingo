@@ -126,6 +126,25 @@ CREATE TABLE iam.org_memberships (
 );
 CREATE INDEX ix_org_memberships_user ON iam.org_memberships(user_id);
 
+-- v1.1 – Đợt 3 (migration 0016): lời mời vào tổ chức – token chỉ lưu băm; một lời mời đang chờ / (tổ chức, email)
+CREATE TABLE iam.org_invites (
+  id          uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  org_id      uuid NOT NULL REFERENCES iam.organizations(id) ON DELETE CASCADE,
+  email       citext NOT NULL,
+  role        iam.org_role NOT NULL,
+  class_id    uuid REFERENCES iam.classes(id) ON DELETE SET NULL,
+  token_hash  text NOT NULL UNIQUE,
+  invited_by  uuid REFERENCES iam.users(id) ON DELETE SET NULL,
+  status      text NOT NULL DEFAULT 'pending',              -- pending | accepted | revoked
+  expires_at  timestamptz NOT NULL,
+  accepted_by uuid REFERENCES iam.users(id) ON DELETE SET NULL,
+  accepted_at timestamptz,
+  created_at  timestamptz NOT NULL DEFAULT now(),
+  CONSTRAINT org_invites_status_check CHECK (status = ANY (ARRAY['pending'::text, 'accepted'::text, 'revoked'::text]))
+);
+CREATE UNIQUE INDEX ux_org_invites_pending ON iam.org_invites (org_id, email) WHERE status = 'pending';
+CREATE INDEX ix_org_invites_class ON iam.org_invites (class_id) WHERE status = 'pending';
+
 CREATE TABLE iam.referrals (
   id                  uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   referrer_user_id    uuid NOT NULL REFERENCES iam.users(id) ON DELETE CASCADE,
@@ -182,6 +201,31 @@ CREATE TABLE iam.mfa_factors (
   CHECK (kind IN ('totp'))
 );
 CREATE TRIGGER trg_mfa_factors_updated BEFORE UPDATE ON iam.mfa_factors FOR EACH ROW EXECUTE FUNCTION ops.set_updated_at();
+
+-- v1.1 – Đợt 5 (migration 0017, ADR-0047): tích hợp bên ngoài của người dùng (Google Calendar). Module growth sở hữu.
+-- refresh/access token mã hoá AES-256-GCM (`v1.<iv>.<tag>.<ct>`, khoá INTEGRATION_ENCRYPTION_KEY); external_ref = id lịch phụ
+-- "Allingo" do Allingo tạo; sync_state = {events: {<event_id>: <hash nội dung>}} cho đồng bộ chênh lệch; last_error là mã lỗi
+-- (không lưu phản hồi của Google). Xoá khi ngắt kết nối hoặc xoá tài khoản (PersonalDataRegistry – lịch ở Google xoá trước).
+CREATE TABLE iam.user_integrations (
+  id                uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id           uuid NOT NULL REFERENCES iam.users(id) ON DELETE CASCADE,
+  provider          text NOT NULL,
+  status            text NOT NULL DEFAULT 'active',
+  scope             text NOT NULL,
+  refresh_token_enc text NOT NULL,
+  access_token_enc  text,
+  access_expires_at timestamptz,
+  external_ref      text,
+  sync_state        jsonb NOT NULL DEFAULT '{}',
+  last_synced_at    timestamptz,
+  last_error        text,
+  connected_at      timestamptz NOT NULL DEFAULT now(),
+  updated_at        timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (user_id, provider),
+  CHECK (provider IN ('google_calendar')),
+  CHECK (status IN ('active','error','revoked'))
+);
+CREATE TRIGGER trg_user_integrations_updated BEFORE UPDATE ON iam.user_integrations FOR EACH ROW EXECUTE FUNCTION ops.set_updated_at();
 
 -- =============================================================================
 -- 2. CATALOG – chương trình, cấu trúc đề, câu hỏi, đề thi, bài học, video, từ vựng
@@ -464,7 +508,7 @@ CREATE INDEX ix_exercises_grammar ON catalog.exercises(grammar_topic_id);
 CREATE TABLE catalog.videos (
   id            uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   program_code  text NOT NULL REFERENCES catalog.programs(code),
-  youtube_id    text NOT NULL,
+  youtube_id    text,                                   -- v1.1 – C6: bắt buộc khi source = 'youtube'
   title         text NOT NULL,
   channel       text,
   duration_sec  integer,
@@ -475,7 +519,10 @@ CREATE TABLE catalog.videos (
   submitted_by  uuid REFERENCES iam.users(id),          -- link người dùng dán
   segment_job   jsonb,                                  -- trạng thái tách câu
   created_at    timestamptz NOT NULL DEFAULT now(),
-  UNIQUE (program_code, youtube_id)
+  source        text NOT NULL DEFAULT 'youtube',        -- v1.1 – C6: youtube | tts (bộ câu tự biên soạn, audio mẫu TTS từng câu)
+  voice         text,                                   -- v1.1 – C6: giọng TTS của bộ câu (Azure Neural)
+  UNIQUE (program_code, youtube_id),
+  CONSTRAINT videos_source_check CHECK (source = ANY (ARRAY['youtube'::text, 'tts'::text]) AND (source = 'tts' OR youtube_id IS NOT NULL))
 );
 CREATE INDEX ix_videos_program_category ON catalog.videos(program_code, category, status);
 
@@ -731,10 +778,13 @@ CREATE TABLE learn.submissions (
   job_id               text,
   error                text,
   created_at           timestamptz NOT NULL DEFAULT now(),
-  graded_at            timestamptz
+  graded_at            timestamptz,
+  expires_at           timestamptz,                     -- v1.1 – C4: vòng đời bài viết/ghi âm theo gói (90/365 ngày, §9)
+  outline              jsonb                            -- v1.1 – Đợt 1 (S176): dàn ý của tôi {thesis, main_points[], conclusion} (Writing)
 );
 CREATE INDEX ix_submissions_user_created ON learn.submissions(user_id, created_at DESC);
 CREATE INDEX ix_submissions_status ON learn.submissions(status) WHERE status IN ('queued','processing');
+CREATE INDEX ix_submissions_expiry ON learn.submissions(expires_at) WHERE expires_at IS NOT NULL;
 
 CREATE TABLE learn.grading_results (
   id                uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -939,6 +989,34 @@ CREATE TABLE learn.chat_messages (
 );
 CREATE INDEX ix_chat_messages_thread ON learn.chat_messages(thread_id, created_at);
 
+-- v1.1 – Đợt 5 (migration 0018, ADR-0049): phiên hội thoại giọng nói thời gian thực (LiveKit + Gemini Live). Không lưu ghi âm hay
+-- bản ghi lời nói; usage = số liệu agent báo {model, input_tokens, output_tokens, audio_in_seconds…}; billed_minutes = phút
+-- voice_minutes đã tính (làm tròn lên, ≤ max_seconds); created quá expires_at → expired (không tính phút).
+CREATE TABLE learn.voice_sessions (
+  id             uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id        uuid NOT NULL REFERENCES iam.users(id) ON DELETE CASCADE,
+  program_code   text NOT NULL REFERENCES catalog.programs(code),
+  scenario       text NOT NULL,
+  status         text NOT NULL DEFAULT 'created',
+  provider       text NOT NULL,
+  room           text NOT NULL UNIQUE,
+  max_seconds    integer NOT NULL,
+  started_at     timestamptz,
+  ended_at       timestamptz,
+  billed_seconds integer,
+  billed_minutes integer,
+  end_reason     text,
+  usage          jsonb NOT NULL DEFAULT '{}',
+  ai_task_id     uuid,
+  expires_at     timestamptz NOT NULL,
+  created_at     timestamptz NOT NULL DEFAULT now(),
+  CONSTRAINT voice_sessions_status_check CHECK (status IN ('created','active','ended','expired','failed')),
+  CONSTRAINT voice_sessions_provider_check CHECK (provider IN ('livekit','mock')),
+  CONSTRAINT voice_sessions_scenario_check CHECK (scenario IN ('free_talk','ielts_part1','ielts_part2','ielts_part3','toeic_q11','mock_examiner'))
+);
+CREATE INDEX ix_voice_sessions_user ON learn.voice_sessions(user_id, created_at DESC);
+CREATE INDEX ix_voice_sessions_open ON learn.voice_sessions(expires_at) WHERE status IN ('created','active');
+
 -- B2B: bài giao trong lớp
 CREATE TABLE learn.assignments (
   id          uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -959,6 +1037,8 @@ CREATE TABLE learn.assignment_submissions (
   completed_at  timestamptz,
   PRIMARY KEY (assignment_id, user_id)
 );
+CREATE INDEX ix_assignments_class ON learn.assignments (class_id, created_at DESC);          -- v1.1 – Đợt 3
+CREATE INDEX ix_assignment_submissions_user ON learn.assignment_submissions (user_id);       -- v1.1 – Đợt 3
 
 -- =============================================================================
 -- 4. AI – prompt registry, định tuyến, task, cache, eval, embedding
@@ -1240,6 +1320,7 @@ CREATE TABLE billing.subscriptions (
 );
 CREATE INDEX ix_subscriptions_user_status ON billing.subscriptions(user_id, status);
 CREATE INDEX ix_subscriptions_period_end ON billing.subscriptions(current_period_end) WHERE status = 'active';
+CREATE INDEX ix_subscriptions_org_status ON billing.subscriptions (org_id, status) WHERE org_id IS NOT NULL;   -- v1.1 – Đợt 3: seat B2B
 
 CREATE TABLE billing.entitlements (                      -- vật chất hoá quyền (ADR-10)
   id            uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -1316,6 +1397,46 @@ CREATE TABLE billing.invoices (
 );
 CREATE INDEX ix_invoices_status ON billing.invoices(status, created_at);  -- v1.1 – Sprint 8: job invoice.retry
 CREATE TRIGGER trg_invoices_updated BEFORE UPDATE ON billing.invoices FOR EACH ROW EXECUTE FUNCTION ops.set_updated_at();  -- v1.1 – Sprint 8
+
+-- v1.1 – Đợt 6 (migration 0021, S204): báo giá ghế B2B. Nhân viên lập (draft → sent), quản trị tổ chức chấp thuận kèm thông tin xuất
+-- hoá đơn theo MST + phiên bản điều khoản (accepted = hợp đồng điện tử) → đơn hàng của người chấp thuận (org_id NULL – thanh toán/hoá
+-- đơn dùng chung luồng B2C), thanh toán (cổng hoặc chuyển khoản do nhân viên xác nhận) → subscription ghế (paid). renewal_of: báo giá
+-- gia hạn do job tạo trước khi ghế hết hạn (tối đa một báo giá đang mở cho mỗi subscription). Tiền VND: total = subtotal − discount.
+CREATE TABLE billing.b2b_quotes (
+  id              uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  org_id          uuid NOT NULL REFERENCES iam.organizations(id) ON DELETE CASCADE,
+  number          text NOT NULL UNIQUE,
+  status          text NOT NULL DEFAULT 'draft',
+  seats           integer NOT NULL,
+  months          integer NOT NULL,
+  unit_price      numeric(14,2) NOT NULL,
+  discount_pct    numeric(5,2) NOT NULL DEFAULT 0,
+  subtotal        numeric(14,2) NOT NULL,
+  discount        numeric(14,2) NOT NULL DEFAULT 0,
+  total           numeric(14,2) NOT NULL,
+  currency        char(3) NOT NULL DEFAULT 'VND',
+  valid_until     timestamptz NOT NULL,
+  notes           text,
+  renewal_of      uuid REFERENCES billing.subscriptions(id) ON DELETE SET NULL,
+  terms_version   text,
+  buyer           jsonb,
+  created_by      uuid REFERENCES iam.users(id) ON DELETE SET NULL,
+  sent_at         timestamptz,
+  accepted_by     uuid REFERENCES iam.users(id) ON DELETE SET NULL,
+  accepted_at     timestamptz,
+  order_id        uuid UNIQUE REFERENCES billing.orders(id),
+  subscription_id uuid REFERENCES billing.subscriptions(id) ON DELETE SET NULL,
+  paid_at         timestamptz,
+  created_at      timestamptz NOT NULL DEFAULT now(),
+  updated_at      timestamptz NOT NULL DEFAULT now(),
+  CONSTRAINT b2b_quotes_status_check CHECK (status IN ('draft','sent','accepted','paid','expired','cancelled')),
+  CONSTRAINT b2b_quotes_seats_check CHECK (seats BETWEEN 1 AND 100000),
+  CONSTRAINT b2b_quotes_months_check CHECK (months BETWEEN 1 AND 36)
+);
+CREATE INDEX ix_b2b_quotes_org ON billing.b2b_quotes(org_id, created_at DESC);
+CREATE INDEX ix_b2b_quotes_open ON billing.b2b_quotes(valid_until) WHERE status IN ('sent','accepted');
+CREATE UNIQUE INDEX ux_b2b_quotes_renewal ON billing.b2b_quotes(renewal_of) WHERE renewal_of IS NOT NULL AND status IN ('draft','sent','accepted');
+CREATE TRIGGER trg_b2b_quotes_updated BEFORE UPDATE ON billing.b2b_quotes FOR EACH ROW EXECUTE FUNCTION ops.set_updated_at();
 
 -- v1.1 – Sprint 8 (migration 0005): lượt dùng khuyến mãi – giữ lượt khi tạo đơn, đã dùng khi thanh toán/đổi mã, nhả khi đơn hết hạn
 CREATE TABLE billing.promotion_redemptions (
@@ -1440,6 +1561,38 @@ CREATE TABLE ops.push_subscriptions (
 );
 CREATE INDEX ix_push_subscriptions_user ON ops.push_subscriptions(user_id);
 CREATE TRIGGER trg_push_subscriptions_updated BEFORE UPDATE ON ops.push_subscriptions FOR EACH ROW EXECUTE FUNCTION ops.set_updated_at();
+
+-- v1.1 – Đợt 6 (migration 0019): token OAuth cấp hệ thống của nhà cung cấp – hiện chỉ `zalo_oa` (ZNS OTP). secret_enc = SecretBox v1
+-- của {access_token, refresh_token}; refresh token dùng một lần nên làm mới tuần tự (pg_advisory_xact_lock); bootstrap_hash = sha256 của
+-- refresh token ban đầu trong env – vận hành đặt token mới (khác hash) thì dùng thay token đã xoay.
+CREATE TABLE ops.provider_tokens (
+  provider           text PRIMARY KEY,
+  secret_enc         text NOT NULL,
+  access_expires_at  timestamptz NOT NULL,
+  refresh_expires_at timestamptz,
+  bootstrap_hash     text,
+  rotated_at         timestamptz NOT NULL DEFAULT now(),
+  updated_at         timestamptz NOT NULL DEFAULT now()
+);
+CREATE TRIGGER trg_provider_tokens_updated BEFORE UPDATE ON ops.provider_tokens FOR EACH ROW EXECUTE FUNCTION ops.set_updated_at();
+
+-- v1.1 – Đợt 6 (migration 0020, S216): token Expo push của app mobile; token duy nhất (máy đổi người đăng nhập → chuyển chủ),
+-- xoá khi Expo trả DeviceNotRegistered hoặc xoá tài khoản (PersonalDataRegistry growth.push)
+CREATE TABLE ops.mobile_push_tokens (
+  id              uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id         uuid NOT NULL REFERENCES iam.users(id) ON DELETE CASCADE,
+  token           text NOT NULL UNIQUE,                 -- ExponentPushToken[...] (bí mật theo thiết bị – không trả ra API)
+  platform        text NOT NULL,
+  app_version     text,
+  locale          text,
+  created_at      timestamptz NOT NULL DEFAULT now(),
+  updated_at      timestamptz NOT NULL DEFAULT now(),
+  last_success_at timestamptz,
+  failure_count   smallint NOT NULL DEFAULT 0,
+  CONSTRAINT mobile_push_tokens_platform_check CHECK (platform IN ('ios','android'))
+);
+CREATE INDEX ix_mobile_push_tokens_user ON ops.mobile_push_tokens(user_id);
+CREATE TRIGGER trg_mobile_push_tokens_updated BEFORE UPDATE ON ops.mobile_push_tokens FOR EACH ROW EXECUTE FUNCTION ops.set_updated_at();
 
 CREATE TABLE ops.feedback (
   id         uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -1617,6 +1770,12 @@ ALTER TABLE iam.classes ENABLE ROW LEVEL SECURITY;
 ALTER TABLE iam.org_memberships ENABLE ROW LEVEL SECURITY;
 ALTER TABLE learn.assignments ENABLE ROW LEVEL SECURITY;
 ALTER TABLE learn.assignment_submissions ENABLE ROW LEVEL SECURITY;
+ALTER TABLE iam.org_invites ENABLE ROW LEVEL SECURITY;            -- v1.1 – Đợt 3
+-- v1.1 – Đợt 3 (S124/T8): billing có org_id – hàng cá nhân (org_id NULL) không giới hạn, hàng tổ chức theo app.org_id
+ALTER TABLE billing.orders ENABLE ROW LEVEL SECURITY;
+ALTER TABLE billing.subscriptions ENABLE ROW LEVEL SECURITY;
+ALTER TABLE billing.credit_ledger ENABLE ROW LEVEL SECURITY;
+ALTER TABLE billing.b2b_quotes ENABLE ROW LEVEL SECURITY;         -- v1.1 – Đợt 6
 
 CREATE POLICY org_scope_classes ON iam.classes
   USING (current_setting('app.role', true) IN ('admin','superadmin','service')
@@ -1633,6 +1792,21 @@ CREATE POLICY org_scope_assignment_submissions ON learn.assignment_submissions
          OR user_id::text = current_setting('app.user_id', true)
          OR EXISTS (SELECT 1 FROM learn.assignments a WHERE a.id = assignment_id
                     AND a.org_id::text = current_setting('app.org_id', true)));
+CREATE POLICY org_scope_invites ON iam.org_invites
+  USING (current_setting('app.role', true) IN ('admin','superadmin','service') OR org_id::text = current_setting('app.org_id', true))
+  WITH CHECK (current_setting('app.role', true) IN ('admin','superadmin','service') OR org_id::text = current_setting('app.org_id', true));
+CREATE POLICY org_scope_orders ON billing.orders
+  USING (org_id IS NULL OR current_setting('app.role', true) IN ('admin','superadmin','service') OR org_id::text = current_setting('app.org_id', true))
+  WITH CHECK (org_id IS NULL OR current_setting('app.role', true) IN ('admin','superadmin','service') OR org_id::text = current_setting('app.org_id', true));
+CREATE POLICY org_scope_subscriptions ON billing.subscriptions
+  USING (org_id IS NULL OR current_setting('app.role', true) IN ('admin','superadmin','service') OR org_id::text = current_setting('app.org_id', true))
+  WITH CHECK (org_id IS NULL OR current_setting('app.role', true) IN ('admin','superadmin','service') OR org_id::text = current_setting('app.org_id', true));
+CREATE POLICY org_scope_credit_ledger ON billing.credit_ledger
+  USING (org_id IS NULL OR current_setting('app.role', true) IN ('admin','superadmin','service') OR org_id::text = current_setting('app.org_id', true))
+  WITH CHECK (org_id IS NULL OR current_setting('app.role', true) IN ('admin','superadmin','service') OR org_id::text = current_setting('app.org_id', true));
+CREATE POLICY org_scope_b2b_quotes ON billing.b2b_quotes
+  USING (current_setting('app.role', true) IN ('admin','superadmin','service') OR org_id::text = current_setting('app.org_id', true))
+  WITH CHECK (current_setting('app.role', true) IN ('admin','superadmin','service') OR org_id::text = current_setting('app.org_id', true));
 
 -- =============================================================================
 -- 9. VIEW tiện ích
@@ -1661,7 +1835,7 @@ INSERT INTO catalog.programs (code, name, score_scale, languages, sort_order) VA
  ('toeic', '{"vi":"TOEIC","en":"TOEIC"}', '{"type":"toeic","lr":{"min":10,"max":990},"sw":{"min":0,"max":200}}', '{en}', 1),
  ('ielts', '{"vi":"IELTS","en":"IELTS"}', '{"type":"band","min":0,"max":9,"step":0.5}', '{en}', 2),
  ('jlpt',  '{"vi":"JLPT","en":"JLPT"}',   '{"type":"points","max":180,"levels":["N5","N4","N3","N2","N1"]}', '{ja}', 3),
- ('hsk',   '{"vi":"HSK","en":"HSK"}',     '{"type":"hsk3","levels":["1","2","3","4","5","6","7-9"]}', '{zh}', 4)
+ ('hsk',   '{"vi":"HSK","en":"HSK"}',     '{"type":"points","max":300,"levels":["1","2","3","4","5","6","7-9"]}', '{zh}', 4)
 ON CONFLICT (code) DO NOTHING;
 
 INSERT INTO iam.roles (code, description) VALUES

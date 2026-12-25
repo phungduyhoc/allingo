@@ -93,6 +93,43 @@ export const vocabListSchema = z.object({
 });
 export type VocabList = z.infer<typeof vocabListSchema>;
 
+/**
+ * Đợt 1 – bộ từ của tôi (POST /vocab/lists, `kind = custom`): hạn mức theo gói của chương trình (A307). Bộ tự tạo luôn `is_free`
+ * (người học Free thêm được bộ của chính mình vào ôn tập); thẻ mới vẫn theo hạn mức `srs_new_cards` khi học.
+ */
+export const CUSTOM_VOCAB_LIMITS = { free: { lists: 3, words: 100 }, pro: { lists: 50, words: 500 } } as const;
+export const CUSTOM_VOCAB_MAX_WORDS = CUSTOM_VOCAB_LIMITS.pro.words;
+
+export const vocabListCreateSchema = z.object({
+  program: programCodeSchema,
+  title: z.string().trim().min(1).max(80),
+  /** Từ/cụm từ (headword) theo thứ tự muốn học; trùng (không phân biệt hoa thường) bị bỏ ở server */
+  headwords: z.array(z.string().trim().min(1).max(100)).max(CUSTOM_VOCAB_MAX_WORDS).default([]),
+});
+export type VocabListCreate = z.infer<typeof vocabListCreateSchema>;
+
+/**
+ * Tách danh sách người học dán vào (mỗi dòng, dấu phẩy, chấm phẩy hoặc tab một mục), bỏ khoảng trắng thừa, số thứ tự / gạch đầu dòng
+ * ở đầu dòng và mục trùng (không phân biệt hoa thường) – dùng chung web (đếm trước khi gửi) và server.
+ */
+export function parseHeadwords(text: string): string[] {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const raw of text.split(/[\n\r,;\t]+/)) {
+    const w = raw
+      .replace(/^\s*(?:[-*•]|\d+[.)])\s*/, '')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .slice(0, 100);
+    if (!w) continue;
+    const key = w.toLocaleLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(w);
+  }
+  return out;
+}
+
 export const vocabItemSchema = z.object({
   id: uuidSchema,
   kind: z.string(),
@@ -282,6 +319,29 @@ export const statsS10Schema = z.object({
   generated_at: z.string(),
   /** true khi trả từ cache Redis (≤ 1 giờ, xoá khi attempt.graded) */
   cached: z.boolean(),
+  /**
+   * v1.1 – Đợt 1 (S192): điểm đề TOEIC Speaking/Writing đầy đủ (thang 0–200 riêng – KHÔNG trộn vào score_history 10–990), cũ → mới.
+   * Chỉ chương trình toeic; chương trình khác → []. D8: + đề HSKK của chương trình hsk (kind `hskk`, thang 0–100, level null).
+   */
+  sw_history: z.array(
+    z.object({
+      date: z.string(),
+      at: z.string(),
+      skill: z.enum(['speaking', 'writing']),
+      scaled: z.number(),
+      level: z.number().int().nullable(),
+      attempt_id: uuidSchema,
+      /** D8: loại đề theo bước – toeic_sw (0–200) | hskk (HSKK 0–100); server luôn trả */
+      kind: z.enum(['toeic_sw', 'hskk']).optional(),
+      /** D8: điểm tối đa của `scaled` (200 | 100) */
+      scale_max: z.number().optional(),
+    }),
+  ),
+  /** Điểm gần nhất + cao nhất theo kỹ năng S&W (null khi chưa làm đề) */
+  sw_latest: z.object({
+    speaking: z.object({ scaled: z.number(), level: z.number().int().nullable(), best: z.number(), count: z.number().int(), at: z.string() }).nullable(),
+    writing: z.object({ scaled: z.number(), level: z.number().int().nullable(), best: z.number(), count: z.number().int(), at: z.string() }).nullable(),
+  }),
 });
 
 // ----------------------------------------------------------------------------- Dự báo v0

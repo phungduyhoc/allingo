@@ -23,6 +23,12 @@ export const FEATURE_CODES = {
   STUDY_PLAN: 'study_plan',
   SRS_NEW_CARDS: 'srs_new_cards',
   STREAK_FREEZE: 'streak_freeze',
+  /** C4: Upgrade your phrasing – người học tự sửa một lỗi trong bài Writing, AI chấm fixed/partly/not_yet (quota ngày) */
+  PHRASING_FIX: 'phrasing_fix',
+  /** Đợt 1: dịch phụ đề video shadowing YouTube sang ngôn ngữ người học (bản dịch dùng chung – quota ngày) */
+  VIDEO_TRANSLATE: 'video_translate',
+  /** Đợt 5: phút hội thoại giọng nói thời gian thực (quota tháng – tính khi phiên kết thúc, làm tròn lên phút) */
+  VOICE_MINUTES: 'voice_minutes',
 } as const;
 export type FeatureCode = (typeof FEATURE_CODES)[keyof typeof FEATURE_CODES];
 
@@ -46,24 +52,40 @@ export const DEFAULT_QUOTAS: ReadonlyArray<{ plan_kind: 'free' | 'monthly' | 'ye
   { plan_kind: 'free', feature: 'ai_explain', period: 'day', limit: 10 },
   { plan_kind: 'free', feature: 'ai_tutor', period: 'day', limit: 20 },
   { plan_kind: 'free', feature: 'ai_tutor_thread_turns', period: 'lifetime', limit: 20 },
+  // Đợt 1: dịch phụ đề video shadowing – Free 3 video/ngày (spec), Pro 30/ngày (A328)
+  { plan_kind: 'free', feature: 'video_translate', period: 'day', limit: 3 },
+  { plan_kind: 'monthly', feature: 'video_translate', period: 'day', limit: 30 },
+  { plan_kind: 'yearly', feature: 'video_translate', period: 'day', limit: 30 },
+  { plan_kind: 'lifetime', feature: 'video_translate', period: 'day', limit: 30 },
+  { plan_kind: 'combo', feature: 'video_translate', period: 'day', limit: 30 },
+  // Đợt 5: voice realtime – Free 5 phút/tháng để thử, Pro 60 phút/tháng (A371 – chi phí model theo phút)
+  { plan_kind: 'free', feature: 'voice_minutes', period: 'month', limit: 5 },
+  { plan_kind: 'monthly', feature: 'voice_minutes', period: 'month', limit: 60 },
+  { plan_kind: 'yearly', feature: 'voice_minutes', period: 'month', limit: 60 },
+  { plan_kind: 'lifetime', feature: 'voice_minutes', period: 'month', limit: 60 },
+  { plan_kind: 'combo', feature: 'voice_minutes', period: 'month', limit: 60 },
   { plan_kind: 'free', feature: 'dictionary_ai', period: 'day', limit: 30 },
   { plan_kind: 'free', feature: 'srs_new_cards', period: 'day', limit: 10 },
   { plan_kind: 'monthly', feature: 'ai_explain', period: 'day', limit: 300 },
   { plan_kind: 'monthly', feature: 'ai_tutor_thread_turns', period: 'lifetime', limit: 200 },
   { plan_kind: 'monthly', feature: 'ai_tutor', period: 'day', limit: 200 },
   { plan_kind: 'monthly', feature: 'srs_new_cards', period: 'day', limit: 30 },
+  { plan_kind: 'monthly', feature: 'phrasing_fix', period: 'day', limit: 50 },
   { plan_kind: 'yearly', feature: 'ai_explain', period: 'day', limit: 300 },
   { plan_kind: 'yearly', feature: 'ai_tutor_thread_turns', period: 'lifetime', limit: 200 },
   { plan_kind: 'yearly', feature: 'ai_tutor', period: 'day', limit: 200 },
   { plan_kind: 'yearly', feature: 'srs_new_cards', period: 'day', limit: 30 },
+  { plan_kind: 'yearly', feature: 'phrasing_fix', period: 'day', limit: 50 },
   { plan_kind: 'lifetime', feature: 'ai_explain', period: 'day', limit: 300 },
   { plan_kind: 'lifetime', feature: 'ai_tutor_thread_turns', period: 'lifetime', limit: 200 },
   { plan_kind: 'lifetime', feature: 'ai_tutor', period: 'day', limit: 200 },
   { plan_kind: 'lifetime', feature: 'srs_new_cards', period: 'day', limit: 30 },
+  { plan_kind: 'lifetime', feature: 'phrasing_fix', period: 'day', limit: 50 },
   { plan_kind: 'combo', feature: 'ai_explain', period: 'day', limit: 500 },
   { plan_kind: 'combo', feature: 'ai_tutor_thread_turns', period: 'lifetime', limit: 200 },
   { plan_kind: 'combo', feature: 'ai_tutor', period: 'day', limit: 300 },
   { plan_kind: 'combo', feature: 'srs_new_cards', period: 'day', limit: 40 },
+  { plan_kind: 'combo', feature: 'phrasing_fix', period: 'day', limit: 80 },
 ];
 
 /**
@@ -98,8 +120,11 @@ export const AI_TASK_CODES = [
   'summarize_attempt',
   'grade_writing_ielts',
   'grade_writing_toeic',
+  'grade_writing_hsk',
   'grade_speaking_ielts',
   'grade_speaking_toeic',
+  'grade_speaking_jlpt',
+  'grade_speaking_hskk',
   'upgrade_phrasing',
   'generate_questions',
   'check_question',
@@ -108,6 +133,8 @@ export const AI_TASK_CODES = [
   'guard_classify',
   /** B2: AI soạn nháp cả đề – một nhóm passage (Part 3/4/6/7) + các câu của nhóm */
   'generate_item_set',
+  /** Đợt 5: hội thoại giọng nói thời gian thực (agent LiveKit + Gemini Live – không structured output; ADR-0049) */
+  'realtime_tutor',
 ] as const;
 export type AiTaskCode = (typeof AI_TASK_CODES)[number];
 
@@ -119,6 +146,12 @@ export const DOMAIN_EVENTS = {
   ATTEMPT_STARTED: 'attempt.started',
   ATTEMPT_SUBMITTED: 'attempt.submitted',
   ATTEMPT_GRADED: 'attempt.graded',
+  /** C4: bài Writing/Speaking nộp chấm (queued) / đã chấm (grading_results) / chấm thất bại (không trừ credit, hoàn quota) */
+  SUBMISSION_CREATED: 'submission.created',
+  SUBMISSION_GRADED: 'submission.graded',
+  SUBMISSION_FAILED: 'submission.failed',
+  /** C6: một câu shadowing / bài phát âm đã chấm (pronunciation_scores) – learning/analytics có thể nghe */
+  PRONUNCIATION_SCORED: 'pronunciation.scored',
   AI_TASK_COMPLETED: 'ai_task.completed',
   ORDER_PAID: 'order.paid',
   /** S7: hoàn tiền thủ công (admin) – thu hồi entitlement/credit */
@@ -148,7 +181,7 @@ export const DOMAIN_EVENTS = {
   PLAN_TASK_COMPLETED: 'plan_task.completed',
   /** S9: huy hiệu mới (rule engine) → growth gửi thông báo in-app */
   BADGE_AWARDED: 'badge.awarded',
-  /** S9: bài học hoàn thành (producer ở sprint bài học; learning đã nghe để tự done task lesson/grammar) */
+  /** S9: bài học hoàn thành – Đợt 1: phát bởi learning/LessonsService (bước cuối, một lần/người/bài); PlanService tự done task lesson/grammar */
   LESSON_COMPLETED: 'lesson.completed',
   /** S10: sổ lỗi cập nhật sau attempt.graded (số mục mới/gộp) – analytics xoá cache thống kê */
   ERROR_LOG_UPDATED: 'error_log.updated',
@@ -165,6 +198,8 @@ export const DOMAIN_EVENTS = {
   /** S12: admin khoá/mở tài khoản */
   USER_LOCKED: 'user.locked',
   USER_UNLOCKED: 'user.unlocked',
+  /** Đợt 5: phiên voice realtime kết thúc (phút đã tính) – analytics/growth có thể nghe */
+  VOICE_SESSION_ENDED: 'voice_session.ended',
 } as const;
 export type DomainEvent = (typeof DOMAIN_EVENTS)[keyof typeof DOMAIN_EVENTS];
 
@@ -174,6 +209,8 @@ export type QueueName = (typeof QUEUES)[number];
 
 /** Tên job BullMQ (`aggregate.action`) – Sprint 5 */
 export const JOB_NAMES = {
+  /** Đợt 1: dịch phụ đề video shadowing (segment_translate theo lô câu) – jobId = `<video_id>:<locale>` */
+  VIDEO_TRANSLATE: 'video.translate',
   /** Sinh lô câu hỏi AI cho CMS (generate_questions → draft source=ai → check_question → dedup embedding) */
   CONTENT_GENERATE: 'content.generate',
   /** Tóm tắt tiến bộ sau mỗi 3 bài đã chấm (summarize_attempt → learn.notes kind=system_summary) */
@@ -221,6 +258,16 @@ export const JOB_NAMES = {
   CONTENT_IMPORT: 'content.import',
   /** B2 – lọc trùng bằng embedding (fallback pg_trgm) cho câu vừa tạo/sửa (API, CMS, nhập) – jobId = question_version_id */
   CONTENT_DEDUP: 'content.dedup',
+  /** C4 – chấm một bài Writing qua AiGateway (grade_writing_ielts | grade_writing_toeic) – jobId = submission_id (hàng đợi grading) */
+  GRADE_WRITING: 'grade.writing',
+  /** C5 – chấm một bài Speaking: STT + đánh giá phát âm (SpeechProvider) → grade_speaking_ielts | grade_speaking_toeic – jobId = submission_id */
+  GRADE_SPEAKING: 'grade.speaking',
+  /** Đợt 5 – đồng bộ lộ trình 21 ngày sang Google Calendar của một người dùng (hàng notify) – jobId = `<user_id>:<mốc thời gian>` */
+  CALENDAR_SYNC: 'calendar.sync',
+  /** Đợt 5 – hằng đêm (giờ VN) cuộn cửa sổ 21 ngày cho mọi kết nối còn hiệu lực */
+  CALENDAR_SYNC_ALL: 'calendar.sync_all',
+  /** Đợt 5 – phiên voice quá hạn vào phòng → expired; phiên active quá max_seconds + 2′ (mất webhook) → kết thúc theo trần */
+  VOICE_SESSIONS_SWEEP: 'voice.sessions_sweep',
 } as const;
 export type JobName = (typeof JOB_NAMES)[keyof typeof JOB_NAMES];
 

@@ -80,6 +80,11 @@ describe.skipIf(!hasFfmpeg)('media pipeline & TTS (integration)', () => {
     const api = client(app);
     expect((await api.call('POST', '/uploads/presign', { kind: 'recording', mime_type: 'audio/webm', size_bytes: 1000 })).status).toBe(401);
     await api.call('POST', '/auth/guest', {});
+    // Đợt 1 (S180): chưa đồng ý xử lý giọng nói → 403 consent_required; đồng ý rồi mới cấp URL tải lên
+    const denied = await api.call('POST', '/uploads/presign', { kind: 'recording', mime_type: 'audio/webm', size_bytes: 1000 });
+    expect(denied.status).toBe(403);
+    expect(denied.body.error).toMatchObject({ code: 'consent_required', details: { consent: 'voice_processing', document: 'voice_consent' } });
+    expect((await api.call('POST', '/me/consents', { type: 'voice_processing', granted: true, version: denied.body.error.details.version })).status).toBe(200);
     const body = Buffer.alloc(4096, 7);
     const r = await api.call('POST', '/uploads/presign', { kind: 'recording', mime_type: 'audio/webm;codecs=opus', size_bytes: body.length, duration_ms: 3000 });
     expect(r.status).toBe(201);

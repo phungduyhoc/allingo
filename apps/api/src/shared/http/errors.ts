@@ -99,3 +99,20 @@ export class MfaRequired extends AppError {
     super('mfa_required', 'Multi-factor authentication required for this operation', HttpStatus.FORBIDDEN, { enroll_path: '/auth/mfa/totp/enroll', verify_path: '/auth/mfa/verify', ...details });
   }
 }
+
+/** Đợt 1 (S180): 403 `consent_required` – thao tác cần đồng ý riêng (vd ghi âm cần `voice_processing` của phiên bản văn bản hiện hành) */
+export class ConsentRequired extends AppError {
+  constructor(details: { consent: string; version: string; document: string }) {
+    super('consent_required', 'Consent is required for this operation', HttpStatus.FORBIDDEN, details);
+  }
+}
+
+/**
+ * Đợt 6: 503 `otp_delivery_failed` – kênh gửi OTP chưa cấu hình hoặc nhà cung cấp từ chối/lỗi (sau khi đã thử SMS dự phòng).
+ * `details = { channel, reason, message_key }` – reason: not_configured | provider_error; không lộ mã lỗi nhà cung cấp.
+ */
+export class OtpDeliveryFailed extends AppError {
+  constructor(channel: string, reason: 'not_configured' | 'provider_error') {
+    super('otp_delivery_failed', 'Could not deliver the verification code', HttpStatus.SERVICE_UNAVAILABLE, { channel, reason, message_key: 'errors.otp_delivery_failed', retry_after_sec: 60 });
+  }
+}

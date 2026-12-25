@@ -1,19 +1,21 @@
 import type { Metadata } from 'next';
-import { getTranslations, setRequestLocale } from 'next-intl/server';
-import { ComingSoonPage } from '@/features/marketing/coming-soon';
-import { marketingMetadata } from '@/features/marketing/seo';
+import { setRequestLocale } from 'next-intl/server';
+import { ProgramLandingPage, programLandingMetadata } from '@/features/marketing/program-landing';
 
-/** /hsk – "sắp ra mắt" + đăng ký chờ (S10; POST /waitlist do backend S12 thêm). ISR 300 s. */
+/**
+ * /hsk – trang giới thiệu HSK/HSKK (v1.2 – R1, ADR-0055): blocks CMS (`pages` slug `hsk`, fallback tĩnh i18n), cấp HSK 1–6/7–9 +
+ * HSKK (Allingo hiện có HSK 3, HSKK Sơ/Trung cấp), nhãn "Nội dung đang hoàn thiện", FAQPage JSON-LD, tuyên bố không liên kết (luôn
+ * hiện). Cờ `ff.catalog.program.hsk` tắt → "sắp ra mắt". ISR 300 s.
+ */
 export const revalidate = 300;
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
-  const t = await getTranslations({ locale, namespace: 'marketing.comingSoon' });
-  return marketingMetadata({ locale, path: '/hsk', title: t('metaTitle', { program: 'HSK' }), description: t('metaDescription', { program: 'HSK' }) });
+  return programLandingMetadata('hsk', locale);
 }
 
-export default async function Page({ params }: { params: Promise<{ locale: string }> }) {
+export default async function HskPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   setRequestLocale(locale);
-  return <ComingSoonPage locale={locale} program="hsk" />;
+  return <ProgramLandingPage locale={locale} program="hsk" />;
 }

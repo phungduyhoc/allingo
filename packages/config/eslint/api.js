@@ -14,6 +14,8 @@ const elements = [
   ...allModules.map((m) => ({ type: m, pattern: `src/modules/${m}` })),
   { type: 'config', pattern: 'src/config' },
   { type: 'worker', pattern: 'src/worker' },
+  // Đợt 6: công cụ vận hành (ops:check) – đọc adapter qua index.ts của module, không chạy trong process API
+  { type: 'ops', pattern: 'src/ops' },
 ];
 
 const allowTo = (fromTypes, toTypes) => ({
@@ -47,7 +49,8 @@ export const apiConfig = [
             allowTo(LAYER_3, ['shared', 'config', ...LAYER_1, ...LAYER_2, ...LAYER_3]),
             allowTo(LAYER_4, ['shared', 'config', ...allModules]),
             allowTo(['worker'], ['shared', 'config', 'worker', ...allModules]),
-            { from: { file: { categories: 'root' } }, allow: { to: { element: { types: { anyOf: ['shared', 'config', 'worker', ...allModules] } } } } },
+            allowTo(['ops'], ['shared', 'config', 'ops', ...allModules]),
+            { from: { file: { categories: 'root' } }, allow: { to: { element: { types: { anyOf: ['shared', 'config', 'worker', 'ops', ...allModules] } } } } },
             { from: { file: { categories: 'root' } }, allow: { to: { file: { categories: 'root' } } } },
             // Chỉ được import index.ts công khai của module khác (ngoại lệ: ai-gateway/core dùng chung nội bộ tầng 1 qua đường dẫn core)
             {

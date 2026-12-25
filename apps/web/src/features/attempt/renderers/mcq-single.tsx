@@ -3,6 +3,7 @@
 import { useTranslations } from 'next-intl';
 import { cn } from '@allingo/ui';
 import type { AnswerInputOf, PublicQuestionContent } from '@/lib/types';
+import { RubyText } from '@/components/ruby-text';
 import type { RendererProps } from './types';
 
 type Content = Extract<PublicQuestionContent, { type: 'mcq_single' }>;
@@ -41,7 +42,11 @@ export function McqSingle({ content, answer, onChange, disabled, review, questio
             <span className="omr-bubble" aria-hidden>
               {o.key}
             </span>
-            {o.text ? <span className="leading-snug">{o.text}</span> : null}
+            {o.text ? (
+              <span className="leading-snug">
+                <RubyText text={o.text} />
+              </span>
+            ) : null}
           </button>
         );
       })}

@@ -19,6 +19,7 @@ import { sortDayTasks } from './reschedule';
 import { TaskRow } from './task-ui';
 import { useLaunchTask } from './use-launch-task';
 import { useProgram, useProgramHref } from '@/features/program/program-context';
+import { TodayAssignmentsCard } from '@/features/b2b/learner-pages';
 
 /** Trang "Hôm nay học gì" `/toeic/today` (S9): trọng tâm, task hôm nay + quá hạn, gợi ý 15 phút, streak, check-in tuần */
 export function TodayPage() {
@@ -57,6 +58,8 @@ export function TodayPage() {
           ) : null
         }
       />
+      {/* Đợt 3: bài giáo viên giao (B2B) – chỉ hiện khi có bài đang chờ */}
+      <TodayAssignmentsCard />
 
       <div className="grid gap-4 sm:grid-cols-3">
         <StreakCard today={d} />

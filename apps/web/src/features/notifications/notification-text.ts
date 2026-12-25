@@ -4,6 +4,7 @@ import { pickLocalized, type LocalizedText } from '@allingo/schemas/common';
 import { formatVnd } from '@/lib/billing';
 import { VN_TIME_ZONE } from '@/lib/quota';
 import { DEFAULT_PROGRAM } from '@allingo/schemas/program/registry';
+import { intlLocaleOf } from '@/lib/intl-locale';
 
 /**
  * Nội dung hiển thị của thông báo in-app (S8): dịch theo `template_code` (khoá i18n `notifications.templates.<code>.title|body`)
@@ -45,6 +46,14 @@ export const TEMPLATE_REQUIRED_PARAMS: Record<NotificationTemplateCode, readonly
   'support.reply': ['subject', 'credits'],
   'content.report_resolved': ['fixed'],
   'beta.invite': [],
+  // Đợt 3 (B2B)
+  'b2b.org_invite': ['org', 'role', 'class'],
+  'b2b.assignment_new': ['title', 'class'],
+  // Đợt 6 (bán gói B2B)
+  'b2b.quote_sent': ['number', 'total', 'renewal'],
+  'b2b.quote_paid': ['number', 'seats', 'date'],
+  // Đợt 5
+  'growth.calendar_disconnected': [],
 };
 
 const num = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : typeof v === 'string' && v.trim() !== '' && Number.isFinite(Number(v)) ? Number(v) : null);
@@ -55,7 +64,7 @@ function formatDate(iso: unknown, locale: string): string | null {
   if (!s) return null;
   const d = new Date(s);
   if (Number.isNaN(d.getTime())) return null;
-  return new Intl.DateTimeFormat(locale === 'vi' ? 'vi-VN' : 'en-GB', { dateStyle: 'medium', timeZone: VN_TIME_ZONE }).format(d);
+  return new Intl.DateTimeFormat(intlLocaleOf(locale), { dateStyle: 'medium', timeZone: VN_TIME_ZONE }).format(d);
 }
 
 /** Tham số ICU từ payload (dữ liệu mẫu của NotificationService) */
@@ -69,7 +78,7 @@ export function templateParams(item: Pick<NotificationItem, 'payload'> & Partial
   else if (str(plan)) out.plan = str(plan)!;
   const total = num(src.total);
   if (total !== null) out.total = formatVnd(total, locale);
-  const date = formatDate(src.period_end ?? src.trial_ends_at ?? src.ends_at, locale);
+  const date = formatDate(src.period_end ?? src.trial_ends_at ?? src.ends_at ?? src.valid_to, locale);
   if (date) out.date = date;
   const days = num(src.days_before ?? src.days_left);
   if (days !== null) out.days = days;
@@ -96,6 +105,26 @@ export function templateParams(item: Pick<NotificationItem, 'payload'> & Partial
   ] as const) {
     const v = str(src[from]);
     if (v) out[k] = v;
+  }
+  // Đợt 3 (B2B): lời mời tổ chức (lớp rỗng → 'none' cho ICU select), bài được giao
+  if (item.template_code === 'b2b.org_invite' || item.template_code === 'b2b.assignment_new') {
+    for (const [k, from] of [
+      ['org', 'org_name'],
+      ['role', 'role'],
+      ['title', 'title'],
+    ] as const) {
+      const v = str(src[from]);
+      if (v) out[k] = v;
+    }
+    out.class = str(src.class_name) ?? 'none';
+  }
+  // Đợt 6: báo giá ghế B2B
+  if (item.template_code === 'b2b.quote_sent' || item.template_code === 'b2b.quote_paid') {
+    const n = str(src.number);
+    if (n) out.number = n;
+    if (typeof src.renewal === 'boolean') out.renewal = src.renewal ? 'yes' : 'no';
+    const seats = num(src.seats);
+    if (seats !== null) out.seats = seats;
   }
   if (typeof src.is_referrer === 'boolean') out.referrer = src.is_referrer ? 'yes' : 'no';
   if (typeof src.fixed === 'boolean') out.fixed = src.fixed ? 'yes' : 'no';

@@ -1,0 +1,67 @@
+# =============================================================================
+# Lighthouse CI (Đợt 6 – T9): đo trang công khai trên STAGING sau mỗi lần deploy (mặc định Lighthouse = mobile, mạng 4G chậm,
+# CPU giảm 4×). Ngưỡng ở apps/web/lighthouserc.json: performance ≥ 0,85 (cảnh báo – dao động theo máy runner),
+# accessibility ≥ 0,95 và CLS ≤ 0,1 (lỗi). Báo cáo lưu artifact (không tải lên kho công khai của Lighthouse).
+# Trang cần đăng nhập (dashboard) đo bằng ngân sách JS `apps/web/scripts/route-js.mjs --check` trong CI.
+# =============================================================================
+name: Lighthouse
+
+on:
+  workflow_run:
+    workflows: ['Deploy staging']
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      origin:
+        description: 'Gốc web cần đo (mặc định vars.STAGING_APP_ORIGIN)'
+        type: string
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lighthouse
+  cancel-in-progress: true
+
+jobs:
+  lhci:
+    name: Lighthouse (mobile)
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      ORIGIN: ${{ inputs.origin || vars.STAGING_APP_ORIGIN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Lighthouse CI
+        working-directory: apps/web
+        run: |
+          set -euo pipefail
+          : "${ORIGIN:?Thiếu vars.STAGING_APP_ORIGIN}"
+          o="${ORIGIN%/}"
+          npx --yes @lhci/cli@0.15.1 autorun --config=lighthouserc.json \
+            --collect.url="$o/vi" --collect.url="$o/vi/pricing" --collect.url="$o/vi/toeic" --collect.url="$o/vi/login" --collect.url="$o/vi/blog"
+      - name: Tóm tắt
+        if: always()
+        working-directory: apps/web
+        run: |
+          [ -f .lighthouseci/manifest.json ] || exit 0
+          {
+            echo "### Lighthouse (median, mobile)"
+            echo "| URL | Perf | A11y | SEO | LCP (ms) | TBT (ms) | CLS |"
+            echo "| --- | --- | --- | --- | --- | --- | --- |"
+            jq -r '.[] | select(.isRepresentativeRun) | .jsonPath' .lighthouseci/manifest.json | while read -r f; do
+              jq -r '[.finalDisplayedUrl, (.categories.performance.score*100|round), (.categories.accessibility.score*100|round), (.categories.seo.score*100|round), (.audits["largest-contentful-paint"].numericValue|round), (.audits["total-blocking-time"].numericValue|round), (.audits["cumulative-layout-shift"].numericValue*1000|round/1000)] | "| " + (map(tostring)|join(" | ")) + " |"' "$f"
+            done
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: lighthouse
+          path: apps/web/.lighthouseci
+          if-no-files-found: ignore
+          retention-days: 30

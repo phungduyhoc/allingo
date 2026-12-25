@@ -1,0 +1,14 @@
+[Unit]
+Description=Allingo – kiểm tra đĩa, sao lưu, container, WAL, health (email khi có vấn đề mới)
+Wants=docker.service
+After=docker.service
+
+[Service]
+Type=oneshot
+User=@@USER@@
+Group=docker
+WorkingDirectory=@@KIT@@
+ExecStart=@@KIT@@/scripts/healthwatch.sh
+# Có vấn đề → mã thoát 1 (đã email); không đánh dấu unit failed để timer chạy tiếp bình thường
+SuccessExitStatus=1
+TimeoutStartSec=5min

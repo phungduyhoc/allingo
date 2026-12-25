@@ -1,5 +1,6 @@
 import { unwrap } from '@allingo/api-client';
 import { adminCreditAdjustResultSchema, adminInvoiceSchema, adminPaymentSchema, deadLetterSchema, invoiceReconciliationSchema, ledgerEntrySchema, orderSchema, promotionAdminSchema, reconciliationRunSchema, type AdminInvoice, type BillingJob, type DeadLetter, type InvoiceReconciliation, type LedgerEntry, type Order, type PromotionAdmin, type PromotionCreateInput, type PromotionPatchInput, type ReconciliationRun, type ReconciliationRunInput, type Subscription } from '@allingo/schemas/api/billing';
+import { adminPlanConfigSchema, type adminPlansUpdateSchema, type AdminPlanConfig } from '@allingo/schemas/api/admin-plans';
 import type { z } from 'zod';
 import { getApi, getApiFetch } from './api';
 import { env } from '@/env';
@@ -136,4 +137,17 @@ export async function runBillingJob(job: BillingJob): Promise<JobRunResult> {
 
 export async function setFlag(key: string, body: { enabled: boolean; rules?: Record<string, unknown> }): Promise<Record<string, unknown>> {
   return (unwrap(await getApi().PUT('/admin/flags/{key}', { params: { path: { key } }, body: body as never })) ?? {});
+}
+
+// ----------------------------------------------------------------------------- Đợt 1: gói/giá/quota/bảng credit
+export const planConfigKey = ['admin', 'billing', 'plan-config'] as const;
+
+/** GET /admin/plans – mọi gói (kể cả tắt) + giá hiện hành/đã hẹn + quota + bảng credit theo tác vụ AI */
+export async function getPlanConfig(): Promise<AdminPlanConfig> {
+  return parseOr(adminPlanConfigSchema, unwrap(await getApi().GET('/admin/plans', {})));
+}
+
+/** PUT /admin/plans – chỉ gửi phần đổi; `reason` bắt buộc (audit) */
+export async function updatePlanConfig(body: z.input<typeof adminPlansUpdateSchema>): Promise<AdminPlanConfig> {
+  return parseOr(adminPlanConfigSchema, unwrap(await getApi().PUT('/admin/plans', { body: body as never })));
 }

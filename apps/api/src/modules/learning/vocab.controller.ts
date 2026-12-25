@@ -16,11 +16,13 @@ import {
   srsReviewInputSchema,
   vocabEnrollResultSchema,
   vocabItemSchema,
+  vocabListCreateSchema,
   vocabListItemsQuerySchema,
   vocabListSchema,
   type DictionaryEntry,
   type SrsCardCreate,
   type SrsReviewInput,
+  type VocabListCreate,
 } from '@allingo/schemas';
 import { CurrentUser, type AuthUser } from '../../shared/auth/auth.guard.js';
 import { ExamLocked } from '../../shared/exam/exam-mode.js';
@@ -94,6 +96,15 @@ export class VocabController {
   @ApiZod({ query: programQuery, responses: { 200: z.array(vocabListSchema) } })
   lists(@CurrentUser() user: AuthUser, @ZodQuery(programQuery) q: z.infer<typeof programQuery>) {
     return this.srs.lists(user.id, q.program);
+  }
+
+  /** Đợt 1 – bộ từ của tôi (dán danh sách từ); hạn mức theo gói – 403 custom_list_limit / 400 too_many_words */
+  @ApiTags('Catalog')
+  @Post('vocab/lists')
+  @HttpCode(201)
+  @ApiZod({ body: vocabListCreateSchema, responses: { 201: vocabListSchema, 400: 'empty', 403: 'empty' } })
+  createList(@CurrentUser() user: AuthUser, @ZodBody(vocabListCreateSchema) body: VocabListCreate) {
+    return this.srs.createList(user.id, body);
   }
 
   @ApiTags('Catalog')

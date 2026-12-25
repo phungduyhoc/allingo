@@ -4,6 +4,7 @@ import { ConfigModule } from '../config/config.module.js';
 import { ClockModule } from '../shared/clock/clock.module.js';
 import { DbModule } from '../shared/db/db.module.js';
 import { RedisModule } from '../shared/cache/redis.module.js';
+import { ConfigBusModule } from '../shared/cache/config-bus.js';
 import { QueueModule } from '../shared/queue/queue.module.js';
 import { JobsModule } from '../shared/queue/jobs.service.js';
 import { ExamModeModule } from '../shared/exam/exam-mode.js';
@@ -22,7 +23,7 @@ import { SpeechModule } from '../modules/speech/index.js';
  * Có sẵn CatalogModule (MiniTestService, ContentPublishService…) và SpeechModule (TtsService, MediaAssetsService).
  * Ví dụ seed Listening: `await withScriptContext(async (app) => app.get(TtsService).createAsset(script, undefined, 'en-US'))`.
  */
-@Module({ imports: [ConfigModule, ClockModule, DbModule, RedisModule, QueueModule, JobsModule, StorageModule, EventsModule, NotifyModule, SharedAuthModule, ExamModeModule, RealtimeModule, CatalogModule, SpeechModule] })
+@Module({ imports: [ConfigModule, ClockModule, DbModule, RedisModule, ConfigBusModule, QueueModule, JobsModule, StorageModule, EventsModule, NotifyModule, SharedAuthModule, ExamModeModule, RealtimeModule, CatalogModule, SpeechModule] })
 export class ScriptModule {}
 
 export async function withScriptContext<T>(fn: (app: INestApplicationContext) => Promise<T>): Promise<T> {

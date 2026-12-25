@@ -22,6 +22,10 @@ export class S3StorageDriver implements StorageDriver {
       region: env.S3_REGION,
       forcePathStyle: env.S3_FORCE_PATH_STYLE,
       credentials: { accessKeyId: env.S3_ACCESS_KEY_ID, secretAccessKey: env.S3_SECRET_ACCESS_KEY },
+      // SDK S3 mới mặc định gắn checksum CRC32 vào mọi request/URL ký → Garage (và một số dịch vụ S3-compatible như R2) từ chối
+      // PUT ký từ trình duyệt (400 InvalidDigest – chạy thử bộ VPS). Chỉ tính/kiểm checksum khi thao tác bắt buộc
+      requestChecksumCalculation: 'WHEN_REQUIRED',
+      responseChecksumValidation: 'WHEN_REQUIRED',
     });
   }
 

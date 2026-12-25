@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { Inject, Injectable } from '@nestjs/common';
 import type { Span } from '@opentelemetry/api';
-import { and, eq, gte, lte, sql } from 'drizzle-orm';
+import { and, eq, gte, inArray, lte, sql } from 'drizzle-orm';
 import { schema } from '@allingo/db';
 import { costUsd, DOMAIN_EVENTS, priceFor, type AiStreamEvent, type AiTaskCode } from '@allingo/schemas';
 import { ENV, type Env } from '../../../config/env.js';
@@ -79,7 +79,8 @@ export class AiGatewayService {
   }
 
   private chargeOf(task: ResolvedTask, input: RunTaskInput): number {
-    return (input.chargeCredits ?? !!input.userId) && !!input.userId ? task.route.creditsCost : 0;
+    if (!((input.chargeCredits ?? !!input.userId) && !!input.userId)) return 0;
+    return input.creditsCost !== undefined ? Math.max(0, Math.floor(input.creditsCost)) : task.route.creditsCost;
   }
 
   private async assertCredits(input: RunTaskInput, charge: number): Promise<void> {
@@ -192,6 +193,53 @@ export class AiGatewayService {
       .values({ userId, taskCode, status: 'refused', inputRef: inputRef ?? null, error: reason, errorCode: 'refused', creditsCharged: 0, finishedAt: new Date(this.clock.now()) })
       .returning({ id: aiAiTasks.id });
     return row!.id;
+  }
+
+  /**
+   * Đợt 5 (ADR-0049) – cấu hình phiên voice realtime: prompt `realtime_tutor` (registry, canary theo người dùng) render thành
+   * `instructions` + chỉ dẫn mở đầu, model Live API theo route (alias google:gemini-live → GEMINI_LIVE_MODEL, `params.model` ghi đè),
+   * giọng, nhiệt độ. Model realtime (âm thanh hai chiều) chạy trong agent LiveKit – ngoại lệ có ADR của runTask/streamTask; gateway
+   * vẫn quyết định prompt/model và ghi chi phí (`recordRealtimeUsage`).
+   */
+  async realtimeConfig(opts: { userId: string; program: string; locale: string; variables: Record<string, unknown> }): Promise<{ promptVersionId: string; instructions: string; opening: string; modelAlias: string; modelId: string; voice: string; temperature: number | null; topP: number | null }> {
+    const task = await this.resolveTask('realtime_tutor', opts.program, opts.userId);
+    const messages = this.renderer.render(task, { ...opts.variables, explain_locale: opts.locale });
+    const params = task.route.params ?? {};
+    const alias = task.route.primaryModel;
+    return {
+      promptVersionId: task.promptVersionId,
+      instructions: messages[0]?.content ?? '',
+      opening: messages[messages.length - 1]?.content ?? '',
+      modelAlias: alias,
+      modelId: typeof params.model === 'string' && params.model ? params.model : this.env.GEMINI_LIVE_MODEL,
+      voice: typeof params.voice === 'string' && params.voice ? params.voice : this.env.GEMINI_LIVE_VOICE,
+      temperature: typeof task.modelPolicy.temperature === 'number' ? task.modelPolicy.temperature : null,
+      topP: typeof task.modelPolicy.top_p === 'number' ? task.modelPolicy.top_p : null,
+    };
+  }
+
+  /**
+   * Đợt 5 – ghi một phiên voice realtime đã xong vào ai.ai_tasks (task_code realtime_tutor, không trừ credit – phiên tính theo phút
+   * `voice_minutes`): token vào/ra do agent báo, chi phí theo bảng giá alias, thời lượng phiên làm latency.
+   */
+  async recordRealtimeUsage(opts: { userId: string; promptVersionId: string | null; modelAlias: string; modelId: string; tokensIn: number; tokensOut: number; durationMs: number; inputRef: Record<string, unknown> }): Promise<string> {
+    const now = new Date(this.clock.now());
+    const cost = costUsd(priceFor(opts.modelAlias), opts.tokensIn, opts.tokensOut);
+    const [row] = await this.dbs.db
+      .insert(aiAiTasks)
+      .values({ userId: opts.userId, taskCode: 'realtime_tutor', promptVersionId: opts.promptVersionId, status: 'succeeded', modelUsed: opts.modelId, provider: opts.modelAlias.split(':')[0] ?? 'google', inputRef: opts.inputRef, tokensIn: opts.tokensIn, tokensOut: opts.tokensOut, costUsd: cost === null ? null : String(cost), creditsCharged: 0, latencyMs: Math.max(0, Math.round(opts.durationMs)), cacheHit: false, fallbackUsed: false, finishedAt: now })
+      .returning({ id: aiAiTasks.id });
+    const id = row!.id;
+    this.telemetry.record({ aiTaskId: id, traceId: null, taskCode: 'realtime_tutor', userId: opts.userId, promptVersionId: opts.promptVersionId, modelAlias: opts.modelAlias, modelId: opts.modelId, provider: opts.modelAlias.split(':')[0] ?? 'google', status: 'succeeded', errorCode: null, tokensIn: opts.tokensIn, tokensOut: opts.tokensOut, costUsd: cost ?? 0, latencyMs: opts.durationMs, cacheHit: false, fallbackUsed: false, repaired: false, startedAt: new Date(now.getTime() - opts.durationMs), finishedAt: now });
+    return id;
+  }
+
+  /** C4: credit đã trừ theo ai_task_id (Submission.credits_charged) – id không có → không có trong map */
+  async creditsCharged(aiTaskIds: string[]): Promise<Map<string, number>> {
+    const ids = [...new Set(aiTaskIds.filter(Boolean))];
+    if (ids.length === 0) return new Map();
+    const rows = await this.dbs.db.select({ id: aiAiTasks.id, credits: aiAiTasks.creditsCharged }).from(aiAiTasks).where(inArray(aiAiTasks.id, ids));
+    return new Map(rows.map((r) => [r.id, r.credits]));
   }
 
   /** Chủ sở hữu tác vụ (cho POST /ai/feedback) – null nếu không tồn tại */

@@ -68,9 +68,11 @@ export class JobsService {
 
   /**
    * Đưa job vào hàng đợi hoặc chạy inline. Trả `done` (promise kết quả) khi chạy inline – test/CLI có thể chờ.
-   * Cùng businessId đang chạy inline → trả promise đang chạy (idempotent trong process).
+   * Cùng businessId đang chạy inline → trả promise đang chạy (idempotent trong process). Đợt 5: `delayMs` – BullMQ chạy trễ, gom các
+   * yêu cầu cùng jobId trong lúc chờ; `removeOnComplete` – xoá job khi xong để jobId dùng lại được (job lặp lại theo người dùng).
+   * Chế độ inline chạy ngay.
    */
-  async dispatch(queue: QueueName, name: string, businessId: string, payload: Record<string, unknown>): Promise<{ jobId: string; mode: 'queued' | 'inline'; done?: Promise<unknown> }> {
+  async dispatch(queue: QueueName, name: string, businessId: string, payload: Record<string, unknown>, opts: { delayMs?: number; removeOnComplete?: boolean } = {}): Promise<{ jobId: string; mode: 'queued' | 'inline'; done?: Promise<unknown> }> {
     const h = this.handlers.get(name);
     if (!h) throw new Error(`No handler registered for job ${name}`);
     const jobId = jobIdFor(name, businessId);
@@ -78,7 +80,7 @@ export class JobsService {
     if (!existing) await this.writeStatus({ job: name, id: businessId, status: 'queued', created_at: new Date().toISOString(), updated_at: new Date().toISOString() });
     const data = { ...payload, _business_id: businessId };
     if (!this.env.JOBS_INLINE && this.redis.isHealthy) {
-      const ok = await this.queues.enqueue(queue, name, businessId, data, { attempts: 2, backoff: { type: 'exponential', delay: 5000 } });
+      const ok = await this.queues.enqueue(queue, name, businessId, data, { attempts: 2, backoff: { type: 'exponential', delay: 5000 }, ...(opts.delayMs ? { delay: opts.delayMs } : {}), ...(opts.removeOnComplete ? { removeOnComplete: true } : {}) });
       if (ok) return { jobId, mode: 'queued' };
       this.logger.warn({ job: name }, 'enqueue failed → inline execution (degraded)');
     }

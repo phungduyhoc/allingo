@@ -79,6 +79,19 @@ export function sentenceOf(body: string, snippet: string): string {
 /** Văn bản lời thoại (transcript – body của passage audio_script): "Tên: lời" mỗi dòng một lượt */
 export const scriptBody = (segments: readonly IeltsScriptSegment[]) => segments.map((s) => `${s.name}: ${s.text}`).join('\n');
 
+/**
+ * `evidence` của câu Listening theo TRÍCH ĐOẠN (Đợt 2 – S172: kịch bản dài thêm, chèn lượt thoại không làm lệch chỉ số): mỗi trích
+ * đoạn phải nằm trong đúng MỘT lượt thoại – trả nguyên văn các lượt đó, mỗi lượt một dòng. Sai/trùng → ném lỗi lúc nạp module.
+ */
+export const linesWith = (segments: readonly IeltsScriptSegment[], ...snippets: string[]) =>
+  snippets
+    .map((snippet) => {
+      const hits = segments.filter((s) => s.text.includes(snippet));
+      if (hits.length !== 1) throw new Error(`[ielts-full] trích đoạn "${snippet}" khớp ${hits.length} lượt thoại (cần đúng 1)`);
+      return hits[0]!.text;
+    })
+    .join('\n');
+
 /** `evidence` của câu Listening: nguyên văn các lượt thoại chứa đáp án, mỗi lượt một dòng (server so khớp từng dòng với segment) */
 export const linesOf = (segments: readonly IeltsScriptSegment[], ...indexes: number[]) =>
   indexes.map((i) => {

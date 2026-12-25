@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { describeQuestion, markCount, type AiCheckReport, type CheckQuestionOutput, type QuestionContent } from '@allingo/schemas';
+import { AppError } from '../../shared/http/errors.js';
 import { AiGatewayService } from '../ai-gateway/core/ai-gateway.service.js';
 import { ContentWorkflowService, type Actor } from './content-workflow.service.js';
 
@@ -44,6 +45,11 @@ export class ContentAiCheckService {
   /** Kiểm tra bản head của câu trong catalog rồi ghi review stage ai_check (pass → ai_checked; fail chặn gửi duyệt) */
   async runForQuestion(actor: Actor, questionId: string, meta: { ip?: string | null; userAgent?: string | null } = {}) {
     const q = await this.workflow.get(questionId);
+    // D7 (A411): kiểm trạng thái TRƯỚC khi gọi model – cùng điều kiện với review stage ai_check; trước đây câu đã xuất bản vẫn tốn
+    // một lượt check_question (~0,03 USD với Sonnet) rồi mới trả 409
+    if (q.workflow_status !== 'draft' && q.workflow_status !== 'ai_checked') {
+      throw new AppError('conflict', `AI check is only available in draft/ai_checked (current: ${q.workflow_status})`, 409, { status: q.workflow_status });
+    }
     const res = await this.check({ program: q.program, section_code: q.section_code, content: q.head_version.content, difficulty_target: q.difficulty_target ?? undefined });
     const aiReport: AiCheckReport = { verdict: res.verdict, issues: res.issues, ai_task_id: res.ai_task_id, checked_at: new Date().toISOString(), report: res.report };
     const decision = res.verdict === 'pass' ? 'approve' : res.verdict === 'fail' ? 'reject' : 'needs_change';

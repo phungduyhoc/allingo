@@ -81,6 +81,7 @@ export class OAuthService {
       let userId: string;
       let created = false;
       let linked = false;
+      let wasVerified = true;
       if (identity) {
         userId = identity.userId;
       } else {
@@ -97,6 +98,8 @@ export class OAuthService {
           if (existing.status !== 'active') throw new Unauthorized('Account inactive');
           userId = existing.id;
           linked = true;
+          // v1.2 – R1: liên kết OAuth có email đã xác minh vào tài khoản mật khẩu chưa xác minh → credit năm ra mắt sau khi liên kết
+          wasVerified = existing.isGuest || (await this.users.isVerified(existing.id, tx));
           await this.audit.log({ action: 'auth.identity_linked', actorUserId: userId, entityType: 'user', entityId: userId, after: { provider: code }, ip: meta.ip, userAgent: meta.userAgent }, tx);
         } else {
           const user = await this.users.createExternalUser(tx, {
@@ -111,11 +114,13 @@ export class OAuthService {
           // S10: attribution lần chạm đầu (không PII)
           const attribution = sanitizeAttribution(input.attribution, { referralCode: input.referral_code?.trim() || null });
           await this.users.setAttribution(tx, userId, attribution);
-          await this.welcome.grant(tx, userId, 'registered');
+          // v1.2 – R1: OAuth có email đã xác minh = tài khoản đã xác minh → credit năm ra mắt (không áp → Free như cũ)
+          await this.welcome.grant(tx, userId, 'registered', { verified: !!email });
           if (guestId) await this.merge.mergeGuestInto(tx, guestId, userId, { ip: meta.ip, userAgent: meta.userAgent });
           await this.outbox.write(tx, { aggregateType: 'user', aggregateId: userId, eventType: DOMAIN_EVENTS.USER_REGISTERED, payload: { ...registeredPayload(userId, code, !!guestId, input.referral_code, meta), ...attributionEventFields(attribution) } });
         }
         await this.users.linkIdentity(tx, { userId, provider: code, providerUid: profile.providerUid, email: profile.email, rawProfile: profile.raw });
+        if (!wasVerified) await this.welcome.onVerified(tx, userId);
       }
       const user = await this.users.findById(userId, tx);
       if (!user || user.status !== 'active') throw new Unauthorized('Account inactive');

@@ -1,0 +1,6 @@
+# Secret và trạng thái của VPS – KHÔNG commit (chỉ *.env.example được theo dõi)
+env/*.env
+env/.secrets
+env/ghcr.token
+state/
+backups/

@@ -148,6 +148,15 @@
           "type": "integer",
           "minimum": 1,
           "maximum": 64
+        },
+        "accept": {
+          "maxItems": 5,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 8
+          }
         }
       }
     }

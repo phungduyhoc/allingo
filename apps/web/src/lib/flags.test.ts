@@ -1,11 +1,15 @@
 import { describe, expect, it, vi } from 'vitest';
 import { ApiError } from '@allingo/api-client';
-import { FLAG_DEFAULTS, PUBLIC_FLAG_KEYS, fetchPublicFlags, isFlagOn, markFlagDisabled, parseFeatureDisabled, parsePublicFlags } from './flags';
+import { FLAG_DEFAULTS, PUBLIC_FLAG_KEYS, fetchPublicFlags, isFlagOn, markFlagDisabled, parseFeatureDisabled, parsePublicFlags, webStoreUrl } from './flags';
 
 describe('cờ công khai GET /flags (S11)', () => {
   it('đọc thân hợp lệ, bỏ giá trị không phải boolean / khoá lạ, chặn ttl', () => {
     const p = parsePublicFlags({ flags: { 'ff.ai.explain': false, 'ff.ai.tutor': true, 'ff.x': 'yes', '<script>': true }, ttl_sec: 30, evaluated_at: '2026-11-08T00:00:00Z' });
-    expect(p).toEqual({ flags: { 'ff.ai.explain': false, 'ff.ai.tutor': true }, ttlSec: 30, evaluatedAt: '2026-11-08T00:00:00Z' });
+    expect(p).toEqual({ flags: { 'ff.ai.explain': false, 'ff.ai.tutor': true }, ttlSec: 30, evaluatedAt: '2026-11-08T00:00:00Z', launchAccessEndsAt: null, storeUrls: { ios: null, android: null } });
+    // v1.2 – R1: mốc năm ra mắt – chỉ nhận ngày hợp lệ
+    expect(parsePublicFlags({ flags: { 'ff.billing.launch_access': true }, launch_access_ends_at: '2027-11-30T23:59:59+07:00' })!.launchAccessEndsAt).toBe('2027-11-30T23:59:59+07:00');
+    expect(parsePublicFlags({ flags: {}, launch_access_ends_at: 'soon' })!.launchAccessEndsAt).toBeNull();
+    expect(parsePublicFlags({ flags: {}, launch_access_ends_at: 42 })!.launchAccessEndsAt).toBeNull();
     expect(parsePublicFlags({ flags: {}, ttl_sec: 0 })!.ttlSec).toBe(5);
     expect(parsePublicFlags({ flags: {}, ttl_sec: 99_999 })!.ttlSec).toBe(300);
     expect(parsePublicFlags({ flags: {} })!.ttlSec).toBe(30);
@@ -14,10 +18,29 @@ describe('cờ công khai GET /flags (S11)', () => {
     expect(parsePublicFlags('x')).toBeNull();
   });
 
+  it('v1.2 – R4: URL cửa hàng từ app_min_version (trang Tải ứng dụng) – https giữ nguyên, deep link → https, sai → null', () => {
+    const ios = 'https://apps.apple.com/vn/app/allingo/id6700000000';
+    const play = 'https://play.google.com/store/apps/details?id=vn.allingo.app';
+    const p = parsePublicFlags({ flags: {}, app_min_version: { ios: '1.0.0', android: '1.0.0', message: null, ios_store_url: ios, android_store_url: play } });
+    expect(p!.storeUrls).toEqual({ ios, android: play });
+    expect(parsePublicFlags({ flags: {}, app_min_version: null })!.storeUrls).toEqual({ ios: null, android: null });
+    expect(parsePublicFlags({ flags: {}, app_min_version: { ios_store_url: null, android_store_url: 42 } })!.storeUrls).toEqual({ ios: null, android: null });
+    expect(webStoreUrl('itms-apps://apps.apple.com/app/id6700000000')).toBe('https://apps.apple.com/app/id6700000000');
+    expect(webStoreUrl('market://details?id=vn.allingo.app')).toBe(play);
+    expect(webStoreUrl('market://details?id=bad id')).toBeNull();
+    expect(webStoreUrl('http://example.com/app')).toBeNull();
+    expect(webStoreUrl('javascript:alert(1)')).toBeNull();
+    expect(webStoreUrl('itms-apps://evil.example.com/app')).toBeNull();
+    expect(webStoreUrl('not a url')).toBeNull();
+  });
+
   it('isFlagOn: theo server khi có, không thì mặc định như FLAG_FALLBACKS của API; khoá lạ → tắt', () => {
     expect(isFlagOn(null, 'ff.ai.explain')).toBe(true);
     expect(isFlagOn(null, 'ff.ai.diagnose')).toBe(true);
     expect(isFlagOn(null, 'ff.catalog.program.ielts')).toBe(false);
+    // v1.2 – R1: chưa tải được cờ → coi như năm ra mắt (không mời mua), checkout tắt – như API bản 1.0
+    expect(isFlagOn(null, 'ff.billing.launch_access')).toBe(true);
+    expect(isFlagOn(null, 'ff.billing.checkout')).toBe(false);
     expect(isFlagOn({ flags: { 'ff.ai.explain': false }, ttlSec: 30, evaluatedAt: null }, 'ff.ai.explain')).toBe(false);
     expect(isFlagOn({ flags: { 'ff.ai.diagnose': false }, ttlSec: 30, evaluatedAt: null }, 'ff.ai.diagnose')).toBe(false);
     expect(isFlagOn({ flags: {}, ttlSec: 30, evaluatedAt: null }, 'ff.unknown.key')).toBe(false);

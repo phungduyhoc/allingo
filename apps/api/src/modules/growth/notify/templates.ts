@@ -1,5 +1,6 @@
 import type { DeliveryChannel, NotificationTemplateCode } from '@allingo/schemas';
 import { S12_TEMPLATES } from './s12-templates.js';
+import { B2B_TEMPLATES } from './b2b-templates.js';
 
 /**
  * Mẫu thông báo đa kênh (Sprint 8) – Handlebars, vi/en, lưu trong repo (TS để build/tsc không cần chép tệp .hbs).
@@ -34,7 +35,7 @@ export interface TemplateDef {
 }
 
 /** Mẫu Sprint 8–11; mẫu S12 (beta/hỗ trợ/báo lỗi câu) ở s12-templates.ts – gộp vào cùng bảng (B6/S149) */
-const BASE: Record<Exclude<NotificationTemplateCode, keyof typeof S12_TEMPLATES>, TemplateDef> = {
+const BASE: Record<Exclude<NotificationTemplateCode, keyof typeof S12_TEMPLATES | keyof typeof B2B_TEMPLATES>, TemplateDef> = {
   'billing.order_paid': {
     code: 'billing.order_paid',
     category: 'billing',
@@ -227,6 +228,31 @@ const BASE: Record<Exclude<NotificationTemplateCode, keyof typeof S12_TEMPLATES>
       },
     },
   },
+  /** Đợt 5 – quyền Google Calendar bị thu hồi (refresh `invalid_grant`) → nhắc kết nối lại; không nêu email tài khoản Google */
+  'growth.calendar_disconnected': {
+    code: 'growth.calendar_disconnected',
+    category: 'system',
+    channels: ['inapp', 'email'],
+    transactional: false,
+    quietHours: 'defer',
+    url: '/settings/integrations',
+    locales: {
+      vi: {
+        subject: 'Lịch học Allingo đã ngừng đồng bộ với Google Calendar',
+        html: '<h1>Google Calendar đã ngắt kết nối</h1><p>Allingo không còn quyền cập nhật lịch "Allingo" trong Google Calendar của bạn (quyền đã bị thu hồi hoặc hết hiệu lực), nên lịch học sẽ không tự cập nhật nữa.</p><p><a class="btn" href="{{link}}">Kết nối lại</a></p>',
+        text: 'Allingo không còn quyền cập nhật lịch "Allingo" trong Google Calendar của bạn – lịch học sẽ không tự cập nhật.\nKết nối lại: {{link}}',
+        push: { title: 'Google Calendar đã ngắt kết nối', body: 'Kết nối lại để tiếp tục đồng bộ lịch học.' },
+        inapp: { title: 'Google Calendar đã ngắt kết nối', body: 'Kết nối lại trong Cài đặt → Tích hợp để tiếp tục đồng bộ lịch học.' },
+      },
+      en: {
+        subject: 'Your Allingo study plan stopped syncing to Google Calendar',
+        html: '<h1>Google Calendar disconnected</h1><p>Allingo can no longer update the "Allingo" calendar in your Google Calendar (access was revoked or expired), so your study schedule will not update automatically.</p><p><a class="btn" href="{{link}}">Reconnect</a></p>',
+        text: 'Allingo can no longer update the "Allingo" calendar in your Google Calendar – your study schedule will not update automatically.\nReconnect: {{link}}',
+        push: { title: 'Google Calendar disconnected', body: 'Reconnect to keep your study schedule in sync.' },
+        inapp: { title: 'Google Calendar disconnected', body: 'Reconnect in Settings → Integrations to keep your study schedule in sync.' },
+      },
+    },
+  },
   'learning.study_reminder': {
     code: 'learning.study_reminder',
     category: 'learning',
@@ -373,7 +399,7 @@ const BASE: Record<Exclude<NotificationTemplateCode, keyof typeof S12_TEMPLATES>
   },
 };
 
-const T: Record<NotificationTemplateCode, TemplateDef> = { ...BASE, ...S12_TEMPLATES };
+const T: Record<NotificationTemplateCode, TemplateDef> = { ...BASE, ...S12_TEMPLATES, ...B2B_TEMPLATES };
 
 export const NOTIFICATION_TEMPLATES: Readonly<Record<NotificationTemplateCode, TemplateDef>> = T;
 

@@ -21,7 +21,7 @@ export interface MockS12State {
   surveys: Record<string, Partial<Record<'beta_onboarding' | 'nps_d7' | 'nps_d14', { submitted_at: string; score: number | null; answers: unknown }>>>;
   /** E2E: ép NPS đến hạn cho người dùng (thay vì chờ 7 ngày) */
   npsDue: Record<string, 'nps_d7' | 'nps_d14'>;
-  uploads: Record<string, { user_id: string; mime: string; size: number; uploaded: boolean }>;
+  uploads: Record<string, { user_id: string; mime: string; size: number; uploaded: boolean; duration_ms?: number | null }>;
   feedback: Record<string, { id: string; user_id: string; category: string; message: string; page_url: string | null; trace_id: string; screenshot_id: string | null; app_version: string | null; status: string; created_at: string }>;
   reports: Record<string, { id: string; user_id: string; question_version_id: string; reason: string; message: string | null; status: 'open' | 'confirmed' | 'rejected' | 'fixed'; resolution_note: string | null; sla_due_at: string; created_at: string; updated_at: string; resolved_at: string | null }>;
   tickets: Record<string, { id: string; user_id: string; subject: string; category: string; status: 'open' | 'waiting_user' | 'resolved' | 'closed'; priority: 'low' | 'normal' | 'high' | 'urgent'; context: Record<string, unknown>; assigned_to: string | null; first_response_due_at: string; first_responded_at: string | null; created_at: string; updated_at: string; closed_at: string | null; messages: Array<{ id: string; author: 'user' | 'agent' | 'system'; body: string; created_at: string }> }>;
@@ -60,6 +60,8 @@ export interface S12Deps<R> {
   isPro: (u: MockUserRecord) => boolean;
 }
 
+/** Phiên bản văn bản đồng ý giọng nói (như GET /legal/policies của mock + VOICE_CONSENT_VERSION của API) */
+export const VOICE_CONSENT_VERSION = '2026-11';
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
 const INTERNAL_ROLES = ['admin', 'superadmin', 'teacher', 'editor', 'service', 'beta_tester'];
@@ -284,13 +286,47 @@ export function s12Mock<R>(d: S12Deps<R>) {
     }),
 
     // ------------------------------------------------------------------ ảnh, góp ý, báo lỗi câu
+    // Đợt 1 (S180): đồng ý của người dùng (như ConsentsService)
+    route('GET', '/me/consents', () => {
+      const u = requireUser();
+      if (u instanceof Response) return u;
+      return json(200, [...(state.consents?.[u.id] ?? [])].sort((a, b) => b.granted_at.localeCompare(a.granted_at)));
+    }),
+    route('POST', '/me/consents', ({ body }) => {
+      const u = requireUser();
+      if (u instanceof Response) return u;
+      const b = (body ?? {}) as { type?: string; granted?: boolean; version?: string };
+      if (!b.type || typeof b.granted !== 'boolean') return error(400, 'validation_failed', 'type and granted are required');
+      const list = ((state.consents ??= {})[u.id] ??= []);
+      const version = b.version ?? VOICE_CONSENT_VERSION;
+      if (b.granted) {
+        const active = list.find((c) => c.type === b.type && c.version === version && !c.revoked_at);
+        if (active) return json(200, active);
+        const row = { type: b.type, version, granted_at: nowIso(), revoked_at: null };
+        list.push(row);
+        persist();
+        return json(200, row);
+      }
+      const active = list.filter((c) => c.type === b.type && !c.revoked_at);
+      if (!active.length) return error(404, 'not_found', 'consent not found');
+      for (const c of active) c.revoked_at = nowIso();
+      persist();
+      return json(200, active[0]);
+    }),
     route('POST', '/uploads/presign', ({ body }) => {
       const u = requireUser();
       if (u instanceof Response) return u;
-      const b = body as { kind?: string; mime_type?: string; size_bytes?: number };
-      if (b?.kind !== 'image' || !['image/png', 'image/jpeg', 'image/webp'].includes(b.mime_type ?? '') || !b.size_bytes || b.size_bytes > 20 * 1024 * 1024) return error(400, 'validation_failed', 'Invalid upload');
+      const b = body as { kind?: string; mime_type?: string; size_bytes?: number; duration_ms?: number };
+      // C5/C6: ghi âm (audio/webm|ogg|mp4|mpeg|wav, có thể kèm ;codecs=) như ALLOWED_AUDIO_MIME của API
+      const audioOk = b?.kind === 'recording' && /^audio\/(webm|ogg|mp4|mpeg|wav)(;.*)?$/.test(b.mime_type ?? '');
+      const imageOk = b?.kind === 'image' && ['image/png', 'image/jpeg', 'image/webp'].includes(b.mime_type ?? '');
+      if ((!audioOk && !imageOk) || !b.size_bytes || b.size_bytes > 20 * 1024 * 1024) return error(400, 'validation_failed', 'Invalid upload');
+      // Đợt 1 (S180): ghi âm cần đồng ý xử lý giọng nói đúng phiên bản (như UploadsService.presign)
+      if (audioOk && !(state.consents?.[u.id] ?? []).some((c) => c.type === 'voice_processing' && !c.revoked_at && c.version === VOICE_CONSENT_VERSION)) {
+        return error(403, 'consent_required', 'Voice processing consent is required before recording', { consent: 'voice_processing', version: VOICE_CONSENT_VERSION, document: 'voice_consent' });
+      }
       const id = uuid();
-      s().uploads[id] = { user_id: u.id, mime: b.mime_type!, size: b.size_bytes, uploaded: false };
+      s().uploads[id] = { user_id: u.id, mime: b.mime_type!, size: b.size_bytes, uploaded: false, ...(audioOk ? { duration_ms: b.duration_ms ?? null } : {}) };
       persist();
       return json(201, { upload_url: `${env.apiUrl}/mock-upload/${id}`, resource_id: id, expires_at: new Date(Date.now() + 600_000).toISOString() });
     }),
@@ -376,8 +412,9 @@ export function s12Mock<R>(d: S12Deps<R>) {
     }),
 
     // ------------------------------------------------------------------ pháp lý
+    // v1.2 – R1: như API bản 1.0 (env LEGAL_DOCS_STATUS mặc định `published` – bản chính thức, không ghi chú bản nháp)
     route('GET', '/legal/policies', () => {
-      const row = (type: string, consent: string | null, requires: boolean, vi: string, en: string, path: string) => ({ type, version: '2026-11', effective_date: '2026-11-01', consent_type: consent, requires_consent: requires, status: 'draft_pending_legal_review', title: { vi, en }, web_path: path, note: 'PLACEHOLDER (mock)' });
+      const row = (type: string, consent: string | null, requires: boolean, vi: string, en: string, path: string) => ({ type, version: '2026-11', effective_date: '2026-11-01', consent_type: consent, requires_consent: requires, status: 'published', title: { vi, en }, web_path: path, note: null });
       return json(200, { data: [row('terms', 'terms', true, 'Điều khoản sử dụng', 'Terms of Service', '/legal/terms'), row('privacy', 'privacy', true, 'Chính sách quyền riêng tư', 'Privacy Policy', '/legal/privacy'), row('refund_policy', 'refund_policy', false, 'Chính sách hoàn tiền', 'Refund Policy', '/legal/refund'), row('voice_consent', 'voice_processing', true, 'Đồng ý xử lý dữ liệu giọng nói', 'Voice Data Processing Consent', '/legal/voice-consent')] });
     }),
 
@@ -724,6 +761,19 @@ export function s12Mock<R>(d: S12Deps<R>) {
       audit('user.unlocked', a, 'user', u.id);
       persist();
       return json(200, { user_id: u.id, status: 'active' });
+    }),
+    // v1.2 – R4: người dùng tự xoá tài khoản (như API: 202 + due_at 72 giờ, thu hồi mọi phiên; đã có yêu cầu → 409 kèm due_at)
+    route('DELETE', '/me', () => {
+      const u = requireUser();
+      if (u instanceof Response) return u;
+      const prev = s().deletions[u.id];
+      if (prev) return error(409, 'conflict', 'Deletion already requested', { request_id: prev.request_id, due_at: prev.due_at });
+      const due = new Date(Date.now() + 72 * HOUR).toISOString();
+      s().deletions[u.id] = { request_id: uuid(), due_at: due, reason: 'self_service' };
+      audit('user.deletion_requested', u, 'user', u.id, { due_at: due });
+      state.sessionUserId = null;
+      persist();
+      return json(202, { status: 'scheduled', due_at: due, request_id: s().deletions[u.id]!.request_id });
     }),
     route('POST', '/admin/users/{userId}/deletion', ({ params, body }) => {
       const a = requireAdmin();

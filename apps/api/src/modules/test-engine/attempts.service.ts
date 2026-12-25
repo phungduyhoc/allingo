@@ -1,9 +1,10 @@
 import { Injectable } from '@nestjs/common';
-import { and, desc, eq, gte, inArray, sql } from 'drizzle-orm';
+import { and, desc, eq, gte, inArray, isNotNull, lt, sql } from 'drizzle-orm';
 import { schema } from '@allingo/db';
 import { diagnoseAttempt, isIeltsModule, scoreByProgram, type DiagnosisQuestion, type IeltsModule } from '@allingo/scoring';
 import {
   ATTEMPT_GRACE_SECONDS,
+  isIeltsWsSection,
   numberMarks,
   type ExamFormat,
   type QuestionPublic,
@@ -37,6 +38,7 @@ import {
   type ScoreBreakdown,
   type SkillBreakdown,
   type ToeicScaled,
+  type ToeicSwDraft,
   type TranscriptHighlight,
 } from '@allingo/schemas';
 import { DbService, type DbOrTx } from '../../shared/db/db.module.js';
@@ -52,6 +54,8 @@ import { AiGatewayService, ExplanationCacheService, explainChoiceKey } from '../
 import { EnrollmentsService, UsersService } from '../iam/index.js';
 import { EXAM_LOCK_KEY } from '../../shared/exam/exam-mode.js';
 import { NotesService } from './notes.service.js';
+import { ToeicSwService } from './toeic-sw.service.js';
+import { IeltsFullService } from './ielts-full.service.js';
 import { evidenceSegments, listenWindowClosed, listeningTimings, lockedSkills, planTotalSec, skillPlan, skillWindows, type FormatSection } from './ielts-format.js';
 
 type IeltsDraftFormat = NonNullable<AttemptDraftState['ielts_format']>;
@@ -92,6 +96,8 @@ export class AttemptsService {
     private readonly users: UsersService,
     private readonly gateway: AiGatewayService,
     private readonly notes: NotesService,
+    private readonly sw: ToeicSwService,
+    private readonly ieltsFull: IeltsFullService,
   ) {}
 
   // ------------------------------------------------------------------ tạo attempt
@@ -105,6 +111,7 @@ export class AttemptsService {
     let timeLimitSec: number | null = null;
     let testSet: TestSetInfo = null;
     let ieltsFormat: IeltsDraftFormat | null = null;
+    let toeicSw: ToeicSwDraft | null = null;
     if (input.test_set_id) {
       const ts = await this.catalog.requireTestSetPublished(input.test_set_id);
       if (ts.ts.programCode !== input.program) throw new ValidationFailed({ issues: [{ path: 'program', message: 'test set belongs to another program' }] });
@@ -120,6 +127,19 @@ export class AttemptsService {
       if (ieltsFormat?.clocks) timeLimitSec = planTotalSec(ieltsFormat.plan);
       // Kiểm tra quyền trước khi tải/đếm (403 sớm, không tiêu quota)
       await this.gate.check(userId, input.program, gateKey, { contentIsFree });
+      // C7: đề TOEIC Speaking/Writing đầy đủ – chỉ Exam Mode, kill-switch chấm, quyền grade_*, đủ credit; đồng hồ theo bước
+      const sw = await this.sw.prepare(userId, input.program, input.mode, questions);
+      if (sw) {
+        toeicSw = sw.draft;
+        timeLimitSec = Math.max(ts.ts.durationSec ?? 0, sw.totalSec);
+      }
+      // Đợt 2: đề IELTS đầy đủ 4 kỹ năng – Listening/Reading theo đồng hồ kỹ năng (C3), rồi Writing/Speaking theo bước (ielts_ws)
+      const autoClocks = !!ieltsFormat?.clocks && ieltsFormat.plan.length > 0;
+      const ws = await this.ieltsFull.prepare(userId, input.program, ts.ts.kind, input.mode, questions, autoClocks);
+      if (ws) {
+        toeicSw = ws.draft;
+        timeLimitSec = (autoClocks ? planTotalSec(ieltsFormat!.plan) : 0) + ws.totalSec;
+      }
     } else if (input.section_id) {
       const section = await this.catalog.sectionById(input.section_id);
       if (!section || section.programCode !== input.program) throw new NotFound('section', input.section_id);
@@ -149,6 +169,7 @@ export class AttemptsService {
         skill_started_at: {},
         listen_started_at: {},
         ielts_format: ieltsFormat,
+        toeic_sw: toeicSw,
       };
       const attemptId = await this.dbs.db.transaction(async (tx) => {
         await this.enrollments.ensure(userId, input.program, tx);
@@ -212,8 +233,10 @@ export class AttemptsService {
     const nowMs = Date.now();
     // C3: Exam Mode – audio part đã hết cửa sổ phát không còn URL (nghe một lần, ràng buộc phía server)
     const closed = fmt && row.mode === 'exam' ? this.closedListenAssets(fmt, draft, nowMs) : new Set<string>();
-    const withheld = row.status === 'in_progress' ? closed : new Set<string>();
-    const publicQs = this.numbered(row.programCode, visible, await this.catalog.toPublic(visible, { revealTranscript: false }), withheld);
+    // D8: đề HSKK – audio câu nghe chỉ cấp URL trong cửa sổ nghe của bước đang làm (bước chưa tới/đã qua → không có URL)
+    const stepAudio = draft.toeic_sw && row.mode === 'exam' && row.status === 'in_progress' ? this.sw.withheldAudio(draft.toeic_sw, this.swFirstStart(draft, row, nowMs), nowMs) : new Set<string>();
+    const withheld = row.status === 'in_progress' ? new Set([...closed, ...stepAudio]) : new Set<string>();
+    const publicQs = this.numbered(row.programCode, visible, await this.catalog.toPublic(visible, { revealTranscript: false }), withheld, draft.toeic_sw?.kind === 'ielts_ws');
     const answers = await this.dbs.db.select().from(learnAttemptAnswers).where(and(eq(learnAttemptAnswers.attemptId, attemptId), gte(learnAttemptAnswers.createdAt, row.startedAt)));
     const draftAnswers: AttemptAnswerInput[] = answers.filter((a) => a.answer).map((a) => ({ question_id: a.questionId, answer: a.answer as AnswerInput, time_spent_ms: a.timeSpentMs ?? undefined, flagged: a.flagged }));
     const sectionCodes = [...new Set(draft.question_order.map((q) => q.section_code))];
@@ -222,7 +245,7 @@ export class AttemptsService {
     const testSet = row.testSetId ? { id: row.testSetId, title: opts.testSet?.title ?? {}, kind: opts.testSet?.kind ?? 'mini' } : null;
     // C3: đồng hồ theo kỹ năng (Exam Mode đề IELTS full) – hạn từng kỹ năng + khoá kỹ năng đã hết giờ/đã chuyển qua
     const windows = fmt?.clocks ? skillWindows(fmt.plan, row.startedAt, draft.skill_started_at ?? {}) : [];
-    const locked = row.status === 'in_progress' ? lockedSkills(windows, nowMs, ATTEMPT_GRACE_SECONDS) : new Set<string>();
+    const locked = row.status === 'in_progress' ? this.lockedAutoSkills(draft, windows, nowMs) : new Set<string>();
     return {
       id: row.id,
       program: row.programCode as ProgramCode,
@@ -250,6 +273,7 @@ export class AttemptsService {
       ui_state: draft.ui_state,
       audio_plays: draft.audio_plays,
       ...(fmt ? { exam_format: this.examFormatOf(fmt, draft, row.mode === 'exam', closed) } : {}),
+      ...(draft.toeic_sw ? { sw_format: this.sw.publicFormat(draft.toeic_sw, this.swFirstStart(draft, row, nowMs), nowMs) } : {}),
       ...(FEEDBACK_MODES.has(row.mode) ? { feedback: await this.practiceFeedback(questions, answers) } : {}),
     };
   }
@@ -265,7 +289,8 @@ export class AttemptsService {
     if (program !== 'ielts') return null;
     const rows = await this.catalog.testSetSections(testSetId);
     const present = new Set(questions.map((q) => q.section_code));
-    const sections: FormatSection[] = rows.filter((s) => present.has(s.code)).map((s) => ({ code: s.code, skill: skillOfSection(program, s.code) ?? s.skill, duration_sec: s.test_duration_sec ?? s.duration_sec, rules: s.rules }));
+    // Đợt 2: Writing/Speaking không chạy đồng hồ kỹ năng – đề 4 kỹ năng làm W/S theo bước (ielts_ws)
+    const sections: FormatSection[] = rows.filter((s) => present.has(s.code) && !isIeltsWsSection(s.code)).map((s) => ({ code: s.code, skill: skillOfSection(program, s.code) ?? s.skill, duration_sec: s.test_duration_sec ?? s.duration_sec, rules: s.rules }));
     const partAssets = new Map<string, string[]>();
     for (const q of questions) {
       const sec = sections.find((s) => s.code === q.section_code);
@@ -289,6 +314,32 @@ export class AttemptsService {
     const hasReading = sections.some((s) => s.skill === 'reading');
     const module: IeltsModule | null = hasReading ? (isIeltsModule(level) ? level : 'academic') : null;
     return { module, preread_sec, review_sec, clocks: mode === 'exam' && kind === 'full', plan: skillPlan(sections, partMs), listening_parts };
+  }
+
+  /**
+   * Đợt 2 – hết giờ phần tự chấm có đồng hồ kỹ năng (Listening/Reading của đề IELTS 4 kỹ năng): mốc bắt đầu muộn nhất của phần
+   * Writing/Speaking theo bước. null khi đề không có đồng hồ kỹ năng.
+   */
+  private autoEndMs(draft: AttemptDraftState, row: Pick<AttemptRow, 'startedAt'>): number | null {
+    const fmt = draft.ielts_format;
+    if (!fmt?.clocks || !fmt.plan.length) return null;
+    return skillWindows(fmt.plan, row.startedAt, draft.skill_started_at ?? {}).at(-1)!.end.getTime();
+  }
+
+  /** Mốc bắt đầu bước đầu của sw_format khi chưa ghi nhận (S&W: đầu attempt; IELTS 4 kỹ năng: hết giờ Reading – chưa tới → null) */
+  private swFirstStart(draft: AttemptDraftState, row: Pick<AttemptRow, 'startedAt'>, nowMs = Date.now()): Date | null {
+    return draft.toeic_sw ? this.sw.firstStartOf(draft.toeic_sw, row.startedAt, this.autoEndMs(draft, row), nowMs) : null;
+  }
+
+  /**
+   * Kỹ năng tự chấm đã khoá: hết giờ (+ ân hạn) hoặc đã sang kỹ năng sau (C3); Đợt 2 – người học đã sang phần Writing (bước đầu có
+   * mốc ghi nhận) → mọi kỹ năng Listening/Reading khoá.
+   */
+  private lockedAutoSkills(draft: AttemptDraftState, windows: ReturnType<typeof skillWindows>, nowMs: number): Set<string> {
+    const locked = lockedSkills(windows, nowMs, ATTEMPT_GRACE_SECONDS);
+    const sw = draft.toeic_sw;
+    if (sw?.after_skills && sw.started_at[sw.steps[0]!.key]) for (const w of windows) locked.add(w.skill);
+    return locked;
   }
 
   /** Asset Listening đã hết cửa sổ phát: part bắt đầu ở lần `audio_started` đầu tiên của bất kỳ asset nào trong part */
@@ -326,8 +377,22 @@ export class AttemptsService {
    * C3/S167: số câu hỏi liên tục trong đề (`number_start`/`mark_count` theo registry marking – TOEIC mỗi câu một số) và ẩn URL audio
    * đã hết cửa sổ "nghe một lần" (`withheld`). `publicQs` cùng thứ tự với `loaded` (toPublic giữ thứ tự).
    */
-  private numbered(program: string, loaded: readonly LoadedQuestion[], publicQs: QuestionPublic[], withheld: ReadonlySet<string>): QuestionPublic[] {
-    const marks = numberMarks(loaded.map((q) => q.content), programDef(program)?.marking ?? 'per_question');
+  private numbered(program: string, loaded: readonly LoadedQuestion[], publicQs: QuestionPublic[], withheld: ReadonlySet<string>, perSkill = false): QuestionPublic[] {
+    const marking = programDef(program)?.marking ?? 'per_question';
+    // Đợt 2 – đề IELTS 4 kỹ năng (`perSkill`): mỗi kỹ năng đánh số riêng từ 1 (Listening 1–40, Reading 1–40 – mỗi phần một màn làm
+    // bài như đề thật). Đề khác giữ đánh số liên tục (C3: đề kết hợp L+R đánh 1–80 trên một màn).
+    const marks: Array<ReturnType<typeof numberMarks>[number] | undefined> = new Array<undefined>(loaded.length);
+    const groups = new Map<string, number[]>();
+    loaded.forEach((q, i) => {
+      const k = perSkill ? (skillOfSection(program, q.section_code) ?? q.skill_code) : '';
+      const list = groups.get(k) ?? [];
+      list.push(i);
+      groups.set(k, list);
+    });
+    for (const idx of groups.values()) {
+      const m = numberMarks(idx.map((i) => loaded[i]!.content), marking);
+      idx.forEach((i, j) => (marks[i] = m[j]));
+    }
     return publicQs.map((q, i) => {
       const n = marks[i];
       const hide = withheld.size > 0;
@@ -392,7 +457,7 @@ export class AttemptsService {
       if (fmt?.clocks && row.mode === 'exam') {
         const nowMs = Date.now();
         const skillOf = (code: string) => fmt.plan.find((p) => p.sections.includes(code))?.skill ?? null;
-        const locked = lockedSkills(skillWindows(fmt.plan, row.startedAt, skillStarted), nowMs, ATTEMPT_GRACE_SECONDS);
+        const locked = this.lockedAutoSkills(draft, skillWindows(fmt.plan, row.startedAt, skillStarted), nowMs);
         accepted = input.answers.filter((a) => {
           const sk = skillOf(order.get(a.question_id)!.section_code);
           return !sk || !locked.has(sk);
@@ -407,6 +472,13 @@ export class AttemptsService {
           const sk = skillOf(order.get(a.question_id)!.section_code);
           if (sk && sk !== first && !skillStarted[sk]) skillStarted = { ...skillStarted, [sk]: new Date(nowMs).toISOString() };
         }
+      }
+      // C7: đề TOEIC Speaking/Writing – khoá theo bước (chỉ đi tiếp), ghi âm phải của chính người học
+      let swStarted = draft.toeic_sw?.started_at;
+      if (draft.toeic_sw && row.mode === 'exam') {
+        const r = await this.sw.acceptAnswers(userId, draft.toeic_sw, this.swFirstStart({ ...draft, skill_started_at: skillStarted }, row), accepted);
+        accepted = r.accepted;
+        swStarted = r.started_at;
       }
       // Lô có thể chứa cùng một câu nhiều lần → giữ bản cuối
       const latest = new Map(accepted.map((a) => [a.question_id, a]));
@@ -451,6 +523,7 @@ export class AttemptsService {
         answered_count: cnt?.n ?? 0,
         last_saved_at: new Date().toISOString(),
         skill_started_at: skillStarted,
+        ...(draft.toeic_sw ? { toeic_sw: { ...draft.toeic_sw, started_at: swStarted ?? draft.toeic_sw.started_at } } : {}),
       };
       await tx.update(learnAttempts).set({ draftState: next }).where(eq(learnAttempts.id, attemptId));
     });
@@ -487,9 +560,13 @@ export class AttemptsService {
         const sk = fmt.plan.find((p) => p.sections.includes(switchTo))?.skill;
         if (sk && sk !== fmt.plan[0]?.skill && !skillStarted[sk]) skillStarted = { ...skillStarted, [sk]: at };
       }
+      // C7: step_start (meta.step) = bắt đầu bước kế tiếp của đề TOEIC Speaking/Writing (giờ server) → bước trước khoá
+      let toeicSw = draft.toeic_sw ?? null;
+      const stepKey = ev.type === 'step_start' && typeof ev.meta?.step === 'string' ? ev.meta.step : null;
+      if (toeicSw && row.status === 'in_progress' && stepKey) toeicSw = { ...toeicSw, started_at: this.sw.startStep(toeicSw, this.swFirstStart({ ...draft, skill_started_at: skillStarted }, row), stepKey, at) };
       await tx
         .update(learnAttempts)
-        .set({ draftState: { ...draft, events, audio_plays: audioPlays, listen_started_at: listenStarted, skill_started_at: skillStarted }, tabLeaveCount: ev.type === 'tab_leave' || ev.type === 'focus_lost' ? sql`${learnAttempts.tabLeaveCount} + 1` : undefined })
+        .set({ draftState: { ...draft, events, audio_plays: audioPlays, listen_started_at: listenStarted, skill_started_at: skillStarted, toeic_sw: toeicSw }, tabLeaveCount: ev.type === 'tab_leave' || ev.type === 'focus_lost' ? sql`${learnAttempts.tabLeaveCount} + 1` : undefined })
         .where(eq(learnAttempts.id, attemptId));
     });
   }
@@ -499,11 +576,13 @@ export class AttemptsService {
    * TTL 10′ của URL ký. Chỉ chủ attempt; người khác → 404 (không lộ sự tồn tại). Mọi trạng thái (Review cần nghe lại).
    */
   async media(userId: string, attemptId: string): Promise<AttemptMediaList> {
-    const [row] = await this.dbs.db.select({ userId: learnAttempts.userId, draftState: learnAttempts.draftState, mode: learnAttempts.mode, status: learnAttempts.status }).from(learnAttempts).where(eq(learnAttempts.id, attemptId)).limit(1);
+    const [row] = await this.dbs.db.select({ userId: learnAttempts.userId, draftState: learnAttempts.draftState, mode: learnAttempts.mode, status: learnAttempts.status, startedAt: learnAttempts.startedAt }).from(learnAttempts).where(eq(learnAttempts.id, attemptId)).limit(1);
     if (!row || row.userId !== userId) throw new NotFound('attempt', attemptId);
     const draft = attemptDraftStateSchema.parse(row.draftState ?? {});
     // C3: Exam Mode đang làm – không cấp lại URL audio part Listening đã hết cửa sổ phát (nghe một lần)
     const closed = draft.ielts_format && row.mode === 'exam' && row.status === 'in_progress' ? this.closedListenAssets(draft.ielts_format, draft, Date.now()) : new Set<string>();
+    // D8: đề HSKK – chỉ audio của bước đang trong cửa sổ nghe
+    if (draft.toeic_sw && row.mode === 'exam' && row.status === 'in_progress') for (const id of this.sw.withheldAudio(draft.toeic_sw, this.swFirstStart(draft, row))) closed.add(id);
     const assetIds = (await this.catalog.assetIdsForVersions([...new Set(draft.question_order.map((q) => q.question_version_id))])).filter((id) => !closed.has(id));
     const urls = await this.catalog.mediaUrls(assetIds);
     return { data: [...urls.values()].filter((u) => u.url).map((u) => ({ id: u.id, kind: u.kind, url: u.url, expires_at: u.expires_at })) };
@@ -536,6 +615,11 @@ export class AttemptsService {
 
   // ------------------------------------------------------------------ nộp & chấm
   async submit(userId: string, attemptId: string, opts: { auto?: boolean } = {}): Promise<AttemptResult> {
+    const first = this.draftOf(await this.ownedAttempt(userId, attemptId)).toeic_sw;
+    // Đợt 2: đề IELTS 4 kỹ năng – L/R chấm ngay, Writing/Speaking chấm bất đồng bộ từng Task/Part
+    if (first?.kind === 'ielts_ws') return this.submitIeltsFull(userId, attemptId, opts);
+    // C7: đề TOEIC Speaking/Writing – chấm bất đồng bộ từng câu (module grading)
+    if (first) return this.submitSw(userId, attemptId, opts);
     const result = await this.dbs.db.transaction(async (tx) => {
       const row = await this.ownedAttempt(userId, attemptId, tx, true);
       if (row.status === 'graded' || row.status === 'submitted') return this.resultFromRow(row, tx);
@@ -544,6 +628,55 @@ export class AttemptsService {
       // S9: bài chẩn đoán thích ứng – chỉ chấm các câu ĐÃ phục vụ (câu dự trữ của ngân hàng không tính là bỏ trống/sai)
       const served = row.mode === 'diagnostic' && draft0.adaptive?.served?.length ? new Set(draft0.adaptive.served.map((x) => x.question_id)) : null;
       const draft: AttemptDraftState = served ? { ...draft0, question_order: draft0.question_order.filter((o) => served.has(o.question_id)) } : draft0;
+      const { breakdown, rawScore, maxScore, scaledValue, correctCount, unanswered, statUpdates, wrongIds } = await this.autoGrade(tx, row, draft, { auto: !!opts.auto });
+      const timeSpent = Math.max(0, Math.round((Date.now() - row.startedAt.getTime()) / 1000));
+      // Bảng XP: packages/config/xp.ts (S9) – chẩn đoán nhận thưởng hoàn thành chẩn đoán thay cho thưởng bài thường
+      const xp = row.mode === 'diagnostic' ? XP_RULES.diagnostic_completed + correctCount * XP_RULES.question_correct : attemptXp({ mode: row.mode, questionCount: draft.question_order.length, correct: correctCount });
+      breakdown.xp_earned = xp;
+
+      await tx
+        .update(learnAttempts)
+        .set({ status: 'graded', submittedAt: new Date(), timeSpentSec: timeSpent, rawScore: String(Math.round(rawScore * 100) / 100), scaledScore: scaledValue !== null ? String(scaledValue) : null, scoreBreakdown: breakdown, draftState: { ...draft, last_saved_at: new Date().toISOString() } })
+        .where(eq(learnAttempts.id, attemptId));
+      const testSetKind = await this.testSetKindOf(tx, row.testSetId);
+      // v1.1 – S9: plan_task_id / section_id / test_set_kind / answered cho learning (task tự done, huy hiệu)
+      const payload = { attempt_id: attemptId, user_id: userId, program: row.programCode, mode: row.mode, test_set_id: row.testSetId, section_id: row.sectionId, test_set_kind: testSetKind, plan_task_id: row.planTaskId, answered: draft.question_order.length - unanswered, raw_score: rawScore, max_score: maxScore, scaled_score: scaledValue, correct: correctCount, total: draft.question_order.length, xp_earned: xp, auto_submitted: !!opts.auto, time_spent_sec: timeSpent, wrong_question_ids: wrongIds };
+      await this.outbox.write(tx, { aggregateType: 'attempt', aggregateId: attemptId, eventType: DOMAIN_EVENTS.ATTEMPT_GRADED, payload });
+      const previous = await this.previousScaled(tx, userId, row.programCode, attemptId, row.testSetId, scaledValue);
+      // Thống kê cộng đồng (exposure/correct/avg_time_ms) cập nhật trong CÙNG transaction với kết quả (A39) – câu lệnh cuối,
+      // khoá hàng catalog.questions ngắn nhất khi nhiều người nộp cùng đề
+      await this.catalog.bumpQuestionStats(tx, statUpdates);
+      return { payload, breakdown, rawScore, scaled: scaledValue, previous, xp, fresh: true as const };
+    });
+
+    if ('fresh' in result && result.fresh) {
+      await this.redis.safe(async (r) => {
+        const lock = await r.get(EXAM_LOCK_KEY(userId));
+        if (lock === attemptId) await r.del(EXAM_LOCK_KEY(userId));
+        return null;
+      });
+      this.outbox.emitLocal(DOMAIN_EVENTS.ATTEMPT_GRADED, result.payload);
+      return this.toResult(attemptId, result.breakdown, result.rawScore, result.scaled, result.previous, result.xp);
+    }
+    return result as AttemptResult;
+  }
+
+  private async testSetLevelOf(tx: DbOrTx, testSetId: string | null): Promise<string | null> {
+    if (!testSetId) return null;
+    return (await tx.select({ level: catalogTestSets.level }).from(catalogTestSets).where(eq(catalogTestSets.id, testSetId)).limit(1))[0]?.level ?? null;
+  }
+
+  private async testSetKindOf(tx: DbOrTx, testSetId: string | null): Promise<string | null> {
+    if (!testSetId) return null;
+    return (await tx.select({ kind: catalogTestSets.kind }).from(catalogTestSets).where(eq(catalogTestSets.id, testSetId)).limit(1))[0]?.kind ?? null;
+  }
+
+  /**
+   * Chấm tự động các câu của `draft.question_order` trong transaction nộp: ghi kết quả từng câu (attempt_answers), quy đổi điểm theo
+   * chương trình, chẩn đoán theo quy tắc → score_breakdown (chưa có XP). Đợt 2: đề IELTS 4 kỹ năng gọi với phần Listening/Reading.
+   */
+  private async autoGrade(tx: DbOrTx, row: AttemptRow, draft: AttemptDraftState, opts: { auto: boolean }) {
+    const attemptId = row.id;
       const versions = await this.catalog.loadByVersionIds(draft.question_order.map((q) => q.question_version_id), tx);
       // S11: partition pruning (created_at ≥ started_at)
       const answers = await tx.select().from(learnAttemptAnswers).where(and(eq(learnAttemptAnswers.attemptId, attemptId), gte(learnAttemptAnswers.createdAt, row.startedAt)));
@@ -635,7 +768,9 @@ export class AttemptsService {
       }
       if (missingRows.length) await tx.insert(learnAttemptAnswers).values(missingRows);
 
-      const scaled = this.scale(row.programCode, bySection, (code) => sectionSkill.get(code) ?? null, draft.ielts_format?.module ?? null);
+      // Đợt 4: JLPT/HSK quy đổi theo cấp của đề (catalog.test_sets.level – 'N3', '3'…)
+      const level = program?.scale.kind === 'points' ? await this.testSetLevelOf(tx, row.testSetId) : null;
+      const scaled = this.scale(row.programCode, bySection, (code) => sectionSkill.get(code) ?? null, draft.ielts_format?.module ?? null, level);
       const bySkill: Record<string, SkillBreakdown> = {};
       for (const [code, sk] of Object.entries(skills)) {
         bySkill[code] = {
@@ -651,41 +786,72 @@ export class AttemptsService {
           by_topic: sk.by_topic,
         };
       }
-      const diagnosis = diagnoseAttempt(diagInput, { autoSubmitted: !!opts.auto });
-      const breakdown: ScoreBreakdown = { by_section: bySection, by_question_type: byType, by_subskill: bySub, by_topic: byTopic, unanswered, scale: scaled.scale, timeout_wrong: diagnosis.timeout_wrong, diagnosis: diagnosis as unknown as Record<string, unknown>, auto_submitted: !!opts.auto, by_skill: bySkill, scaled: scaled.scaled };
+      const diagnosis = diagnoseAttempt(diagInput, { autoSubmitted: opts.auto });
+      const breakdown: ScoreBreakdown = { by_section: bySection, by_question_type: byType, by_subskill: bySub, by_topic: byTopic, unanswered, scale: scaled.scale, timeout_wrong: diagnosis.timeout_wrong, diagnosis: diagnosis as unknown as Record<string, unknown>, auto_submitted: opts.auto, by_skill: bySkill, scaled: scaled.scaled };
+    const answerById = new Map(answers.map((a) => [a.id, a.questionId]));
+    // Câu sai (đã trả lời sai + bỏ trống) – trước Sprint 4 luôn rỗng vì đọc is_correct trước khi chấm (SPEC-ISSUES S36)
+    const wrongIds = [...gradedRows.filter((r) => r.is_correct === false).map((r) => answerById.get(r.id)!), ...missingRows.filter((r) => r.isCorrect === false).map((r) => r.questionId)];
+    return { breakdown, rawScore, maxScore, scaledValue: scaled.value, correctCount, unanswered, statUpdates, wrongIds };
+  }
+
+  /**
+   * Đợt 2: nộp đề IELTS 4 kỹ năng – trong một transaction: chấm L/R như đề thường, mỗi Task/Part Writing/Speaking thành bài chấm AI
+   * (IeltsFullService), attempt `submitted`; gỡ khoá Exam Mode, xếp job, hợp nhất ngay nếu không còn bài chờ chấm.
+   */
+  private async submitIeltsFull(userId: string, attemptId: string, opts: { auto?: boolean }): Promise<AttemptResult> {
+    const out = await this.dbs.db.transaction(async (tx) => {
+      const row = await this.ownedAttempt(userId, attemptId, tx, true);
+      if (row.status === 'graded' || row.status === 'submitted') return null;
+      if (row.status !== 'in_progress') throw new Conflict('Attempt cannot be submitted', { status: row.status });
+      const draft = this.draftOf(row);
+      const wsIds = IeltsFullService.wsQuestionIds(draft.toeic_sw!);
+      const autoDraft: AttemptDraftState = { ...draft, question_order: draft.question_order.filter((o) => !wsIds.has(o.question_id)) };
+      const g = await this.autoGrade(tx, row, autoDraft, { auto: !!opts.auto });
       const timeSpent = Math.max(0, Math.round((Date.now() - row.startedAt.getTime()) / 1000));
-      // Bảng XP: packages/config/xp.ts (S9) – chẩn đoán nhận thưởng hoàn thành chẩn đoán thay cho thưởng bài thường
-      const xp = row.mode === 'diagnostic' ? XP_RULES.diagnostic_completed + correctCount * XP_RULES.question_correct : attemptXp({ mode: row.mode, questionCount: draft.question_order.length, correct: correctCount });
-      breakdown.xp_earned = xp;
-
-      await tx
-        .update(learnAttempts)
-        .set({ status: 'graded', submittedAt: new Date(), timeSpentSec: timeSpent, rawScore: String(Math.round(rawScore * 100) / 100), scaledScore: scaled.value !== null ? String(scaled.value) : null, scoreBreakdown: breakdown, draftState: { ...draft, last_saved_at: new Date().toISOString() } })
-        .where(eq(learnAttempts.id, attemptId));
-      const answerById = new Map(answers.map((a) => [a.id, a.questionId]));
-      // Câu sai (đã trả lời sai + bỏ trống) – trước Sprint 4 luôn rỗng vì đọc is_correct trước khi chấm (SPEC-ISSUES S36)
-      const wrongIds = [...gradedRows.filter((r) => r.is_correct === false).map((r) => answerById.get(r.id)!), ...missingRows.filter((r) => r.isCorrect === false).map((r) => r.questionId)];
-      const testSetKind = row.testSetId ? ((await tx.select({ kind: catalogTestSets.kind }).from(catalogTestSets).where(eq(catalogTestSets.id, row.testSetId)).limit(1))[0]?.kind ?? null) : null;
-      // v1.1 – S9: plan_task_id / section_id / test_set_kind / answered cho learning (task tự done, huy hiệu)
-      const payload = { attempt_id: attemptId, user_id: userId, program: row.programCode, mode: row.mode, test_set_id: row.testSetId, section_id: row.sectionId, test_set_kind: testSetKind, plan_task_id: row.planTaskId, answered: draft.question_order.length - unanswered, raw_score: rawScore, max_score: maxScore, scaled_score: scaled.value, correct: correctCount, total: draft.question_order.length, xp_earned: xp, auto_submitted: !!opts.auto, time_spent_sec: timeSpent, wrong_question_ids: wrongIds };
-      await this.outbox.write(tx, { aggregateType: 'attempt', aggregateId: attemptId, eventType: DOMAIN_EVENTS.ATTEMPT_GRADED, payload });
-      const previous = await this.previousScaled(tx, userId, row.programCode, attemptId, row.testSetId, scaled.value);
-      // Thống kê cộng đồng (exposure/correct/avg_time_ms) cập nhật trong CÙNG transaction với kết quả (A39) – câu lệnh cuối,
-      // khoá hàng catalog.questions ngắn nhất khi nhiều người nộp cùng đề
-      await this.catalog.bumpQuestionStats(tx, statUpdates);
-      return { payload, breakdown, rawScore, scaled: scaled.value, previous, xp, fresh: true as const };
+      const summary = { correct: g.correctCount, total: autoDraft.question_order.length, answered: autoDraft.question_order.length - g.unanswered, raw_score: Math.round(g.rawScore * 100) / 100, max_score: g.maxScore, wrong_question_ids: g.wrongIds, test_set_kind: await this.testSetKindOf(tx, row.testSetId) };
+      const r = await this.ieltsFull.submit(tx, row, draft, { breakdown: g.breakdown, summary }, await this.sw.answersOf(tx, row), { auto: !!opts.auto, timeSpentSec: timeSpent });
+      await this.catalog.bumpQuestionStats(tx, g.statUpdates);
+      return r;
     });
-
-    if ('fresh' in result && result.fresh) {
+    if (out) {
       await this.redis.safe(async (r) => {
         const lock = await r.get(EXAM_LOCK_KEY(userId));
         if (lock === attemptId) await r.del(EXAM_LOCK_KEY(userId));
         return null;
       });
-      this.outbox.emitLocal(DOMAIN_EVENTS.ATTEMPT_GRADED, result.payload);
-      return this.toResult(attemptId, result.breakdown, result.rawScore, result.scaled, result.previous, result.xp);
+      await out.dispatch();
+      await this.ieltsFull.finalize(attemptId);
     }
-    return result as AttemptResult;
+    const row = await this.ownedAttempt(userId, attemptId);
+    const res = await this.ieltsFull.resultOf(row);
+    if (!res) throw new Conflict('Attempt is not graded yet', { status: row.status });
+    return res;
+  }
+
+  /**
+   * C7: nộp đề TOEIC Speaking/Writing – tạo bài chấm từng câu trong transaction nộp, attempt `submitted`, gỡ khoá Exam Mode, xếp job;
+   * hợp nhất ngay nếu không còn câu chờ chấm (job inline đã xong / mọi câu bỏ trống). Kết quả: `toeic_sw.status = grading | graded`.
+   */
+  private async submitSw(userId: string, attemptId: string, opts: { auto?: boolean }): Promise<AttemptResult> {
+    const out = await this.dbs.db.transaction(async (tx) => {
+      const row = await this.ownedAttempt(userId, attemptId, tx, true);
+      if (row.status === 'graded' || row.status === 'submitted') return null;
+      if (row.status !== 'in_progress') throw new Conflict('Attempt cannot be submitted', { status: row.status });
+      return this.sw.submit(tx, row, this.draftOf(row), await this.sw.answersOf(tx, row), { auto: !!opts.auto });
+    });
+    if (out) {
+      await this.redis.safe(async (r) => {
+        const lock = await r.get(EXAM_LOCK_KEY(userId));
+        if (lock === attemptId) await r.del(EXAM_LOCK_KEY(userId));
+        return null;
+      });
+      await out.dispatch();
+      await this.sw.finalize(attemptId);
+    }
+    const row = await this.ownedAttempt(userId, attemptId);
+    const res = await this.sw.resultOf(row);
+    if (!res) throw new Conflict('Attempt is not graded yet', { status: row.status });
+    return res;
   }
 
   private toResult(attemptId: string, b: ScoreBreakdown, rawScore: number, scaledScore: number | null, previous: AttemptResult['compared_to_previous'], xp: number): AttemptResult {
@@ -721,13 +887,14 @@ export class AttemptsService {
   /**
    * Quy đổi điểm theo chương trình (C1 – @allingo/scoring `scoreByProgram`, thang theo registry): TOEIC Part 1–4 → Listening, Part
    * 5–7 → Reading, bảng ước tính Allingo (không phải bảng ETS), tổng 10–990 khi đủ hai kỹ năng, khoảng ±25; IELTS band theo số câu
-   * đúng tính theo mục (sẵn cho C3); JLPT/HSK chỉ khai báo thang. Gán `score` cho từng phần thi.
+   * đúng tính theo mục (sẵn cho C3); JLPT/HSK (Đợt 4) theo cấp của đề – điểm từng phần, tổng + đỗ/trượt ước tính khi đủ phần. Gán
+   * `score` cho từng phần thi.
    */
-  private scale(program: string, bySection: ScoreBreakdown['by_section'], skillOf: (sectionCode: string) => string | null, module: IeltsModule | null = null): { value: number | null; scale: Record<string, unknown>; scaled: ToeicScaled | null; skills: Record<string, { scaled: number | null; range: ToeicScaled['range'] }> } {
+  private scale(program: string, bySection: ScoreBreakdown['by_section'], skillOf: (sectionCode: string) => string | null, module: IeltsModule | null = null, level: string | null = null): { value: number | null; scale: Record<string, unknown>; scaled: ToeicScaled | null; skills: Record<string, { scaled: number | null; range: ToeicScaled['range'] }> } {
     const def = programDef(program);
     const marks = Object.fromEntries(Object.entries(bySection).map(([code, s]) => [code, { marks: s.marks ?? s.correct, max_marks: s.max_marks ?? s.total }]));
     // C3: IELTS Reading tra bảng Academic hoặc General Training theo module của đề
-    const r = scoreByProgram({ program, kind: def?.scale.kind ?? 'points', bySection: marks, skillOf: (code) => skillOfSection(program, code) ?? skillOf(code), module });
+    const r = scoreByProgram({ program, kind: def?.scale.kind ?? 'points', bySection: marks, skillOf: (code) => skillOfSection(program, code) ?? skillOf(code), module, level });
     for (const [code, s] of Object.entries(bySection)) s.score = r.sections[code] ?? null;
     const t = r.toeic;
     const scaled: ToeicScaled | null = t ? { listening: t.listening, reading: t.reading, total: t.total, range: t.range, ranges: t.ranges, estimated: true } : null;
@@ -742,8 +909,50 @@ export class AttemptsService {
     return this.toResult(row.id, b, Number(row.rawScore ?? 0), scaledScore, previous, b.xp_earned ?? 0);
   }
 
+  /** Đợt 1 (S190): chấm lại câu lỗi kỹ thuật của đề TOEIC Speaking/Writing */
+  async regrade(userId: string, attemptId: string) {
+    const [row] = await this.dbs.db.select({ userId: learnAttempts.userId, b: learnAttempts.scoreBreakdown }).from(learnAttempts).where(eq(learnAttempts.id, attemptId)).limit(1);
+    // Đợt 2: Task/Part Writing/Speaking của đề IELTS 4 kỹ năng
+    if (row && row.userId === userId && row.b?.ielts_ws) return this.ieltsFull.regrade(userId, attemptId);
+    return this.sw.regrade(userId, attemptId);
+  }
+
+  /**
+   * Đợt 3 (B2B – báo cáo lớp, public API cho module b2b): tiến độ của nhiều người học – số lượt đã chấm, phút học, lần hoạt động cuối
+   * trong [from, to), điểm quy đổi gần nhất của đề exam/diagnostic tính tới `to` (chương trình null = mọi chương trình).
+   */
+  async progressSummary(userIds: string[], program: string | null, from: Date, to: Date): Promise<Map<string, { attempts: number; study_minutes: number; last_active_at: string | null; latest_scaled: number | null }>> {
+    const out = new Map<string, { attempts: number; study_minutes: number; last_active_at: string | null; latest_scaled: number | null }>();
+    if (!userIds.length) return out;
+    const prog = program ? eq(learnAttempts.programCode, program) : sql`true`;
+    const activity = await this.dbs.db
+      .select({ userId: learnAttempts.userId, n: sql<number>`count(*)::int`, sec: sql<number>`coalesce(sum(${learnAttempts.timeSpentSec}), 0)::int`, last: sql<Date | null>`max(${learnAttempts.submittedAt})` })
+      .from(learnAttempts)
+      .where(and(inArray(learnAttempts.userId, userIds), eq(learnAttempts.status, 'graded'), prog, gte(learnAttempts.submittedAt, from), lt(learnAttempts.submittedAt, to)))
+      .groupBy(learnAttempts.userId);
+    const latest = await this.dbs.db
+      .selectDistinctOn([learnAttempts.userId], { userId: learnAttempts.userId, scaled: learnAttempts.scaledScore })
+      .from(learnAttempts)
+      .where(and(inArray(learnAttempts.userId, userIds), eq(learnAttempts.status, 'graded'), prog, inArray(learnAttempts.mode, ['exam', 'diagnostic']), isNotNull(learnAttempts.scaledScore), lt(learnAttempts.submittedAt, to)))
+      .orderBy(learnAttempts.userId, desc(learnAttempts.submittedAt));
+    const scaled = new Map(latest.map((r) => [r.userId, r.scaled === null ? null : Number(r.scaled)]));
+    for (const id of userIds) {
+      const a = activity.find((x) => x.userId === id);
+      out.set(id, { attempts: a?.n ?? 0, study_minutes: Math.round((a?.sec ?? 0) / 60), last_active_at: a?.last ? new Date(a.last).toISOString() : null, latest_scaled: scaled.get(id) ?? null });
+    }
+    return out;
+  }
+
   async result(userId: string, attemptId: string): Promise<AttemptResult> {
     const row = await this.ownedAttempt(userId, attemptId);
+    // C7: đề TOEIC Speaking/Writing – đang chấm (`submitted`) vẫn trả 200 với tiến độ từng câu
+    if (row.status === 'submitted' || row.status === 'graded') {
+      // Đợt 2: đề IELTS 4 kỹ năng – đang chấm W/S vẫn trả band L/R + tiến độ Task/Part
+      const ws = await this.ieltsFull.resultOf(row);
+      if (ws) return ws;
+      const sw = await this.sw.resultOf(row);
+      if (sw) return sw;
+    }
     if (row.status !== 'graded') throw new Conflict('Attempt is not graded yet', { status: row.status });
     return this.resultFromRow(row, this.dbs.db);
   }
@@ -752,8 +961,11 @@ export class AttemptsService {
   async review(userId: string, attemptId: string, filter: { only_wrong?: boolean; flagged?: boolean; section?: string } = {}): Promise<AttemptReview> {
     const onlyWrong = filter.only_wrong === true;
     const row = await this.ownedAttempt(userId, attemptId);
-    if (row.status !== 'graded') throw new Conflict('Attempt is not graded yet', { status: row.status });
-    const draft = this.draftOf(row);
+    const draft0 = this.draftOf(row);
+    // Đợt 2: đề IELTS 4 kỹ năng – xem lại Listening/Reading ngay khi nộp (Writing/Speaking có trang bài chấm riêng – GET /submissions/{id})
+    const ws = draft0.toeic_sw?.kind === 'ielts_ws' ? IeltsFullService.wsQuestionIds(draft0.toeic_sw) : null;
+    if (row.status !== 'graded' && !(ws && row.status === 'submitted')) throw new Conflict('Attempt is not graded yet', { status: row.status });
+    const draft: AttemptDraftState = ws ? { ...draft0, question_order: draft0.question_order.filter((o) => !ws.has(o.question_id)) } : draft0;
     const versions = await this.catalog.loadByVersionIds(draft.question_order.map((q) => q.question_version_id));
     // S11: partition pruning – câu trả lời luôn tạo sau started_at của attempt (created_at = now() khi ghi)
     const answers = await this.dbs.db.select().from(learnAttemptAnswers).where(and(eq(learnAttemptAnswers.attemptId, attemptId), gte(learnAttemptAnswers.createdAt, row.startedAt)));
@@ -763,7 +975,7 @@ export class AttemptsService {
     const ordered = draft.question_order.map((o) => ({ o, q: versions.get(o.question_version_id)! })).filter((x) => x.q);
     const loaded = ordered.map((x) => ({ ...x.q, group_key: x.o.group_key, order_no: x.o.order_no, section_code: x.o.section_code }));
     // Sau khi nộp: trả đủ chữ (Part 1/2) + passage audio_script + transcript tô sáng (Sprint 4)
-    const publicQs = this.numbered(row.programCode, loaded, await this.catalog.toPublic(loaded, { revealTranscript: true }), new Set());
+    const publicQs = this.numbered(row.programCode, loaded, await this.catalog.toPublic(loaded, { revealTranscript: true }), new Set(), !!ws);
     const transcripts: Map<string, TranscriptHighlight> = await this.catalog.transcripts(loaded);
     // C3: segment chứa trích đoạn đáp án – giao diện tô và tua tới mốc thời gian
     for (const [qid, t] of transcripts) {
@@ -802,6 +1014,8 @@ export class AttemptsService {
         flagged: a?.flagged ?? false,
         details: g.details ?? null,
         explanation: explanation ? { ...explanation.content, locale, cached: true, ai_task_id: null, prompt_version_id: explanation.promptVersionId } : null,
+        // D7: giải thích của tác giả của đúng phiên bản đã làm (toPublic bỏ trường này; Review chỉ mở sau khi chấm)
+        author_explanation: q.content.explanation ?? null,
         transcript_highlight: transcripts.get(q.question_id) ?? null,
         error_entry_id: null,
         community_correct_rate: q.exposure_count > 0 ? Math.round((q.correct_count / q.exposure_count) * 1000) / 10 : null,

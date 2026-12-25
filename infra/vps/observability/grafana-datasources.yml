@@ -1,0 +1,16 @@
+# Grafana trên VPS: chỉ Prometheus + Alertmanager (không Loki/Tempo – tiết kiệm RAM; log xem bằng scripts/dc.sh logs)
+apiVersion: 1
+datasources:
+  - name: Prometheus
+    uid: prometheus
+    type: prometheus
+    access: proxy
+    url: http://prometheus:9090
+    isDefault: true
+    jsonData: { timeInterval: 30s }
+  - name: Alertmanager
+    uid: alertmanager
+    type: alertmanager
+    access: proxy
+    url: http://alertmanager:9093
+    jsonData: { implementation: prometheus }

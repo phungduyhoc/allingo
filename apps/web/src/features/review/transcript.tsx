@@ -1,10 +1,13 @@
 'use client';
 
 import * as React from 'react';
+import { Languages } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { cn } from '@allingo/ui';
+import { Button, cn } from '@allingo/ui';
 import type { TranscriptHighlight } from '@/lib/types';
-import { activeLineIndex, hasTimings, markEvidence, speakerTone, transcriptLines } from './transcript-format';
+import { RubyText } from '@/components/ruby-text';
+import { useRubyPref } from '@/lib/ruby-pref';
+import { activeLineIndex, hasTimings, markEvidenceRuby, speakerTone, transcriptLang, transcriptLines } from './transcript-format';
 
 /** m:ss của mốc transcript */
 const formatMs = (ms: number) => {
@@ -19,9 +22,22 @@ const TONE_CLASS = {
   other: 'bg-secondary text-secondary-foreground',
 } as const;
 
+/** D8 – bật/tắt furigana ngay trên transcript (cùng tuỳ chọn với màn làm bài – lib/ruby-pref; áp tuỳ chọn đã lưu khi mở) */
+function FuriganaToggle() {
+  const t = useTranslations('review');
+  const [on, setOn] = useRubyPref();
+  return (
+    <Button variant={on ? 'secondary' : 'ghost'} size="sm" className="h-7 gap-1 px-2 text-xs" aria-pressed={on} onClick={() => setOn(!on)} data-testid="transcript-ruby-toggle">
+      <Languages className="size-3.5" aria-hidden />
+      {t('furigana')}
+    </Button>
+  );
+}
+
 /**
  * Transcript Listening – chỉ hiển thị SAU khi nộp (Review) hoặc sau khi trả lời ở Practice (API mới trả). Người nói M/W/N
  * thành nhãn màu; `activeMs` (vị trí trình phát) tô dòng đang phát theo `segments`; `evidence` được tô vàng.
+ * D8: dòng có chú âm (`segments[].ruby`, JLPT) hiển thị furigana theo tuỳ chọn người học; `lang` theo chữ của transcript.
  */
 export function Transcript({
   transcript,
@@ -42,6 +58,8 @@ export function Transcript({
 }) {
   const t = useTranslations('review');
   const lines = React.useMemo(() => transcriptLines(transcript), [transcript]);
+  const lang = React.useMemo(() => transcriptLang(lines), [lines]);
+  const withRuby = lines.some((l) => l.ruby);
   const timed = hasTimings(lines);
   const active = timed ? activeLineIndex(lines, activeMs) : -1;
   // C3: evidence của câu nhiều mục là nhiều dòng (nối bằng xuống dòng) → tô từng dòng
@@ -66,11 +84,24 @@ export function Transcript({
       data-testid="transcript"
       data-timed={timed}
     >
-      <h4 className="border-b border-border px-3 py-2 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-        {t('transcriptTitle')}
-      </h4>
+      {withRuby ? (
+        <div className="flex items-center justify-between gap-2 border-b border-border px-3 py-1">
+          <h4 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">{t('transcriptTitle')}</h4>
+          <FuriganaToggle />
+        </div>
+      ) : (
+        <h4 className="border-b border-border px-3 py-2 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+          {t('transcriptTitle')}
+        </h4>
+      )}
       {/* Khung cuộn riêng nhận focus bàn phím (transcript dài – IELTS Listening; axe scrollable-region-focusable) */}
-      <ol className="relative max-h-72 space-y-1 overflow-y-auto p-2 text-sm leading-relaxed outline-none focus-visible:ring-[3px] focus-visible:ring-ring/40" data-lookup="" tabIndex={0} aria-label={t('transcriptTitle')}>
+      <ol
+        lang={lang}
+        className={cn('relative max-h-72 space-y-1 overflow-y-auto p-2 text-sm outline-none focus-visible:ring-[3px] focus-visible:ring-ring/40', withRuby ? 'leading-loose' : 'leading-relaxed')}
+        data-lookup=""
+        tabIndex={0}
+        aria-label={t('transcriptTitle')}
+      >
         {lines.map((l, i) => (
           <li
             key={i}
@@ -108,18 +139,18 @@ export function Transcript({
                 {formatMs(l.startMs)}
               </button>
             ) : null}
-            <span className="min-w-0">
-              {markEvidence(l.text, marks).map((p, j) =>
+            <span className="min-w-0" data-testid="transcript-text">
+              {markEvidenceRuby(l.ruby ?? l.text, marks).map((p, j) =>
                 p.mark ? (
                   <mark
                     key={j}
                     className="rounded bg-accent/40 px-0.5 text-foreground"
                     data-testid="transcript-evidence"
                   >
-                    {p.text}
+                    <RubyText text={p.text} />
                   </mark>
                 ) : (
-                  <React.Fragment key={j}>{p.text}</React.Fragment>
+                  <RubyText key={j} text={p.text} />
                 ),
               )}
             </span>

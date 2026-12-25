@@ -15,11 +15,14 @@ export interface StaticEntry {
 export const MARKETING_PATHS: StaticEntry[] = [
   { path: '/', changeFrequency: 'weekly', priority: 1 },
   { path: '/toeic', changeFrequency: 'weekly', priority: 0.9 },
-  { path: '/ielts', changeFrequency: 'monthly', priority: 0.5 },
-  { path: '/jlpt', changeFrequency: 'monthly', priority: 0.5 },
-  { path: '/hsk', changeFrequency: 'monthly', priority: 0.5 },
+  // v1.2 – R1: bản 1.0 mở cả 4 chương trình – trang giới thiệu IELTS/JLPT/HSK ngang trang TOEIC (trước là "sắp ra mắt", 0.5)
+  { path: '/ielts', changeFrequency: 'weekly', priority: 0.9 },
+  { path: '/jlpt', changeFrequency: 'weekly', priority: 0.9 },
+  { path: '/hsk', changeFrequency: 'weekly', priority: 0.9 },
   { path: '/pricing', changeFrequency: 'weekly', priority: 0.8 },
   { path: '/blog', changeFrequency: 'daily', priority: 0.8 },
+  // v1.2 – R4: trang Tải ứng dụng (PWA, APK, cửa hàng)
+  { path: '/download', changeFrequency: 'monthly', priority: 0.6 },
   { path: '/about', changeFrequency: 'monthly', priority: 0.4 },
   { path: '/contact', changeFrequency: 'yearly', priority: 0.3 },
   // S12: văn bản pháp lý ở /legal/* (/terms, /privacy chuyển hướng vĩnh viễn)
@@ -27,6 +30,8 @@ export const MARKETING_PATHS: StaticEntry[] = [
   { path: '/legal/privacy', changeFrequency: 'yearly', priority: 0.2 },
   { path: '/legal/refund', changeFrequency: 'yearly', priority: 0.2 },
   { path: '/legal/voice-consent', changeFrequency: 'yearly', priority: 0.2 },
+  // v1.2 – R4: hướng dẫn xoá tài khoản (URL khai báo ở cửa hàng ứng dụng)
+  { path: '/legal/account-deletion', changeFrequency: 'yearly', priority: 0.2 },
 ];
 
 export function buildSitemap(input: { base: string; pages?: StaticEntry[]; posts: Array<{ slug: string; updatedAt?: string | null; publishedAt?: string | null }>; now?: Date }): MetadataRoute.Sitemap {

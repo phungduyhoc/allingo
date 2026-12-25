@@ -29,10 +29,11 @@ test('đăng nhập bằng mã email: sai mã báo lỗi, đúng mã vào dashbo
   await expect(page.getByTestId('guest-banner')).toHaveCount(0);
 });
 
-test('trang điều khoản và chính sách hiển thị bản dự thảo', async ({ page }) => {
+test('trang điều khoản và chính sách hiển thị bản chính thức (v1.2 – R1: điều khoản năm ra mắt, không ghi chú dự thảo)', async ({ page }) => {
   await page.goto('/vi/terms');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Điều khoản sử dụng');
-  await expect(page.getByText(/Bản dự thảo/)).toBeVisible();
+  await expect(page.getByText(/Năm ra mắt: mọi tính năng của Allingo được miễn phí/)).toBeVisible();
+  await expect(page.getByText(/Bản dự thảo/)).toHaveCount(0);
   // S12: /terms, /privacy chuyển hướng vĩnh viễn sang /legal/* (tiêu đề theo GET /legal/policies)
   await page.goto('/vi/privacy');
   await expect(page).toHaveURL(/\/vi\/legal\/privacy$/);

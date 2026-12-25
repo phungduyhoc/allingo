@@ -1,6 +1,6 @@
 # =============================================================================
 # Allingo – một môi trường trên phương án B (ADR-0023): Azure Container Apps (Southeast Asia) + Cloudflare R2/DNS/WAF.
-# TỆP NÀY GIỐNG HỆT envs/dev/main.tf – khác biệt giữa môi trường chỉ nằm ở variables.tf (mặc định) và terraform.tfvars.
+# TỆP NÀY GIỐNG HỆT ở envs/dev, envs/staging, envs/production – khác biệt chỉ nằm ở variables.tf (mặc định) và terraform.tfvars.
 #
 # Thứ tự phụ thuộc chính:
 #   network → postgres, redis │ observability │ storage (R2)
@@ -11,9 +11,9 @@
 
 locals {
   name_prefix = "${var.project}-${var.environment}"
-  short_env   = { dev = "dev", staging = "stg" }[var.environment]
+  short_env   = { dev = "dev", staging = "stg", production = "prd" }[var.environment]
   # APP_ENV của apps/api chỉ nhận development|test|staging|production
-  app_env = { dev = "development", staging = "staging" }[var.environment]
+  app_env = { dev = "development", staging = "staging", production = "production" }[var.environment]
 
   tags = merge({
     project     = var.project
@@ -116,7 +116,7 @@ module "postgres" {
   storage_mb                   = var.postgres_storage_mb
   backup_retention_days        = var.postgres_backup_retention_days
   geo_redundant_backup_enabled = var.postgres_geo_redundant_backup
-  high_availability_enabled    = false
+  high_availability_enabled    = var.postgres_high_availability
   tags                         = local.tags
 }
 
@@ -249,7 +249,8 @@ locals {
       ALLOW_UNEVALUATED_ACTIVATION = var.environment == "dev" ? "true" : "false"
       SPEECH_PROVIDER              = var.speech_provider
       AZURE_SPEECH_REGION          = var.location
-      PAYMENT_PROVIDERS            = "mock"
+      PAYMENT_PROVIDERS            = var.payment_providers
+      EINVOICE_PROVIDER            = var.einvoice_provider
       OTEL_ENABLED                 = var.otel_collector_enabled ? "true" : "false"
       OTEL_EXPORTER_OTLP_ENDPOINT  = coalesce(module.compute.otel_internal_endpoint, "http://localhost:4318")
       OTEL_SERVICE_NAME            = "allingo-api"

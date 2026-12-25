@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { ConfigModule } from '../config/config.module.js';
 import { DbModule } from '../shared/db/db.module.js';
 import { RedisModule } from '../shared/cache/redis.module.js';
+import { ConfigBusModule } from '../shared/cache/config-bus.js';
 import { QueueModule } from '../shared/queue/queue.module.js';
 import { JobsModule } from '../shared/queue/jobs.service.js';
 import { ClockModule } from '../shared/clock/clock.module.js';
@@ -26,7 +27,7 @@ import { WorkerRunner } from './worker.runner.js';
 
 /** Worker: cùng codebase, không mở HTTP; chạy processors BullMQ + job định kỳ. GrowthModule (S7): nhận outbox subscription.* → ops.notifications; AnalyticsModule (S10): phễu outbox → PostHog, tóm tắt tuần, xoá cache thống kê */
 @Module({
-  imports: [ConfigModule, DbModule, RedisModule, QueueModule, JobsModule, ClockModule, StorageModule, EventsModule, NotifyModule, SharedAuthModule, ExamModeModule, RealtimeModule, IamModule, CatalogModule, BillingModule, AiGatewayModule, TestEngineModule, LearningModule, SpeechModule, GrowthModule, AnalyticsModule, GradingModule, AdminModule],
+  imports: [ConfigModule, DbModule, RedisModule, ConfigBusModule, QueueModule, JobsModule, ClockModule, StorageModule, EventsModule, NotifyModule, SharedAuthModule, ExamModeModule, RealtimeModule, IamModule, CatalogModule, BillingModule, AiGatewayModule, TestEngineModule, LearningModule, SpeechModule, GrowthModule, AnalyticsModule, GradingModule, AdminModule],
   providers: [WorkerRunner],
 })
 export class WorkerModule {}

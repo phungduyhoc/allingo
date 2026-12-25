@@ -15,6 +15,7 @@ import { releaseTag, SentryReporter, setErrorReporter } from './shared/telemetry
 import { registerHttpMetrics, startProcessMetrics } from './shared/telemetry/instrumentation.js';
 import { createRootLogger, PinoNestLogger } from './shared/telemetry/logger.js';
 import { HTTP_METRICS } from './shared/telemetry/metrics.js';
+import type { FastifyRequest } from 'fastify';
 
 export const API_PREFIX = 'v1';
 
@@ -30,15 +31,19 @@ export async function createApp(env: Env = loadEnv()): Promise<NestFastifyApplic
   const fastify = app.getHttpAdapter().getInstance();
   // Chấp nhận body rỗng với Content-Type: application/json (POST không payload như /auth/guest, /submit, /logout)
   fastify.removeContentTypeParser('application/json');
-  fastify.addContentTypeParser('application/json', { parseAs: 'string' }, (_req, body, done) => {
+  // Đợt 5: giữ thân thô ở `req.rawBody` – webhook ký theo SHA-256 của đúng chuỗi byte (LiveKit gửi `application/webhook+json`)
+  const jsonParser = (req: FastifyRequest, body: string | Buffer, done: (err: Error | null, value?: unknown) => void) => {
     const text = typeof body === 'string' ? body : body.toString('utf8');
+    (req as FastifyRequest & { rawBody?: string }).rawBody = text;
     if (text.trim().length === 0) return done(null, {});
     try {
       done(null, JSON.parse(text));
     } catch (err) {
       done(Object.assign(err as Error, { statusCode: 400 }), undefined);
     }
-  });
+  };
+  fastify.addContentTypeParser('application/json', { parseAs: 'string' }, jsonParser);
+  fastify.addContentTypeParser('application/webhook+json', { parseAs: 'string' }, jsonParser);
   // application/x-www-form-urlencoded (S7): callback cổng thanh toán dạng form + trang thanh toán giả lập (dev)
   fastify.addContentTypeParser('application/x-www-form-urlencoded', { parseAs: 'string' }, (_req, body, done) => {
     const text = typeof body === 'string' ? body : body.toString('utf8');
@@ -85,7 +90,7 @@ export function buildOpenApiDocument(app: NestFastifyApplication): OpenAPIObject
   const config = new DocumentBuilder()
     .setTitle('Allingo API')
     .setDescription('Allingo – Ngoại ngữ cho tất cả. Hợp đồng v1 (xuất từ NestJS; nguồn sự thật: docs/spec/allingo-openapi.yaml).')
-    .setVersion('1.0.0')
+    .setVersion('1.2.0')
     .addServer('https://api.allingo.vn/v1', 'Production')
     .addServer('https://api.stg.allingo.vn/v1', 'Staging')
     .addServer(`http://localhost:4000/${API_PREFIX}`, 'Local')

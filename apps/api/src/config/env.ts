@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { z } from 'zod';
+import { LAUNCH_ACCESS_DEFAULT_ENDS_AT, LEGAL_DOCS_STATUSES } from '@allingo/schemas';
 
 /**
  * Biến môi trường được validate một lần lúc khởi động (CLAUDE.md §9, master prompt §5.4).
@@ -15,6 +16,9 @@ const bool = (def: boolean) =>
 export const envSchema = z.object({
   APP_ENV: z.enum(['development', 'test', 'staging', 'production']).default('development'),
   LOG_LEVEL: z.enum(['trace', 'debug', 'info', 'warn', 'error', 'fatal']).default('info'),
+  // Định dạng log: auto = pino-pretty khi APP_ENV=development, JSON ở nơi khác. pino-pretty là devDependency → bản build
+  // production chạy APP_ENV=development (bộ cài thử Windows, ADR-0053) phải đặt json
+  LOG_FORMAT: z.enum(['auto', 'pretty', 'json']).default('auto'),
   TZ: z.string().default('Asia/Ho_Chi_Minh'),
 
   DATABASE_URL: z.string().min(1),
@@ -95,8 +99,31 @@ export const envSchema = z.object({
   OTP_LOCK_MINUTES: z.coerce.number().int().default(30),
   OTP_REQUEST_LIMIT: z.coerce.number().int().default(3),
   OTP_REQUEST_WINDOW_MINUTES: z.coerce.number().int().default(15),
+  // Đợt 6 – SMS brandname eSMS (OTP): ApiKey + SecretKey + Brandname đã đăng ký; mẫu nội dung không dấu khớp mẫu đã duyệt với nhà mạng
   ESMS_API_KEY: z.string().optional(),
+  ESMS_SECRET_KEY: z.string().optional(),
+  ESMS_BRANDNAME: z.string().optional(),
+  ESMS_API_URL: z.string().url().default('https://rest.esms.vn/MainService.svc/json'),
+  ESMS_SMS_TYPE: z.string().default('2'),
+  ESMS_SANDBOX: bool(false),
+  ESMS_OTP_TEMPLATE: z.preprocess(
+    (v) => (v === '' ? undefined : v),
+    z.string().default('{code} la ma xac minh Allingo cua ban. Ma het han sau {minutes} phut. Khong chia se ma nay cho bat ky ai.'),
+  ),
+  // Đợt 6 – Zalo ZNS (OTP): mẫu đã duyệt + app OA. Có ZALO_APP_ID/SECRET → tự làm mới token (refresh token ban đầu ZALO_ZNS_REFRESH_TOKEN,
+  // xoay vòng lưu mã hoá ở ops.provider_tokens); chỉ có ZALO_ZNS_ACCESS_TOKEN → token cố định (~25 giờ, chỉ để thử)
   ZALO_ZNS_ACCESS_TOKEN: z.string().optional(),
+  ZALO_APP_ID: z.string().optional(),
+  ZALO_APP_SECRET: z.string().optional(),
+  ZALO_ZNS_REFRESH_TOKEN: z.string().optional(),
+  ZALO_ZNS_OTP_TEMPLATE_ID: z.string().optional(),
+  ZALO_ZNS_OTP_PARAM: z.string().default('otp'),
+  ZALO_ZNS_MODE: z.enum(['production', 'development']).default('production'),
+  ZALO_ZNS_API_URL: z.string().url().default('https://business.openapi.zalo.me'),
+  ZALO_OAUTH_URL: z.string().url().default('https://oauth.zaloapp.com/v4/oa/access_token'),
+  /** Zalo không gửi được (không dùng Zalo, hết quota, mẫu bị khoá…) → gửi lại qua SMS khi eSMS đã cấu hình */
+  OTP_ZALO_FALLBACK_SMS: bool(true),
+  OTP_PROVIDER_TIMEOUT_MS: z.coerce.number().int().min(1000).max(30_000).default(8000),
   OAUTH_MOCK: bool(false),
   APPLE_TEAM_ID: z.string().optional(),
   APPLE_KEY_ID: z.string().optional(),
@@ -125,8 +152,21 @@ export const envSchema = z.object({
   OPENAI_API_KEY: z.string().optional(),
   GEMINI_FLASH_MODEL: z.string().default('gemini-2.5-flash'),
   GEMINI_PRO_MODEL: z.string().default('gemini-2.5-pro'),
-  CLAUDE_SONNET_MODEL: z.string().default('claude-sonnet-4-5'),
-  CLAUDE_HAIKU_MODEL: z.string().default('claude-haiku-4-5'),
+  /**
+   * Đợt 5 (ADR-0049) – voice realtime: model Live API (alias google:gemini-live) + giọng; phòng WebRTC LiveKit. auto: LiveKit thật khi
+   * đủ LIVEKIT_URL + KEY + SECRET, thiếu → giả lập (dev/test – web dùng phòng giả, không gọi model) hoặc tắt (production).
+   */
+  GEMINI_LIVE_MODEL: z.string().default('gemini-live-2.5-flash-native-audio'),
+  GEMINI_LIVE_VOICE: z.string().default('Kore'),
+  VOICE_REALTIME_MODE: z.enum(['auto', 'livekit', 'mock', 'off']).default('auto'),
+  /** wss://<project>.livekit.cloud hoặc ws://localhost:7880 (livekit-server --dev) */
+  LIVEKIT_URL: z.string().optional(),
+  LIVEKIT_API_KEY: z.string().optional(),
+  LIVEKIT_API_SECRET: z.string().optional(),
+  // D7: Claude thế hệ 5.5 (claude-sonnet-4-5 ngừng 30/11/2026). @ai-sdk/anthropic tự bỏ temperature/top_p với model không nhận
+  // tham số sampling; VercelProvider gọi Claude với reasoning 'none' (Sonnet 5.5 → between_tools, Haiku 5.5 → disabled) – A409
+  CLAUDE_SONNET_MODEL: z.string().default('claude-sonnet-5-5'),
+  CLAUDE_HAIKU_MODEL: z.string().default('claude-haiku-5-5'),
   OPENAI_GPT_MODEL: z.string().default('gpt-5'),
   OPENAI_GPT_MINI_MODEL: z.string().default('gpt-5-mini'),
   LANGFUSE_PUBLIC_KEY: z.string().optional(),
@@ -163,9 +203,34 @@ export const envSchema = z.object({
   // auto: web-push khi có khoá VAPID; memory: sender giả trong process (test/dev không có trình duyệt nhận)
   PUSH_SENDER: z.enum(['auto', 'webpush', 'memory']).default('auto'),
   PUSH_TTL_SECONDS: z.coerce.number().int().min(0).max(2_419_200).default(3600),
+  // Đợt 6 (S216) – push app mobile qua Expo: auto (test → memory, còn lại Expo thật) | expo | memory | off. EXPO_ACCESS_TOKEN khi bật
+  // "Enhanced push security" trong dự án EAS (khuyến nghị production)
+  EXPO_PUSH_MODE: z.enum(['auto', 'expo', 'memory', 'off']).default('auto'),
+  EXPO_PUSH_URL: z.string().url().default('https://exp.host/--/api/v2/push/send'),
+  EXPO_ACCESS_TOKEN: z.string().optional(),
 
   SPEECH_PROVIDER: z.enum(['mock', 'azure']).default('mock'),
   AZURE_SPEECH_KEY: z.string().optional(),
+  /** Đợt 1: YouTube Data API v3 (metadata video dán link – độ dài, cho nhúng); trống → giả lập (dev/test) */
+  YOUTUBE_API_KEY: z.string().optional(),
+  YOUTUBE_API_URL: z.string().url().default('https://www.googleapis.com/youtube/v3'),
+  /**
+   * Đợt 5 (ADR-0047) – đồng bộ lộ trình sang Google Calendar (OAuth code, dùng GOOGLE_CLIENT_ID/SECRET). auto: Google thật khi đủ
+   * client id + secret, thiếu → giả lập trong process (dev/test) hoặc tắt (production); google/mock/off ép buộc.
+   */
+  GOOGLE_CALENDAR_MODE: z.enum(['auto', 'google', 'mock', 'off']).default('auto'),
+  /** URI chuyển hướng đã đăng ký ở Google Cloud Console; trống → `${WEB_PUBLIC_URL}/api/integrations/google-calendar/callback` */
+  GOOGLE_CALENDAR_REDIRECT_URI: z.string().optional(),
+  /** Scope tối thiểu: chỉ lịch do Allingo tạo (không đọc lịch khác của người dùng) */
+  GOOGLE_CALENDAR_SCOPE: z.string().default('https://www.googleapis.com/auth/calendar.app.created'),
+  GOOGLE_OAUTH_AUTH_URL: z.string().url().default('https://accounts.google.com/o/oauth2/v2/auth'),
+  GOOGLE_OAUTH_TOKEN_URL: z.string().url().default('https://oauth2.googleapis.com/token'),
+  GOOGLE_OAUTH_REVOKE_URL: z.string().url().default('https://oauth2.googleapis.com/revoke'),
+  GOOGLE_CALENDAR_API_URL: z.string().url().default('https://www.googleapis.com/calendar/v3'),
+  /** Giờ VN chạy job calendar.sync_all (cuộn cửa sổ 21 ngày) */
+  CALENDAR_SYNC_HOUR_VN: z.coerce.number().int().min(0).max(23).default(1),
+  /** Khoá mã hoá token tích hợp (AES-256-GCM, dẫn xuất sha256); trống → dẫn xuất từ AUTH_SECRET. Đổi khoá = người dùng kết nối lại */
+  INTEGRATION_ENCRYPTION_KEY: z.string().optional(),
   AZURE_SPEECH_REGION: z.string().optional(),
   /** Số lần thử lại khi Azure trả 429/503 (F0: 20 giao dịch TTS/60 s); script seed:media tự nâng lên 10 */
   AZURE_SPEECH_MAX_RETRIES: z.coerce.number().int().min(0).max(20).default(3),
@@ -224,6 +289,16 @@ export const envSchema = z.object({
   VIETTEL_SINVOICE_TEMPLATE_CODE: z.string().default('1/001'),
   VIETTEL_SINVOICE_INV_SERIES: z.string().default('C26TAA'),
   S3_BUCKET_INVOICES: z.string().default('allingo-invoices'),
+  // Đợt 6 (S204) – bán gói B2B: phiên bản điều khoản B2B (chấp thuận báo giá phải gửi đúng), tài khoản nhận chuyển khoản, số ngày
+  // trước khi ghế hết hạn thì job tạo báo giá gia hạn
+  B2B_TERMS_VERSION: z.string().default('2026-11'),
+  B2B_BANK_NAME: z.string().default('Ngân hàng (chưa cấu hình)'),
+  B2B_BANK_ACCOUNT_NO: z.string().default('0000000000'),
+  B2B_BANK_ACCOUNT_NAME: z.string().default('CONG TY TNHH ALLINGO'),
+  B2B_RENEWAL_DAYS: z.coerce.number().int().min(7).max(90).default(30),
+  // v1.2 – R1 (năm ra mắt): mốc kết thúc dùng Pro miễn phí cho mọi tài khoản khi cờ ff.billing.launch_access bật mà
+  // rules.config không có `ends_at` (ISO 8601 có múi giờ). Cấu hình trong cờ thắng env.
+  LAUNCH_ACCESS_ENDS_AT: z.iso.datetime({ offset: true }).default(LAUNCH_ACCESS_DEFAULT_ENDS_AT),
 
   // Sprint 8 – email đa kênh: auto (test → memory, còn lại smtp) | smtp (Mailpit dev) | resend | ses (SMTP của Amazon SES) | memory
   EMAIL_PROVIDER: z.enum(['auto', 'smtp', 'resend', 'ses', 'memory']).default('auto'),
@@ -286,6 +361,9 @@ export const envSchema = z.object({
   // Sprint 12 – phiên bản văn bản pháp lý (placeholder chờ luật sư) – POLICY_VERSION dùng cho terms/privacy
   REFUND_POLICY_VERSION: z.string().default('2026-11'),
   VOICE_CONSENT_VERSION: z.string().default('2026-11'),
+  // v1.2 – R1 (ADR-0055): trạng thái văn bản pháp lý trả ở GET /legal/policies – `published` (mặc định bản 1.0: bản chính thức) |
+  // `draft_pending_legal_review` (web hiện nhãn "Bản nháp chờ luật sư duyệt")
+  LEGAL_DOCS_STATUS: z.enum(LEGAL_DOCS_STATUSES).default('published'),
   // Sprint 12 – beta kín: lịch gửi mời theo đợt (giờ VN, mỗi ngày) – hạn mức/ngày nằm ở rules.config của ff.growth.beta_gate
   BETA_INVITE_SEND_HOUR_VN: z.coerce.number().int().min(0).max(23).default(9),
   // Sprint 12 – job vận hành: content.stats_nightly (giờ VN), cửa sổ dữ liệu (ngày), n tối thiểu để kết luận

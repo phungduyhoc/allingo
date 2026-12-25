@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "product": "allingo",
+  "requirements": {
+    "windows_build": 20348,
+    "min_wsl_version": "2.4.4",
+    "tested_wsl_version": "2.7.11",
+    "min_ram_gb": 8,
+    "recommended_ram_gb": 16,
+    "min_free_disk_gb": 100
+  },
+  "wsl": {
+    "msi": {
+      "version": "2.7.11",
+      "url": "https://github.com/microsoft/WSL/releases/download/2.7.11/wsl.2.7.11.0.x64.msi",
+      "sha256": "a611ddacee689d2fb1fb5319e58af7f3998864d86cdce632eadd8e61614a0f9d"
+    }
+  },
+  "ubuntu_rootfs": {
+    "release": "24.04.5",
+    "url": "https://releases.ubuntu.com/noble/ubuntu-24.04.5-wsl-amd64.wsl",
+    "sha256": "bb415d824822c4b878125729af451a5d18fb13d1cf5cbed9a7393ad64ac6039e",
+    "fallback": [
+      {
+        "url": "https://old-releases.ubuntu.com/releases/noble/ubuntu-24.04.5-wsl-amd64.wsl",
+        "sha256": "bb415d824822c4b878125729af451a5d18fb13d1cf5cbed9a7393ad64ac6039e"
+      },
+      {
+        "url": "https://cloud-images.ubuntu.com/wsl/releases/24.04/20240423/ubuntu-noble-wsl-amd64-wsl.rootfs.tar.gz",
+        "sha256": "8251e27ffff381a4af5f41dcb94d867de3e0d9774a9241908ab34555d99315ea"
+      }
+    ]
+  },
+  "caddy": {
+    "version": "2.11.9",
+    "url": "https://github.com/caddyserver/caddy/releases/download/v2.11.9/caddy_2.11.9_windows_amd64.zip",
+    "sha256": "ad93112d335ee687100c4c9f11bced16ca590377976b7fe7883882b9e797e472"
+  },
+  "docker": {
+    "apt_url": "https://download.docker.com/linux/ubuntu",
+    "gpg_fingerprint": "9DC858229FC7DD38854AE2D88D81803C0EBFCD88",
+    "channel": "stable"
+  }
+}

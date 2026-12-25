@@ -376,8 +376,13 @@ export const learnSubmissions = learn.table(
     error: text(),
     createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).defaultNow().notNull(),
     gradedAt: timestamp('graded_at', { withTimezone: true, mode: 'date' }),
+    expiresAt: timestamp('expires_at', { withTimezone: true, mode: 'date' }),
+    outline: jsonb(),
   },
   (table) => [
+    index('ix_submissions_expiry')
+      .using('btree', table.expiresAt.asc().nullsLast().op('timestamptz_ops'))
+      .where(sql`(expires_at IS NOT NULL)`),
     index('ix_submissions_status')
       .using('btree', table.status.asc().nullsLast().op('enum_ops'))
       .where(sql`(status = ANY (ARRAY['queued'::learn.submission_status, 'processing'::learn.submission_status]))`),
@@ -521,8 +526,17 @@ export const learnErrorLogEntries = learn.table(
     updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'date' }).defaultNow().notNull(),
   },
   (table) => [
-    uniqueIndex('ux_error_log_user_question').using('btree', table.userId.asc().nullsLast().op('uuid_ops'), table.questionId.asc().nullsLast().op('uuid_ops')).where(sql`(question_id IS NOT NULL)`),
-    index('ix_error_log_open').using('btree', table.userId.asc().nullsLast().op('uuid_ops'), table.programCode.asc().nullsLast().op('text_ops'), table.createdAt.asc().nullsLast().op('timestamptz_ops')).where(sql`(resolved_at IS NULL)`),
+    uniqueIndex('ux_error_log_user_question')
+      .using('btree', table.userId.asc().nullsLast().op('uuid_ops'), table.questionId.asc().nullsLast().op('uuid_ops'))
+      .where(sql`(question_id IS NOT NULL)`),
+    index('ix_error_log_open')
+      .using(
+        'btree',
+        table.userId.asc().nullsLast().op('uuid_ops'),
+        table.programCode.asc().nullsLast().op('text_ops'),
+        table.createdAt.asc().nullsLast().op('timestamptz_ops'),
+      )
+      .where(sql`(resolved_at IS NULL)`),
     foreignKey({
       columns: [table.questionVersionId],
       foreignColumns: [catalogQuestionVersions.id],
@@ -628,7 +642,11 @@ export const learnSrsReviews = learn.table(
       table.reviewedAt.desc().nullsFirst().op('timestamptz_ops'),
     ),
     // v1.1 – Sprint 10 (migration 0007): POST /me/srs/review idempotent theo (card_id, reviewed_at)
-    uniqueIndex('ux_srs_reviews_card_time').using('btree', table.cardId.asc().nullsLast().op('uuid_ops'), table.reviewedAt.asc().nullsLast().op('timestamptz_ops')),
+    uniqueIndex('ux_srs_reviews_card_time').using(
+      'btree',
+      table.cardId.asc().nullsLast().op('uuid_ops'),
+      table.reviewedAt.asc().nullsLast().op('timestamptz_ops'),
+    ),
     foreignKey({
       columns: [table.cardId],
       foreignColumns: [learnSrsCards.id],
@@ -815,6 +833,57 @@ export const learnChatMessages = learn.table(
   ],
 );
 
+/** v1.1 – Đợt 5 (ADR-0049): phiên hội thoại giọng nói thời gian thực – learning sở hữu; không lưu ghi âm/bản ghi lời nói */
+export const learnVoiceSessions = learn.table(
+  'voice_sessions',
+  {
+    id: uuid().defaultRandom().primaryKey().notNull(),
+    userId: uuid('user_id').notNull(),
+    programCode: text('program_code').notNull(),
+    scenario: text().notNull(),
+    status: text().default('created').notNull(),
+    provider: text().notNull(),
+    room: text().notNull(),
+    maxSeconds: integer('max_seconds').notNull(),
+    startedAt: timestamp('started_at', { withTimezone: true, mode: 'date' }),
+    endedAt: timestamp('ended_at', { withTimezone: true, mode: 'date' }),
+    billedSeconds: integer('billed_seconds'),
+    billedMinutes: integer('billed_minutes'),
+    endReason: text('end_reason'),
+    usage: jsonb()
+      .$type<Record<string, number | string>>()
+      .default({})
+      .notNull(),
+    aiTaskId: uuid('ai_task_id'),
+    expiresAt: timestamp('expires_at', { withTimezone: true, mode: 'date' }).notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).defaultNow().notNull(),
+  },
+  (table) => [
+    index('ix_voice_sessions_user').using(
+      'btree',
+      table.userId.asc().nullsLast().op('uuid_ops'),
+      table.createdAt.desc().nullsFirst().op('timestamptz_ops'),
+    ),
+    index('ix_voice_sessions_open')
+      .using('btree', table.expiresAt.asc().nullsLast().op('timestamptz_ops'))
+      .where(sql`(status = ANY (ARRAY['created'::text, 'active'::text]))`),
+    foreignKey({
+      columns: [table.userId],
+      foreignColumns: [iamUsers.id],
+      name: 'voice_sessions_user_id_fkey',
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [table.programCode],
+      foreignColumns: [catalogPrograms.code],
+      name: 'voice_sessions_program_code_fkey',
+    }),
+    unique('voice_sessions_room_key').on(table.room),
+    check('voice_sessions_status_check', sql`status = ANY (ARRAY['created'::text, 'active'::text, 'ended'::text, 'expired'::text, 'failed'::text])`),
+    check('voice_sessions_provider_check', sql`provider = ANY (ARRAY['livekit'::text, 'mock'::text])`),
+    check('voice_sessions_scenario_check', sql`scenario = ANY (ARRAY['free_talk'::text, 'ielts_part1'::text, 'ielts_part2'::text, 'ielts_part3'::text, 'toeic_q11'::text, 'mock_examiner'::text])`),
+  ],
+);
+
 export const learnAssignments = learn.table(
   'assignments',
   {
@@ -830,6 +899,11 @@ export const learnAssignments = learn.table(
     createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).defaultNow().notNull(),
   },
   (table) => [
+    index('ix_assignments_class').using(
+      'btree',
+      table.classId.asc().nullsLast().op('uuid_ops'),
+      table.createdAt.desc().nullsFirst().op('timestamptz_ops'),
+    ),
     foreignKey({
       columns: [table.orgId],
       foreignColumns: [iamOrganizations.id],
@@ -885,6 +959,7 @@ export const learnAssignmentSubmissions = learn.table(
     completedAt: timestamp('completed_at', { withTimezone: true, mode: 'date' }),
   },
   (table) => [
+    index('ix_assignment_submissions_user').using('btree', table.userId.asc().nullsLast().op('uuid_ops')),
     foreignKey({
       columns: [table.assignmentId],
       foreignColumns: [learnAssignments.id],

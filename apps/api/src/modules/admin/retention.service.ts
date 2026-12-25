@@ -7,13 +7,15 @@ import { OutboxService } from '../../shared/events/outbox.service.js';
 import { startDailyJob } from '../../shared/queue/daily-scheduler.js';
 import { JobsService } from '../../shared/queue/jobs.service.js';
 import { AiQualityService } from '../ai-gateway/index.js';
-import { UploadsService } from '../grading/index.js';
+import { SubmissionsService, UploadsService } from '../grading/index.js';
 import { BetaService, NotificationService } from '../growth/index.js';
 import { AdminOpsService } from './admin-ops.service.js';
 
 const DAY = 86_400_000;
 
 export interface RetentionResult {
+  /** C4: bài Writing/Speaking quá expires_at (90/365 ngày theo gói) – chạy TRƯỚC ghi âm để ghi âm hết bị tham chiếu được xoá hàng */
+  submissions: number;
   recordings: { deleted: number; purged_files: number; kept_rows: number };
   ai_tasks: number;
   outbox: number;
@@ -38,6 +40,7 @@ export class RetentionService implements OnModuleInit, OnApplicationBootstrap, O
     private readonly jobs: JobsService,
     private readonly redis: RedisService,
     private readonly uploads: UploadsService,
+    private readonly submissions: SubmissionsService,
     private readonly ai: AiQualityService,
     private readonly outbox: OutboxService,
     private readonly notifications: NotificationService,
@@ -62,6 +65,7 @@ export class RetentionService implements OnModuleInit, OnApplicationBootstrap, O
     const b = this.env.RETENTION_BATCH;
     const ago = (days: number) => new Date(now.getTime() - days * DAY);
     const r: RetentionResult = {
+      submissions: (await this.submissions.purgeExpired(now, b)).deleted,
       recordings: await this.uploads.purgeExpiredRecordings(now, b),
       ai_tasks: await this.ai.purgeBefore(ago(this.env.RETENTION_AI_TASKS_DAYS), b),
       outbox: await this.outbox.purgePublished(ago(this.env.RETENTION_OUTBOX_DAYS), b),

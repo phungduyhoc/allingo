@@ -5,7 +5,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { useTheme } from 'next-themes';
 import { toast } from 'sonner';
 import { z } from 'zod';
-import { Bell, CreditCard, Gift, KeyRound, LifeBuoy, ShieldCheck } from 'lucide-react';
+import { Bell, Building2, CalendarDays, CreditCard, Download, Gift, KeyRound, LifeBuoy, ShieldCheck } from 'lucide-react';
 import { isAdmin } from '@/features/admin/is-admin';
 import {
   Alert,
@@ -33,6 +33,7 @@ import { FeatureGate } from '@/features/flags/flags-provider';
 import { useProgram } from '@/features/program/program-context';
 import { programDef } from '@allingo/schemas/program/registry';
 import { ProgramSwitcher } from '@/features/program/program-switcher';
+import { DeleteAccountCard } from '@/features/account/account-deletion';
 
 const LOCALES: Locale[] = ['vi', 'en', 'ja', 'ko', 'th'];
 const WEB_LOCALES = routing.locales as readonly string[];
@@ -107,6 +108,34 @@ export function SettingsPage() {
           </CardContent>
         </Card>
 
+        {/* Đợt 5: tích hợp (Google Calendar – đồng bộ lộ trình) */}
+        <Card className="lg:col-span-2">
+          <CardHeader>
+            <CardTitle>{t('integrationsTitle')}</CardTitle>
+            <CardDescription>{t('integrationsDesc')}</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Link href="/settings/integrations" className={buttonVariants({ variant: 'outline' })} data-testid="settings-integrations-link">
+              <CalendarDays aria-hidden />
+              {t('integrationsLink')}
+            </Link>
+          </CardContent>
+        </Card>
+
+        {/* v1.2 – R4: cài app trên máy tính/Android/iPhone (trang công khai /download) */}
+        <Card className="lg:col-span-2">
+          <CardHeader>
+            <CardTitle>{t('appsTitle')}</CardTitle>
+            <CardDescription>{t('appsDesc')}</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Link href="/download" className={buttonVariants({ variant: 'outline' })} data-testid="settings-download-link">
+              <Download aria-hidden />
+              {t('appsLink')}
+            </Link>
+          </CardContent>
+        </Card>
+
         {/* S12: bảo mật tài khoản (MFA TOTP cho quản trị) + hỗ trợ */}
         <Card className="lg:col-span-2">
           <CardHeader>
@@ -135,6 +164,13 @@ export function SettingsPage() {
               <CreditCard aria-hidden />
               {tb('settingsBilling')}
             </Link>
+            {/* Đợt 3: trường/trung tâm (B2B) – tạo tổ chức hoặc vào khu quản lý */}
+            {me.data && !me.data.is_guest ? (
+              <Link href="/org" className={buttonVariants({ variant: 'outline' })} data-testid="settings-org-link">
+                <Building2 aria-hidden />
+                {t('orgLink')}
+              </Link>
+            ) : null}
             {/* S11: kill-switch ff.growth.referral */}
             <FeatureGate flag="ff.growth.referral">
               <Link href="/referral" className={buttonVariants({ variant: 'outline' })} data-testid="settings-referral-link">
@@ -178,6 +214,9 @@ export function SettingsPage() {
             </Button>
           </CardContent>
         </Card>
+
+        {/* v1.2 – R4: tự xoá tài khoản (DELETE /me – hoàn tất trong 72 giờ; App Store/Google Play yêu cầu) */}
+        <DeleteAccountCard />
       </div>
     </div>
   );

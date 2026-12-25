@@ -1,0 +1,50 @@
+# Prometheus trên VPS (profile observability – ADR-0056): cùng rule với infra/observability (mount ../observability/prometheus/rules),
+# target là tên service trong mạng compose thay cho host.docker.internal. Token đọc từ state/obs (scripts/render-observability.sh).
+global:
+  scrape_interval: 30s
+  evaluation_interval: 30s
+  external_labels:
+    env: production-vps
+
+rule_files:
+  - rules/allingo-recording.yml
+  - rules/allingo-alerts.yml
+
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets: ['alertmanager:9093']
+
+scrape_configs:
+  - job_name: allingo-api
+    metrics_path: /v1/metrics
+    authorization:
+      type: Bearer
+      credentials_file: /etc/prometheus/secrets/metrics_token
+    static_configs:
+      - targets: ['api:4000']
+        labels: { service: allingo-api }
+
+  - job_name: allingo-worker
+    metrics_path: /metrics
+    authorization:
+      type: Bearer
+      credentials_file: /etc/prometheus/secrets/metrics_token
+    static_configs:
+      - targets: ['worker:9464']
+        labels: { service: allingo-worker }
+
+  - job_name: garage
+    metrics_path: /metrics
+    authorization:
+      type: Bearer
+      credentials_file: /etc/prometheus/secrets/garage_metrics_token
+    static_configs:
+      - targets: ['garage:3903']
+
+  - job_name: postgres
+    static_configs: [{ targets: ['postgres-exporter:9187'] }]
+  - job_name: redis
+    static_configs: [{ targets: ['redis-exporter:9121'] }]
+  - job_name: node
+    static_configs: [{ targets: ['node-exporter:9100'] }]

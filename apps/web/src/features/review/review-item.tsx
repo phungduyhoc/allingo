@@ -15,6 +15,7 @@ import { QuestionRenderer, SELF_IMAGE_TYPES } from '@/features/attempt/question-
 import { QuestionStem } from '@/features/attempt/question-stem';
 import { AudioPlayer } from '@/features/attempt/audio-player';
 import { formatAnswer } from '@/lib/format-answer';
+import { useLocalized } from '@/lib/localized';
 import { ExplainPanel } from './explain-panel';
 import { NoteEditor } from '@/features/notes/note-editor';
 import { ReportQuestionButton } from '@/features/content-report/report-question-button';
@@ -149,6 +150,9 @@ export function ReviewItemCard({
   const cachedExplanation = item.explanation
     ? explanationSchema.safeParse({ ...item.explanation, cached: true })
     : null;
+  // D7: giải thích của tác giả (phiên bản đã làm) – hiện sẵn, trước nút giải thích AI
+  const L = useLocalized();
+  const authorExplanation = item.author_explanation ? L(item.author_explanation) : '';
   const chosen = yourAnswer?.type === 'mcq_single' ? (yourAnswer.selected ?? undefined) : undefined;
   const transcript = parseTranscript(item.transcript_highlight);
   const audioScript = item.question.passage?.kind === 'audio_script';
@@ -302,6 +306,15 @@ export function ReviewItemCard({
           <dd className="font-semibold text-success">{formatAnswer(item.correct_answer)}</dd>
         </div>
       </dl>
+
+      {authorExplanation ? (
+        <div className="mt-4 rounded-lg border border-border bg-background px-3 py-2 text-sm" data-testid="review-author-explanation">
+          <p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">{t('authorExplanation')}</p>
+          <p className="mt-1 leading-relaxed whitespace-pre-line" data-lookup="">
+            {authorExplanation}
+          </p>
+        </div>
+      ) : null}
 
       {/* Hàng thao tác: nút (Giải thích / Hỏi gia sư / Thêm ghi chú) nằm cạnh nhau; khối nội dung (giải thích, ghi chú) chiếm cả dòng */}
       <div className="mt-4 flex flex-wrap items-start gap-2 [&>*:not(button)]:w-full">

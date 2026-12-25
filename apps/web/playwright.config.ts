@@ -8,7 +8,9 @@ const useMock = process.env.E2E_REAL_API !== '1';
 const baseURL = process.env.E2E_BASE_URL ?? 'http://localhost:3000';
 // Tham số Chrome thêm (vd. `--disable-web-security` khi chạy bản production ở cổng khác 3000 mà API chỉ cho CORS :3000)
 const chromeArgs = process.env.E2E_CHROME_ARGS?.split(' ').filter(Boolean) ?? [];
-const launchOptions = chromeArgs.length ? { args: chromeArgs } : undefined;
+// C5: micro giả của Chromium (tín hiệu âm sẵn có, không hỏi quyền) để E2E ghi âm Speaking/Shadowing không cần thiết bị
+const fakeMediaArgs = ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'];
+const launchOptions = { args: [...fakeMediaArgs, ...chromeArgs] };
 
 export default defineConfig({
   testDir: './e2e',
@@ -22,6 +24,7 @@ export default defineConfig({
     locale: 'vi-VN',
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
+    permissions: ['microphone'],
   },
   projects: [
     // E2E_CHROME_CHANNEL=chrome để dùng Google Chrome cài sẵn trên máy khi chưa tải được Chromium của Playwright
@@ -40,6 +43,10 @@ export default defineConfig({
           NEXT_PUBLIC_API_MOCK: useMock ? '1' : '0',
           NEXT_PUBLIC_API_URL: process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000/v1',
           NEXT_PUBLIC_APP_URL: baseURL,
+          // v1.2 – R4: giá trị thử cho /.well-known/* (Universal Links / App Links) – không phải tài khoản thật
+          IOS_TEAM_ID: process.env.IOS_TEAM_ID ?? 'E2ETEAM001',
+          ANDROID_SHA256_CERT_FINGERPRINTS:
+            process.env.ANDROID_SHA256_CERT_FINGERPRINTS ?? '00:11:22:33:44:55:66:77:88:99:AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99:AA:BB:CC:DD:EE:FF',
         },
       },
 });

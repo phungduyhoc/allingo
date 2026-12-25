@@ -1,0 +1,17 @@
+[Unit]
+Description=Allingo – sao lưu hằng đêm (pg_dump + wal-g base backup + restic ra B2/R2)
+Documentation=file://@@KIT@@/../../docs/runbooks/backup-restore-vps.md
+Wants=network-online.target docker.service
+After=network-online.target docker.service
+
+[Service]
+Type=oneshot
+User=@@USER@@
+Group=docker
+WorkingDirectory=@@KIT@@
+ExecStart=@@KIT@@/scripts/backup.sh
+# Sao lưu chạy nền: nhường CPU/IO cho người dùng
+Nice=10
+IOSchedulingClass=best-effort
+IOSchedulingPriority=7
+TimeoutStartSec=4h

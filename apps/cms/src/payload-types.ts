@@ -464,7 +464,10 @@ export interface Lesson {
   isFree?: boolean | null;
   steps?:
     | {
-        type: 'text' | 'practice';
+        type: 'teach' | 'check' | 'practice' | 'drill' | 'ai_grade' | 'text';
+        /**
+         * Teach: {vi, en} markdown. Check: {question: <auto-gradable question with answer_key + explanation>}. Practice: {question_keys: [...]}.
+         */
         content:
           | {
               [k: string]: unknown;

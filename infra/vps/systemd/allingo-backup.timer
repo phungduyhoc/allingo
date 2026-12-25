@@ -1,0 +1,10 @@
+[Unit]
+Description=Allingo – lịch sao lưu 02:30 giờ Việt Nam
+
+[Timer]
+OnCalendar=*-*-* 02:30:00 Asia/Ho_Chi_Minh
+RandomizedDelaySec=10m
+Persistent=true
+
+[Install]
+WantedBy=timers.target

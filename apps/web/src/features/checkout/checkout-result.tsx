@@ -17,6 +17,7 @@ import { useRealtimeEvent } from '@/features/realtime/realtime-provider';
 import { growthKeys } from '@/lib/growth-api';
 import { clearCheckoutKeys } from './checkout-session';
 import { DEFAULT_PROGRAM } from '@allingo/schemas/program/registry';
+import { viOrEn } from '@allingo/i18n/locales';
 
 /**
  * `/checkout/result?order_id=&status=&provider=` – trang cổng chuyển về. CHỈ hiển thị: trạng thái thật đọc từ GET /orders/{id}
@@ -69,7 +70,7 @@ export function CheckoutResult() {
       payOrder(orderId, {
         provider: provider ?? order.data?.payments.at(-1)?.provider ?? 'mock',
         return_url: `${window.location.origin}/${locale}/checkout/result`,
-        locale: locale === 'en' ? 'en' : 'vi',
+        locale: viOrEn(locale),
       }),
     onSuccess: (pay) => {
       if (pay.redirect_url) window.location.assign(pay.redirect_url);

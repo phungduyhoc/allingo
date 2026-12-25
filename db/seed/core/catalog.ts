@@ -37,7 +37,8 @@ const PROGRAMS = [
   {
     code: 'hsk',
     name: { vi: 'HSK', en: 'HSK' },
-    scoreScale: { type: 'hsk3', levels: ['1', '2', '3', '4', '5', '6', '7-9'] },
+    // Đợt 4: sửa lệch registry ('hsk3' → points; cấp 1–2 tổng 200, cấp 3–6 tổng 300 – @allingo/scoring HSK_LEVEL_RULES)
+    scoreScale: { type: 'points', max: 300, levels: ['1', '2', '3', '4', '5', '6', '7-9'] },
     languages: ['zh'],
     sortOrder: 4,
   },
@@ -61,9 +62,13 @@ const SKILLS: SkillSeed[] = [
   },
   { program: 'jlpt', code: 'reading', name: { vi: 'Đọc hiểu', en: 'Reading' }, sortOrder: 2 },
   { program: 'jlpt', code: 'listening', name: { vi: 'Nghe hiểu', en: 'Listening' }, sortOrder: 3 },
+  // D8: kỹ năng chỉ luyện tập (registry `practice_skills`) – JLPT thật không thi nói, không tính vào thang 0–180
+  { program: 'jlpt', code: 'speaking', name: { vi: 'Nói (luyện tập)', en: 'Speaking (practice)' }, sortOrder: 4 },
   { program: 'hsk', code: 'listening', name: { vi: 'Nghe', en: 'Listening' }, sortOrder: 1 },
   { program: 'hsk', code: 'reading', name: { vi: 'Đọc', en: 'Reading' }, sortOrder: 2 },
   { program: 'hsk', code: 'writing', name: { vi: 'Viết', en: 'Writing' }, sortOrder: 3 },
+  // D8: HSKK – kỳ thi nói của HSK (đề theo bước, thang 0–100 riêng – không vào thang 0–300/mục tiêu cấp HSK)
+  { program: 'hsk', code: 'speaking', name: { vi: 'Nói (HSKK)', en: 'Speaking (HSKK)' }, sortOrder: 4 },
 ];
 
 type SectionSeed = {
@@ -327,7 +332,8 @@ const ieltsSections: SectionSeed[] = [
     name: { vi: 'Speaking Part 1', en: 'Speaking Part 1' },
     sortOrder: 10,
     durationSec: 300,
-    questionCount: 4,
+    // Đợt 2: một câu catalog = cả bộ câu hỏi của Part, một ghi âm (A283) – kiểm cấu trúc đề full đếm 1
+    questionCount: 1,
   },
   {
     program: 'ielts',
@@ -346,11 +352,25 @@ const ieltsSections: SectionSeed[] = [
     name: { vi: 'Speaking Part 3', en: 'Speaking Part 3' },
     sortOrder: 12,
     durationSec: 300,
-    questionCount: 4,
+    // Đợt 2: một câu catalog = cả bộ câu hỏi của Part, một ghi âm (A283)
+    questionCount: 1,
   },
 ];
 
 const jlptLevels = ['N5', 'N4', 'N3', 'N2', 'N1'];
+/**
+ * Đợt 4 – thời lượng/số câu theo cấu trúc đề công khai, chỉ cấp đã có nội dung (N3): 文字・語彙 30′/35 câu; 文法・読解 chung 70′
+ * (chia gợi ý ngữ pháp 25′/23 câu, đọc 45′/16 câu – A356); 聴解 40′/28 câu. Cấp khác để trống tới khi có đề.
+ */
+const JLPT_SECTION_SIZE: Record<string, Record<string, { durationSec: number; questionCount: number }>> = {
+  N3: {
+    vocab: { durationSec: 1800, questionCount: 35 },
+    grammar: { durationSec: 1500, questionCount: 23 },
+    reading: { durationSec: 2700, questionCount: 16 },
+    listening: { durationSec: 2400, questionCount: 28 },
+  },
+};
+const jlptSize = (level: string, code: string) => JLPT_SECTION_SIZE[level]?.[code] ?? {};
 const jlptSections: SectionSeed[] = jlptLevels.flatMap((level, i) => [
   {
     program: 'jlpt',
@@ -359,6 +379,7 @@ const jlptSections: SectionSeed[] = jlptLevels.flatMap((level, i) => [
     name: { vi: 'Từ vựng', en: 'Vocabulary' },
     level,
     sortOrder: i * 10 + 1,
+    ...jlptSize(level, 'vocab'),
   },
   {
     program: 'jlpt',
@@ -367,6 +388,7 @@ const jlptSections: SectionSeed[] = jlptLevels.flatMap((level, i) => [
     name: { vi: 'Ngữ pháp', en: 'Grammar' },
     level,
     sortOrder: i * 10 + 2,
+    ...jlptSize(level, 'grammar'),
   },
   {
     program: 'jlpt',
@@ -375,6 +397,7 @@ const jlptSections: SectionSeed[] = jlptLevels.flatMap((level, i) => [
     name: { vi: 'Đọc hiểu', en: 'Reading' },
     level,
     sortOrder: i * 10 + 3,
+    ...jlptSize(level, 'reading'),
   },
   {
     program: 'jlpt',
@@ -384,10 +407,40 @@ const jlptSections: SectionSeed[] = jlptLevels.flatMap((level, i) => [
     level,
     sortOrder: i * 10 + 4,
     rules: { audio_once: true },
+    ...jlptSize(level, 'listening'),
   },
 ]);
+/**
+ * D8 – phần thi luyện nói JLPT (registry `practice_only`): JLPT thật không thi nói → MỘT hàng `level = null` (UNIQUE NULLS NOT
+ * DISTINCT (program, code, level)) – không thuộc cấu trúc đề theo cấp (sections?level=N3, loadSectionSpecs(jlpt, N3)), không có
+ * số câu chuẩn; câu luyện nói gắn cấp qua `difficulty_target` (N3…).
+ */
+const jlptPracticeSections: SectionSeed[] = [
+  {
+    program: 'jlpt',
+    skill: 'speaking',
+    code: 'speaking',
+    name: { vi: 'Luyện nói (không có trong đề JLPT)', en: 'Speaking practice (not part of the JLPT)' },
+    level: null,
+    sortOrder: 90,
+    rules: { practice_only: true },
+  },
+];
 
 const hskLevels = ['1', '2', '3', '4', '5', '6', '7-9'];
+/** Đợt 4 – thời lượng (giây) / số câu từng phần HSK 2.0 cấp 1–6 theo cấu trúc đề công khai (7–9 để trống) */
+const HSK_SECTION_SIZE: Record<string, Record<string, [number, number]>> = {
+  '1': { listening: [900, 20], reading: [1020, 20] },
+  '2': { listening: [1500, 35], reading: [1320, 25] },
+  '3': { listening: [2100, 40], reading: [1800, 30], writing: [900, 10] },
+  '4': { listening: [1800, 45], reading: [2400, 40], writing: [1500, 15] },
+  '5': { listening: [1800, 45], reading: [2700, 45], writing: [2400, 10] },
+  '6': { listening: [2100, 50], reading: [3000, 50], writing: [2700, 1] },
+};
+const hskSize = (level: string, code: string) => {
+  const v = HSK_SECTION_SIZE[level]?.[code];
+  return v ? { durationSec: v[0], questionCount: v[1] } : {};
+};
 const hskSections: SectionSeed[] = hskLevels.flatMap((level, i) => [
   {
     program: 'hsk',
@@ -397,6 +450,7 @@ const hskSections: SectionSeed[] = hskLevels.flatMap((level, i) => [
     level,
     sortOrder: i * 10 + 1,
     rules: { audio_once: true },
+    ...hskSize(level, 'listening'),
   },
   {
     program: 'hsk',
@@ -405,6 +459,7 @@ const hskSections: SectionSeed[] = hskLevels.flatMap((level, i) => [
     name: { vi: 'Đọc', en: 'Reading' },
     level,
     sortOrder: i * 10 + 2,
+    ...hskSize(level, 'reading'),
   },
   ...(Number.parseInt(level, 10) >= 3 || level === '7-9'
     ? [
@@ -415,12 +470,44 @@ const hskSections: SectionSeed[] = hskLevels.flatMap((level, i) => [
           name: { vi: 'Viết', en: 'Writing' },
           level,
           sortOrder: i * 10 + 3,
+          ...hskSize(level, 'writing'),
         } satisfies SectionSeed,
       ]
     : []),
 ]);
 
-const SECTIONS = [...toeicSections, ...ieltsSections, ...jlptSections, ...hskSections];
+/**
+ * D8 – phần thi HSKK theo cấp (`level` = hskk_beginner | hskk_intermediate – KHÔNG thuộc cấp HSK 1–9 của mục tiêu/thang 0–300):
+ * Sơ cấp 听后重复 15 · 听后回答 10 · 回答问题 2; Trung cấp 听后重复 10 · 看图说话 2 · 回答问题 2. Thời lượng phần (giây) là ước tính
+ * tổng các bước (nghe + chuẩn bị + nói – A428); đồng hồ thật theo bước (sw_format). `rules.step_format = hskk`.
+ */
+const HSKK_SECTION_NAMES: Record<string, { vi: string; en: string }> = {
+  hskk_repeat: { vi: 'Nghe và nhắc lại (听后重复)', en: 'Listen and repeat' },
+  hskk_listen_answer: { vi: 'Nghe và trả lời (听后回答)', en: 'Listen and answer' },
+  hskk_describe_picture: { vi: 'Nhìn tranh nói (看图说话)', en: 'Describe the picture' },
+  hskk_answer_question: { vi: 'Trả lời câu hỏi (回答问题)', en: 'Answer the questions' },
+};
+const hskkSection = (level: string, code: string, sortOrder: number, questionCount: number, durationSec: number): SectionSeed => ({
+  program: 'hsk',
+  skill: 'speaking',
+  code,
+  name: HSKK_SECTION_NAMES[code]!,
+  level,
+  sortOrder,
+  questionCount,
+  durationSec,
+  rules: { step_format: 'hskk' },
+});
+const hskkSections: SectionSeed[] = [
+  hskkSection('hskk_beginner', 'hskk_repeat', 81, 15, 210),
+  hskkSection('hskk_beginner', 'hskk_listen_answer', 82, 10, 160),
+  hskkSection('hskk_beginner', 'hskk_answer_question', 83, 2, 360),
+  hskkSection('hskk_intermediate', 'hskk_repeat', 91, 10, 210),
+  hskkSection('hskk_intermediate', 'hskk_describe_picture', 92, 2, 480),
+  hskkSection('hskk_intermediate', 'hskk_answer_question', 93, 2, 480),
+];
+
+const SECTIONS = [...toeicSections, ...ieltsSections, ...jlptSections, ...jlptPracticeSections, ...hskSections, ...hskkSections];
 
 const SUBSKILLS: Array<{ program: string; skill: string; code: string; name: { vi: string; en: string } }> = [
   { program: 'toeic', skill: 'reading', code: 'verb_tense', name: { vi: 'Thì động từ', en: 'Verb tenses' } },
@@ -561,7 +648,7 @@ const QUESTION_TYPE_NAMES: Record<(typeof QUESTION_TYPE_CODES)[number], { vi: st
   dictation: { vi: 'Nghe chép chính tả', en: 'Dictation' },
   essay: { vi: 'Viết tự luận', en: 'Essay' },
   speaking: { vi: 'Nói ghi âm', en: 'Speaking (recorded)' },
-  handwriting: { vi: 'Viết tay chữ Hán/Kanji', en: 'Handwriting (Hanzi/Kanji)' },
+  handwriting: { vi: 'Viết chữ Hán/Kanji', en: 'Write Hanzi/Kanji' },
   // C2 – IELTS Reading/Listening (packages/schemas/src/question/rl-types.ts)
   matching_headings: { vi: 'Nối tiêu đề với đoạn văn', en: 'Matching headings' },
   matching_information: { vi: 'Nối thông tin với đoạn văn', en: 'Matching information' },
@@ -578,7 +665,8 @@ const QUESTION_TYPE_NAMES: Record<(typeof QUESTION_TYPE_CODES)[number], { vi: st
   summary_word_bank: { vi: 'Hoàn thành tóm tắt (chọn từ ngân hàng)', en: 'Summary completion (word bank)' },
   plan_map_labelling: { vi: 'Gán nhãn bản đồ/mặt bằng (chọn chữ cái)', en: 'Plan/map labelling' },
 };
-const NOT_AUTO = new Set(['essay', 'speaking', 'handwriting']);
+// Đợt 4: handwriting gõ bằng bộ gõ là dạng tự chấm (AUTO_GRADABLE_TYPES); bài chỉ có nét vẽ vẫn chấm thủ công
+const NOT_AUTO = new Set(['essay', 'speaking']);
 
 /** C1 – định nghĩa seed chỉ đọc (test `program-registry.test.ts` so khớp với PROGRAM_REGISTRY ở @allingo/schemas) */
 export const CATALOG_SEED_DEFINITION = {

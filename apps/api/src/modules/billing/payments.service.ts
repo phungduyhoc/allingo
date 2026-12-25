@@ -7,6 +7,7 @@ import { CLOCK, type Clock } from '../../shared/clock/clock.module.js';
 import { DbService, type DbOrTx } from '../../shared/db/db.module.js';
 import { AuditService } from '../../shared/events/audit.service.js';
 import { OutboxService } from '../../shared/events/outbox.service.js';
+import { Conflict, NotFound } from '../../shared/http/errors.js';
 import { getLogger } from '../../shared/telemetry/logger.js';
 import { CreditService } from './credit.service.js';
 import { EntitlementService } from './entitlement.service.js';
@@ -23,7 +24,7 @@ const { billingOrders, billingPayments, billingPlans } = schema;
 type PaymentRow = typeof billingPayments.$inferSelect;
 const PAYABLE: OrderRow['status'][] = ['pending', 'failed', 'cancelled'];
 
-export type ConfirmSource = 'webhook' | 'reconcile' | 'mock_checkout';
+export type ConfirmSource = 'webhook' | 'reconcile' | 'mock_checkout' | 'bank_transfer';
 
 export interface ConfirmResult {
   outcome: WebhookOutcome;
@@ -182,15 +183,7 @@ export class PaymentsService {
             return { outcome: 'already_confirmed' as const, orderId };
           }
           const payment = await this.upsertPayment(tx, attempt, order, provider, parsed, 'success', {}, now);
-          const late = order.status === 'expired' || (!!order.expiresAt && order.expiresAt <= now);
-          await tx.update(billingOrders).set({ status: 'paid', paidAt: now }).where(eq(billingOrders.id, order.id));
-          const [plan] = await tx.select().from(billingPlans).where(eq(billingPlans.id, order.planId)).limit(1);
-          const f = await this.fulfillment.grant(tx, order, plan!, now);
-          // S8: lượt khuyến mãi reserved → redeemed, credit_bonus cộng credit, outbox promotion.redeemed
-          const promo = await this.promotions.onOrderPaid(tx, order, now);
-          paid = { order_id: order.id, user_id: order.userId, plan_code: plan!.code, plan_kind: plan!.kind, total: expected, currency: 'VND', provider: provider.code, payment_id: payment.id, subscription_id: f.subscription_id, credits_granted: f.credits_granted, source, late, plan_name: plan!.name, promotion_code: promo.code, bonus_credits: promo.bonusCredits };
-          await this.outbox.write(tx, { aggregateType: 'order', aggregateId: order.id, eventType: DOMAIN_EVENTS.ORDER_PAID, payload: { ...paid } });
-          await this.audit.log({ action: 'order.paid', entityType: 'order', entityId: order.id, before: { status: order.status }, after: { ...paid, entitlements: f.entitlements, period_end: f.period_end } }, tx);
+          paid = await this.markPaid(tx, order, payment.id, provider.code, source, now);
           return { outcome: 'ok' as const, orderId, paid: true };
         }
 
@@ -209,17 +202,70 @@ export class PaymentsService {
       throw err;
     }
     const ev = paid as PaidEvent | null;
-    if (ev) {
-      await this.entitlements.invalidate(ev.user_id);
-      this.outbox.emitLocal(DOMAIN_EVENTS.ORDER_PAID, { ...ev });
-      this.outbox.emitLocal(BILLING_REALTIME_EVENTS.ORDER_UPDATED, { user_id: ev.user_id, order_id: ev.order_id, status: 'paid', paid_at: now.toISOString() });
-      this.outbox.emitLocal(BILLING_REALTIME_EVENTS.CREDITS_CHANGED, { user_id: ev.user_id, balance: await this.credits.balance(ev.user_id) });
-      this.outbox.emitLocal(BILLING_REALTIME_EVENTS.ENTITLEMENTS_CHANGED, { user_id: ev.user_id });
-      this.logger.info({ order_id: ev.order_id, provider: ev.provider, source, late: ev.late, credits: ev.credits_granted }, 'order paid');
-    }
+    if (ev) await this.afterPaid(ev, now);
     const sc = statusChange as { userId: string; status: string } | null;
     if (sc) this.outbox.emitLocal(BILLING_REALTIME_EVENTS.ORDER_UPDATED, { user_id: sc.userId, order_id: orderId, status: sc.status, paid_at: null });
     return result;
+  }
+
+  /**
+   * Đơn → paid trong transaction đang khoá đơn: cấp quyền (FulfillmentService), khuyến mãi, outbox `order.paid`, audit. Dùng chung
+   * cho webhook/reconcile và xác nhận chuyển khoản B2B (Đợt 6). Gọi `afterPaid` SAU khi commit.
+   */
+  private async markPaid(tx: DbOrTx, order: typeof billingOrders.$inferSelect, paymentId: string, providerCode: string, source: ConfirmSource, now: Date): Promise<PaidEvent> {
+    const late = order.status === 'expired' || (!!order.expiresAt && order.expiresAt <= now);
+    await tx.update(billingOrders).set({ status: 'paid', paidAt: now }).where(eq(billingOrders.id, order.id));
+    const [plan] = await tx.select().from(billingPlans).where(eq(billingPlans.id, order.planId)).limit(1);
+    const f = await this.fulfillment.grant(tx, order, plan!, now);
+    // S8: lượt khuyến mãi reserved → redeemed, credit_bonus cộng credit, outbox promotion.redeemed
+    const promo = await this.promotions.onOrderPaid(tx, order, now);
+    const paid: PaidEvent = { order_id: order.id, user_id: order.userId, plan_code: plan!.code, plan_kind: plan!.kind, total: toVnd(order.total), currency: 'VND', provider: providerCode, payment_id: paymentId, subscription_id: f.subscription_id, credits_granted: f.credits_granted, source, late, plan_name: plan!.name, promotion_code: promo.code, bonus_credits: promo.bonusCredits };
+    await this.outbox.write(tx, { aggregateType: 'order', aggregateId: order.id, eventType: DOMAIN_EVENTS.ORDER_PAID, payload: { ...paid } });
+    await this.audit.log({ action: 'order.paid', entityType: 'order', entityId: order.id, before: { status: order.status }, after: { ...paid, entitlements: f.entitlements, period_end: f.period_end } }, tx);
+    return paid;
+  }
+
+  private async afterPaid(ev: PaidEvent, now: Date): Promise<void> {
+    await this.entitlements.invalidate(ev.user_id);
+    this.outbox.emitLocal(DOMAIN_EVENTS.ORDER_PAID, { ...ev });
+    this.outbox.emitLocal(BILLING_REALTIME_EVENTS.ORDER_UPDATED, { user_id: ev.user_id, order_id: ev.order_id, status: 'paid', paid_at: now.toISOString() });
+    this.outbox.emitLocal(BILLING_REALTIME_EVENTS.CREDITS_CHANGED, { user_id: ev.user_id, balance: await this.credits.balance(ev.user_id) });
+    this.outbox.emitLocal(BILLING_REALTIME_EVENTS.ENTITLEMENTS_CHANGED, { user_id: ev.user_id });
+    this.logger.info({ order_id: ev.order_id, provider: ev.provider, source: ev.source, late: ev.late, credits: ev.credits_granted }, 'order paid');
+  }
+
+  /**
+   * Đợt 6 (S204): nhân viên xác nhận đã nhận chuyển khoản cho đơn của báo giá B2B (gói b2b_seat). Payment `bank_transfer`
+   * (provider_txn_id = mã giao dịch ngân hàng → idempotent theo UNIQUE), số tiền phải đúng tổng đơn, rồi cùng luồng `markPaid`.
+   */
+  async confirmBankTransfer(orderId: string, input: { reference: string; amount: number; paidAt?: Date; note?: string }, actor: { id: string; roles: string[] }, meta: { ip?: string | null; userAgent?: string | null }): Promise<{ order_id: string; status: string; already_confirmed: boolean }> {
+    const now = this.now();
+    let ev: PaidEvent | null = null;
+    const out = await this.dbs.db.transaction(async (tx) => {
+      const [order] = await tx.select().from(billingOrders).where(eq(billingOrders.id, orderId)).limit(1).for('update');
+      if (!order) throw new NotFound('order', orderId);
+      const [plan] = await tx.select({ kind: billingPlans.kind }).from(billingPlans).where(eq(billingPlans.id, order.planId)).limit(1);
+      if (plan?.kind !== 'b2b_seat') throw new Conflict('Bank transfer confirmation is only for B2B seat orders', { reason: 'not_b2b_order' });
+      const [dup] = await tx.select({ id: billingPayments.id, orderId: billingPayments.orderId }).from(billingPayments).where(and(eq(billingPayments.provider, 'bank_transfer'), eq(billingPayments.providerTxnId, input.reference))).limit(1);
+      if (dup) {
+        if (dup.orderId !== order.id) throw new Conflict('Transfer reference already used for another order', { reason: 'reference_used' });
+        return { order_id: order.id, status: order.status, already_confirmed: true };
+      }
+      if (order.status === 'paid') throw new Conflict('Order already paid', { reason: 'already_paid' });
+      if (!['pending', 'failed', 'expired'].includes(order.status)) throw new Conflict('Order is not payable', { reason: 'order_not_payable', status: order.status });
+      const expected = toVnd(order.total);
+      if (input.amount !== expected) throw new Conflict('Transferred amount does not match order total', { reason: 'amount_mismatch', expected_amount: expected, received_amount: input.amount });
+      const [p] = await tx
+        .insert(billingPayments)
+        .values({ orderId: order.id, provider: 'bank_transfer', providerTxnId: input.reference, amount: order.total, currency: order.currency, status: 'success', rawCallback: { source: 'bank_transfer', reference: input.reference, confirmed_by: actor.id, note: input.note ?? null, paid_at: (input.paidAt ?? now).toISOString() }, signatureValid: null, createdAt: now, confirmedAt: input.paidAt ?? now })
+        .returning({ id: billingPayments.id });
+      ev = await this.markPaid(tx, order, p!.id, 'bank_transfer', 'bank_transfer', now);
+      await this.audit.log({ action: 'order.bank_transfer_confirmed', actorUserId: actor.id, actorRole: actor.roles.join(','), entityType: 'order', entityId: order.id, after: { payment_id: p!.id, reference: input.reference, amount: input.amount }, ip: meta.ip ?? null, userAgent: meta.userAgent ?? null }, tx);
+      return { order_id: order.id, status: 'paid', already_confirmed: false };
+    });
+    const paidEv = ev as PaidEvent | null;
+    if (paidEv) await this.afterPaid(paidEv, now);
+    return out;
   }
 
   // ------------------------------------------------------------------ return URL (chỉ hiển thị)

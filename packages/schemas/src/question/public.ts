@@ -1,22 +1,30 @@
 import { isSpokenSection, PROGRAM_LIST } from '../program/registry.js';
 import type { QuestionContent } from './content.js';
 
-type Secret = 'answer_key' | 'explanation' | 'evidence';
+type Secret = 'answer_key' | 'explanation' | 'evidence' | 'image_description' | 'listen_text';
 type FillBlankContent = Extract<QuestionContent, { type: 'fill_blank' }>;
 /** fill_blank: C2/S163 – `blanks[].accepted` là đáp án, không trả client (trước đây lộ qua API khi đang làm bài) */
 type PublicFillBlank = Omit<FillBlankContent, Secret | 'blanks'> & { blanks: Array<Omit<FillBlankContent['blanks'][number], 'accepted'>> };
+/** handwriting: Đợt 4 – `target` là đáp án (gõ chữ Hán/Kanji theo cách đọc) → không trả client khi làm bài; Review lấy từ correct_answer */
+type PublicHandwriting = Omit<Extract<QuestionContent, { type: 'handwriting' }>, Secret | 'target'>;
 
-/** Nội dung câu hỏi an toàn trả cho client: bỏ answer_key, explanation, evidence (và đáp án điền từ nằm ngoài answer_key). */
+/**
+ * Nội dung câu hỏi an toàn trả cho client: bỏ answer_key, explanation, evidence (và đáp án điền từ nằm ngoài answer_key).
+ * C7: bỏ cả `image_description` (essay/speaking – mô tả tranh/biểu đồ chỉ cho AI chấm; người học xem ảnh) – trước đây lộ qua
+ * GET /attempts khi câu Writing/Speaking nằm trong đề. D8: bỏ `listen_text` (speaking JLPT nghe rồi kể lại – văn bản đoạn nghe chỉ
+ * phát bằng audio; lộ chữ trước khi nộp = mất ý nghĩa bài nghe).
+ */
 export type PublicQuestionContent = {
-  [K in QuestionContent['type']]: K extends 'fill_blank' ? PublicFillBlank : Omit<Extract<QuestionContent, { type: K }>, Secret>;
+  [K in QuestionContent['type']]: K extends 'fill_blank' ? PublicFillBlank : K extends 'handwriting' ? PublicHandwriting : Omit<Extract<QuestionContent, { type: K }>, Secret>;
 }[QuestionContent['type']];
 
-const SECRET_FIELDS = ['answer_key', 'explanation', 'evidence'] as const;
+const SECRET_FIELDS = ['answer_key', 'explanation', 'evidence', 'image_description', 'listen_text'] as const;
 
 export function toPublicContent(content: QuestionContent): PublicQuestionContent {
   const copy: Record<string, unknown> = { ...content };
   for (const f of SECRET_FIELDS) delete copy[f];
   if (content.type === 'fill_blank') copy.blanks = content.blanks.map(({ accepted: _accepted, ...rest }) => rest);
+  if (content.type === 'handwriting') delete copy.target;
   return copy as PublicQuestionContent;
 }
 
@@ -47,5 +55,6 @@ export function hasSecretFields(obj: unknown): boolean {
   if (!obj || typeof obj !== 'object') return false;
   const o = obj as Record<string, unknown>;
   if (Array.isArray(o.blanks) && (o.blanks as Array<Record<string, unknown>>).some((b) => b && typeof b === 'object' && 'accepted' in b)) return true;
+  if (o.type === 'handwriting' && 'target' in o) return true;
   return SECRET_FIELDS.some((f) => f in o);
 }

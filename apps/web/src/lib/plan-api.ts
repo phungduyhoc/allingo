@@ -1,7 +1,6 @@
 import { ApiError, unwrap } from '@allingo/api-client';
 import { badgeListSchema, diagnosticStepSchema, planAdjustApplyResultSchema, planAdjustListSchema, planAdjustProposalSchema, planCheckinResultSchema, planRegenerateResultSchema, planTaskSchema, planTodaySchema, studyPlanSchema, type DiagnosticStep, type PlanAdjustProposal, type PlanCheckinInput, type PlanCreateInput, type PlanTask, type PlanTaskPatch, type PlanToday, type PlanWeek, type StudyPlan } from '@allingo/schemas/api/learning-plan';
 import { vocabItemSchema, type VocabItem } from '@allingo/schemas/api/learning-s10';
-import { type LocalizedText } from '@allingo/schemas/common';
 import { type AnswerInput } from '@allingo/schemas/question/answer';
 import type { z } from 'zod';
 import { getApi } from './api';
@@ -127,25 +126,7 @@ export async function createErrorsDrill(program: string, planTaskId: string): Pr
   return unwrap(await getApi().POST('/me/errors/drill', { body: { program, plan_task_id: planTaskId } as never })) as unknown as Attempt;
 }
 
-export interface LessonStep {
-  step_no: number;
-  type: string;
-  content: Record<string, unknown> | null;
-}
-export interface LessonDetail {
-  id: string;
-  program: string;
-  kind: string;
-  title: LocalizedText;
-  summary: LocalizedText | null;
-  est_minutes: number | null;
-  is_free: boolean;
-  steps: LessonStep[];
-}
-
-export async function getLesson(lessonId: string): Promise<LessonDetail> {
-  return unwrap(await getApi().GET('/lessons/{lessonId}', { params: { path: { lessonId } } })) as unknown as LessonDetail;
-}
+// Đợt 1: GET /lessons/{id} + hoàn thành bước → lib/lessons-api.ts
 
 export async function getVocabListItems(listId: string, cursor?: string | null): Promise<Page<VocabItem>> {
   const query = { limit: 50, ...(cursor ? { cursor } : {}) };

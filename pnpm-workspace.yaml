@@ -15,5 +15,5 @@ onlyBuiltDependencies:
   - '@parcel/watcher'
 
 # S11 → S12: 5 GHSA bắc cầu (dompurify trong monaco của Payload admin, zod của @serwist/next, happy-dom peer của vitest) đã vá
-# bằng `pnpm.overrides` ở package.json gốc (dompurify ≥ 3.4.17, zod ≥ 4.6.6, happy-dom ≥ 21.0.4) – bỏ danh sách chấp nhận rủi ro.
+# bằng `pnpm.overrides` ở package.json gốc (danh sách đầy đủ: docs/VERSIONS.md) – bỏ danh sách chấp nhận rủi ro.
 # Thêm GHSA vào `auditConfig.ignoreGhsas` chỉ khi có hạn + lý do (docs/security/pentest-1.md §Phụ thuộc).

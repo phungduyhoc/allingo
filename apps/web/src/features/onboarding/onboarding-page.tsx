@@ -11,6 +11,7 @@ import { getErrorCode } from '@/lib/errors';
 import { useEnrollments, usePrograms, useUpdateMe, useUpsertEnrollment } from '@/lib/queries';
 import { useCreatePlan, usePlan, useToday } from '@/features/plan/queries';
 import { DEFAULT_PROGRAM, isProgramCode, PROGRAM_LIST } from '@allingo/schemas/program/registry';
+import { ProgramPreviewBadge } from '@/features/program/program-preview-badge';
 import type { ProgramCode } from '@allingo/schemas/common';
 import { programHref } from '@/features/program/program-context';
 import { todayIn } from '@/features/plan/progress';
@@ -178,7 +179,7 @@ export function OnboardingPage() {
                   <span className="space-y-1">
                     <span className="flex items-center gap-2 font-semibold">
                       {t(`program.names.${p.code}`)}
-                      {!p.enabled ? <Badge variant="muted">{t('program.soon')}</Badge> : null}
+                      {!p.enabled ? <Badge variant="muted">{t('program.soon')}</Badge> : <ProgramPreviewBadge program={p.code} />}
                     </span>
                     <span className="block text-sm text-muted-foreground">{t(`program.descs.${p.code}`)}</span>
                   </span>

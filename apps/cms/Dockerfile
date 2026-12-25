@@ -88,6 +88,18 @@ RUN --mount=type=cache,id=allingo-pnpm-store,target=/pnpm/store \
     && test -f /out/.next/BUILD_ID \
     && rm -rf /out/.next/cache /out/src /out/test /out/scripts /out/samples /out/docs /out/media \
               /out/eslint.config.js /out/vitest.config.ts /out/tsconfig*.json /out/AGENTS.md /out/README.md
+# Turbopack đặt package "external" của server (pino, pg, sharp, drizzle-kit…) dưới .next/node_modules/<tên>-<hash> = symlink
+# tương đối theo bố cục workspace (../../../../node_modules/.pnpm/… = /repo/node_modules) → trong /app trỏ ra ngoài và
+# /admin lỗi 500 "Failed to load external module pino-<hash>". Trỏ lại vào /app/node_modules/.pnpm của bản deploy (ADR-0056).
+RUN set -e; \
+    if [ -d /out/.next/node_modules ]; then \
+      for l in /out/.next/node_modules/*; do \
+        t="$(readlink "$l")"; p="${t#*node_modules/.pnpm/}"; d="${p%%/*}"; rest="${p#*/}"; \
+        [ -e "/out/node_modules/.pnpm/$d" ] || d="$(ls /out/node_modules/.pnpm | grep -m1 "^${d%%_*}" || true)"; \
+        ln -sfn "../../node_modules/.pnpm/$d/$rest" "$l"; \
+        test -e "$l" || { echo "external không tìm thấy: $(basename "$l") -> $t" >&2; exit 1; }; \
+      done; \
+    fi
 
 # ---------- runtime ----------------------------------------------------------
 FROM node:${NODE_VERSION}-alpine AS runtime

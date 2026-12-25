@@ -1,6 +1,8 @@
-export { GrowthModule, createPushSender } from './growth.module.js';
+export { GrowthModule, createPushSender, createExpoPushSender } from './growth.module.js';
 export { NotificationsService, DEFAULT_PREFERENCES, DEFAULT_CATEGORIES } from './notifications.service.js';
 export { MemoryPushSender, WebPushSender, PUSH_SENDER, generateVapidKeys, type PushSender, type PushSendResult, type PushTarget } from './push/push-sender.js';
+// Đợt 6 – push app mobile (Expo)
+export { EXPO_PUSH_SENDER, ExpoHttpPushSender, MemoryExpoPushSender, type ExpoMessage, type ExpoPushSender, type ExpoTicketResult } from './push/expo-push-sender.js';
 export { BillingNotificationsListener, BILLING_TEMPLATES } from './billing-notifications.listener.js';
 // S8
 export { NotificationService, type SendOptions, type ChannelResult } from './notify/notification.service.js';
@@ -20,3 +22,7 @@ export { FeedbackService } from './support/feedback.service.js';
 export { SupportService } from './support/support.service.js';
 export { SurveysService, pendingSurveys } from './support/surveys.service.js';
 export { S12_TEMPLATES } from './notify/s12-templates.js';
+// Đợt 5 – Google Calendar
+export { CalendarIntegrationService, CALENDAR_NAME, CALENDAR_SYNC_DEBOUNCE_MS } from './calendar/calendar.service.js';
+export { buildDayEvent, eventIdFor, eventDateOf, eventHash, planSync, DEFAULT_STUDY_TIME } from './calendar/calendar-events.js';
+export { GOOGLE_CALENDAR_CLIENT, HttpGoogleCalendarClient, MemoryGoogleCalendarClient, calendarModeOf, createGoogleCalendarClient, type GoogleCalendarClient } from './calendar/google-calendar.client.js';

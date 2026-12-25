@@ -111,3 +111,35 @@ test('chế độ nghe – gõ lại từ: gõ sai → đáp án + gợi ý "Qu�
   await page.getByTestId('rate-1').click();
   await expect(page.getByTestId('dictation-input')).toHaveValue('');
 });
+
+test('Đợt 1 – bộ từ của tôi: dán danh sách (trùng bỏ qua) → trang bộ → thêm vào ôn tập; Free tối đa 3 bộ', async ({ page }) => {
+  test.skip(REAL, 'Hạn mức + mục nháp kiểm ở integration test d1-vocab-lists');
+  await startAsGuest(page);
+  await page.goto('/vi/toeic/vocab');
+  await page.getByTestId('vocab-create-open').click();
+  await page.getByTestId('vocab-create-title').fill('Từ hoá đơn');
+  await page.getByTestId('vocab-create-words').fill('invoice\nshipment, Invoice\n- delivery\n2) quantity');
+  await expect(page.getByTestId('vocab-create-count')).toHaveAttribute('data-count', '4');
+  await page.getByTestId('vocab-create-submit').click();
+  await expect(page).toHaveURL(/\/vi\/toeic\/vocab\/[0-9a-f-]{36}$/);
+  await expect(page.getByTestId('vocab-list-page')).toBeVisible();
+  await expect(page.getByTestId('vocab-item')).toHaveCount(4);
+  await page.getByTestId('vocab-enroll').click();
+  await expect(page.getByText(/Đã thêm \d+ từ/)).toBeVisible();
+
+  // Danh sách bộ: bộ mới mang nhãn "Của tôi"; Free tạo tối đa 3 bộ
+  await page.goto('/vi/toeic/vocab');
+  const mine = page.locator('[data-testid^="vocab-list-"]').filter({ has: page.getByTestId('vocab-list-title').filter({ hasText: 'Từ hoá đơn' }) });
+  await expect(mine).toContainText('Của tôi');
+  for (const name of ['Bộ 2', 'Bộ 3']) {
+    await page.getByTestId('vocab-create-open').click();
+    await page.getByTestId('vocab-create-title').fill(name);
+    await page.getByTestId('vocab-create-submit').click();
+    await expect(page).toHaveURL(/\/vi\/toeic\/vocab\/[0-9a-f-]{36}$/);
+    await page.goto('/vi/toeic/vocab');
+  }
+  await page.getByTestId('vocab-create-open').click();
+  await page.getByTestId('vocab-create-title').fill('Bộ 4');
+  await page.getByTestId('vocab-create-submit').click();
+  await expect(page.getByTestId('vocab-create-error')).toContainText('3 bộ');
+});

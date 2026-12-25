@@ -23,5 +23,9 @@ export function pickMessages(all: AbstractIntlMessages, paths: readonly string[]
 
 /** Ngoài nhóm route (offline, cổng thanh toán giả, not-found, lớp gốc: logo, banner cài đặt PWA) */
 export const ROOT_MESSAGES = ['common', 'offline', 'pwa', 'errors'] as const;
-/** Nhóm (marketing): header/footer, đồng ý cookie, landing + câu mẫu, đăng nhập/đăng ký/giới thiệu, đăng ký chờ */
-export const MARKETING_MESSAGES = ['common', 'nav', 'settings.locales', 'landing', 'programs', 'auth', 'errors', 'consent', 'referral.landing', 'marketing.waitlist', 'attempt.optionLabel'] as const;
+/**
+ * Nhóm (marketing): header/footer, đồng ý cookie, landing + câu mẫu, đăng nhập/đăng ký/giới thiệu, đăng ký chờ.
+ * v1.2 – R1: `launch.teaser` – khối "Miễn phí đến <ngày>" thay bảng so sánh gói trên trang chủ trong năm ra mắt.
+ * v1.2 – R4: `pwa` (banner cài đặt cả trên trang marketing), `accountDeletion.action|dialog` (nút xoá tài khoản ở /legal/account-deletion).
+ */
+export const MARKETING_MESSAGES = ['common', 'nav', 'settings.locales', 'landing', 'programs', 'auth', 'errors', 'consent', 'referral.landing', 'marketing.waitlist', 'attempt.optionLabel', 'launch.teaser', 'pwa', 'accountDeletion.action', 'accountDeletion.dialog'] as const;

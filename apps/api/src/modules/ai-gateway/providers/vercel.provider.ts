@@ -8,6 +8,18 @@ import type { ModelProviderAdapter, ProviderCallOptions, ProviderResult, Provide
 export type ModelFactory = (modelId: string) => LanguageModel;
 
 /**
+ * D7 (A410): JSON Schema đầu ra của task (ai.prompt_versions.output_schema) đưa vào system prompt – common_system rule 6 yêu cầu
+ * "validates against the provided schema" nhưng trước đây schema không tới model (JSON mode không schema / Anthropic không có gì) →
+ * model tự đặt tên khoá (lộ ra khi chạy Claude thật). Áp dụng mọi provider; Zod validate + repair 1 lần vẫn ở AiGateway.
+ * `json_mode: 'none'` (route params) → không thêm.
+ */
+export function schemaNote(opts: Pick<ProviderCallOptions, 'outputSchema' | 'jsonMode'>): string | null {
+  if (opts.jsonMode === 'none' || !opts.outputSchema || Object.keys(opts.outputSchema).length === 0) return null;
+  const { $schema: _ignored, ...schema } = opts.outputSchema;
+  return `OUTPUT JSON SCHEMA – reply with exactly one JSON object that validates against this schema; use exactly these property names and nesting, include every required property, add no other properties:\n${JSON.stringify(schema)}`;
+}
+
+/**
  * Adapter nhà cung cấp thật qua Vercel AI SDK (ADR-0007). Mỗi provider một instance; thiếu API key → isConfigured() = false
  * và router bỏ qua model đó (→ fallback theo ai.model_routes).
  * - Structured output: google/openai bật JSON mode (`Output.json()` → responseMimeType / response_format json_object);
@@ -60,9 +72,20 @@ export class VercelProvider implements ModelProviderAdapter {
    * (system prompt render từ registry); phần còn lại (few-shot + user, repair) giữ thứ tự.
    */
   private prompt(opts: ProviderCallOptions) {
-    const system = opts.messages.filter((m) => m.role === 'system').map((m) => m.content);
+    const note = schemaNote(opts);
+    const system = [...opts.messages.filter((m) => m.role === 'system').map((m) => m.content), ...(note ? [note] : [])];
     const messages = opts.messages.filter((m) => m.role !== 'system').map((m) => ({ role: m.role as 'user' | 'assistant', content: m.content }));
     return { ...(system.length ? { instructions: system.join('\n\n') } : {}), messages };
+  }
+
+  /**
+   * D7 (A409): Claude 5.x bật adaptive thinking mặc định – token suy nghĩ tính vào `max_tokens` của route (chấm bài 1 600–3 500)
+   * → JSON có thể bị cắt cụt, độ trễ/chi phí tăng. Gọi với reasoning 'none' để giữ hành vi không-thinking như Claude 4.5:
+   * @ai-sdk/anthropic đổi thành `between_tools` (Sonnet 5.5 – không suy nghĩ trước câu trả lời) hoặc `disabled` (Haiku 5.5).
+   * Google/OpenAI giữ mặc định của nhà cung cấp.
+   */
+  private reasoning(): { reasoning?: 'none' } {
+    return this.provider === 'anthropic' ? { reasoning: 'none' } : {};
   }
 
   private signal(opts: ProviderCallOptions): AbortSignal {
@@ -78,6 +101,7 @@ export class VercelProvider implements ModelProviderAdapter {
         temperature: opts.temperature,
         topP: opts.topP,
         maxOutputTokens: opts.maxTokens,
+        ...this.reasoning(),
         abortSignal: this.signal(opts),
         maxRetries: 0,
         output: this.output(opts),
@@ -100,6 +124,7 @@ export class VercelProvider implements ModelProviderAdapter {
       temperature: opts.temperature,
       topP: opts.topP,
       maxOutputTokens: opts.maxTokens,
+      ...this.reasoning(),
       abortSignal: this.signal(opts),
       maxRetries: 0,
       output: this.output(opts),

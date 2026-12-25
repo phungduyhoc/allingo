@@ -69,7 +69,18 @@ export class BillingController {
   async myEntitlements(@CurrentUser() user: AuthUser, @ZodQuery(programQuery) q: z.infer<typeof programQuery>) {
     const ctx = await this.entitlements.getContext(user.id, q.program);
     const [quotas, credits] = await Promise.all([this.quotas.statusFor(user.id, ctx.planKind), this.credits.balance(user.id)]);
-    return { program: q.program, is_pro: ctx.isPro, plan_kind: ctx.planKind, features: [...ctx.features], quotas, credits };
+    return {
+      program: q.program,
+      is_pro: ctx.isPro,
+      plan_kind: ctx.planKind,
+      features: [...ctx.features],
+      quotas,
+      credits,
+      // v1.2 – R1: năm ra mắt
+      access_source: ctx.accessSource,
+      access_ends_at: ctx.accessEndsAt?.toISOString() ?? null,
+      launch_ends_at: ctx.launchEndsAt?.toISOString() ?? null,
+    };
   }
 
   @Get('me/credits')
@@ -98,13 +109,13 @@ export class BillingController {
     return this.plansSvc.list(q.program, q.region);
   }
 
-  /** Cổng thanh toán khả dụng (thiếu credential → không liệt kê) + cờ ff.billing.checkout (v1.1 – S7) */
+  /** Cổng thanh toán khả dụng (thiếu credential → không liệt kê) + cờ ff.billing.checkout (v1.1 – S7; v1.2 – R1: chưa có dòng DB → tắt ở production) */
   @Public()
   @Get('payments/providers')
   @ApiZod({ responses: { 200: paymentProvidersSchema } })
   async paymentProviders(@Req() req: FastifyRequest & { user?: AuthUser }) {
     return {
-      checkout_enabled: await this.flags.isEnabled(CHECKOUT_FLAG, { userId: req.user?.id ?? null }, true),
+      checkout_enabled: await this.flags.isEnabled(CHECKOUT_FLAG, { userId: req.user?.id ?? null }),
       providers: this.providers.listAvailable().map((p) => ({ code: p.code, methods: [...p.methods], sandbox: p.sandbox })),
     };
   }

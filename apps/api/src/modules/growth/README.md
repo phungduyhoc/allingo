@@ -33,6 +33,16 @@ Referral (`iam.referrals`), khuyến mãi, beta gate, onboarding khảo sát, th
 | `learning.badge_awarded` | `/badges` |
 | `learning.plan_adjust_ready` | `/{program}/plan?proposal={proposal_id}` |
 | `admin.invoice_failed` | `/admin/billing/dead-letters` |
+| `growth.calendar_disconnected` (Đợt 5) | `/settings/integrations` |
 
 Route web đã có / sẽ có: `/toeic/practice`, `/toeic/dashboard`; web S9–S10: `/toeic/today`, `/toeic/plan`, `/toeic/stats`, `/badges`,
 `/toeic/vocab`, `/toeic/errors`. Test `test/unit/s10-logic.test.ts` kiểm mọi URL mẫu thuộc danh sách này.
+
+## Google Calendar (Đợt 5 – ADR-0047)
+- `calendar/`: `CalendarIntegrationService` (OAuth code + state JWT gắn người dùng, token mã hoá AES-256-GCM trong `iam.user_integrations`
+  – growth sở hữu), `calendar-events.ts` (thuần: một sự kiện/ngày/chương trình, id xác định `allingo<program><yyyymmdd>`, chênh lệch
+  theo hash), `google-calendar.client.ts` (HTTP tối giản + giả lập trong process), `calendar.listener.ts` (outbox `plan.generated`,
+  `plan.adjusted`, `plan_task.completed` → đồng bộ trễ 30 giây).
+- Endpoint: `GET/POST/DELETE /integrations/google-calendar`, `POST …/authorize`, `POST …/sync`. Job `calendar.sync` (hàng notify,
+  `removeOnComplete`), `calendar.sync_all` hằng đêm (`CALENDAR_SYNC_HOUR_VN`). Dữ liệu lộ trình lấy qua `PlanService.calendarDays`
+  (API công khai của learning – Free chỉ tuần hiện tại). Purger `growth.calendar` (PersonalDataRegistry).

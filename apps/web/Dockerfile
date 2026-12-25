@@ -54,9 +54,23 @@ RUN --mount=type=cache,id=allingo-pnpm-store,target=/pnpm/store \
 
 # ---------- build ------------------------------------------------------------
 FROM deps AS build
+# Mọi NEXT_PUBLIC_* mà apps/web/src/env.ts, i18n/routing.ts, features/legal đọc (Next inline lúc build – thiếu ARG = luôn
+# rơi về mặc định dev). Trống = mặc định trong mã (ẩn Google/Sentry/link cộng đồng, bật cả 5 ngôn ngữ).
 ARG NEXT_PUBLIC_API_URL=http://localhost:4000/v1
 ARG NEXT_PUBLIC_APP_URL=http://localhost:3000
 ARG NEXT_PUBLIC_DEFAULT_LOCALE=vi
+# Ngôn ngữ giao diện bật ở môi trường thật (vd `vi,en`); trống → cả 5 (ADR-0048)
+ARG NEXT_PUBLIC_UI_LOCALES=
+ARG NEXT_PUBLIC_GOOGLE_CLIENT_ID=
+ARG NEXT_PUBLIC_SENTRY_DSN=
+ARG NEXT_PUBLIC_SENTRY_ENVIRONMENT=
+ARG NEXT_PUBLIC_SENTRY_RELEASE=
+ARG NEXT_PUBLIC_SENTRY_SAMPLE_RATE=
+ARG NEXT_PUBLIC_SENTRY_VITALS_SAMPLE_RATE=
+ARG NEXT_PUBLIC_GIT_SHA=
+ARG NEXT_PUBLIC_COMMUNITY_ZALO_URL=
+ARG NEXT_PUBLIC_COMMUNITY_DISCORD_URL=
+ARG NEXT_PUBLIC_POLICY_VERSION=
 ARG NEXT_PUBLIC_POSTHOG_KEY=
 ARG NEXT_PUBLIC_TURNSTILE_SITE_KEY=
 ARG SW_BUILD_ID=
@@ -77,7 +91,10 @@ COPY packages/ui packages/ui
 COPY packages/api-client packages/api-client
 COPY apps/web apps/web
 # Thứ tự topo: schemas/scoring/i18n/api-client (tsup) → web (prebuild sw → next build, Turbopack)
-RUN pnpm --filter "@allingo/web..." run build \
+# ARG có trong env của RUN kể cả khi rỗng → bỏ các NEXT_PUBLIC_* rỗng để mã dùng giá trị mặc định của nó (`??` coi '' là có giá
+# trị – vd NEXT_PUBLIC_POLICY_VERSION rỗng sẽ in phiên bản điều khoản rỗng)
+RUN for v in $(env | sed -n 's/^\(NEXT_PUBLIC_[A-Z0-9_]*\)=$/\1/p'); do unset "$v"; done; \
+    pnpm --filter "@allingo/web..." run build \
     && test -f apps/web/.next/standalone/apps/web/server.js
 
 # ---------- runtime ----------------------------------------------------------

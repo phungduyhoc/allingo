@@ -68,10 +68,17 @@ export class ConsentsService {
     return toDto(row);
   }
 
-  /** Đã đồng ý (chưa thu hồi) loại này? */
-  async has(userId: string, type: ConsentType, db: DbOrTx = this.dbs.db): Promise<boolean> {
-    const [row] = await db.select({ id: iamConsents.id }).from(iamConsents).where(and(eq(iamConsents.userId, userId), eq(iamConsents.type, type), isNull(iamConsents.revokedAt))).limit(1);
+  /** Đã đồng ý (chưa thu hồi) loại này? `version` → chỉ tính bản đồng ý của đúng phiên bản văn bản (Đợt 1 – giọng nói) */
+  async has(userId: string, type: ConsentType, db: DbOrTx = this.dbs.db, version?: string): Promise<boolean> {
+    const conds = [eq(iamConsents.userId, userId), eq(iamConsents.type, type), isNull(iamConsents.revokedAt)];
+    if (version) conds.push(eq(iamConsents.version, version));
+    const [row] = await db.select({ id: iamConsents.id }).from(iamConsents).where(and(...conds)).limit(1);
     return !!row;
+  }
+
+  /** Phiên bản hiện hành của văn bản đồng ý xử lý giọng nói (VOICE_CONSENT_VERSION) */
+  get voiceConsentVersion(): string {
+    return this.env.VOICE_CONSENT_VERSION;
   }
 }
 

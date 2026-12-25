@@ -1,0 +1,16 @@
+node_modules/
+.expo/
+.expo-export/
+dist/
+# expo prebuild (dự án native sinh tự động – không commit)
+android/
+ios/
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+# v1.2 – R4: khoá dịch vụ Google Play (eas submit), google-services.json – không commit (docs/runbooks/mobile-release.md)
+.secrets/
+google-services.json
+GoogleService-Info.plist

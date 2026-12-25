@@ -4,14 +4,14 @@ import * as React from 'react';
 import { Bot, Check, ListChecks, Lock, Quote, RotateCcw, Sparkles, TriangleAlert, X } from 'lucide-react';
 import { useFormatter, useTranslations } from 'next-intl';
 import { Alert, AlertDescription, Badge, Button, buttonVariants, Card, CardContent, CardDescription, CardHeader, CardTitle, cn, Skeleton } from '@allingo/ui';
-import { Link } from '@/i18n/navigation';
 import { useFlag } from '@/features/flags/flags-provider';
+import { UpgradeCta, useLaunchAccess } from '@/features/billing/launch';
 import { aiErrorToApiError, streamPreview } from '@/lib/ai-stream';
 import { getErrorCode } from '@/lib/errors';
 import { needsUpgrade } from '@/lib/quota';
 import type { AttemptAiDiagnosis } from '@/lib/types';
 import { useSectionLabel } from '@/features/attempt/section-label';
-import { CreditsNotice, QuotaExceededNotice, UPGRADE_HREF, useQuota } from '@/features/quota/quota-ui';
+import { CreditsNotice, QuotaExceededNotice, useQuota } from '@/features/quota/quota-ui';
 import { checkAnswerIndex } from './diagnosis';
 import { DIAGNOSIS_PREVIEW_FIELDS, useAiDiagnosis } from './use-ai-diagnosis';
 
@@ -165,18 +165,19 @@ export function AiDiagnosisCard({ attemptId }: { attemptId: string }) {
 function LockedBody() {
   const t = useTranslations('result');
   const tq = useTranslations('quota');
+  const tl = useTranslations('launch');
+  // v1.2 – R1: năm ra mắt – thẻ khoá chỉ còn với khách → mời đăng ký miễn phí (không nhắc "gói Pro")
+  const launch = useLaunchAccess();
   return (
     <div className="flex flex-col gap-3 rounded-lg bg-muted/60 p-4 sm:flex-row sm:items-center sm:justify-between" data-testid="ai-diagnosis-locked">
       <div className="flex items-start gap-3">
         <Lock className="mt-0.5 size-5 shrink-0 text-muted-foreground" aria-hidden />
         <div className="space-y-1">
-          <p className="font-semibold">{t('aiDiagnosisLockedTitle')}</p>
-          <p className="text-sm text-muted-foreground">{t('aiDiagnosisLockedDesc')}</p>
+          <p className="font-semibold">{launch.active ? tl('lockedTitle') : t('aiDiagnosisLockedTitle')}</p>
+          <p className="text-sm text-muted-foreground">{launch.active ? tl('lockedDesc') : t('aiDiagnosisLockedDesc')}</p>
         </div>
       </div>
-      <Link href={UPGRADE_HREF} className={cn(buttonVariants({ variant: 'gold', size: 'sm' }), 'shrink-0')} data-testid="upgrade-cta">
-        {tq('upgradeCta')}
-      </Link>
+      <UpgradeCta className={cn(buttonVariants({ variant: 'gold', size: 'sm' }), 'shrink-0')}>{tq('upgradeCta')}</UpgradeCta>
     </div>
   );
 }

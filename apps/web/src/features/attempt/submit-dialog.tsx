@@ -12,6 +12,7 @@ export function SubmitDialog({
   submitting,
   error,
   forced = false,
+  labels,
 }: {
   open: boolean;
   onOpenChange: (o: boolean) => void;
@@ -21,6 +22,8 @@ export function SubmitDialog({
   error: unknown;
   /** Hết giờ: không cho huỷ, chỉ hiển thị trạng thái nộp */
   forced?: boolean;
+  /** Đợt 2: nội dung thay cho "Nộp bài" khi chỉ kết thúc một phần của đề 4 kỹ năng */
+  labels?: { title: string; desc: string; confirm: string; working: string; timeUpDesc: string };
 }) {
   const t = useTranslations('attempt');
   const tc = useTranslations('common');
@@ -29,8 +32,8 @@ export function SubmitDialog({
     <Dialog open={open} onOpenChange={onOpenChange} dismissible={!forced && !submitting}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>{forced ? t('timeUpTitle') : t('submitDialogTitle')}</DialogTitle>
-          <DialogDescription>{forced ? t('timeUpDesc') : t('submitDialogDesc', { count: unanswered })}</DialogDescription>
+          <DialogTitle>{forced ? t('timeUpTitle') : (labels?.title ?? t('submitDialogTitle'))}</DialogTitle>
+          <DialogDescription>{forced ? (labels?.timeUpDesc ?? t('timeUpDesc')) : (labels?.desc ?? t('submitDialogDesc', { count: unanswered }))}</DialogDescription>
         </DialogHeader>
         {error ? (
           <Alert variant="destructive">
@@ -44,7 +47,7 @@ export function SubmitDialog({
             </Button>
           ) : null}
           <Button variant="navy" onClick={onConfirm} disabled={submitting} data-testid="confirm-submit">
-            {submitting ? t('submitting') : error ? tc('retry') : t('submitConfirm')}
+            {submitting ? (labels?.working ?? t('submitting')) : error ? tc('retry') : (labels?.confirm ?? t('submitConfirm'))}
           </Button>
         </DialogFooter>
       </DialogContent>

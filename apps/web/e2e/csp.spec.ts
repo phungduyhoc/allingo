@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { openCheckout, payAtMockGateway, registerNewUser, submitCheckout } from './billing-helpers';
 import { answerCurrent, freshGuestStorage, REAL, startAsGuest, startTestSet } from './helpers';
+import { withLaunchYearOff } from './launch-helpers';
 
 /**
  * S11 – CSP nghiêm có nonce (src/proxy.ts, lib/security/csp.ts): header CSP mỗi request một nonce, mọi <script> mang nonce, không
@@ -126,15 +127,21 @@ test('Listening Exam: phát audio (media-src) không vi phạm CSP', async ({ pa
 test('checkout (cổng mock) → kết quả paid: không vi phạm CSP', async ({ page, isMobile }) => {
   test.skip(isMobile, 'Một lần trên desktop');
   test.setTimeout(120_000);
-  const w = await watch(page);
-  await registerNewUser(page, 'csp');
-  await openCheckout(page, 'toeic_pro_monthly');
-  await expectClean(page, w, 'checkout');
-  await submitCheckout(page);
-  // API thật: cổng giả là trang của API (CSP riêng của API) – chỉ kiểm trang web
-  await payAtMockGateway(page, 'paid');
-  await expect(page.getByTestId('checkout-result')).toHaveAttribute('data-status', 'paid', { timeout: 20_000 });
-  await expectClean(page, w, 'checkout result');
+  // v1.2 – R1: luồng mua gói chỉ có khi năm ra mắt tắt (năm ra mắt: /pricing, /checkout là thông báo miễn phí – launch.spec)
+  const restore = await withLaunchYearOff(page.context());
+  try {
+    const w = await watch(page);
+    await registerNewUser(page, 'csp');
+    await openCheckout(page, 'toeic_pro_monthly');
+    await expectClean(page, w, 'checkout');
+    await submitCheckout(page);
+    // API thật: cổng giả là trang của API (CSP riêng của API) – chỉ kiểm trang web
+    await payAtMockGateway(page, 'paid');
+    await expect(page.getByTestId('checkout-result')).toHaveAttribute('data-status', 'paid', { timeout: 20_000 });
+    await expectClean(page, w, 'checkout result');
+  } finally {
+    await restore();
+  }
 });
 
 test('blog (CMS): danh sách + bài viết (ảnh CMS, JSON-LD) không vi phạm CSP', async ({ page }) => {

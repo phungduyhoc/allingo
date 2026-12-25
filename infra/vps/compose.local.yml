@@ -1,0 +1,38 @@
+# CHỈ cho dry run cục bộ (DOMAIN=localtest.me → 127.0.0.1, CADDY_TLS=internal): thêm Mailpit thay Gmail và cho các container
+# Node tin CA nội bộ của Caddy (chứng chỉ app./api./s3. tự ký – deploy.sh chép root CA ra state/caddy-root.crt khi
+# CADDY_TLS=internal). Bật bằng COMPOSE_EXTRA_FILES=compose.local.yml trong env/compose.env. KHÔNG dùng trên VPS thật.
+x-trust-caddy-ca: &trust-caddy-ca
+  NODE_EXTRA_CA_CERTS: /etc/ssl/caddy-root.crt
+
+x-caddy-ca-volume: &caddy-ca-volume ./state/caddy-root.crt:/etc/ssl/caddy-root.crt:ro
+
+services:
+  api:
+    environment: *trust-caddy-ca
+    volumes: [*caddy-ca-volume]
+  worker:
+    environment: *trust-caddy-ca
+    volumes: [*caddy-ca-volume]
+  web:
+    environment: *trust-caddy-ca
+    volumes: [*caddy-ca-volume]
+  cms:
+    environment: *trust-caddy-ca
+    volumes: [*caddy-ca-volume]
+  opscheck:
+    environment: *trust-caddy-ca
+    volumes: [*caddy-ca-volume]
+  seedmedia:
+    environment: *trust-caddy-ca
+    volumes: [*caddy-ca-volume]
+  tools:
+    environment: *trust-caddy-ca
+    volumes: [*caddy-ca-volume]
+
+  mailpit:
+    image: axllent/mailpit:v1.27.0
+    restart: unless-stopped
+    ports:
+      - '127.0.0.1:18025:8025'
+      - '127.0.0.1:11025:1025'
+    networks: [edge]

@@ -1,5 +1,6 @@
 'use client';
 
+import dynamic from 'next/dynamic';
 import { ArrowRight, BarChart3 } from 'lucide-react';
 import { useFormatter, useTranslations } from 'next-intl';
 import { Badge, buttonVariants, Card, CardContent, Progress } from '@allingo/ui';
@@ -10,17 +11,35 @@ import { CardSkeleton, EmptyState, ErrorState } from '@/components/states';
 import { Deferred } from '@/components/deferred';
 import { PageHeader } from '@/components/page-header';
 import { TestSetCard } from '@/features/test-sets/test-set-card';
-import { StartAttemptDialog } from '@/features/test-sets/start-attempt-dialog';
 import { useStartTestSet } from '@/features/test-sets/use-start-test-set';
 import { QuotaLeft, ResetHint } from '@/features/quota/quota-ui';
+import { LaunchBanner } from '@/features/billing/launch';
 import { quotaOf } from '@/lib/quota';
 import { DashboardTutorCard } from '@/features/tutor/tutor-entry';
 import { TodayCard } from '@/features/plan/today-card';
-import { SurveyPrompts } from '@/features/surveys/survey-prompts';
-import { AccuracyCard, CommunityCard, ErrorsToReviewCard, ForecastCard, KpiGrid, ScoreCard, VocabDueCard, WeekSummaryCard } from '@/features/stats/stats-cards';
+import {
+  AccuracyCard,
+  CommunityCard,
+  ErrorsToReviewCard,
+  ForecastCard,
+  KpiGrid,
+  ScoreCard,
+  SwScoresCard,
+  VocabDueCard,
+  WeekSummaryCard,
+} from '@/features/stats/stats-cards';
 import { useProgram, useProgramHref } from '@/features/program/program-context';
 
 const SHOWN_QUOTAS = ['mini_test', 'part_drill', 'ai_explain', 'full_test'] as const;
+
+/** Đợt 6 (T9): khảo sát (dựng khi rảnh) và hộp thoại bắt đầu đề (chỉ khi bấm) không cần trong JS tải lần đầu của dashboard */
+const SurveyPrompts = dynamic(() => import('@/features/surveys/survey-prompts').then((m) => m.SurveyPrompts), {
+  ssr: false,
+});
+const StartAttemptDialog = dynamic(
+  () => import('@/features/test-sets/start-attempt-dialog').then((m) => m.StartAttemptDialog),
+  { ssr: false },
+);
 
 /**
  * Dashboard (S10) – S11 (hiệu năng mobile): mỗi khối tự đăng ký query của mình (kết quả về chỉ dựng lại khối đó, không cả
@@ -38,7 +57,11 @@ export function DashboardPage() {
         description={<Greeting />}
         actions={
           <>
-            <Link href={href('stats')} className={buttonVariants({ variant: 'ghost' })} data-testid="dashboard-stats-link">
+            <Link
+              href={href('stats')}
+              className={buttonVariants({ variant: 'ghost' })}
+              data-testid="dashboard-stats-link"
+            >
               <BarChart3 aria-hidden />
               {t('statsLink')}
             </Link>
@@ -49,6 +72,9 @@ export function DashboardPage() {
           </>
         }
       />
+
+      {/* v1.2 – R1 (ADR-0055): "Năm ra mắt – miễn phí đến <ngày>", ẩn được (nhớ theo người dùng trên thiết bị) */}
+      <LaunchBanner />
 
       {/* S12: NPS ngày 7/14 + nhắc khảo sát beta (trong luồng trang, dựng khi rảnh; không hiện khi Exam Mode) */}
       <Deferred fallback={null}>
@@ -162,7 +188,8 @@ function ChartsSection() {
   if (!stats.data) return null;
   return (
     <>
-      <ScoreCard stats={stats.data} />
+      <ScoreCard stats={stats.data} program={program} />
+      <SwScoresCard stats={stats.data} />
       <AccuracyCard stats={stats.data} />
     </>
   );
@@ -205,21 +232,34 @@ function QuotaSection() {
               .map((q) => {
                 const pct = q.limit && q.remaining !== null ? (q.remaining / q.limit) * 100 : 100;
                 return (
-                  <div key={`${q.feature}-${q.period}`} className="space-y-1.5" data-testid={`quota-${q.feature}`} data-remaining={q.remaining ?? ''}>
+                  <div
+                    key={`${q.feature}-${q.period}`}
+                    className="space-y-1.5"
+                    data-testid={`quota-${q.feature}`}
+                    data-remaining={q.remaining ?? ''}
+                  >
                     <div className="flex items-center justify-between text-sm">
                       <span className="font-medium">{t(`quotaFeature.${q.feature}`)}</span>
                       <span className="tabular text-muted-foreground">
-                        {q.remaining === null ? t('quotaUnlimited') : t('quotaRemaining', { remaining: q.remaining, limit: q.limit ?? 0 })}
+                        {q.remaining === null
+                          ? t('quotaUnlimited')
+                          : t('quotaRemaining', { remaining: q.remaining, limit: q.limit ?? 0 })}
                       </span>
                     </div>
                     <Progress value={pct} tone={pct < 34 ? 'gold' : 'primary'} label={t(`quotaFeature.${q.feature}`)} />
-                    {q.remaining !== null ? <ResetHint iso={q.resetAt} className="block text-xs text-muted-foreground" /> : null}
+                    {q.remaining !== null ? (
+                      <ResetHint iso={q.resetAt} className="block text-xs text-muted-foreground" />
+                    ) : null}
                   </div>
                 );
               })}
             <div className="flex items-center justify-between border-t border-border pt-3 text-sm">
               <span className="text-muted-foreground">{t('quotaCredits', { count: ent.data.credits })}</span>
-              {ent.data.is_pro ? <Badge variant="gold">{tc('pro')}</Badge> : <Badge variant="outline">{tc('free')}</Badge>}
+              {ent.data.is_pro ? (
+                <Badge variant="gold">{tc('pro')}</Badge>
+              ) : (
+                <Badge variant="outline">{tc('free')}</Badge>
+              )}
             </div>
           </CardContent>
         </Card>
@@ -246,19 +286,32 @@ function HistorySection() {
       ) : attempts.data.data.length === 0 ? (
         <EmptyState title={t('historyEmpty')} />
       ) : (
-        <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card" data-testid="attempt-history">
+        <ul
+          className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card"
+          data-testid="attempt-history"
+        >
           {attempts.data.data.slice(0, 6).map((a) => {
             const inProgress = a.status === 'in_progress';
             return (
               <li key={a.id} className="flex items-center justify-between gap-3 px-4 py-3">
                 <div className="min-w-0">
-                  <p className="truncate text-sm font-medium">{a.test_set_title ? L(a.test_set_title) : a.id.slice(0, 8)}</p>
+                  <p className="truncate text-sm font-medium">
+                    {a.test_set_title ? L(a.test_set_title) : a.id.slice(0, 8)}
+                  </p>
                   <p className="text-xs text-muted-foreground">
-                    {t(`mode.${a.mode}`)} · {fmt.dateTime(new Date(a.submitted_at ?? a.started_at), { dateStyle: 'medium' })}
-                    {inProgress ? ` · ${t('historyInProgress')}` : a.scaled_score !== null ? ` · ${t('historyScore', { score: a.scaled_score })}` : ''}
+                    {t(`mode.${a.mode}`)} ·{' '}
+                    {fmt.dateTime(new Date(a.submitted_at ?? a.started_at), { dateStyle: 'medium' })}
+                    {inProgress
+                      ? ` · ${t('historyInProgress')}`
+                      : a.scaled_score !== null
+                        ? ` · ${t('historyScore', { score: a.scaled_score })}`
+                        : ''}
                   </p>
                 </div>
-                <Link href={inProgress ? `/attempts/${a.id}` : `/attempts/${a.id}/result`} className={buttonVariants({ variant: inProgress ? 'gold' : 'ghost', size: 'sm' })}>
+                <Link
+                  href={inProgress ? `/attempts/${a.id}` : `/attempts/${a.id}/result`}
+                  className={buttonVariants({ variant: inProgress ? 'gold' : 'ghost', size: 'sm' })}
+                >
                   {inProgress ? t('historyContinue') : t('historyViewResult')}
                 </Link>
               </li>

@@ -7,5 +7,6 @@ export * from './spelling.js';
 export * from './marks.js';
 export * from './describe.js';
 export * from './public.js';
+export * from './ruby.js';
 export * from './fixtures.js';
 export * from './fixtures-rl.js';

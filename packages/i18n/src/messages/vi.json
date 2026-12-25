@@ -78,7 +78,9 @@
     "admin": "Quản trị",
     "security": "Bảo mật",
     "feedback": "Góp ý",
-    "contentAdmin": "Quản trị nội dung"
+    "contentAdmin": "Quản trị nội dung",
+    "org": "Tổ chức",
+    "download": "Tải ứng dụng"
   },
   "landing": {
     "heroTitle": "Ngoại ngữ cho tất cả",
@@ -100,9 +102,9 @@
     "programsSubtitle": "Bắt đầu với TOEIC. IELTS, JLPT và HSK sẽ mở trong các đợt tiếp theo.",
     "programDesc": {
       "toeic": "Listening & Reading 7 Part, đề mini và đề đầy đủ 200 câu.",
-      "ielts": "Academic & General, 4 kỹ năng, chấm Writing và Speaking theo band.",
-      "jlpt": "N5–N1: từ vựng, ngữ pháp, đọc hiểu, nghe hiểu.",
-      "hsk": "HSK 1–6: nghe, đọc, viết, luyện viết chữ Hán."
+      "ielts": "IELTS Academic đủ 4 kỹ năng, AI chấm Writing và Speaking theo band.",
+      "jlpt": "JLPT N3: từ vựng, ngữ pháp, đọc hiểu, nghe hiểu; luyện nói tiếng Nhật.",
+      "hsk": "HSK 3 nghe – đọc – viết, HSKK Sơ cấp và Trung cấp, shadowing có pinyin."
     },
     "benefitsTitle": "AI làm việc của một gia sư, không phải của một cuốn sách",
     "benefits": {
@@ -130,7 +132,9 @@
     "jlpt": "JLPT",
     "hsk": "HSK",
     "active": "Đang mở",
-    "comingSoon": "Sắp ra mắt"
+    "comingSoon": "Sắp ra mắt",
+    "preview": "Nội dung đang hoàn thiện",
+    "previewHint": "Chương trình đã mở cho mọi người; đề và bài học đang được bổ sung thêm."
   },
   "auth": {
     "loginTitle": "Đăng nhập",
@@ -277,7 +281,13 @@
     "dialogStart": "Vào làm bài",
     "starting": "Đang mở đề…",
     "quotaExceeded": "Bạn đã dùng hết hạn mức đề hôm nay.",
-    "quotaCta": "Nâng cấp Pro"
+    "quotaCta": "Nâng cấp Pro",
+    "modeExamSwDesc": "Làm như phòng thi: mỗi câu có thời gian chuẩn bị/trả lời riêng, không quay lại. Mỗi câu được AI chấm sau khi nộp (tốn credit theo câu).",
+    "levels": {
+      "hskk_beginner": "HSKK Sơ cấp",
+      "hskk_intermediate": "HSKK Trung cấp"
+    },
+    "scoreOutOf": "{score}/{max}"
   },
   "attempt": {
     "examTitle": "Thi thử",
@@ -449,7 +459,31 @@
     "ieltsNowPart": "Đang phát {part} · câu {from}–{to}",
     "ieltsPrereadTime": "{seconds, plural, other {Audio bắt đầu sau # giây}}",
     "ieltsReviewTime": "Thời gian xem lại còn: {time}",
-    "ieltsPrereadBadge": "Đọc trước câu hỏi"
+    "ieltsPrereadBadge": "Đọc trước câu hỏi",
+    "ordering": {
+      "answer": "Câu của bạn",
+      "empty": "Bấm các từ bên dưới theo đúng thứ tự.",
+      "pool": "Từ cho sẵn",
+      "add": "Thêm “{word}”",
+      "remove": "Bỏ “{word}” (vị trí {position})",
+      "reset": "Làm lại",
+      "preview": "Câu:",
+      "correct": "Câu đúng:"
+    },
+    "dictation": {
+      "label": "Chép lại nội dung bạn nghe",
+      "hint": "Viết đúng chính tả; dấu câu không tính điểm.",
+      "hintCjk": "Gõ bằng bộ gõ tiếng Nhật/Trung; chấm theo từng chữ, dấu câu không tính điểm.",
+      "correct": "Đáp án:"
+    },
+    "handwriting": {
+      "labelZh": "Gõ chữ Hán (bộ gõ tiếng Trung)",
+      "labelJa": "Gõ chữ Kanji (bộ gõ tiếng Nhật)",
+      "hint": "Viết bằng bộ gõ – chưa hỗ trợ viết tay trên màn hình.",
+      "correct": "Chữ đúng:"
+    },
+    "rubyFurigana": "Furigana",
+    "rubyPinyin": "Pinyin"
   },
   "result": {
     "title": "Kết quả",
@@ -574,6 +608,25 @@
       "overall": "Band tổng (overall): {band}",
       "overallPartial": "Band tổng chỉ được tính khi làm đủ 4 kỹ năng (Listening, Reading, Writing, Speaking).",
       "note": "Band là ước tính của Allingo theo số câu đúng, không phải kết quả IELTS chính thức."
+    },
+    "points": {
+      "title": "Điểm ước tính {level}",
+      "passed": "Đạt (ước tính)",
+      "failed": "Chưa đạt (ước tính)",
+      "passMark": "Điểm đỗ: {pass} – đồng thời mọi phần phải đạt điểm sàn.",
+      "partial": "Đề chưa đủ các phần tính điểm nên chưa có tổng và kết quả đỗ/trượt.",
+      "rawOf": "{correct}/{total} câu",
+      "minPass": "Điểm sàn {min}",
+      "belowMin": "Dưới điểm sàn {min} – kỳ thi thật sẽ không đỗ dù tổng đủ điểm",
+      "sections": {
+        "language_knowledge": "Kiến thức ngôn ngữ (từ vựng · ngữ pháp)",
+        "language_reading": "Kiến thức ngôn ngữ + Đọc hiểu",
+        "reading": "Đọc hiểu",
+        "listening": "Nghe hiểu",
+        "writing": "Viết"
+      },
+      "noteJlpt": "Điểm quy đổi tuyến tính theo số câu đúng – JLPT thật dùng phương pháp cân bằng độ khó nên điểm thật có thể lệch.",
+      "noteHsk": "Mỗi phần quy về thang 100 theo số câu đúng – điểm ước tính, không phải kết quả chính thức."
     }
   },
   "review": {
@@ -623,6 +676,7 @@
     "wrongNavIdle": "{total, plural, =0 {Không có câu sai} =1 {1 câu sai} other {# câu sai}}",
     "itemsCount": "{count, plural, =0 {Không có câu} =1 {1 câu} other {# câu}}",
     "transcriptTitle": "Transcript",
+    "furigana": "Furigana",
     "speaker": {
       "man": "Nam",
       "woman": "Nữ",
@@ -648,7 +702,8 @@
     "feedbackNoteSubmit": "Gửi ghi chú",
     "feedbackNoteSaved": "Đã gửi ghi chú. Cảm ơn bạn!",
     "feedbackGroup": "Đánh giá giải thích",
-    "seekTo": "{time} – phát từ đây"
+    "seekTo": "{time} – phát từ đây",
+    "authorExplanation": "Giải thích của tác giả"
   },
   "settings": {
     "title": "Cài đặt",
@@ -686,7 +741,14 @@
     "securityDesc": "Xác minh hai lớp cho tài khoản quản trị, liên hệ đội hỗ trợ.",
     "securityLink": "Bảo mật tài khoản",
     "supportLink": "Trung tâm hỗ trợ",
-    "adminOpsLink": "Quản trị vận hành"
+    "adminOpsLink": "Quản trị vận hành",
+    "orgLink": "Trường & trung tâm",
+    "integrationsTitle": "Tích hợp",
+    "integrationsDesc": "Đồng bộ lịch học với Google Calendar.",
+    "integrationsLink": "Quản lý tích hợp",
+    "appsTitle": "Ứng dụng Allingo",
+    "appsDesc": "Cài Allingo trên máy tính, điện thoại Android hoặc iPhone/iPad – cùng tài khoản, cùng tiến độ học.",
+    "appsLink": "Tải ứng dụng"
   },
   "errors": {
     "title": "Có lỗi xảy ra",
@@ -702,6 +764,7 @@
       "rate_limited": "Bạn thao tác quá nhanh. Thử lại sau ít phút.",
       "exam_mode_locked": "Tính năng này bị khoá khi đang thi.",
       "feature_disabled": "Tính năng tạm thời chưa bật.",
+      "otp_delivery_failed": "Chưa gửi được mã qua kênh này. Vui lòng thử lại sau ít phút hoặc chọn cách nhận mã khác.",
       "internal": "Lỗi hệ thống. Thử lại sau.",
       "network": "Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.",
       "ai_failed": "AI chưa tạo được kết quả. Lượt dùng đã được hoàn lại – thử lại nhé.",
@@ -727,7 +790,8 @@
       "ready": "Bạn có thể thử lại."
     },
     "betaCta": "Nhập mã mời",
-    "mfaCta": "Bật xác minh hai lớp"
+    "mfaCta": "Bật xác minh hai lớp",
+    "consent_required": "Cần bạn đồng ý xử lý dữ liệu giọng nói trước khi ghi âm."
   },
   "offline": {
     "title": "Bạn đang ngoại tuyến",
@@ -776,7 +840,12 @@
     "writing_q8": "Writing Q8 · Viết luận",
     "vocab": "Từ vựng",
     "grammar": "Ngữ pháp",
-    "writing": "Viết"
+    "writing": "Viết",
+    "speaking": "Luyện nói (không có trong đề JLPT)",
+    "hskk_repeat": "Nghe nhắc lại · 听后重复",
+    "hskk_listen_answer": "Nghe trả lời · 听后回答",
+    "hskk_answer_question": "Trả lời câu hỏi · 回答问题",
+    "hskk_describe_picture": "Nhìn tranh nói · 看图说话"
   },
   "questionTypes": {
     "mcq_single": "Trắc nghiệm một đáp án",
@@ -815,14 +884,17 @@
       "Bạn chịu trách nhiệm bảo mật tài khoản và không chia sẻ tài khoản trả phí cho người khác.",
       "Kết quả và điểm ước tính chỉ mang tính tham khảo, không thay thế chứng chỉ chính thức.",
       "Nội dung do AI tạo có thể sai sót; hãy kiểm tra lại với giáo viên khi cần.",
-      "Gói trả phí, hoàn tiền và credit AI tuân theo chính sách giá công bố tại thời điểm mua."
+      "Gói trả phí, hoàn tiền và credit AI tuân theo chính sách giá công bố tại thời điểm mua.",
+      "Năm ra mắt: mọi tính năng của Allingo được miễn phí cho tài khoản đã đăng ký đến ngày kết thúc công bố trên trang Bảng giá. Allingo sẽ công bố các gói trả phí và giá ít nhất 30 ngày trước khi áp dụng. Trong năm ra mắt, Allingo không thu thông tin thanh toán và không tự động trừ tiền; dữ liệu học tập của bạn được giữ nguyên khi các gói trả phí bắt đầu."
     ],
     "privacyTitle": "Chính sách quyền riêng tư",
     "privacyBody": [
-      "Chúng tôi thu thập email/số điện thoại, tiến độ học, bài làm, ghi âm (khi bạn đồng ý xử lý giọng nói) để cung cấp dịch vụ.",
+      "Chúng tôi thu thập email/số điện thoại, tên hiển thị, tiến độ học, bài làm, bài viết và ghi âm (khi bạn đồng ý xử lý giọng nói) để cung cấp dịch vụ trên web và ứng dụng Allingo (iOS, Android).",
+      "Ứng dụng di động lưu mã đăng nhập trong kho bảo mật của máy (Keychain/Keystore). Khi bạn bật thông báo, chúng tôi lưu mã thông báo đẩy (push token) của thiết bị kèm nền tảng, phiên bản ứng dụng và ngôn ngữ để gửi nhắc học và kết quả chấm; đăng xuất hoặc xoá tài khoản sẽ xoá mã này.",
+      "Ghi âm được gửi tới Microsoft Azure AI Speech để chấm phát âm và chép lời; bài viết, câu trả lời và bản chép lời được gửi tới nhà cung cấp mô hình AI (Google, Anthropic, OpenAI) để chấm điểm và giải thích. Nội dung gửi đi không kèm họ tên, email, số điện thoại hay mã người dùng.",
       "Bài viết và ghi âm được lưu trong kho riêng, chỉ truy cập qua đường dẫn ký có thời hạn, tự xoá sau 90 ngày (Free) hoặc 365 ngày (Pro).",
-      "Nội dung gửi tới mô hình AI không kèm họ tên, email hay số điện thoại.",
-      "Bạn có thể tải xuống hoặc yêu cầu xoá tài khoản trong Cài đặt; việc xoá hoàn tất trong 72 giờ, hồ sơ thanh toán được giữ ở dạng ẩn danh theo quy định.",
+      "Số liệu sử dụng được ghi ở máy chủ với mã người dùng đã băm một chiều, không kèm email hay số điện thoại; cookie phân tích trên web chỉ bật khi bạn đồng ý. Ứng dụng không dùng mã quảng cáo và không theo dõi bạn trên ứng dụng hay website của bên khác.",
+      "Bạn có thể yêu cầu xoá tài khoản trong Cài đặt (web), mục Tài khoản (ứng dụng) hoặc theo hướng dẫn ở trang \"Xoá tài khoản và dữ liệu\". Bạn bị đăng xuất khỏi mọi thiết bị ngay; việc xoá hoàn tất trong 72 giờ; hồ sơ thanh toán được giữ ở dạng ẩn danh theo quy định.",
       "Chúng tôi tuân thủ Nghị định 13/2023/NĐ-CP về bảo vệ dữ liệu cá nhân."
     ],
     "draftPending": "Bản nháp chờ luật sư duyệt",
@@ -833,20 +905,23 @@
     "otherDocs": "Văn bản khác",
     "refundTitle": "Chính sách hoàn tiền",
     "refundBody": [
+      "Trong năm ra mắt, Allingo không bán gói và không phát sinh giao dịch thanh toán nào, vì vậy không có khoản tiền cần hoàn. Các quy định dưới đây áp dụng khi các gói trả phí được mở bán.",
       "Gói Pro theo tháng/năm có thể huỷ gia hạn bất cứ lúc nào trong Tài khoản → Thanh toán; bạn vẫn dùng Pro tới hết kỳ đã trả.",
       "Yêu cầu hoàn tiền trong 7 ngày kể từ lần thanh toán đầu tiên nếu bạn chưa dùng quá 20 % hạn mức AI của kỳ – gửi yêu cầu qua trang Hỗ trợ.",
-      "Credit AI đã dùng không được hoàn; credit khuyến mãi/beta không quy đổi thành tiền.",
+      "Credit AI đã dùng không được hoàn; credit khuyến mãi/năm ra mắt không quy đổi thành tiền.",
       "Khi hoàn tiền, hoá đơn điện tử được điều chỉnh theo quy định và quyền Pro kết thúc ngay.",
       "Lỗi hệ thống làm mất lượt dùng sẽ được đội hỗ trợ cấp credit bù sau khi xác minh."
     ],
     "voiceTitle": "Đồng ý xử lý dữ liệu giọng nói",
     "voiceBody": [
-      "Tính năng luyện nói, shadowing và chấm phát âm (sắp ra mắt) cần ghi âm giọng nói của bạn.",
+      "Tính năng luyện nói, shadowing và chấm phát âm cần ghi âm giọng nói của bạn.",
       "Ghi âm được lưu trong kho riêng, chỉ truy cập qua đường dẫn ký có thời hạn và tự xoá sau 90 ngày (Free) hoặc 365 ngày (Pro).",
       "Giọng nói được gửi tới nhà cung cấp nhận dạng/chấm điểm phát âm chỉ để tạo kết quả cho bạn; không dùng để huấn luyện mô hình.",
       "Bạn có thể rút lại đồng ý bất cứ lúc nào trong Cài đặt; các ghi âm đã có sẽ bị xoá trong 72 giờ.",
       "Việc xử lý tuân theo Nghị định 13/2023/NĐ-CP về bảo vệ dữ liệu cá nhân (dữ liệu sinh trắc học là dữ liệu nhạy cảm)."
-    ]
+    ],
+    "inEffect": "Đang có hiệu lực",
+    "accountDeletionLink": "Xoá tài khoản và dữ liệu"
   },
   "practice": {
     "title": "Luyện theo Part",
@@ -867,7 +942,25 @@
     "timedPerQuestionHint": "Mỗi câu có giới hạn giây, hết giờ tự sang câu kế; đáp án hiện sau khi nộp. Listening phát một lần như thi thật.",
     "perQuestionLabel": "Giây mỗi câu",
     "perQuestionAuto": "Mặc định theo Part ({seconds} giây)",
-    "perQuestionSeconds": "{seconds} giây"
+    "perQuestionSeconds": "{seconds} giây",
+    "writingCard": {
+      "title": "Luyện Writing có AI chấm",
+      "desc": "IELTS Task 1/2 · TOEIC Writing – band theo tiêu chí, lỗi cụ thể, tự sửa câu"
+    },
+    "speakingCard": {
+      "title": "Luyện Speaking có AI chấm",
+      "desc": "Ghi âm theo đề thi · chấm phát âm từng từ · band theo tiêu chí",
+      "descPractice": "JLPT không thi nói – bài luyện tập: đọc to, tự giới thiệu, tình huống, nghe rồi kể lại · thang 0–5",
+      "descHskk": "HSKK Sơ cấp/Trung cấp: nghe nhắc lại, nghe trả lời, trả lời câu hỏi, nhìn tranh nói · chấm thanh điệu"
+    },
+    "shadowingCard": {
+      "title": "Shadowing – nói theo câu mẫu",
+      "desc": "Nghe → nói lặp → điểm phát âm theo từ và âm"
+    },
+    "dictationCard": {
+      "title": "Chép chính tả",
+      "desc": "Nghe từng câu Listening và gõ lại, so khớp từng từ"
+    }
   },
   "quota": {
     "feature": {
@@ -975,12 +1068,15 @@
       "dictionary_ai": "Tra từ & dịch câu bằng AI",
       "srs_new_cards": "Thẻ từ vựng SRS mới",
       "grade_writing": "Chấm Writing bằng AI",
+      "phrasing_fix": "Gợi ý sửa câu Writing (Upgrade your phrasing)",
       "grade_speaking": "Chấm Speaking bằng AI",
       "shadowing": "Shadowing & chấm phát âm",
+      "video_translate": "Dịch phụ đề video YouTube",
       "study_plan": "Lộ trình đến ngày thi",
       "plan_adjust": "Chỉnh lộ trình bằng câu lệnh",
       "streak_freeze": "Đóng băng chuỗi ngày học",
-      "notes": "Ghi chú"
+      "notes": "Ghi chú",
+      "voice_realtime": "Hội thoại giọng nói với AI (phút/tháng)"
     }
   },
   "examLock": {
@@ -1135,7 +1231,8 @@
     "later": "Để sau",
     "iosTitle": "Thêm Allingo vào màn hình chính",
     "iosDesc": "Trên Safari: nhấn nút Chia sẻ rồi chọn “Thêm vào MH chính”.",
-    "dismiss": "Đóng"
+    "dismiss": "Đóng",
+    "moreOptions": "Cách cài khác"
   },
   "push": {
     "study_reminder": {
@@ -1270,6 +1367,10 @@
         "referral_rewarded": {
           "title": "Thưởng giới thiệu +{credits} credit",
           "body": "{referrer, select, yes {Bạn bè của bạn {stage, select, upgraded {đã nâng cấp Pro} other {đã bắt đầu học}}.} other {Quà chào mừng từ lời giới thiệu.}}"
+        },
+        "calendar_disconnected": {
+          "title": "Google Calendar đã ngắt kết nối",
+          "body": "Kết nối lại trong Cài đặt → Tích hợp để tiếp tục đồng bộ lịch học."
         }
       },
       "learning": {
@@ -1316,6 +1417,24 @@
         "invite": {
           "title": "Mời tham gia beta kín",
           "body": "Mã mời Allingo của bạn đã sẵn sàng – nhập mã để nhận Pro dùng thử và credit AI."
+        }
+      },
+      "b2b": {
+        "org_invite": {
+          "title": "Lời mời tham gia {org}",
+          "body": "Bạn được mời làm {role, select, learner {học viên} teacher {giáo viên} other {quản trị}}{class, select, none {} other { lớp {class}}}. Bấm để xem và chấp nhận."
+        },
+        "assignment_new": {
+          "title": "Bài mới: {title}",
+          "body": "Lớp {class} vừa giao bài cho bạn."
+        },
+        "quote_sent": {
+          "title": "{renewal, select, yes {Báo giá gia hạn ghế} other {Báo giá ghế mới}} {number}",
+          "body": "Tổng {total} – mở để xem và chấp thuận."
+        },
+        "quote_paid": {
+          "title": "Đã nhận thanh toán {number}",
+          "body": "{seats} ghế có hiệu lực tới {date}."
         }
       }
     },
@@ -1693,7 +1812,9 @@
       "dead-letters": "Dead-letter",
       "reconciliations": "Đối soát",
       "promotions": "Khuyến mãi",
-      "jobs": "Job"
+      "jobs": "Job",
+      "plans": "Gói & giá",
+      "orgs": "Tổ chức"
     },
     "any": "Tất cả",
     "apply": "Lọc",
@@ -1879,7 +2000,54 @@
     "newUsersOnly": "Chỉ người dùng mới",
     "standalone": "Đổi trực tiếp (không cần mua)",
     "save": "Lưu",
-    "promoCredits": "{count, plural, other {# credit}}"
+    "promoCredits": "{count, plural, other {# credit}}",
+    "plans": {
+      "plansTitle": "Gói & giá",
+      "plansDesc": "Đổi giá không sửa giá cũ: hệ thống đóng giá hiện hành và tạo giá mới (đơn đã tạo giữ giá cũ). Có thể hẹn giờ áp giá.",
+      "kind": {
+        "free": "Miễn phí",
+        "monthly": "Tháng",
+        "yearly": "Năm",
+        "lifetime": "Trọn đời",
+        "combo": "Combo",
+        "credit_pack": "Gói credit",
+        "b2b_seat": "B2B (chỗ)"
+      },
+      "price": "Giá hiện hành",
+      "scheduled": "→ {amount} từ",
+      "credits": "Credit kèm gói",
+      "editPlan": "Sửa gói {code}",
+      "amount": "Giá mới (VND)",
+      "compareAt": "Giá gạch (VND)",
+      "effectiveFrom": "Áp dụng từ (giờ VN)",
+      "effectiveHint": "Để trống = áp dụng ngay. Hẹn giờ mới sẽ thay giá đã hẹn trước đó.",
+      "onSale": "Đang bán",
+      "features": "Quyền của gói",
+      "featuresHint": "Áp dụng cho gói Free ngay và đơn mới; người đang dùng giữ quyền đã cấp đến hết kỳ.",
+      "reason": "Lý do thay đổi (ghi nhật ký)",
+      "reasonPlaceholder": "VD: Khuyến mãi mùa thi tháng 12",
+      "save": "Lưu gói",
+      "saveChanges": "Lưu {count, plural, other {# thay đổi}}",
+      "saved": "Đã lưu cấu hình – áp dụng ngay trên mọi máy chủ.",
+      "saveFailed": "Chưa lưu được ({code}).",
+      "quotasTitle": "Hạn mức theo gói",
+      "quotasDesc": "Giới hạn lượt dùng theo loại gói và kỳ (giờ VN). Để trống = không giới hạn (xoá hạn mức).",
+      "feature": "Tính năng",
+      "period": "Kỳ",
+      "periods": {
+        "day": "Ngày",
+        "month": "Tháng",
+        "lifetime": "Trọn đời"
+      },
+      "limit": "Giới hạn",
+      "limitFor": "Giới hạn {feature} cho gói {kind}",
+      "addQuota": "Thêm hạn mức",
+      "creditsTitle": "Bảng credit theo tác vụ AI",
+      "creditsDesc": "Số credit trừ cho mỗi lần chạy tác vụ (ai.model_routes) – áp dụng cho lượt tiếp theo.",
+      "task": "Tác vụ",
+      "creditCost": "Credit / lượt",
+      "creditCostFor": "Credit cho tác vụ {task}"
+    }
   },
   "onboarding": {
     "title": "Lập lộ trình của bạn",
@@ -2369,10 +2537,34 @@
     "step": "Bước {n}",
     "practiceStep": "Luyện tập {count, plural, other {# câu}} áp dụng (có trong lượt luyện Part của lộ trình).",
     "tapToReveal": "Bấm để xem nghĩa",
-    "markLessonDone": "Đã học xong",
     "markVocabDone": "Đã ôn xong",
-    "completed": "Đã đánh dấu xong việc trong lộ trình.",
-    "backToday": "Về Hôm nay"
+    "backToday": "Về Hôm nay",
+    "progressLabel": "Đã xong {done}/{total} bước",
+    "stepOf": "Bước {n}/{total}",
+    "stepType": {
+      "teach": "Bài giảng",
+      "check": "Kiểm tra nhanh",
+      "drill": "Luyện nhanh",
+      "practice": "Luyện tập",
+      "ai_grade": "Bài làm chấm AI"
+    },
+    "continue": "Tiếp tục",
+    "checkAnswer": "Kiểm tra",
+    "correct": "Chính xác!",
+    "incorrect": "Chưa đúng – xem đáp án và giải thích",
+    "checkDone": "Bạn đã trả lời câu này.",
+    "practiceDone": "Đã luyện xong",
+    "aiGradeStep": "Làm bài viết/nói theo hướng dẫn của bài học rồi bấm Đã xong.",
+    "markStepDone": "Đã xong",
+    "completedTitle": "Hoàn thành bài học!",
+    "completedDesc": "Việc bài học trong lộ trình được đánh dấu xong tự động.",
+    "scoreLabel": "Kiểm tra nhanh đúng {score}%",
+    "xpEarned": "+{xp} XP",
+    "lockedTitle": "Bài học dành cho gói Pro",
+    "lockedDesc": "Nâng cấp để mở toàn bộ bài học, kiểm tra nhanh và luyện tập kèm theo.",
+    "upgrade": "Nâng cấp",
+    "stepFailed": "Chưa lưu được bước này – thử lại.",
+    "outOfOrder": "Hãy hoàn thành các bước trước."
   },
   "vocab": {
     "title": "Từ vựng",
@@ -2421,7 +2613,22 @@
       "mastered": "Đã thuộc"
     },
     "speakWord": "Phát âm {word}",
-    "loadMore": "Tải thêm"
+    "loadMore": "Tải thêm",
+    "createList": "Tạo bộ từ của tôi",
+    "createTitle": "Tạo bộ từ của tôi",
+    "createDesc": "Đặt tên bộ và dán danh sách từ – mỗi dòng hoặc mỗi dấu phẩy một từ/cụm từ. Từ trùng được bỏ qua.",
+    "listNameLabel": "Tên bộ từ",
+    "pasteLabel": "Dán danh sách từ",
+    "wordsPlaceholder": "invoice\ndeadline\nreimburse, quarterly report",
+    "wordsCount": "{count, plural, other {# từ}}",
+    "limitReached": "Bạn đã tạo đủ {limit} bộ từ cho gói hiện tại.",
+    "tooManyWords": "Mỗi bộ tối đa {limit} từ – hãy chia thành nhiều bộ.",
+    "created": "Đã tạo bộ từ ({count, plural, other {# từ}})",
+    "createFailed": "Chưa tạo được bộ từ – thử lại sau.",
+    "cancel": "Huỷ",
+    "creating": "Đang tạo…",
+    "create": "Tạo bộ từ",
+    "kindCustom": "Của tôi"
   },
   "flashcards": {
     "title": "Ôn thẻ từ vựng",
@@ -2651,7 +2858,18 @@
       "mastered": "Đã thuộc",
       "due_today": "Đến hạn hôm nay",
       "reviews_7d": "Lượt ôn 7 ngày"
-    }
+    },
+    "swTitle": "TOEIC Speaking & Writing",
+    "swSkill": {
+      "speaking": "Speaking",
+      "writing": "Writing"
+    },
+    "swMeta": "Mức {level} · cao nhất {best} · {count, plural, other {# đề}} · {date}",
+    "swNone": "Chưa làm đề đầy đủ.",
+    "hskkTitle": "HSKK – thi nói HSK",
+    "hskkSkill": "Đề HSKK đầy đủ (0–100, ước tính)",
+    "hskkMeta": "Cao nhất {best} · {count, plural, other {# đề}} · {date}",
+    "swRecent": "Gần đây: {list}"
   },
   "forecast": {
     "label": {
@@ -2692,7 +2910,8 @@
       "privacy": "Quyền riêng tư",
       "refund": "Hoàn tiền",
       "voice": "Đồng ý giọng nói",
-      "beta": "Beta kín"
+      "accountDeletion": "Xoá tài khoản",
+      "download": "Tải ứng dụng"
     },
     "etsTitle": "Tuyên bố không liên kết",
     "etsBody": "TOEIC® là nhãn hiệu đã đăng ký của ETS (Educational Testing Service). Allingo là sản phẩm độc lập, không liên kết, không được ETS tài trợ hay chứng thực. Toàn bộ câu hỏi luyện tập do Allingo tự biên soạn theo định dạng đề công khai; điểm hiển thị là ước tính, không phải điểm chính thức.",
@@ -2726,6 +2945,77 @@
       "items": "Số câu",
       "itemsCount": "{count, plural, other {# câu}}",
       "note": "200 câu · khoảng 120 phút. Allingo luyện đúng cấu trúc này với câu hỏi tự biên soạn."
+    },
+    "ieltsFormat": {
+      "title": "Định dạng IELTS Academic (thi trên máy tính)",
+      "skill": "Kỹ năng",
+      "structure": "Cấu trúc",
+      "time": "Thời gian",
+      "skills": {
+        "listening": "Listening",
+        "reading": "Reading",
+        "writing": "Writing",
+        "speaking": "Speaking"
+      },
+      "parts": {
+        "listening": "{count, plural, other {# phần}}",
+        "reading": "{count, plural, other {# bài đọc}}",
+        "writing": "{count, plural, other {# Task}}",
+        "speaking": "{count, plural, other {# Part}}"
+      },
+      "questions": "{count, plural, other {# câu}}",
+      "minutes": "{count, plural, other {# phút}}",
+      "minutesApprox": "{count, plural, other {khoảng # phút}}",
+      "minutesRange": "{min}–{max} phút",
+      "note": "Band {min}–{max}, bước {step, number}. Allingo luyện đúng cấu trúc này với nội dung tự biên soạn; band là ước tính, không phải kết quả chính thức."
+    },
+    "jlptFormat": {
+      "title": "Cấu trúc JLPT N5–N1",
+      "level": "Cấp",
+      "pass": "Điểm đỗ",
+      "passOf": "Đỗ từ {pass}/{total}",
+      "sections": {
+        "language_knowledge": "Kiến thức ngôn ngữ",
+        "language_reading": "Kiến thức ngôn ngữ + Đọc hiểu",
+        "reading": "Đọc hiểu",
+        "listening": "Nghe hiểu"
+      },
+      "available": "Có đề trên Allingo",
+      "note": "Mỗi phần cần đạt điểm sàn {min}/{max} (phần gộp của N4–N5: {minCombined}/{maxCombined}). Đề đầy đủ hiện có trên Allingo: {levels}; các cấp khác đang được bổ sung. Điểm trên Allingo là ước tính, không phải kết quả chính thức."
+    },
+    "hskFormat": {
+      "title": "Cấp độ HSK và HSKK",
+      "hskTitle": "HSK – thi viết",
+      "hskkTitle": "HSKK – thi nói",
+      "level": "Cấp",
+      "pass": "Điểm đạt",
+      "levelName": "HSK {level}",
+      "passOf": "Đạt từ {pass}/{total}",
+      "sections": {
+        "listening": "Nghe",
+        "reading": "Đọc",
+        "writing": "Viết"
+      },
+      "unscored": "Chưa quy đổi",
+      "unscoredDesc": "Chuẩn HSK 3.0 – chưa có trên Allingo",
+      "hskkLevels": {
+        "hskk_beginner": "HSKK Sơ cấp",
+        "hskk_intermediate": "HSKK Trung cấp"
+      },
+      "hskkSections": {
+        "hskk_repeat": "Nghe nhắc lại",
+        "hskk_listen_answer": "Nghe trả lời",
+        "hskk_describe_picture": "Nhìn tranh nói",
+        "hskk_answer_question": "Trả lời câu hỏi"
+      },
+      "available": "Có đề trên Allingo",
+      "note": "HSK 1–6 theo chuẩn 2.0, không có điểm sàn từng phần. Đề đầy đủ hiện có trên Allingo: HSK {levels}, {hskk}; các cấp khác đang được bổ sung. Điểm trên Allingo là ước tính, không phải kết quả chính thức."
+    },
+    "programDisclaimer": {
+      "title": "Tuyên bố không liên kết",
+      "ielts": "IELTS là nhãn hiệu của British Council, IDP và Cambridge University Press & Assessment. Allingo là sản phẩm độc lập, không liên kết, không được các tổ chức này tài trợ hay chứng thực. Toàn bộ nội dung luyện tập do Allingo tự biên soạn theo định dạng đề công khai; band hiển thị là ước tính, không phải kết quả chính thức.",
+      "jlpt": "JLPT (Kỳ thi năng lực tiếng Nhật) do Japan Foundation và Japan Educational Exchanges and Services (JEES) tổ chức. Allingo là sản phẩm độc lập, không liên kết, không được các tổ chức này tài trợ hay chứng thực. Toàn bộ câu hỏi luyện tập do Allingo tự biên soạn theo định dạng đề công khai; điểm hiển thị là ước tính, không phải kết quả chính thức.",
+      "hsk": "HSK và HSKK là các kỳ thi của Center for Language Education and Cooperation (CLEC), do Chinese Testing International (CTI) tổ chức. Allingo là sản phẩm độc lập, không liên kết, không được các tổ chức này tài trợ hay chứng thực. Toàn bộ câu hỏi luyện tập do Allingo tự biên soạn theo định dạng đề công khai; điểm hiển thị là ước tính, không phải kết quả chính thức."
     },
     "fallback": {
       "home": {
@@ -2830,6 +3120,227 @@
         "ctaButton": "Bắt đầu miễn phí",
         "seoTitle": "Luyện thi TOEIC online cùng AI | Allingo",
         "seoDescription": "Đề TOEIC đúng định dạng 7 Part, chế độ thi thật, giải thích AI song ngữ, sổ lỗi và lộ trình theo mục tiêu điểm."
+      },
+      "ielts": {
+        "title": "Luyện thi IELTS Academic",
+        "eyebrow": "IELTS Academic",
+        "heading": "Luyện IELTS đủ 4 kỹ năng, AI chấm Writing và Speaking theo band",
+        "subheading": "Listening và Reading đúng định dạng thi trên máy tính, Writing Task 1–2 và Speaking Part 1–3 được AI chấm theo tiêu chí band, kèm giải thích song ngữ từng câu.",
+        "primaryCta": "Đăng ký miễn phí",
+        "secondaryCta": "Xem quyền lợi tài khoản",
+        "tryCta": "Luyện thử IELTS miễn phí",
+        "featuresHeading": "Luyện gì với IELTS trên Allingo",
+        "features": [
+          {
+            "icon": "headphones",
+            "title": "Listening & Reading trên máy tính",
+            "body": "4 phần nghe, 3 bài đọc, 40 câu mỗi kỹ năng với đủ các dạng câu: True/False/Not Given, Matching Headings, điền từ, ghi nhãn sơ đồ và bản đồ…"
+          },
+          {
+            "icon": "pencil-line",
+            "title": "Writing Task 1 và Task 2",
+            "body": "Viết trong 60 phút như phòng thi, có đếm từ; mỗi Task được AI chấm riêng."
+          },
+          {
+            "icon": "mic",
+            "title": "Speaking Part 1–3",
+            "body": "Ghi âm từng Part, có 1 phút chuẩn bị cho Part 2; AI nghe và nhận xét bài nói."
+          },
+          {
+            "icon": "file-check",
+            "title": "Đề đầy đủ 4 kỹ năng",
+            "body": "Làm liền Listening → Reading → Writing → Speaking ở chế độ thi thật, nhận band từng kỹ năng và band tổng."
+          }
+        ],
+        "aiHeading": "AI phản hồi thế nào",
+        "ai": [
+          {
+            "icon": "sparkles",
+            "title": "Giải thích từng câu",
+            "body": "Sau khi nộp, AI giải thích song ngữ Việt – Anh vì sao đáp án đúng và các lựa chọn khác sai."
+          },
+          {
+            "icon": "chart-line",
+            "title": "Chấm theo tiêu chí band",
+            "body": "Writing và Speaking được chấm theo 4 tiêu chí band công khai, chỉ ra lỗi cụ thể và gợi ý cách viết, cách nói tốt hơn."
+          },
+          {
+            "icon": "route",
+            "title": "Biết cần luyện gì tiếp",
+            "body": "Câu sai vào sổ lỗi, từ mới vào thẻ ôn FSRS; lộ trình bám theo band mục tiêu và ngày thi."
+          }
+        ],
+        "pricingHeading": "Gói luyện IELTS",
+        "pricingNote": "Free có hạn mức mỗi ngày; Pro mở rộng đề, lượt chấm AI và gia sư AI.",
+        "faqHeading": "Hỏi đáp IELTS",
+        "faq": [
+          {
+            "q": "Đề IELTS trên Allingo có phải đề thi thật?",
+            "a": "Không. Bài đọc, bài nghe và câu hỏi do Allingo tự biên soạn theo định dạng IELTS Academic công khai, không sao chép đề thật."
+          },
+          {
+            "q": "Band do AI chấm có chính xác như giám khảo?",
+            "a": "AI chấm theo tiêu chí band công khai và giải thích từng lỗi, nhưng band trên Allingo chỉ là ước tính để luyện tập – không thay cho kết quả chính thức."
+          },
+          {
+            "q": "Tôi có thể làm đề đầy đủ 4 kỹ năng không?",
+            "a": "Có. Đề đầy đủ chạy lần lượt Listening, Reading, Writing, Speaking ở chế độ thi thật; band tổng chỉ được tính khi bạn làm đủ 4 kỹ năng."
+          }
+        ],
+        "ctaHeading": "Bắt đầu luyện IELTS hôm nay",
+        "ctaBody": "Tạo tài khoản miễn phí để lưu bài làm, band ước tính và lộ trình học.",
+        "ctaButton": "Đăng ký miễn phí",
+        "seoTitle": "Luyện thi IELTS online, AI chấm Writing & Speaking | Allingo",
+        "seoDescription": "Luyện IELTS Academic đủ 4 kỹ năng: Listening, Reading đúng định dạng thi máy tính, AI chấm Writing và Speaking theo band, giải thích song ngữ từng câu, đề đầy đủ có band tổng."
+      },
+      "jlpt": {
+        "title": "Luyện thi JLPT",
+        "eyebrow": "JLPT · Kỳ thi năng lực tiếng Nhật",
+        "heading": "Luyện JLPT đúng định dạng, giải thích bằng tiếng Việt",
+        "subheading": "Đề JLPT N3 đầy đủ gồm từ vựng, ngữ pháp, đọc hiểu và nghe hiểu; furigana bật/tắt, nghe chép chính tả và luyện nói tiếng Nhật với AI.",
+        "primaryCta": "Đăng ký miễn phí",
+        "secondaryCta": "Xem quyền lợi tài khoản",
+        "tryCta": "Luyện thử JLPT miễn phí",
+        "featuresHeading": "Luyện gì với JLPT trên Allingo",
+        "features": [
+          {
+            "icon": "book-open",
+            "title": "Đề N3 đầy đủ và đề mini",
+            "body": "Từ vựng, ngữ pháp, đọc hiểu, nghe hiểu theo đúng thứ tự và thời gian của kỳ thi; đề mini để luyện nhanh."
+          },
+          {
+            "icon": "languages",
+            "title": "Furigana khi cần",
+            "body": "Bật furigana trên kanji lúc học, tắt đi khi muốn tự kiểm tra cách đọc."
+          },
+          {
+            "icon": "headphones",
+            "title": "Nghe chép chính tả",
+            "body": "Nghe câu tiếng Nhật rồi gõ lại bằng kana hoặc kanji; bài chép được so với câu gốc và chỉ ra chỗ sai."
+          },
+          {
+            "icon": "mic",
+            "title": "Luyện nói và shadowing",
+            "body": "Đọc to, tự giới thiệu, ứng xử theo tình huống, shadowing có chấm phát âm – phần luyện thêm, không có trong đề JLPT."
+          }
+        ],
+        "aiHeading": "AI phản hồi thế nào",
+        "ai": [
+          {
+            "icon": "sparkles",
+            "title": "Giải thích bằng tiếng Việt",
+            "body": "AI giải thích từng câu; ví dụ có kanji kèm furigana để bạn đọc được ngay."
+          },
+          {
+            "icon": "chart-line",
+            "title": "Điểm ước tính theo cấp",
+            "body": "Quy đổi thang 0–180 theo từng phần, báo đỗ/trượt cùng điểm sàn như cách tính của JLPT."
+          },
+          {
+            "icon": "mic",
+            "title": "Nhận xét bài nói",
+            "body": "AI nghe bài nói, chấm theo thang 0–5 của Allingo và gợi ý cách nói tự nhiên, đúng mức lịch sự."
+          }
+        ],
+        "pricingHeading": "Gói luyện JLPT",
+        "pricingNote": "Free có hạn mức mỗi ngày; Pro mở rộng đề, lượt chấm AI và gia sư AI.",
+        "faqHeading": "Hỏi đáp JLPT",
+        "faq": [
+          {
+            "q": "Allingo hiện có những cấp JLPT nào?",
+            "a": "Hiện có đề đầy đủ và đề mini JLPT N3. Đề và bài học các cấp khác đang được bổ sung – vì vậy chương trình gắn nhãn \"Nội dung đang hoàn thiện\"."
+          },
+          {
+            "q": "Có luyện nói tiếng Nhật không?",
+            "a": "Có, như phần luyện thêm: AI chấm theo thang 0–5 của Allingo. JLPT thật không thi nói nên phần này không tính vào điểm JLPT ước tính."
+          },
+          {
+            "q": "Đề JLPT trên Allingo có phải đề thật?",
+            "a": "Không. Câu hỏi do Allingo tự biên soạn theo định dạng công khai; điểm và kết quả đỗ/trượt là ước tính theo số câu đúng."
+          }
+        ],
+        "ctaHeading": "Bắt đầu luyện JLPT hôm nay",
+        "ctaBody": "Tạo tài khoản miễn phí để lưu bài làm, điểm ước tính và thẻ từ vựng.",
+        "ctaButton": "Đăng ký miễn phí",
+        "seoTitle": "Luyện thi JLPT N3 online cùng AI | Allingo",
+        "seoDescription": "Đề JLPT N3 tự biên soạn đúng định dạng: từ vựng, ngữ pháp, đọc hiểu, nghe hiểu; furigana, nghe chép chính tả, luyện nói tiếng Nhật và giải thích AI bằng tiếng Việt."
+      },
+      "hsk": {
+        "title": "Luyện thi HSK và HSKK",
+        "eyebrow": "HSK · HSKK",
+        "heading": "Luyện HSK và HSKK với AI, có pinyin cho từng câu",
+        "subheading": "Đề HSK 3 đầy đủ nghe – đọc – viết, đề nói HSKK Sơ cấp và Trung cấp được AI chấm từng câu, shadowing có pinyin và thanh điệu.",
+        "primaryCta": "Đăng ký miễn phí",
+        "secondaryCta": "Xem quyền lợi tài khoản",
+        "tryCta": "Luyện thử HSK miễn phí",
+        "featuresHeading": "Luyện gì với HSK trên Allingo",
+        "features": [
+          {
+            "icon": "book-open",
+            "title": "Đề HSK 3 đầy đủ và đề mini",
+            "body": "Nghe, đọc, viết theo đúng định dạng và thời gian của kỳ thi; đề mini để luyện nhanh."
+          },
+          {
+            "icon": "pencil-line",
+            "title": "Viết chữ Hán",
+            "body": "Gõ chữ Hán bằng bộ gõ pinyin; bài đặt câu với từ cho sẵn và đoạn văn ngắn được AI chấm, chỉ ra chữ viết sai."
+          },
+          {
+            "icon": "mic",
+            "title": "HSKK Sơ cấp và Trung cấp",
+            "body": "Làm đề nói từng bước như phòng thi: nghe, chuẩn bị, nói – mỗi câu có đồng hồ riêng."
+          },
+          {
+            "icon": "headphones",
+            "title": "Shadowing có pinyin",
+            "body": "Nghe câu mẫu, nói theo, xem pinyin và thanh điệu; phát âm được chấm theo từng âm tiết."
+          }
+        ],
+        "aiHeading": "AI phản hồi thế nào",
+        "ai": [
+          {
+            "icon": "sparkles",
+            "title": "Giải thích bằng tiếng Việt",
+            "body": "AI giải thích từng câu; ví dụ tiếng Trung kèm pinyin và dấu thanh điệu."
+          },
+          {
+            "icon": "chart-line",
+            "title": "Điểm ước tính theo cấp",
+            "body": "HSK quy đổi theo thang của từng cấp; HSKK theo thang 0–100, đạt từ 60 điểm."
+          },
+          {
+            "icon": "route",
+            "title": "Ôn đúng chỗ yếu",
+            "body": "Câu sai vào sổ lỗi, từ mới vào thẻ ôn FSRS để nhớ lâu."
+          }
+        ],
+        "pricingHeading": "Gói luyện HSK",
+        "pricingNote": "Free có hạn mức mỗi ngày; Pro mở rộng đề, lượt chấm AI và gia sư AI.",
+        "faqHeading": "Hỏi đáp HSK",
+        "faq": [
+          {
+            "q": "Allingo hiện có những cấp HSK nào?",
+            "a": "Hiện có đề đầy đủ và đề mini HSK 3, cùng đề HSKK Sơ cấp và Trung cấp. Đề và bài học các cấp khác đang được bổ sung – vì vậy chương trình gắn nhãn \"Nội dung đang hoàn thiện\"."
+          },
+          {
+            "q": "HSKK trên Allingo luyện thế nào?",
+            "a": "Làm như phòng thi: mỗi câu có thời gian nghe, chuẩn bị và nói riêng, chỉ đi tiếp. AI chấm từng câu rồi quy về thang 0–100 – điểm ước tính, không phải kết quả chính thức."
+          },
+          {
+            "q": "Đề HSK trên Allingo có phải đề thật?",
+            "a": "Không. Câu hỏi do Allingo tự biên soạn theo định dạng công khai; điểm hiển thị là ước tính theo số câu đúng."
+          }
+        ],
+        "ctaHeading": "Bắt đầu luyện HSK hôm nay",
+        "ctaBody": "Tạo tài khoản miễn phí để lưu bài làm, điểm ước tính và thẻ từ vựng.",
+        "ctaButton": "Đăng ký miễn phí",
+        "seoTitle": "Luyện thi HSK 3 và HSKK online cùng AI | Allingo",
+        "seoDescription": "Đề HSK 3 tự biên soạn đúng định dạng nghe – đọc – viết, đề nói HSKK Sơ cấp và Trung cấp chấm bằng AI, shadowing có pinyin và giải thích bằng tiếng Việt."
+      },
+      "launchFaq": {
+        "q": "Luyện {program} trên Allingo miễn phí đến khi nào?",
+        "a": "Trong năm ra mắt Allingo 1.0, mọi tài khoản đăng ký được dùng miễn phí toàn bộ tính năng {program} đến ngày kết thúc chung công bố trên trang Bảng giá. Không cần thẻ, không tự động thu phí; Allingo báo trước ít nhất 30 ngày trước khi có gói trả phí và dữ liệu học được giữ nguyên.",
+        "aDate": "Trong năm ra mắt Allingo 1.0, mọi tài khoản đăng ký được dùng miễn phí toàn bộ tính năng {program} đến {date}. Không cần thẻ, không tự động thu phí; Allingo báo trước ít nhất 30 ngày trước khi có gói trả phí và dữ liệu học được giữ nguyên."
       }
     },
     "comingSoon": {
@@ -3229,8 +3740,8 @@
   "surveys": {
     "npsTitle": "Bạn có sẵn lòng giới thiệu Allingo cho bạn bè không?",
     "npsQuestion": "Mức độ sẵn lòng giới thiệu, từ 0 (không bao giờ) đến 10 (chắc chắn)",
-    "npsDescD7": "Một tuần dùng beta – cho chúng tôi biết cảm nhận của bạn (chưa tới 30 giây).",
-    "npsDescD14": "Hai tuần dùng beta – cảm nhận của bạn giúp quyết định bước tiếp theo.",
+    "npsDescD7": "Một tuần học cùng Allingo – cho chúng tôi biết cảm nhận của bạn (chưa tới 30 giây).",
+    "npsDescD14": "Hai tuần học cùng Allingo – cảm nhận của bạn giúp chúng tôi quyết định bước tiếp theo.",
     "scaleLow": "0 – Không bao giờ",
     "scaleHigh": "10 – Chắc chắn",
     "reasonPromoter": "Điều bạn thích nhất là gì?",
@@ -4006,6 +4517,1406 @@
     "title": "Khu luyện {program} sắp ra mắt",
     "desc": "Allingo đang hoàn thiện đề, chấm điểm và lộ trình cho {program}. Đăng ký để nhận thông báo ngay khi mở – trong lúc chờ bạn vẫn luyện các chương trình đang mở.",
     "backTo": "Tiếp tục luyện {program}",
-    "unknownTitle": "Không tìm thấy chương trình này"
+    "unknownTitle": "Không tìm thấy chương trình này",
+    "optionPreview": "{program} (nội dung đang hoàn thiện)"
+  },
+  "writing": {
+    "title": "Luyện Writing – AI chấm",
+    "subtitle": "Viết bài theo đúng định dạng đề thi, AI chấm theo tiêu chí giám khảo, chỉ ra lỗi cụ thể và gợi ý viết lại. Điểm là ước tính để luyện tập.",
+    "disabled": "Chấm Writing tạm thời bảo trì – bạn vẫn có thể xem bài đã chấm.",
+    "loading": "Đang tải…",
+    "backToList": "Danh sách đề Writing",
+    "empty": {
+      "title": "Chưa có đề Writing",
+      "desc": "Đề cho chương trình này đang được biên soạn. Hãy quay lại sau."
+    },
+    "history": {
+      "title": "Bài đã nộp",
+      "empty": "Bạn chưa nộp bài Writing nào.",
+      "unknownTask": "Đề Writing",
+      "words": "{count, plural, other {# từ}}"
+    },
+    "task": {
+      "minWords": "Tối thiểu {min} từ",
+      "maxWords": "Tối đa {max} từ",
+      "minutes": "{minutes} phút",
+      "hasImage": "Có hình",
+      "lastScore": "Lần gần nhất: {score}",
+      "writeAgain": "Viết lại",
+      "write": "Viết bài"
+    },
+    "status": {
+      "queued": "Đang chờ chấm",
+      "processing": "Đang chấm",
+      "graded": "Đã chấm",
+      "failed": "Chấm lỗi",
+      "cancelled": "Đã huỷ"
+    },
+    "taskTypes": {
+      "ielts_task1_academic": "IELTS Task 1 – Academic (biểu đồ/sơ đồ)",
+      "ielts_task1_general": "IELTS Task 1 – General Training (viết thư)",
+      "ielts_task2": "IELTS Task 2 – Bài luận",
+      "toeic_w_q1_5": "TOEIC Writing Q1–5 – Viết câu theo tranh",
+      "toeic_w_q6_7": "TOEIC Writing Q6–7 – Trả lời e-mail",
+      "toeic_w_q8": "TOEIC Writing Q8 – Bài luận nêu ý kiến",
+      "hsk_w_sentence": "HSK 4 Viết – Đặt câu với từ cho sẵn",
+      "hsk_w_essay": "HSK 5 Viết – Đoạn văn ~80 chữ"
+    },
+    "upgrade": {
+      "title": "Chấm Writing bằng AI dành cho gói Pro",
+      "desc": "Nâng cấp để được chấm theo tiêu chí giám khảo, xem lỗi cụ thể và luyện viết lại câu.",
+      "cta": "Xem gói Pro"
+    },
+    "examLocked": "Bạn đang làm một bài thi ở chế độ Thi thử – chấm Writing và trợ giúp AI tạm khoá tới khi nộp bài thi.",
+    "errors": {
+      "tooShort": "Bài cần ít nhất {min} từ để AI chấm.",
+      "tooLong": "Bài vượt quá {max} từ cho dạng câu này.",
+      "staleVersion": "Đề vừa được cập nhật – hãy tải lại trang và nộp lại.",
+      "recording_too_short": "Ghi âm quá ngắn để chấm.",
+      "recording_not_uploaded": "Ghi âm chưa tải lên xong – hãy thử lại.",
+      "recording_in_use": "Ghi âm này đã được nộp. Hãy ghi âm mới.",
+      "no_speech": "Không nhận dạng được lời nói – hãy ghi lại gần micro hơn."
+    },
+    "editor": {
+      "title": "Viết bài",
+      "redoBadge": "Làm lại",
+      "startTimer": "Bắt đầu tính giờ ({minutes} phút)",
+      "timeUp": "Hết giờ – vẫn có thể nộp",
+      "imageAlt": "Hình của đề bài",
+      "keywords": "Từ bắt buộc:",
+      "bullets": "Bài viết cần:",
+      "scaleBand": "Chấm theo 4 tiêu chí IELTS, band 0–9 (ước tính).",
+      "scalePoints": "Chấm theo hướng dẫn chấm TOEIC, thang 0–{max} cho câu này (ước tính).",
+      "yourAnswer": "Bài viết của bạn",
+      "wordsOfMin": "{count} / tối thiểu {min} từ",
+      "wordsOfMax": "{count} / tối đa {max} từ",
+      "words": "{count, plural, other {# từ}}",
+      "placeholder": "Viết bài bằng tiếng Anh tại đây…",
+      "draftSaved": "Bản nháp được lưu tự động trên thiết bị này.",
+      "estimateNote": "Kết quả là ước tính để luyện tập, không phải điểm chính thức.",
+      "submit": "Nộp để AI chấm",
+      "outline": {
+        "title": "Dàn ý của tôi (tuỳ chọn)",
+        "hint": "Viết nhanh ý định trước khi viết bài – AI sẽ nhận xét bài có bám dàn ý không (dàn ý không được chấm điểm).",
+        "thesis": "Luận điểm / câu trả lời chính",
+        "point": "Ý chính {n}",
+        "addPoint": "+ Thêm ý",
+        "conclusion": "Kết luận"
+      },
+      "chars": "{count} chữ",
+      "charsOfMin": "{count} / tối thiểu {min} chữ",
+      "charsOfMax": "{count} / tối đa {max} chữ"
+    },
+    "result": {
+      "title": "Kết quả Writing",
+      "pendingTitle": "AI đang chấm bài của bạn…",
+      "pendingDesc": "Thường mất 20–40 giây. Bạn có thể rời trang – kết quả được lưu trong mục Bài đã nộp.",
+      "failedTitle": "Chưa chấm được bài này",
+      "failed": {
+        "ai_failed": "Hệ thống AI gặp sự cố. Bài của bạn không bị trừ credit – hãy thử lại.",
+        "ai_timeout": "AI phản hồi quá lâu. Bạn không bị trừ credit – hãy thử lại.",
+        "insufficient_credits": "Không đủ credit để chấm bài này. Bạn không bị trừ credit.",
+        "no_speech": "Không nhận dạng được lời nói trong ghi âm. Bạn không bị trừ credit – hãy ghi lại gần micro hơn.",
+        "unsupported_audio": "Tệp ghi âm không hợp lệ. Bạn không bị trừ credit – hãy ghi lại.",
+        "speech_failed": "Dịch vụ nhận dạng giọng nói gặp sự cố. Bạn không bị trừ credit – hãy thử lại."
+      },
+      "retry": "Thử lại",
+      "bandTitle": "Band ước tính",
+      "pointsTitle": "Điểm ước tính",
+      "estimateNote": "Điểm luyện tập do AI ước tính theo tiêu chí công khai – không phải kết quả chính thức.",
+      "delta": "{delta} so với lần trước ({previous})",
+      "meta": "{words} từ · {credits} credit",
+      "warningsTitle": "Lưu ý về bài viết",
+      "fixFirst": "Sửa trước tiên:",
+      "yourEssay": "Bài viết của bạn",
+      "errorsHint": "{count, plural, other {# lỗi được đánh dấu – bấm vào lỗi để tự sửa}}",
+      "noErrors": "Không có lỗi nào được đánh dấu.",
+      "redo": "Làm lại đề này",
+      "weakest": "Tiêu chí cần cải thiện nhất",
+      "requirements": "Yêu cầu của đề",
+      "met": "Đạt",
+      "notMet": "Chưa đạt",
+      "errorAria": "Lỗi {type}: {text}",
+      "errorsTitle": "Lỗi trong bài",
+      "modelAnswer": "Bài mẫu từ ý của bạn",
+      "modelAnswerBand": "Bài mẫu từ ý của bạn (band {band})",
+      "modelAnswerHint": "Viết lại từ chính ý và quan điểm của bạn; các cụm tô màu là cách diễn đạt nên học.",
+      "outlineTitle": "Dàn ý của tôi",
+      "authorGuideTitle": "Hướng dẫn làm bài của tác giả",
+      "authorModelAnswer": "Bài mẫu của tác giả"
+    },
+    "warnings": {
+      "too_short": "Bài chưa đủ số từ tối thiểu – band Task Response/Achievement bị giới hạn.",
+      "off_topic": "Bài có dấu hiệu lạc đề.",
+      "language_mismatch": "Bài không viết bằng tiếng Anh.",
+      "memorized_template": "Có đoạn văn mẫu học thuộc không liên quan đề – chỉ câu tự viết được tính.",
+      "plagiarism_suspected": "Bài giống văn mẫu phổ biến.",
+      "low_confidence": "Độ tin cậy của kết quả thấp – hãy xem như tham khảo.",
+      "memorized_script": "Có dấu hiệu nói thuộc lòng văn mẫu không liên quan câu hỏi.",
+      "no_speech": "Không nhận dạng được lời nói.",
+      "repeat_incomplete": "Câu nhắc lại chưa được một nửa câu nghe – điểm câu tối đa 2/4."
+    },
+    "criteria": {
+      "task": {
+        "name": "Task Response / Task Achievement",
+        "gloss": "Đáp ứng yêu cầu đề"
+      },
+      "coherence_cohesion": {
+        "name": "Coherence and Cohesion",
+        "gloss": "Mạch lạc và liên kết"
+      },
+      "lexical_resource": {
+        "name": "Lexical Resource",
+        "gloss": "Vốn từ vựng"
+      },
+      "grammatical_range_accuracy": {
+        "name": "Grammatical Range and Accuracy",
+        "gloss": "Đa dạng và chính xác ngữ pháp"
+      },
+      "fluency_coherence": {
+        "name": "Fluency and Coherence",
+        "gloss": "Trôi chảy và mạch lạc"
+      },
+      "pronunciation": {
+        "name": "Pronunciation",
+        "gloss": "Phát âm"
+      }
+    },
+    "errorTypes": {
+      "subject_verb_agreement": "Hoà hợp chủ ngữ – động từ",
+      "tense": "Thì động từ",
+      "article": "Mạo từ",
+      "preposition": "Giới từ",
+      "word_form": "Dạng từ",
+      "word_choice": "Chọn từ",
+      "collocation": "Kết hợp từ (collocation)",
+      "spelling": "Chính tả",
+      "punctuation": "Dấu câu",
+      "run_on": "Câu dính liền (run-on)",
+      "fragment": "Câu thiếu thành phần",
+      "sentence_structure": "Cấu trúc câu",
+      "cohesion": "Liên kết câu/đoạn",
+      "register": "Văn phong",
+      "task_response": "Đáp ứng đề",
+      "pronoun_reference": "Đại từ thay thế",
+      "countability": "Danh từ đếm được/không đếm được",
+      "comparison": "So sánh",
+      "conditional": "Câu điều kiện",
+      "passive": "Bị động",
+      "relative_clause": "Mệnh đề quan hệ",
+      "other": "Lỗi khác"
+    },
+    "severity": {
+      "minor": "Nhẹ",
+      "moderate": "Vừa",
+      "major": "Nặng"
+    },
+    "phrasing": {
+      "title": "Upgrade your phrasing – tự sửa câu",
+      "label": "Viết lại câu chứa lỗi",
+      "verdict": {
+        "fixed": "Đã sửa đúng",
+        "partly": "Sửa được một phần",
+        "not_yet": "Chưa sửa được"
+      },
+      "suggestion": "Gợi ý sửa:",
+      "hiddenHint": "Gợi ý sửa được mở khi bạn sửa đúng hoặc sau 3 lần thử.",
+      "remaining": "{count, plural, other {Còn # lượt hôm nay}}",
+      "check": "Kiểm tra"
+    }
+  },
+  "speaking": {
+    "title": "Luyện Speaking – AI chấm",
+    "subtitle": "Ghi âm câu trả lời theo đúng định dạng đề thi; hệ thống nhận dạng lời nói, chấm phát âm từng từ và AI chấm theo tiêu chí giám khảo. Điểm là ước tính để luyện tập.",
+    "disabled": "Chấm Speaking tạm thời bảo trì – bạn vẫn có thể xem bài đã chấm.",
+    "loading": "Đang tải…",
+    "backToList": "Danh sách đề Speaking",
+    "taskTitle": "Làm bài Speaking",
+    "empty": {
+      "title": "Chưa có đề Speaking",
+      "desc": "Đề cho chương trình này đang được biên soạn."
+    },
+    "taskTypes": {
+      "ielts_part1": "IELTS Speaking Part 1 – Câu hỏi quen thuộc",
+      "ielts_part2": "IELTS Speaking Part 2 – Cue card (nói 1–2 phút)",
+      "ielts_part3": "IELTS Speaking Part 3 – Thảo luận",
+      "toeic_s_q1_2": "TOEIC Speaking Q1–2 – Đọc to đoạn văn",
+      "toeic_s_q3_4": "TOEIC Speaking Q3–4 – Miêu tả tranh",
+      "toeic_s_q5_7": "TOEIC Speaking Q5–7 – Trả lời câu hỏi",
+      "toeic_s_q8_10": "TOEIC Speaking Q8–10 – Trả lời dựa trên thông tin",
+      "toeic_s_q11": "TOEIC Speaking Q11 – Nêu ý kiến",
+      "jlpt_read_aloud": "Luyện nói JLPT – Đọc to (音読)",
+      "jlpt_self_intro": "Luyện nói JLPT – Giới thiệu bản thân (自己紹介)",
+      "jlpt_situational": "Luyện nói JLPT – Ứng xử tình huống (場面会話)",
+      "jlpt_retell": "Luyện nói JLPT – Nghe rồi kể lại (聞いて話す)",
+      "hskk_b_repeat": "HSKK Sơ cấp – Nghe nhắc lại (听后重复)",
+      "hskk_b_listen_answer": "HSKK Sơ cấp – Nghe trả lời (听后回答)",
+      "hskk_b_answer": "HSKK Sơ cấp – Trả lời câu hỏi (回答问题)",
+      "hskk_i_repeat": "HSKK Trung cấp – Nghe nhắc lại (听后重复)",
+      "hskk_i_picture": "HSKK Trung cấp – Nhìn tranh nói (看图说话)",
+      "hskk_i_answer": "HSKK Trung cấp – Trả lời câu hỏi (回答问题)"
+    },
+    "task": {
+      "prepAndSpeak": "Chuẩn bị {prep} giây · nói {speak} giây",
+      "speak": "Nói tối đa {speak} giây",
+      "start": "Luyện nói"
+    },
+    "historyEmpty": "Bạn chưa nộp bài Speaking nào.",
+    "youShouldSay": "Bạn nên nói về:",
+    "imageAlt": "Hình của đề bài",
+    "scaleBand": "Chấm theo 4 tiêu chí IELTS Speaking, band 0–9 (ước tính); phát âm chấm bằng công cụ nhận dạng giọng nói.",
+    "scalePoints": "Chấm theo hướng dẫn chấm TOEIC Speaking, thang 0–{max} cho câu này (ước tính).",
+    "submit": "Nộp để chấm",
+    "estimateNote": "Kết quả là ước tính để luyện tập, không phải điểm chính thức. Ghi âm được lưu riêng tư và tự xoá theo thời hạn lưu giữ.",
+    "result": {
+      "pronunciation": "Phát âm & ghi âm",
+      "transcript": "Lời bạn nói (nhận dạng tự động)",
+      "connectors": "Từ nối bạn đã dùng: {list}",
+      "backToErrors": "Xem các lỗi khác",
+      "dimensions": "Nhận xét theo từng mặt",
+      "heardTitle": "Câu bạn đã nghe"
+    },
+    "impromptu": {
+      "title": "Speaking ngẫu hứng",
+      "subtitle": "Quay một đề bất ngờ theo phần thi và chủ đề, xem khung gợi ý trong lúc chuẩn bị rồi nói như phòng thi. AI chấm như bài Speaking thường.",
+      "entry": "Speaking ngẫu hứng",
+      "entryDesc": "Quay đề bất ngờ – Part 1/3 luyện từng câu, Part 2 cue card – kèm khung trả lời, cụm từ và từ nối.",
+      "unsupported": "Chương trình này chưa có Speaking ngẫu hứng.",
+      "part": "Phần thi",
+      "parts": {
+        "part1": "Part 1 – một câu hỏi",
+        "part2": "Part 2 – Cue card",
+        "part3": "Part 3 – Thảo luận",
+        "toeic_q11": "TOEIC Q11 – Nêu ý kiến"
+      },
+      "topic": "Nhóm chủ đề",
+      "anyTopic": "Mọi chủ đề",
+      "topics": {
+        "people": "Con người",
+        "places": "Địa điểm",
+        "objects": "Đồ vật",
+        "experiences": "Trải nghiệm",
+        "work_study": "Học tập & công việc",
+        "leisure": "Giải trí",
+        "technology": "Công nghệ",
+        "society": "Xã hội"
+      },
+      "draw": "Quay đề",
+      "drawAgain": "Đề khác",
+      "none": "Chưa có đề cho lựa chọn này – thử nhóm chủ đề khác.",
+      "pickFirst": "Chọn phần thi và chủ đề rồi bấm Quay đề.",
+      "hintsTitle": "Gợi ý trả lời",
+      "framework": "Khung {name}",
+      "phrases": "Cụm từ hữu ích",
+      "connectors": "Từ nối",
+      "history": "Bài nói ngẫu hứng đã nộp",
+      "historyEmpty": "Bạn chưa nộp bài nói ngẫu hứng nào."
+    },
+    "live": {
+      "entry": "Hội thoại với AI (thời gian thực)",
+      "entryDesc": "Nói chuyện trực tiếp bằng giọng nói: trò chuyện tự do, IELTS Part 1/2/3, TOEIC Q11 hoặc thi thử.",
+      "start": "Bắt đầu nói"
+    },
+    "practiceNote": "Kỳ thi JLPT thật không có phần thi nói. Đây là bài luyện tập: điểm 0–5 theo thang của Allingo, không quy đổi sang điểm JLPT.",
+    "scalePractice": "Bài luyện tập, chấm theo thang 0–{max} của Allingo (không phải điểm thi).",
+    "listenTitle": "Nghe đoạn sau",
+    "listenHint": "Có thể nghe lại trong lúc chuẩn bị; nội dung đoạn nghe chỉ hiện sau khi nộp bài.",
+    "situation": "Tình huống",
+    "listener": "Người nghe",
+    "pointsToCover": "Các ý cần nói:",
+    "dimensions": {
+      "pronunciation": "Phát âm",
+      "fluency": "Độ trôi chảy",
+      "grammar": "Ngữ pháp",
+      "vocabulary": "Từ vựng",
+      "register": "Kính ngữ & cách nói phù hợp",
+      "content": "Nội dung",
+      "completeness": "Độ đầy đủ",
+      "relevance": "Đúng ý câu hỏi",
+      "organisation": "Bố cục",
+      "pronunciation_tones": "Phát âm & thanh điệu"
+    },
+    "hskk": {
+      "note": "HSKK là kỳ thi nói riêng của HSK (Sơ cấp, Trung cấp). Đây là ngân hàng luyện từng câu – điểm câu là ước tính của Allingo; đề đầy đủ làm ở mục Đề thi (chỉ chế độ Thi thử).",
+      "listenTitle": "Nghe câu",
+      "listenHint": "Luyện tập: bạn được nghe lại nhiều lần (trong phòng thi chỉ phát một lần). Chữ và pinyin của câu nghe hiện sau khi nộp bài.",
+      "play": "Phát",
+      "replay": "Nghe lại",
+      "playing": "Đang phát…",
+      "plays": "{count, plural, other {Đã nghe # lần}}",
+      "audioError": "Không phát được audio – thử lại.",
+      "scale": "Chấm theo tiêu chí HSKK (ước tính của Allingo), thang 0–{max} cho câu này; thanh điệu chấm bằng công cụ nhận dạng giọng nói."
+    }
+  },
+  "shadowing": {
+    "title": "Shadowing – nói theo câu mẫu",
+    "subtitle": "Nghe câu mẫu, nói lặp lại ngay và xem điểm phát âm từng từ, từng âm.",
+    "empty": {
+      "title": "Chưa có bộ câu",
+      "desc": "Bộ câu cho chương trình này đang được biên soạn."
+    },
+    "sentences": "{count, plural, other {# câu}}",
+    "progress": "Tiến độ",
+    "continue": "Luyện tiếp",
+    "start": "Bắt đầu",
+    "loading": "Đang tải…",
+    "backToList": "Các bộ câu",
+    "setTitle": "Shadowing",
+    "sentenceList": "Danh sách câu",
+    "listen": "Nghe mẫu",
+    "listenSlow": "Nghe chậm",
+    "score": "Chấm phát âm",
+    "best": "Điểm cao nhất của câu này: {best}",
+    "next": "Câu tiếp theo",
+    "done": "Bạn đã luyện hết bộ câu!",
+    "youtube": {
+      "add": "Thêm video YouTube",
+      "title": "Luyện theo video YouTube",
+      "desc": "Dán link video (tối đa 10 phút) và phụ đề có mốc thời gian (WebVTT hoặc SRT). Video chỉ phát nhúng trên YouTube; bộ câu chỉ bạn thấy cho tới khi được duyệt.",
+      "url": "Link YouTube",
+      "videoTitle": "Tên bộ câu (tuỳ chọn)",
+      "subtitles": "Phụ đề có mốc thời gian",
+      "subtitlesHint": "Mỗi câu một mốc dạng 00:00:01.000 --> 00:00:03.500. Có thể chép từ phần phụ đề của video hoặc tự soạn.",
+      "create": "Tạo bộ câu",
+      "cancel": "Huỷ",
+      "mine": "Của tôi",
+      "playerTitle": "Trình phát YouTube",
+      "playSegment": "Phát đoạn gốc",
+      "translate": "Dịch phụ đề",
+      "translating": "Đang dịch…",
+      "translateFailed": "Chưa dịch được – thử lại sau.",
+      "errors": {
+        "invalid_youtube_url": "Link không phải video YouTube.",
+        "subtitles_invalid": "Không tìm thấy câu có mốc thời gian – hãy dán phụ đề WebVTT hoặc SRT.",
+        "subtitles_out_of_range": "Mốc phụ đề vượt quá độ dài video.",
+        "video_too_long": "Video dài hơn 10 phút.",
+        "video_not_found": "Không tìm thấy video (có thể đã bị xoá hoặc để riêng tư).",
+        "not_embeddable": "Video này không cho phép nhúng.",
+        "video_in_review": "Video này đang chờ duyệt từ người học khác.",
+        "video_limit": "Bạn đã có tối đa 20 video chờ duyệt.",
+        "generic": "Chưa tạo được bộ câu – kiểm tra link và phụ đề."
+      },
+      "urlPlaceholder": "https://www.youtube.com/watch?v=…",
+      "subtitlesPlaceholder": "WEBVTT\n\n00:00:01.000 --> 00:00:03.500\nGood morning, everyone."
+    }
+  },
+  "dictation": {
+    "title": "Chép chính tả",
+    "subtitle": "Nghe từng câu trong bài Listening, gõ lại chính xác – hệ thống so khớp từng từ.",
+    "section": "Phần thi",
+    "allSections": "Tất cả",
+    "newSet": "Lượt câu mới",
+    "loading": "Đang tải…",
+    "empty": {
+      "title": "Chưa có câu chép chính tả",
+      "desc": "Cần audio Listening có mốc thời gian cho phần thi này."
+    },
+    "progress": "Câu {current}/{total}",
+    "play": "Nghe",
+    "playSlow": "Nghe chậm",
+    "words": "{count, plural, other {# từ}}",
+    "chars": "{count, plural, other {# chữ}}",
+    "typeWhatYouHear": "Gõ lại câu bạn nghe được",
+    "hintCjk": "Gõ bằng bộ gõ tiếng Nhật/Trung. Tiếng Nhật: gõ chữ Hán hoặc cách đọc kana đều được; dấu câu không tính điểm.",
+    "enterHint": "Enter để kiểm tra · Shift+Enter xuống dòng",
+    "extraChars": "Chữ thừa: {chars}",
+    "check": "Kiểm tra",
+    "resultCorrect": "Chính xác! {score}%",
+    "resultScore": "Đúng {score}% – xem các từ được tô màu",
+    "youTyped": "Bạn gõ: {typed}",
+    "extra": "Từ thừa: {words}",
+    "legend": "Xanh = đúng · vàng = gần đúng · đỏ gạch = sai · xám = thiếu",
+    "retry": "Làm lại câu này",
+    "next": "Câu tiếp"
+  },
+  "speechCommon": {
+    "prep": "Thời gian chuẩn bị: {seconds} giây",
+    "startNow": "Bắt đầu nói ngay",
+    "recording": "Đang ghi âm – còn {left}",
+    "stop": "Dừng",
+    "duration": "Thời lượng {time}",
+    "again": "Ghi lại",
+    "consentNote": "Ghi âm được dùng để chấm phát âm và lưu riêng tư theo thời hạn.",
+    "consentLink": "Điều khoản xử lý giọng nói",
+    "startPrep": "Bắt đầu (chuẩn bị {seconds} giây)",
+    "start": "Bắt đầu ghi âm",
+    "errors": {
+      "denied": "Trình duyệt chưa cho phép dùng micro. Hãy cấp quyền micro cho trang này rồi thử lại.",
+      "no_device": "Không tìm thấy micro trên thiết bị.",
+      "unsupported": "Trình duyệt này không hỗ trợ ghi âm. Hãy dùng Chrome, Edge, Firefox hoặc Safari mới.",
+      "failed": "Không ghi âm được. Hãy thử lại."
+    },
+    "metrics": {
+      "overall": "Tổng",
+      "accuracy": "Chính xác",
+      "fluency": "Trôi chảy",
+      "prosody": "Ngữ điệu",
+      "completeness": "Đầy đủ"
+    },
+    "bandHint": "Band phát âm IELTS ước tính: {band}",
+    "phonemes": "Âm vị",
+    "weakPhonemes": "Âm cần luyện",
+    "legend": "Xanh = tốt (≥ 80) · vàng = tạm (60–79) · đỏ = cần luyện; rê chuột lên từ để xem điểm từng âm.",
+    "furigana": "Furigana",
+    "legendCjk": "Mỗi chữ tô màu theo điểm: xanh = tốt (≥ 80) · vàng = tạm (60–79) · đỏ = cần luyện; rê chuột lên chữ để xem điểm.",
+    "tones": {
+      "legend": "Phía trên mỗi chữ là pinyin và thanh điệu theo câu mẫu; ô viền đỏ là âm tiết có thể sai thanh (điểm âm tiết dưới 75).",
+      "expected": "thanh {tone}",
+      "suspect": "có thể sai thanh",
+      "suspectCount": "{count, plural, other {# âm tiết có thể sai thanh – nghe lại câu mẫu và chú ý cao độ}}",
+      "noSuspect": "Không có âm tiết nào nghi sai thanh."
+    },
+    "pinyin": "Pinyin"
+  },
+  "toeicSw": {
+    "title": {
+      "speaking": "TOEIC Speaking – bài thi",
+      "writing": "TOEIC Writing – bài thi"
+    },
+    "progress": "Bước {current}/{total}",
+    "question": "Câu {n}",
+    "questionRange": "Câu {from}–{to}",
+    "noReturn": "Không quay lại câu trước",
+    "phase": {
+      "read": "Đọc thông tin",
+      "prep": "Chuẩn bị",
+      "record": "Đang ghi âm – hãy nói",
+      "save": "Đang lưu ghi âm…",
+      "listen": "Nghe câu hỏi"
+    },
+    "timeLeft": "Thời gian còn lại",
+    "imageAlt": "Tranh của câu hỏi",
+    "keywords": "Từ bắt buộc:",
+    "answerLabel": "Câu trả lời câu {n}",
+    "words": "{count, plural, other {# từ}}",
+    "next": "Phần tiếp theo",
+    "submit": "Nộp bài",
+    "confirmNextTitle": "Chuyển sang phần tiếp theo?",
+    "confirmSubmitTitle": "Nộp bài viết?",
+    "confirmDesc": "Bài làm đã được lưu. Sau khi chuyển, bạn không quay lại sửa phần này được.",
+    "stay": "Ở lại",
+    "submitting": "Đang nộp bài – hệ thống sẽ chấm từng câu…",
+    "submitFailed": "Chưa nộp được bài. Hãy kiểm tra kết nối và thử lại.",
+    "saveFailed": "Chưa lưu được câu trả lời – kiểm tra kết nối mạng.",
+    "resultTitle": {
+      "speaking": "Kết quả TOEIC Speaking",
+      "writing": "Kết quả TOEIC Writing"
+    },
+    "backToTests": "Danh sách đề",
+    "scaledTitle": "Điểm quy đổi (0–200)",
+    "estimated": "Ước tính",
+    "level": "Mức năng lực {level}/{max}",
+    "grading": "Đang chấm {done}/{total} câu – trang tự cập nhật",
+    "rawTitle": "Điểm thô",
+    "rawHint": "Tổng điểm các câu theo thang chấm từng câu",
+    "itemsTitle": "Điểm từng câu",
+    "status": {
+      "pending": "Đang chấm",
+      "graded": "Đã chấm",
+      "failed": "Không chấm được",
+      "unanswered": "Bỏ trống"
+    },
+    "errorCodes": {
+      "text_too_short": "Bài viết quá ngắn để chấm",
+      "recording_not_uploaded": "Ghi âm chưa tải lên được",
+      "recording_in_use": "Ghi âm đã dùng cho bài khác",
+      "no_speech": "Không nhận dạng được lời nói",
+      "unsupported_audio": "Tệp ghi âm không hợp lệ",
+      "speech_failed": "Dịch vụ nhận dạng giọng nói gặp sự cố",
+      "task_not_found": "Không tìm thấy đề"
+    },
+    "detail": "Xem nhận xét",
+    "estimateNote": "Điểm 0–200 và mức năng lực là ƯỚC TÍNH của Allingo (quy đổi tuyến tính theo điểm thô), không phải điểm chính thức. Câu bỏ trống hoặc không chấm được tính 0 điểm; credit chỉ trừ cho câu đã chấm bằng AI.",
+    "regrade": {
+      "desc": "{count, plural, other {# câu}} chưa chấm được do lỗi kỹ thuật (tính 0 điểm). Chấm lại – credit chỉ trừ khi chấm xong.",
+      "button": "Chấm lại câu lỗi",
+      "queued": "Đã xếp hàng chấm lại {count, plural, other {# câu}}.",
+      "noCredits": "Không đủ credit để chấm lại – nạp thêm rồi thử lại.",
+      "limit": "Đã chấm lại tối đa 3 lần cho bài này.",
+      "failed": "Chưa chấm lại được – thử lại sau."
+    },
+    "ielts": {
+      "title": {
+        "writing": "IELTS Writing – bài thi",
+        "speaking": "IELTS Speaking – bài thi"
+      },
+      "writingSteps": "Writing – Task 1 và Task 2",
+      "task": "Task {n}",
+      "part": "Speaking Part {n}",
+      "finish": {
+        "listening": "Kết thúc Listening",
+        "reading": "Kết thúc Reading"
+      },
+      "finishTitle": {
+        "listening": "Kết thúc phần Listening?",
+        "reading": "Kết thúc phần Reading?"
+      },
+      "finishDesc": {
+        "listening": "Bạn sẽ chuyển sang Reading (60 phút) và không quay lại phần Listening được nữa.",
+        "reading": "Bạn sẽ chuyển sang Writing (60 phút cho Task 1 và Task 2) và không quay lại phần Reading được nữa."
+      },
+      "finishConfirm": {
+        "listening": "Sang Reading",
+        "reading": "Sang Writing"
+      },
+      "finishing": "Đang chuyển phần…",
+      "timeUpDesc": {
+        "listening": "Đã hết giờ phần Listening – đang chuyển sang Reading.",
+        "reading": "Đã hết giờ phần Reading – đang chuyển sang Writing."
+      },
+      "writingHint": "Một bước 60 phút cho cả hai Task – nên dành khoảng 20 phút cho Task 1 và 40 phút cho Task 2 (Task 2 tính gấp đôi).",
+      "minWords": "tối thiểu {min} từ",
+      "cuePoints": "Bạn nên nói về:",
+      "stopEarly": "Nói xong – sang phần tiếp theo",
+      "resultTitle": "Kết quả IELTS – đề đầy đủ 4 kỹ năng",
+      "overall": "Band tổng (ước tính)",
+      "skill": {
+        "listening": "Listening",
+        "reading": "Reading",
+        "writing": "Writing",
+        "speaking": "Speaking"
+      },
+      "pendingBand": "Đang chấm",
+      "grading": "Đang chấm Writing/Speaking {done}/{total} – trang tự cập nhật",
+      "writingTasks": "Writing – band từng Task",
+      "speakingParts": "Speaking – band từng Part",
+      "criteria": {
+        "fluency_coherence": "Lưu loát & mạch lạc",
+        "lexical_resource": "Vốn từ",
+        "grammatical_range_accuracy": "Ngữ pháp",
+        "pronunciation": "Phát âm"
+      },
+      "review": "Xem lại Listening & Reading",
+      "estimateNote": "Band là ƯỚC TÍNH của Allingo: Writing = (Task 1 + 2 × Task 2) / 3, Speaking = trung bình từng tiêu chí qua các Part, band tổng = trung bình 4 kỹ năng (làm tròn .25/.75). Task/Part bỏ trống hoặc không chấm được tính 0; credit chỉ trừ cho bài đã chấm bằng AI."
+    },
+    "hskk": {
+      "name": "HSKK",
+      "title": "{level} – bài thi",
+      "levels": {
+        "hskk_beginner": "HSKK Sơ cấp",
+        "hskk_intermediate": "HSKK Trung cấp"
+      },
+      "phaseListen": "Nghe (chỉ phát một lần)",
+      "play": "Phát",
+      "audio": {
+        "loading": "Đang chuẩn bị audio…",
+        "ready": "Audio sẽ tự phát một lần khi tới phần nghe.",
+        "playing": "Đang phát – hãy nghe kỹ (chỉ một lần).",
+        "played": "Đã phát – không nghe lại được.",
+        "blocked": "Trình duyệt chặn tự phát – bấm Phát để nghe (chỉ một lần).",
+        "unavailable": "Không tải được audio của câu này – hãy trả lời theo phần bạn nghe được.",
+        "missed": "Đã qua phần nghe của câu này."
+      },
+      "hint": {
+        "hskk_repeat": "Nghe một câu (chỉ phát một lần) rồi nhắc lại nguyên văn ngay khi bắt đầu ghi âm.",
+        "hskk_listen_answer": "Nghe một câu hỏi (chỉ phát một lần) rồi trả lời bằng một câu ngắn, đầy đủ.",
+        "hskk_answer_question": "Đọc câu hỏi, chuẩn bị trong thời gian cho phép rồi trả lời khi bắt đầu ghi âm.",
+        "hskk_describe_picture": "Xem tranh, chuẩn bị rồi nói về người, địa điểm và việc đang diễn ra trong tranh."
+      },
+      "resultTitle": "Kết quả {level}",
+      "scaledTitle": "Điểm quy đổi (0–100)",
+      "passed": "Đạt",
+      "notPassed": "Chưa đạt",
+      "passMark": "Ngưỡng đạt {mark}/{max}",
+      "partsTitle": "Điểm từng phần",
+      "cols": {
+        "part": "Phần thi",
+        "items": "Số câu",
+        "raw": "Điểm câu",
+        "points": "Điểm phần"
+      },
+      "itemsGraded": "{graded}/{total} câu đã chấm",
+      "ungraded": "{count, plural, other {# câu bỏ trống / không chấm được (0 điểm)}}",
+      "estimateNote": "Điểm 0–{max} và kết quả Đạt/Chưa đạt (ngưỡng {mark}) là ƯỚC TÍNH của Allingo: điểm phần = tỷ lệ điểm các câu × trọng số của phần, không phải thang chấm chính thức của HSKK. Câu bỏ trống hoặc không chấm được tính 0 điểm; credit chỉ trừ cho câu đã chấm bằng AI."
+    }
+  },
+  "voiceConsent": {
+    "title": "Đồng ý xử lý dữ liệu giọng nói",
+    "desc": "Để chấm Speaking và phát âm, Allingo cần ghi âm giọng nói của bạn.",
+    "point1": "Ghi âm được nhận dạng lời nói và chấm phát âm tự động (nhà cung cấp dịch vụ giọng nói theo hợp đồng xử lý dữ liệu).",
+    "point2": "Ghi âm lưu riêng tư, chỉ bạn nghe lại được; tự xoá sau 90 ngày (Free) hoặc 365 ngày (Pro).",
+    "point3": "Bạn có thể rút lại đồng ý hoặc yêu cầu xoá dữ liệu bất cứ lúc nào trong Cài đặt.",
+    "readFull": "Đọc toàn văn đồng ý xử lý giọng nói",
+    "accept": "Đồng ý và ghi âm",
+    "decline": "Không đồng ý",
+    "failed": "Chưa lưu được đồng ý – thử lại."
+  },
+  "b2b": {
+    "back": "Quay lại",
+    "roles": {
+      "org_admin": "Quản trị tổ chức",
+      "teacher": "Giáo viên",
+      "learner": "Học viên",
+      "platform_admin": "Quản trị Allingo"
+    },
+    "orgTypes": {
+      "school": "Trường học",
+      "center": "Trung tâm",
+      "company": "Doanh nghiệp",
+      "other": "Khác"
+    },
+    "taskTypes": {
+      "full_test": "Đề đầy đủ",
+      "part_drill": "Luyện theo phần",
+      "lesson": "Bài học",
+      "writing": "Bài viết",
+      "speaking": "Bài nói"
+    },
+    "fields": {
+      "orgName": "Tên tổ chức",
+      "orgType": "Loại tổ chức",
+      "className": "Tên lớp",
+      "program": "Chương trình",
+      "teacher": "Giáo viên phụ trách",
+      "emails": "Email (mỗi dòng một địa chỉ hoặc cách nhau bằng dấu phẩy)",
+      "emailsHint": "hocvien1@truong.edu.vn, hocvien2@truong.edu.vn",
+      "role": "Vai trò"
+    },
+    "home": {
+      "title": "Trường & trung tâm",
+      "desc": "Quản lý lớp, giáo viên và học viên của tổ chức bạn.",
+      "create": "Tạo tổ chức",
+      "createTitle": "Tạo tổ chức mới",
+      "createDesc": "Bạn sẽ là quản trị của tổ chức. Liên hệ Allingo để mua seat cho học viên.",
+      "emptyTitle": "Bạn chưa thuộc tổ chức nào",
+      "emptyDesc": "Tạo tổ chức cho trường/trung tâm của bạn, hoặc mở liên kết mời trong email để tham gia.",
+      "manage": "Quản lý",
+      "myAssignments": "Bài được giao"
+    },
+    "tabs": {
+      "classes": "Lớp học",
+      "members": "Thành viên",
+      "seats": "Seat & credit",
+      "billing": "Báo giá & thanh toán"
+    },
+    "classTabs": {
+      "learners": "Học viên",
+      "assignments": "Bài giao",
+      "report": "Báo cáo"
+    },
+    "seats": {
+      "title": "Seat học viên",
+      "pending": "{count, plural, other {# lời mời đang chờ giữ chỗ}}",
+      "validTo": "Hiệu lực đến {date}",
+      "none": "Chưa có seat – liên hệ Allingo để mua gói tổ chức.",
+      "hint": "Mỗi học viên trong lớp dùng một seat và được quyền Pro trong thời hạn seat."
+    },
+    "credits": {
+      "title": "Credit của tổ chức",
+      "allocateTitle": "Chia credit cho thành viên",
+      "member": "Thành viên",
+      "pick": "Chọn thành viên",
+      "amount": "Số credit",
+      "allocate": "Chia credit",
+      "allocated": "Đã chia credit. Quỹ còn {balance}."
+    },
+    "classes": {
+      "create": "Tạo lớp",
+      "createDesc": "Lớp gom học viên để giao bài và xem báo cáo.",
+      "created": "Đã tạo lớp.",
+      "emptyTitle": "Chưa có lớp",
+      "emptyDesc": "Tạo lớp đầu tiên rồi mời học viên bằng email.",
+      "emptyTeacher": "Bạn chưa được phân công lớp nào.",
+      "anyProgram": "Mọi chương trình",
+      "members": "{count, plural, other {# học viên}}",
+      "pending": "{count, plural, other {# lời mời}}",
+      "teacher": "Giáo viên: {name}",
+      "noTeacher": "Chưa có giáo viên"
+    },
+    "members": {
+      "inviteTitle": "Mời giáo viên hoặc quản trị",
+      "invite": "Gửi lời mời",
+      "invited": "Đã gửi {count} lời mời{skipped, plural, =0 {} other {, bỏ qua #}}.",
+      "name": "Họ tên",
+      "class": "Lớp",
+      "remove": "Xoá",
+      "removeOf": "Xoá {name} khỏi tổ chức",
+      "empty": "Chưa có thành viên.",
+      "pendingTitle": "Lời mời đang chờ",
+      "revoke": "Thu hồi"
+    },
+    "learners": {
+      "inviteTitle": "Mời học viên vào lớp",
+      "inviteHint": "Mỗi lời mời giữ một seat trong 14 ngày. Học viên đăng nhập đúng email được mời rồi bấm chấp nhận."
+    },
+    "assignments": {
+      "createTitle": "Giao bài mới",
+      "type": "Loại bài",
+      "content": "Nội dung",
+      "pick": "Chọn nội dung",
+      "titleLabel": "Tiêu đề",
+      "titleHint": "Để trống = dùng tên nội dung",
+      "due": "Hạn nộp",
+      "create": "Giao bài",
+      "created": "Đã giao bài cho cả lớp.",
+      "empty": "Lớp chưa có bài giao.",
+      "untitled": "Bài được giao",
+      "dueOn": "Hạn {date}",
+      "progress": "{done}/{total} đã xong"
+    },
+    "report": {
+      "range": "Từ {from} đến {to}",
+      "csv": "Tải CSV",
+      "learners": "Học viên",
+      "assignments": "Bài giao",
+      "avgCompletion": "Hoàn thành TB",
+      "avgScaled": "Điểm ước tính TB",
+      "done": "Bài đã xong",
+      "scaled": "Điểm gần nhất",
+      "attempts": "Lượt làm",
+      "minutes": "Phút học",
+      "lastActive": "Hoạt động gần nhất",
+      "note": "Điểm là ước tính từ đề luyện trên Allingo, không phải điểm thi chính thức."
+    },
+    "my": {
+      "title": "Bài được giao",
+      "desc": "Bài giáo viên giao cho lớp của bạn – làm xong sẽ tự ghi nhận.",
+      "filters": {
+        "pending": "Đang chờ",
+        "done": "Đã xong",
+        "all": "Tất cả"
+      },
+      "status": {
+        "pending": "Đang chờ",
+        "done": "Đã xong",
+        "overdue": "Quá hạn"
+      },
+      "start": "Làm bài",
+      "again": "Làm lại",
+      "doneOn": "Hoàn thành {date}",
+      "noDue": "Không có hạn",
+      "emptyTitle": "Không có bài nào",
+      "emptyDesc": "Khi giáo viên giao bài, bài sẽ hiện ở đây và trên trang Hôm nay.",
+      "todayTitle": "{count, plural, other {# bài được giao}}",
+      "viewAll": "Xem tất cả"
+    },
+    "invite": {
+      "title": "Lời mời tham gia tổ chức",
+      "as": "Vai trò: {role}",
+      "asClass": "Vai trò: {role} · Lớp {class}",
+      "emailHint": "Lời mời gửi tới {email}",
+      "accept": "Chấp nhận lời mời",
+      "learnerNote": "Khi tham gia, bạn được quyền Pro trong thời hạn seat của tổ chức. Giáo viên xem được tiến độ và điểm luyện tập của bạn trong lớp.",
+      "mismatchTitle": "Sai tài khoản",
+      "mismatchDesc": "Lời mời dành cho {email}. Đăng xuất rồi đăng nhập (hoặc đăng ký) bằng email đó.",
+      "closed": {
+        "accepted": "Lời mời đã được dùng.",
+        "revoked": "Lời mời đã bị thu hồi.",
+        "expired": "Lời mời đã hết hạn – nhờ người mời gửi lại."
+      },
+      "notFoundTitle": "Không tìm thấy lời mời",
+      "notFoundDesc": "Liên kết không đúng hoặc đã bị xoá."
+    },
+    "admin": {
+      "title": "Tổ chức B2B",
+      "search": "Tìm tên tổ chức",
+      "searchHint": "Trường THPT…",
+      "empty": "Chưa có tổ chức.",
+      "members": "Học viên/thành viên",
+      "validTo": "Hiệu lực đến",
+      "actions": "Thao tác",
+      "grant": "Cấp seat",
+      "grantTitle": "Cấp seat cho {name}",
+      "grantDesc": "Đặt số seat và ngày hết hạn của gói tổ chức (gia hạn ghi đè). Credit (nếu có) cộng vào quỹ tổ chức.",
+      "seats": "Số seat",
+      "credits": "Credit cộng thêm vào quỹ",
+      "note": "Ghi chú (bắt buộc – số hợp đồng/lý do)",
+      "noteHint": "HĐ-2026-015, 120 seat năm học 2026–2027",
+      "invalid": "Kiểm tra lại số seat, ngày hết hạn và ghi chú (tối thiểu 3 ký tự).",
+      "granted": "Đã cấp {seats} seat cho {name}."
+    },
+    "errors": {
+      "generic": "Không thực hiện được. Thử lại sau.",
+      "seats_exhausted": "Tổ chức đã dùng hết seat. Liên hệ Allingo để mua thêm.",
+      "last_org_admin": "Không thể xoá quản trị cuối cùng của tổ chức.",
+      "org_role_required": "Bạn không có quyền thực hiện thao tác này trong tổ chức.",
+      "not_class_teacher": "Bạn không phụ trách lớp này.",
+      "teacher_not_member": "Giáo viên phải là thành viên của tổ chức.",
+      "org_limit": "Bạn đã tạo tối đa số tổ chức cho phép.",
+      "guest_not_allowed": "Tài khoản khách không dùng được tính năng tổ chức – hãy đăng ký.",
+      "invite_email_mismatch": "Lời mời dành cho email khác.",
+      "invite_expired": "Lời mời đã hết hạn.",
+      "invite_used": "Lời mời đã được dùng hoặc bị thu hồi.",
+      "invalid_ref": "Nội dung không hợp lệ cho loại bài hoặc chương trình của lớp.",
+      "invalid_range": "Khoảng ngày không hợp lệ.",
+      "insufficient_credits": "Quỹ credit của tổ chức không đủ.",
+      "already_member": "Đã là thành viên.",
+      "already_invited": "Đã có lời mời đang chờ.",
+      "not_found": "Không tìm thấy.",
+      "forbidden": "Bạn không có quyền.",
+      "terms_outdated": "Điều khoản đã được cập nhật – tải lại trang rồi chấp thuận lại.",
+      "quote_expired": "Báo giá đã hết hạn.",
+      "quote_not_open": "Báo giá không còn mở.",
+      "quote_not_draft": "Chỉ gửi được báo giá nháp.",
+      "amount_mismatch": "Số tiền không khớp tổng đơn hàng.",
+      "reference_used": "Mã giao dịch đã dùng cho đơn khác.",
+      "already_paid": "Đơn đã thanh toán.",
+      "not_b2b_order": "Đơn này không phải đơn ghế B2B.",
+      "order_not_payable": "Đơn không còn thanh toán được."
+    },
+    "quotes": {
+      "title": "Báo giá ghế",
+      "empty": "Chưa có báo giá.",
+      "emptyHint": "Liên hệ Allingo để nhận báo giá ghế học viên cho tổ chức.",
+      "renewal": "Gia hạn",
+      "summary": "{seats} ghế × {months} tháng",
+      "detailTitle": "Báo giá {number}",
+      "pdf": "Tải PDF",
+      "pdfFailed": "Không tải được PDF. Thử lại sau.",
+      "seatsMonths": "Số ghế × thời hạn",
+      "unitPrice": "Đơn giá",
+      "perSeatMonth": "{price} / ghế / tháng",
+      "subtotal": "Thành tiền",
+      "discount": "Chiết khấu ({pct}%)",
+      "total": "Tổng cộng",
+      "validUntil": "Hiệu lực đến",
+      "status": {
+        "draft": "Nháp",
+        "sent": "Chờ chấp thuận",
+        "accepted": "Chờ thanh toán",
+        "paid": "Đã thanh toán",
+        "expired": "Hết hạn",
+        "cancelled": "Đã huỷ"
+      },
+      "acceptTitle": "Chấp thuận báo giá",
+      "acceptDesc": "Thông tin dưới đây dùng để xuất hoá đơn điện tử theo mã số thuế của tổ chức sau khi thanh toán.",
+      "buyer": {
+        "company": "Tên đơn vị",
+        "tax_code": "Mã số thuế",
+        "address": "Địa chỉ xuất hoá đơn",
+        "email": "Email nhận hoá đơn",
+        "name": "Người liên hệ (không bắt buộc)"
+      },
+      "buyerErrors": {
+        "company": "Nhập tên đơn vị (ít nhất 2 ký tự).",
+        "tax_code": "Mã số thuế gồm 10 số hoặc 10 số kèm \"-\" và 3 số.",
+        "address": "Nhập địa chỉ đầy đủ.",
+        "email": "Email không hợp lệ.",
+        "name": "Tối đa 120 ký tự."
+      },
+      "terms": {
+        "seats": "Mỗi học viên trong lớp dùng một ghế và được quyền Pro trong thời hạn ghế.",
+        "data": "Quản trị và giáo viên của tổ chức xem được tiến độ, bài được giao và điểm ước tính của học viên trong tổ chức.",
+        "invoice": "Ghế có hiệu lực sau khi Allingo nhận đủ thanh toán; hoá đơn điện tử xuất theo mã số thuế trên.",
+        "refund": "Ghế đã kích hoạt không hoàn tiền theo ngày chưa dùng, trừ khi hai bên có thoả thuận khác."
+      },
+      "agree": "Tôi đại diện tổ chức đồng ý Điều khoản cung cấp ghế học viên B2B của Allingo (phiên bản {version}).",
+      "accept": "Chấp thuận và tạo đơn hàng",
+      "accepted": "Đã chấp thuận báo giá. Vui lòng thanh toán theo hướng dẫn.",
+      "payTitle": "Thanh toán chuyển khoản",
+      "bank": "Ngân hàng",
+      "accountNo": "Số tài khoản",
+      "accountName": "Chủ tài khoản",
+      "amount": "Số tiền",
+      "content": "Nội dung chuyển khoản",
+      "payHint": "Ghế được kích hoạt khi Allingo xác nhận đã nhận tiền (thường trong 1 ngày làm việc). Ghi đúng nội dung chuyển khoản để đối soát nhanh.",
+      "payOnline": "Hoặc thanh toán online (VNPay/MoMo/ZaloPay)",
+      "paidNote": "Đã nhận thanh toán ngày {date}. Ghế đã được kích hoạt; hoá đơn điện tử được gửi tới email nhận hoá đơn.",
+      "expiredNote": "Báo giá đã hết hạn. Liên hệ Allingo để nhận báo giá mới."
+    },
+    "adminQuotes": {
+      "open": "Báo giá",
+      "title": "Báo giá ghế – {name}",
+      "desc": "Đơn giá bỏ trống = giá niêm yết gói ghế; chiết khấu bỏ trống = theo bậc (≥ 50 ghế 10 %, ≥ 200 ghế 15 %, ≥ 12 tháng +5 %).",
+      "fields": {
+        "seats": "Số ghế",
+        "months": "Số tháng",
+        "valid_days": "Hiệu lực (ngày)",
+        "unit_price": "Đơn giá (VND/ghế/tháng)",
+        "discount_pct": "Chiết khấu (%)",
+        "notes": "Ghi chú hiện trên báo giá",
+        "send": "Gửi ngay cho quản trị tổ chức"
+      },
+      "preview": "Xem trước: chiết khấu {pct}% – tổng {total}",
+      "create": "Lập báo giá",
+      "created": "Đã lập báo giá {number}",
+      "listTitle": "Báo giá đã lập",
+      "empty": "Chưa có báo giá.",
+      "buyer": "Người mua: {company} – MST {tax}",
+      "send": "Gửi",
+      "cancel": "Huỷ báo giá",
+      "reference": "Mã giao dịch ngân hàng",
+      "confirm": "Xác nhận đã nhận tiền",
+      "confirmed": "Đã xác nhận thanh toán – ghế được kích hoạt."
+    }
+  },
+  "integrations": {
+    "title": "Tích hợp",
+    "subtitle": "Kết nối Allingo với các dịch vụ bạn dùng hằng ngày.",
+    "back": "Cài đặt",
+    "calendar": {
+      "title": "Google Calendar",
+      "desc": "Đưa lịch học 3 tuần tới vào Google Calendar: mỗi ngày học là một sự kiện theo giờ nhắc học, tự cập nhật khi lộ trình thay đổi.",
+      "privacy": "Allingo tạo một lịch riêng tên \"Allingo\" và chỉ có quyền với lịch đó – không đọc các lịch khác của bạn. Ngắt kết nối sẽ xoá lịch này.",
+      "freeNote": "Tài khoản Free đồng bộ tuần hiện tại; Pro đồng bộ đủ 21 ngày.",
+      "connected": "Đã kết nối",
+      "notConnected": "Chưa kết nối",
+      "statusError": "Lỗi đồng bộ",
+      "statusRevoked": "Cần kết nối lại",
+      "connect": "Kết nối Google Calendar",
+      "reconnect": "Kết nối lại",
+      "syncNow": "Đồng bộ ngay",
+      "disconnect": "Ngắt kết nối",
+      "disconnectConfirmTitle": "Ngắt kết nối Google Calendar?",
+      "disconnectConfirmDesc": "Lịch \"Allingo\" và mọi buổi học trong đó sẽ bị xoá khỏi Google Calendar. Bạn có thể kết nối lại bất cứ lúc nào.",
+      "cancel": "Huỷ",
+      "calendarName": "Lịch",
+      "lastSynced": "Đồng bộ lần cuối",
+      "never": "Chưa đồng bộ",
+      "events": "Buổi học trong lịch",
+      "eventsValue": "{count, plural, =0 {Chưa có} other {# ngày}} (trong {days} ngày tới)",
+      "connecting": "Đang kết nối…",
+      "connectedToast": "Đã kết nối Google Calendar – lịch học đang được đồng bộ.",
+      "syncedToast": "Đã đồng bộ lịch học.",
+      "syncQueued": "Đã xếp lịch đồng bộ – sẽ xong trong ít phút.",
+      "disconnectedToast": "Đã ngắt kết nối và xoá lịch Allingo.",
+      "unavailable": "Máy chủ chưa bật kết nối Google Calendar.",
+      "mock": "Chế độ thử: không gọi Google thật.",
+      "revokedHint": "Quyền truy cập Google Calendar đã bị thu hồi hoặc hết hạn. Kết nối lại để tiếp tục đồng bộ.",
+      "errorHint": "Lần đồng bộ gần nhất chưa xong vì Google tạm thời không phản hồi. Allingo sẽ tự thử lại.",
+      "guest": "Đăng ký tài khoản để kết nối Google Calendar.",
+      "errors": {
+        "invalid_state": "Phiên kết nối đã hết hạn hoặc không khớp tài khoản đang đăng nhập. Thử kết nối lại.",
+        "oauth_failed": "Google từ chối mã xác thực. Thử kết nối lại.",
+        "scope_missing": "Bạn chưa cấp quyền quản lý lịch Allingo. Kết nối lại và tích chọn quyền lịch.",
+        "no_refresh_token": "Google không cấp quyền dài hạn. Gỡ Allingo trong mục quyền truy cập của tài khoản Google rồi kết nối lại.",
+        "redirect_uri_mismatch": "Cấu hình kết nối không hợp lệ. Vui lòng liên hệ hỗ trợ.",
+        "google_unavailable": "Google Calendar tạm thời không phản hồi. Thử lại sau ít phút.",
+        "access_denied": "Bạn đã huỷ cấp quyền trên Google.",
+        "reconnect_required": "Cần kết nối lại Google Calendar.",
+        "feature_disabled": "Máy chủ chưa bật kết nối Google Calendar.",
+        "generic": "Không kết nối được Google Calendar. Thử lại sau."
+      }
+    }
+  },
+  "voiceLive": {
+    "back": "Speaking",
+    "title": "Hội thoại với AI",
+    "subtitle": "Luyện nói thời gian thực: AI lắng nghe, trả lời bằng giọng nói và sửa lỗi ngay trong cuộc trò chuyện.",
+    "disabled": "Hội thoại với AI tạm thời tắt. Vui lòng quay lại sau.",
+    "guest": "Đăng ký tài khoản để luyện hội thoại với AI.",
+    "setupTitle": "Chọn kịch bản",
+    "minutesUnlimited": "Không giới hạn phút trong tháng này.",
+    "minutesLeft": "Còn {minutes} phút hội thoại trong tháng này.",
+    "scenarioLabel": "Kịch bản",
+    "upTo": "Tối đa {minutes} phút",
+    "topicLabel": "Chủ đề gợi ý (tuỳ chọn)",
+    "topicPlaceholder": "Ví dụ: du lịch, công việc, phim ảnh",
+    "privacy": "Cần micro và đồng ý xử lý giọng nói. Allingo không ghi âm và không lưu bản ghi cuộc trò chuyện; phút được tính khi kết thúc (làm tròn lên).",
+    "start": "Bắt đầu hội thoại",
+    "mock": "Chế độ thử: không có âm thanh thật.",
+    "privacyLive": "Không ghi âm – chỉ tính thời lượng phiên.",
+    "mute": "Tắt micro",
+    "unmute": "Bật micro",
+    "end": "Kết thúc",
+    "timeLeft": "Còn lại {time}",
+    "summary": "Phiên đã kết thúc: đã dùng {minutes} phút ({seconds} giây).",
+    "historyTitle": "Phiên gần đây",
+    "billed": "{minutes} phút",
+    "statusExpired": "Chưa bắt đầu",
+    "endOld": "Kết thúc phiên cũ",
+    "oldEnded": "Đã kết thúc phiên cũ – bạn có thể bắt đầu phiên mới.",
+    "status": {
+      "connecting": "Đang kết nối…",
+      "waitingAgent": "Đang chờ AI vào phòng…",
+      "agentSpeaking": "AI đang nói",
+      "listening": "AI đang nghe bạn"
+    },
+    "errors": {
+      "consent_required": "Cần đồng ý xử lý giọng nói trước khi hội thoại.",
+      "quota_exceeded": "Bạn đã dùng hết phút hội thoại của tháng này. Nâng cấp Pro để có thêm phút.",
+      "session_open": "Bạn đang có một phiên hội thoại chưa kết thúc.",
+      "scenario_unavailable": "Kịch bản này không dùng được cho chương trình hiện tại.",
+      "exam_mode_locked": "Đang làm bài ở Exam Mode – hội thoại AI tạm khoá tới khi nộp bài.",
+      "feature_disabled": "Hội thoại với AI tạm thời tắt. Vui lòng quay lại sau.",
+      "guest_not_allowed": "Đăng ký tài khoản để luyện hội thoại với AI.",
+      "mic_denied": "Trình duyệt chưa cho phép dùng micro. Hãy cấp quyền micro rồi thử lại.",
+      "connect_failed": "Không kết nối được phòng hội thoại. Kiểm tra mạng rồi thử lại.",
+      "endFailed": "Không kết thúc được phiên – hệ thống sẽ tự đóng sau ít phút.",
+      "generic": "Không bắt đầu được hội thoại. Thử lại sau."
+    },
+    "scenarios": {
+      "free_talk": {
+        "name": "Trò chuyện tự do",
+        "desc": "Nói về chủ đề bạn chọn, AI hỏi tiếp và sửa lỗi nhẹ nhàng."
+      },
+      "ielts_part1": {
+        "name": "IELTS Part 1",
+        "desc": "Phỏng vấn ngắn về chủ đề quen thuộc, như giám khảo thật."
+      },
+      "ielts_part2": {
+        "name": "IELTS Part 2",
+        "desc": "Nhận cue card, 1 phút chuẩn bị, nói tối đa 2 phút."
+      },
+      "ielts_part3": {
+        "name": "IELTS Part 3",
+        "desc": "Thảo luận câu hỏi trừu tượng – lý do, ví dụ, so sánh."
+      },
+      "toeic_q11": {
+        "name": "TOEIC Q11",
+        "desc": "Nêu ý kiến: 45 giây chuẩn bị, 60 giây trả lời, nhận xét cấu trúc."
+      },
+      "mock_examiner": {
+        "name": "Thi thử IELTS Speaking",
+        "desc": "Đủ 3 Part với giám khảo AI, nhận xét và band tham khảo ở cuối."
+      }
+    }
+  },
+  "mobile": {
+    "tabs": {
+      "today": "Hôm nay",
+      "practice": "Luyện tập",
+      "review": "Ôn từ",
+      "speaking": "Nói",
+      "account": "Tài khoản"
+    },
+    "login": {
+      "title": "Đăng nhập Allingo",
+      "subtitle": "Dùng tài khoản đã đăng ký trên web.",
+      "email": "Email",
+      "password": "Mật khẩu",
+      "submit": "Đăng nhập",
+      "failed": "Email hoặc mật khẩu không đúng.",
+      "network": "Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.",
+      "noAccount": "Chưa có tài khoản? Đăng ký miễn phí trên web Allingo.",
+      "register": "Đăng ký trên web",
+      "forgot": "Quên mật khẩu?",
+      "forgotHint": "Đăng nhập bằng mã gửi qua email trên web Allingo.",
+      "deletionScheduled": "Đã nhận yêu cầu xoá tài khoản. Tài khoản và dữ liệu sẽ bị xoá vĩnh viễn trước {date}."
+    },
+    "today": {
+      "title": "Chào {name}",
+      "error": "Không tải được lộ trình hôm nay.",
+      "streak": "Chuỗi {days} ngày học",
+      "minutesLeft": "Còn {minutes} phút học hôm nay",
+      "noPlan": "Chưa có lộ trình – tạo lộ trình trên web để nhận việc mỗi ngày.",
+      "task": "{minutes} phút · {status, select, done {đã xong} skipped {đã bỏ qua} expired {hết hạn} other {chưa làm}}"
+    },
+    "practice": {
+      "title": "Luyện tập",
+      "subtitle": "Đề luyện theo Part và đề mini – có đáp án ngay sau mỗi câu.",
+      "error": "Không tải được danh sách đề.",
+      "locked": "Đề này cần gói Pro hoặc đã hết lượt hôm nay.",
+      "empty": "Chưa có đề luyện cho chương trình này.",
+      "meta": "{count} câu · {minutes} phút",
+      "start": "Bắt đầu"
+    },
+    "attempt": {
+      "play": "Nghe audio",
+      "unsupported": "Dạng câu này chưa có trên app – hãy làm trên web.",
+      "correct": "Chính xác!",
+      "wrong": "Chưa đúng.",
+      "question": "Câu {n}/{total}",
+      "savedOffline": "Đang ngoại tuyến – đáp án được lưu trên máy và sẽ gửi khi có mạng.",
+      "submitFailed": "Không nộp được bài. Kiểm tra mạng rồi thử lại.",
+      "loadFailed": "Không tải được bài làm.",
+      "prev": "Câu trước",
+      "next": "Câu sau",
+      "submit": "Nộp bài"
+    },
+    "result": {
+      "title": "Kết quả",
+      "error": "Không tải được kết quả.",
+      "score": "{correct}/{total} câu đúng",
+      "scaled": "Điểm ước tính: {score}",
+      "xp": "+{xp} XP",
+      "item": "Câu {n}: bạn chọn {yours} · đáp án {right}",
+      "back": "Về luyện tập"
+    },
+    "review": {
+      "title": "Ôn từ vựng",
+      "queued": "{count} lượt ôn đang chờ gửi",
+      "error": "Không tải được thẻ ôn.",
+      "done": "Bạn đã ôn hết thẻ đến hạn hôm nay.",
+      "reload": "Tải lại",
+      "progress": "Thẻ {n}/{total}",
+      "show": "Xem nghĩa",
+      "rating1": "Quên",
+      "rating2": "Khó",
+      "rating3": "Nhớ",
+      "rating4": "Dễ"
+    },
+    "speaking": {
+      "title": "Luyện nói",
+      "subtitle": "Ghi âm câu trả lời – AI chấm theo tiêu chí giám khảo.",
+      "consentTitle": "Đồng ý xử lý giọng nói",
+      "consentBody": "Allingo cần xử lý bản ghi âm để chấm điểm. Bản ghi được lưu tối đa theo chính sách và có thể xoá bất cứ lúc nào.",
+      "consentDecline": "Không đồng ý",
+      "consentAccept": "Đồng ý",
+      "micDenied": "Chưa cấp quyền micro cho Allingo.",
+      "failed": "Không gửi được bài nói. Thử lại sau.",
+      "quota": "Bạn đã hết lượt chấm Speaking hôm nay.",
+      "pro": "Chấm Speaking cần gói Pro.",
+      "record": "Bắt đầu ghi âm",
+      "stop": "Dừng và nộp ({seconds} giây)",
+      "uploading": "Đang tải bản ghi…",
+      "grading": "AI đang chấm…",
+      "score": "Điểm: {score}",
+      "back": "Chọn đề khác",
+      "loadFailed": "Không tải được đề Speaking.",
+      "empty": "Chưa có đề Speaking cho chương trình này.",
+      "choose": "Làm đề này"
+    },
+    "account": {
+      "title": "Tài khoản",
+      "program": "Chương trình đang học",
+      "language": "Ngôn ngữ giao diện",
+      "pending": "{count} thao tác chờ đồng bộ",
+      "synced": "Đã đồng bộ",
+      "syncNow": "Đồng bộ ngay",
+      "logout": "Đăng xuất",
+      "version": "Phiên bản {version}",
+      "launchTitle": "Năm ra mắt – miễn phí đến {date}",
+      "launchTitleNoDate": "Năm ra mắt – miễn phí toàn bộ tính năng",
+      "launchDesc": "Bạn đang dùng miễn phí toàn bộ tính năng. Không cần thanh toán trong ứng dụng.",
+      "legalTitle": "Pháp lý & quyền riêng tư",
+      "terms": "Điều khoản sử dụng",
+      "privacy": "Chính sách quyền riêng tư",
+      "deletionInfo": "Xoá tài khoản và dữ liệu",
+      "delete": "Xoá tài khoản",
+      "deleteTitle": "Xoá tài khoản?",
+      "deleteBody": "Bạn sẽ bị đăng xuất khỏi mọi thiết bị ngay. Trong 72 giờ, tài khoản và dữ liệu học (bài viết, ghi âm, ghi chú) bị xoá vĩnh viễn, không khôi phục được.",
+      "deleteConfirm": "Xoá vĩnh viễn",
+      "deleteCancel": "Huỷ",
+      "deleteFailed": "Không gửi được yêu cầu xoá. Kiểm tra mạng rồi thử lại."
+    },
+    "push": {
+      "title": "Thông báo trên điện thoại",
+      "enable": "Bật thông báo",
+      "status": {
+        "on": "Đang bật – nhắc học, kết quả chấm bài và tin tài khoản.",
+        "off": "Đang tắt.",
+        "denied": "Máy đang chặn thông báo của Allingo – bật lại trong Cài đặt của điện thoại.",
+        "unsupported": "Thiết bị này không nhận được thông báo đẩy (máy ảo).",
+        "no_project": "Bản app này chưa cấu hình thông báo đẩy.",
+        "failed": "Chưa bật được thông báo. Kiểm tra mạng rồi thử lại."
+      }
+    },
+    "update": {
+      "title": "Cần cập nhật Allingo",
+      "body": "Phiên bản {current} không còn được hỗ trợ. Hãy cập nhật lên {min} trở lên để tiếp tục học.",
+      "cta": "Cập nhật ngay",
+      "retry": "Kiểm tra lại"
+    }
+  },
+  "launch": {
+    "signupCta": "Đăng ký miễn phí",
+    "lockedTitle": "Đăng ký để dùng tính năng này",
+    "lockedDesc": "Năm ra mắt: mọi tài khoản đã đăng ký được dùng miễn phí toàn bộ tính năng – không cần thanh toán.",
+    "testLockedHint": "Đăng ký miễn phí để mở đề này",
+    "quotaExhausted": "{period, select, day {Bạn đã dùng hết lượt hôm nay – quay lại vào ngày mai} month {Bạn đã dùng hết lượt tháng này – quay lại vào tháng sau} other {Bạn đã dùng hết lượt của tính năng này}}",
+    "creditsHint": "Trong năm ra mắt, credit AI được cấp lại vào đầu mỗi tháng.",
+    "threadLimitDesc": "Mỗi hội thoại có tối đa {limit} lượt hỏi. Bắt đầu hội thoại mới để hỏi tiếp.",
+    "threadLimitDescUnknown": "Hội thoại này đã dùng hết số lượt hỏi. Bắt đầu hội thoại mới để hỏi tiếp.",
+    "voiceQuota": "Bạn đã dùng hết phút hội thoại của tháng này – quay lại vào tháng sau.",
+    "banner": {
+      "title": "Năm ra mắt: bạn được dùng miễn phí toàn bộ tính năng đến {date}.",
+      "titleNoDate": "Năm ra mắt: bạn được dùng miễn phí toàn bộ tính năng.",
+      "desc": "Không cần thanh toán, không tự động thu phí, dữ liệu học được giữ nguyên.",
+      "more": "Tìm hiểu thêm",
+      "dismiss": "Ẩn thông báo"
+    },
+    "billing": {
+      "title": "Năm ra mắt – miễn phí đến {date}",
+      "titleNoDate": "Năm ra mắt – miễn phí toàn bộ tính năng",
+      "desc": "Tài khoản của bạn đang dùng trọn bộ tính năng Pro miễn phí. Không cần thanh toán và không tự động thu phí; Allingo sẽ thông báo trước ít nhất 30 ngày khi có gói trả phí."
+    },
+    "checkout": {
+      "title": "Hiện không cần thanh toán",
+      "desc": "Trong năm ra mắt, mọi tính năng đều miễn phí đến {date} – chưa có gói nào để mua.",
+      "descNoDate": "Trong năm ra mắt, mọi tính năng đều miễn phí – chưa có gói nào để mua.",
+      "details": "Xem chi tiết",
+      "back": "Về bảng điều khiển"
+    },
+    "teaser": {
+      "title": "Miễn phí toàn bộ tính năng đến {date}",
+      "titleNoDate": "Miễn phí toàn bộ tính năng trong năm ra mắt",
+      "desc": "Năm ra mắt Allingo 1.0: mọi tài khoản đăng ký được dùng trọn bộ tính năng cho TOEIC, IELTS, JLPT và HSK – không cần thanh toán.",
+      "cta": "Xem chi tiết"
+    },
+    "pricing": {
+      "eyebrow": "Năm ra mắt Allingo 1.0",
+      "title": "Miễn phí toàn bộ tính năng đến {date}",
+      "titleNoDate": "Miễn phí toàn bộ tính năng trong năm ra mắt",
+      "subtitle": "Mọi tài khoản đăng ký đều được dùng trọn bộ tính năng cho TOEIC, IELTS, JLPT và HSK – không cần thẻ, không cần thanh toán.",
+      "cta": "Bắt đầu miễn phí",
+      "ctaApp": "Vào học ngay",
+      "featuresTitle": "Bạn được dùng miễn phí",
+      "features": [
+        "Đề thi thử đầy đủ, đề mini và luyện theo phần cho TOEIC, IELTS, JLPT, HSK",
+        "Giải thích AI song ngữ từng câu và gia sư AI",
+        "Chấm Writing và Speaking bằng AI theo tiêu chí giám khảo",
+        "Shadowing, chấm phát âm và hội thoại giọng nói với AI",
+        "Lộ trình học thích ứng đến ngày thi",
+        "Từ vựng ôn theo FSRS, sổ lỗi và thống kê tiến bộ"
+      ],
+      "fairUse": "Hạn mức hằng ngày giữ ở mức gói Pro và credit AI được cấp lại mỗi tháng để đảm bảo chất lượng cho mọi người.",
+      "faqTitle": "Câu hỏi thường gặp",
+      "faq": {
+        "after": {
+          "q": "Sau năm ra mắt thì sao?",
+          "a": "Allingo sẽ công bố các gói trả phí và giá ít nhất 30 ngày trước khi áp dụng. Bạn tự chọn chuyển sang gói trả phí hoặc tiếp tục với gói Miễn phí."
+        },
+        "charge": {
+          "q": "Tôi có bị tự động trừ tiền không?",
+          "a": "Không. Trong năm ra mắt Allingo không thu thông tin thanh toán và không có khoản thu tự động nào."
+        },
+        "data": {
+          "q": "Dữ liệu học của tôi có được giữ lại không?",
+          "a": "Có. Bài làm, lộ trình, từ vựng và thống kê được giữ nguyên khi các gói trả phí bắt đầu."
+        }
+      }
+    }
+  },
+  "accountDeletion": {
+    "dialog": {
+      "title": "Xoá tài khoản Allingo?",
+      "desc": "Bạn sẽ bị đăng xuất khỏi mọi thiết bị ngay. Trong 72 giờ, tài khoản cùng bài viết, ghi âm, ghi chú và hội thoại với gia sư AI bị xoá vĩnh viễn; hồ sơ thanh toán được giữ ở dạng ẩn danh theo quy định.",
+      "ack": "Tôi hiểu yêu cầu xoá không thể huỷ và dữ liệu không khôi phục được.",
+      "confirm": "Xoá tài khoản",
+      "cancel": "Huỷ",
+      "failed": "Không gửi được yêu cầu xoá. Kiểm tra mạng rồi thử lại."
+    },
+    "action": {
+      "cardTitle": "Xoá tài khoản",
+      "cardDesc": "Xoá vĩnh viễn tài khoản và dữ liệu học của bạn – hoàn tất trong 72 giờ.",
+      "button": "Xoá tài khoản",
+      "learnMore": "Dữ liệu nào bị xoá?",
+      "signInPrompt": "Đăng nhập để gửi yêu cầu xoá tài khoản ngay trên web.",
+      "signIn": "Đăng nhập",
+      "scheduledTitle": "Đã nhận yêu cầu xoá tài khoản",
+      "scheduledDesc": "Bạn đã được đăng xuất khỏi mọi thiết bị. Tài khoản và dữ liệu sẽ bị xoá vĩnh viễn trước {date}."
+    },
+    "page": {
+      "title": "Xoá tài khoản và dữ liệu",
+      "intro": "Bạn có thể xoá tài khoản Allingo cùng dữ liệu cá nhân bất cứ lúc nào, trên web hoặc trong ứng dụng iOS/Android, không cần cài lại ứng dụng.",
+      "howTitle": "Cách yêu cầu xoá",
+      "how": [
+        "Trong ứng dụng Allingo: mở mục Tài khoản → Xoá tài khoản → xác nhận.",
+        "Trên web: đăng nhập → Cài đặt → Xoá tài khoản, hoặc dùng nút ở cuối trang này.",
+        "Không đăng nhập được: gửi yêu cầu qua trang Liên hệ kèm email đã đăng ký – chúng tôi xác minh chủ tài khoản rồi thực hiện."
+      ],
+      "deletedTitle": "Dữ liệu bị xoá",
+      "deleted": [
+        "Hồ sơ: email, số điện thoại, tên hiển thị, ảnh đại diện, liên kết đăng nhập Google/Apple, mật khẩu, phiên đăng nhập.",
+        "Bài viết, bản ghi âm, ảnh đã tải lên, ghi chú, hội thoại với gia sư AI và các đồng ý đã ghi nhận.",
+        "Đăng ký thông báo (push token của ứng dụng, Web Push) và liên kết lịch."
+      ],
+      "keptTitle": "Dữ liệu được giữ lại ở dạng ẩn danh",
+      "kept": [
+        "Hồ sơ thanh toán, hoá đơn và sổ credit – giữ theo quy định kế toán, thuế, gắn với mã đã ẩn danh (không còn email, tên).",
+        "Kết quả làm bài trắc nghiệm dưới mã đã ẩn danh, chỉ dùng thống kê chất lượng đề – không liên kết được với bạn."
+      ],
+      "timelineTitle": "Thời gian xử lý",
+      "timeline": "Ngay khi gửi yêu cầu, bạn bị đăng xuất khỏi mọi thiết bị. Việc xoá hoàn tất trong 72 giờ và bạn nhận email xác nhận. Sau khi gửi, yêu cầu không huỷ được.",
+      "contact": "Liên hệ hỗ trợ",
+      "privacy": "Chính sách quyền riêng tư"
+    }
+  },
+  "download": {
+    "metaTitle": "Tải ứng dụng Allingo – Windows, macOS, Android, iPhone",
+    "metaDescription": "Cài Allingo miễn phí trên máy tính Windows/macOS, điện thoại Android và iPhone/iPad. Ứng dụng tự cập nhật, dùng chung tài khoản và tiến độ học với bản web.",
+    "title": "Tải ứng dụng Allingo",
+    "lead": "Luyện thi trên mọi thiết bị: cài Allingo trên máy tính, điện thoại Android hoặc iPhone/iPad. Ứng dụng miễn phí, dùng chung tài khoản và tiến độ học với bản web.",
+    "detected": "Thiết bị của bạn: {platform}. Cách cài phù hợp nhất được đưa lên đầu.",
+    "detectedUnknown": "Chưa nhận ra thiết bị của bạn – hãy chọn cách cài phù hợp bên dưới.",
+    "recommended": "Phù hợp với thiết bị của bạn",
+    "newTab": "(mở trong thẻ mới)",
+    "platform": {
+      "windows": "Windows",
+      "macos": "macOS",
+      "android": "Android",
+      "ios": "iPhone/iPad",
+      "linux": "Linux",
+      "other": "Khác"
+    },
+    "standalone": {
+      "title": "Bạn đang dùng ứng dụng Allingo",
+      "desc": "Allingo đã được cài trên thiết bị này và tự cập nhật – không cần tải lại. Chúc bạn học tốt!",
+      "cta": "Tiếp tục học"
+    },
+    "pwa": {
+      "install": "Cài ứng dụng",
+      "installed": "Đã cài Allingo. Mở ứng dụng từ menu Start, Dock/Launchpad hoặc màn hình chính.",
+      "installedHere": "Allingo đã được cài trên thiết bị này."
+    },
+    "desktop": {
+      "title": "Cài trên máy tính (Windows/macOS)",
+      "desc": "Allingo chạy trong cửa sổ riêng, có biểu tượng trên màn hình nền/Dock và gửi thông báo nhắc học.",
+      "autoUpdate": "Ứng dụng tự cập nhật mỗi khi Allingo có phiên bản mới – không cần tải hay cài lại.",
+      "manualTitle": "Cài theo trình duyệt",
+      "manualAltTitle": "Hoặc cài thủ công",
+      "yourBrowser": "Trình duyệt của bạn",
+      "firefox": "Firefox chưa hỗ trợ cài ứng dụng web. Hãy mở trang này bằng Microsoft Edge, Google Chrome hoặc Safari.",
+      "edge": {
+        "name": "Microsoft Edge",
+        "steps": [
+          "Nhấn nút … (Cài đặt và các mục khác) ở góc trên bên phải.",
+          "Chọn Ứng dụng → Cài đặt trang web này dưới dạng ứng dụng.",
+          "Nhấn Cài đặt. Allingo xuất hiện trong menu Start và có thể ghim vào thanh tác vụ."
+        ]
+      },
+      "chrome": {
+        "name": "Google Chrome",
+        "steps": [
+          "Nhấn biểu tượng Cài đặt ở cuối thanh địa chỉ (hoặc mở menu ⋮).",
+          "Chọn Truyền, lưu và chia sẻ → Cài đặt trang dưới dạng ứng dụng.",
+          "Nhấn Cài đặt."
+        ]
+      },
+      "safari": {
+        "name": "Safari trên macOS",
+        "steps": [
+          "Mở trang này bằng Safari 17 trở lên (macOS Sonoma 14+).",
+          "Chọn menu Tệp → Thêm vào Dock (hoặc nút Chia sẻ → Thêm vào Dock).",
+          "Nhấn Thêm. Allingo có trong Dock và Launchpad."
+        ]
+      }
+    },
+    "android": {
+      "title": "Android",
+      "desc": "Cài từ Google Play để tự cập nhật, tải tệp APK trực tiếp từ Allingo, hoặc cài ngay từ trình duyệt.",
+      "play": "Tải trên Google Play",
+      "apkTitle": "Tệp APK cài trực tiếp",
+      "apkDownload": "Tải APK",
+      "version": "Phiên bản",
+      "size": "Dung lượng",
+      "published": "Ngày phát hành",
+      "sha256": "Mã SHA-256",
+      "copy": "Sao chép mã SHA-256",
+      "copied": "Đã sao chép mã SHA-256",
+      "copyFailed": "Không sao chép được – hãy chọn và sao chép thủ công.",
+      "notes": "Có gì mới:",
+      "loading": "Đang kiểm tra bản APK…",
+      "verifyNote": "So sánh mã này với mã của tệp đã tải để chắc chắn đó là bản gốc của Allingo.",
+      "guideTitle": "Cách cài tệp APK",
+      "guide": [
+        "Nhấn Tải APK và chờ tải xong.",
+        "Mở tệp vừa tải từ thông báo tải xuống hoặc ứng dụng Tệp.",
+        "Nếu Android hỏi, cho phép trình duyệt hoặc ứng dụng Tệp “Cài ứng dụng không rõ nguồn gốc” (Cài đặt → Ứng dụng → Quyền truy cập đặc biệt), rồi quay lại.",
+        "Nhấn Cài đặt. Sau khi cài xong, bạn có thể tắt lại quyền này."
+      ],
+      "apkUpdateNote": "Bản APK không tự cập nhật qua cửa hàng – khi có phiên bản mới, hãy tải lại tại trang này.",
+      "noNative": "Bản cài Android riêng chưa sẵn sàng. Bạn vẫn có thể cài Allingo từ trình duyệt như hướng dẫn dưới đây.",
+      "browserTitle": "Cài từ trình duyệt",
+      "browserDesc": "Nhẹ, không cần tệp cài đặt và tự cập nhật.",
+      "browserSteps": [
+        "Mở trang này bằng Chrome.",
+        "Nhấn menu ⋮ → Thêm vào màn hình chính (hoặc Cài đặt ứng dụng).",
+        "Nhấn Cài đặt."
+      ]
+    },
+    "ios": {
+      "title": "iPhone/iPad",
+      "desc": "Cài từ App Store, hoặc thêm Allingo vào màn hình chính từ Safari – mở toàn màn hình như ứng dụng.",
+      "appStore": "Tải trên App Store",
+      "pwaTitle": "Thêm vào MH chính từ Safari",
+      "pwaDesc": "Allingo mở toàn màn hình, tự cập nhật và nhận được thông báo (iOS 16.4 trở lên).",
+      "steps": [
+        "Mở trang này bằng Safari.",
+        "Nhấn nút Chia sẻ (hình vuông có mũi tên lên).",
+        "Chọn Thêm vào MH chính, rồi nhấn Thêm."
+      ]
+    }
   }
 }

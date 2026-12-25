@@ -38,6 +38,8 @@ export class PlansService {
     for (const r of rows) {
       if (seen.has(r.plan.id)) continue; // một giá hiện hành / gói (mới nhất)
       seen.add(r.plan.id);
+      // Đợt 3: ghế B2B cấp theo hợp đồng tổ chức – không hiện trên bảng giá công khai
+      if (r.plan.kind === 'b2b_seat') continue;
       const programs = r.plan.programCodes.filter(Boolean);
       if (program && programs.length > 0 && !programs.includes(program)) continue;
       out.push({

@@ -31,7 +31,16 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
     description: t('heroSubtitle'),
     applicationName: tc('appName'),
     manifest: '/manifest.webmanifest',
-    icons: { icon: '/icons/icon.svg', apple: '/icons/icon-192.png' },
+    // v1.2 – R4: favicon.ico (16/32/48) cho trình duyệt/Windows cũ + SVG; iOS cần apple-touch-icon 180×180 ĐẶC (không alpha –
+    // icon trong suốt bị iOS lót nền đen) – sinh bằng scripts/build-icons.mjs
+    icons: {
+      icon: [
+        { url: '/favicon.ico', sizes: '48x48' },
+        { url: '/icons/favicon-32.png', sizes: '32x32', type: 'image/png' },
+        { url: '/icons/icon.svg', type: 'image/svg+xml' },
+      ],
+      apple: [{ url: '/icons/apple-touch-icon.png', sizes: '180x180', type: 'image/png' }],
+    },
     appleWebApp: { capable: true, statusBarStyle: 'default', title: tc('appName') },
   };
 }

@@ -1,0 +1,98 @@
+# Sao chép thành terraform.tfvars (đã gitignore) cho máy dev; trên CI nội dung tương đương nằm trong
+# GitHub Variable TFVARS_PRODUCTION (không chứa secret). Secret truyền qua biến môi trường TF_VAR_*:
+#   TF_VAR_cloudflare_api_token, TF_VAR_ghcr_pull_token,
+#   TF_VAR_origin_certificate_pfx_base64, TF_VAR_origin_certificate_password
+# Không đặt giá trị bí mật trong tệp này.
+
+# subscription_id     = "00000000-0000-0000-0000-000000000000" # hoặc ARM_SUBSCRIPTION_ID
+environment = "production"
+location    = "southeastasia"
+
+# --- Image (GHCR) ---------------------------------------------------------------------------
+image_owner = "your-github-org" # ghcr.io/<owner>/allingo-{api,web,cms}
+image_tag   = "latest"          # CI ghi đè: sha-<commit>; chỉ dùng khi tạo app lần đầu
+# ghcr_username = "allingo-bot"  # bỏ trống nếu package public
+
+# --- Cloudflare -----------------------------------------------------------------------------
+cloudflare_account_id = "0123456789abcdef0123456789abcdef"
+enable_cloudflare     = true
+cloudflare_zone_id    = "fedcba9876543210fedcba9876543210"
+cloudflare_zone_name  = "allingo.vn"
+dns_name_suffix       = ""         # app / api / cms / media .allingo.vn
+cloudflare_proxied    = true       # false cho lần apply đầu nếu Azure không xác minh được custom domain
+
+# Zone dùng chung với staging/dev: PRODUCTION quản lý zone settings + WAF (staging đặt false cả hai) và áp rule cho host của staging
+cloudflare_manage_zone_settings = true
+cloudflare_manage_waf           = true
+cloudflare_waf_extra_hosts      = { api = ["api-staging.allingo.vn"], web = ["app-staging.allingo.vn"], cms = ["cms-staging.allingo.vn"] }
+# admin_allowed_ips             = ["203.0.113.10/32"] # VPN/văn phòng được vào /admin khi ở ngoài VN
+restrict_ingress_to_cloudflare = true
+
+# --- Ứng dụng -------------------------------------------------------------------------------
+ai_provider       = "live"  # bắt buộc ở production (ops:check báo lỗi nếu mock)
+speech_provider   = "azure"
+payment_providers = "vnpay,momo,zalopay" # cổng thiếu credential trong Key Vault tự ẩn
+einvoice_provider = "misa"
+smtp_host       = "smtp.example.com"
+smtp_port       = 587
+smtp_user       = "no-reply@allingo.vn"
+
+# Env không bí mật bổ sung (OAuth client id, Langfuse public key, ...)
+api_extra_env = {
+  # GOOGLE_CLIENT_ID    = "xxxx.apps.googleusercontent.com"
+  # LANGFUSE_PUBLIC_KEY = "pk-lf-..."
+  # LANGFUSE_BASE_URL   = "https://cloud.langfuse.com"
+}
+
+# Secret bên thứ ba ĐÃ tạo tay trong Key Vault (docs/runbooks/secrets.md): ENV → tên secret
+external_secret_env = {
+  # Đợt 6 – danh sách đầy đủ: docs/runbooks/secrets.md; kiểm bằng job opscheck sau khi thêm
+  # SMTP_PASS                    = "smtp-pass"
+  # ESMS_API_KEY                 = "esms-api-key"
+  # ESMS_SECRET_KEY              = "esms-secret-key"
+  # ZALO_APP_SECRET              = "zalo-app-secret"
+  # ZALO_ZNS_REFRESH_TOKEN       = "zalo-zns-refresh-token"
+  # VNPAY_HASH_SECRET            = "vnpay-hash-secret"
+  # MOMO_SECRET_KEY              = "momo-secret-key"
+  # ZALOPAY_KEY1                 = "zalopay-key1"
+  # ZALOPAY_KEY2                 = "zalopay-key2"
+  # MISA_MEINVOICE_PASSWORD      = "misa-meinvoice-password"
+  # AZURE_SPEECH_KEY             = "azure-speech-key"
+  # MFA_ENCRYPTION_KEY           = "mfa-encryption-key"
+  # INTEGRATION_ENCRYPTION_KEY   = "integration-encryption-key"
+  # GOOGLE_CLIENT_SECRET         = "google-client-secret"
+  # GOOGLE_GENERATIVE_AI_API_KEY = "google-generative-ai-api-key"
+  # ANTHROPIC_API_KEY            = "anthropic-api-key"
+  # LANGFUSE_SECRET_KEY          = "langfuse-secret-key"
+  # SENTRY_DSN                   = "sentry-dsn"
+}
+
+# --- Kích thước (mặc định production: ≥ 2 replica, HA Postgres, Redis Standard C1) ---------------
+# app_scale = {
+#   api    = { cpu = 1,   memory = "2Gi", min_replicas = 2, max_replicas = 10 }
+#   worker = { cpu = 0.5, memory = "1Gi", min_replicas = 2, max_replicas = 4 }
+#   web    = { cpu = 0.5, memory = "1Gi", min_replicas = 2, max_replicas = 6 }
+#   cms    = { cpu = 0.5, memory = "1Gi", min_replicas = 1, max_replicas = 2 }
+# }
+# postgres_sku_name          = "GP_Standard_D2ds_v5"
+# postgres_high_availability = true
+# redis_sku_name             = "Standard"
+# redis_capacity             = 1
+
+# --- S11: quan sát & bảo vệ edge -------------------------------------------------------------------------
+postgres_backup_retention_days = 35
+postgres_geo_redundant_backup  = true
+postgres_max_connections       = 859 # GP D2ds_v5
+infra_alerts_enabled           = true
+alert_emails                   = ["ops@allingo.vn"]
+# alert_webhook_url            = (TF_VAR_alert_webhook_url – Slack incoming webhook, không commit)
+uptime_urls = {
+  api = "https://api.allingo.vn/v1/health/ready"
+  web = "https://app.allingo.vn/"
+}
+# Gói Cloudflare Pro+: thêm rule OTP/webhook (Free chỉ 1 rule = auth_rate_limit)
+# extra_rate_limits = [
+#   { ref = "rl_otp", path_prefix = "/v1/auth/otp/", requests_per_period = 10, period = 60, mitigation_timeout = 600 },
+#   { ref = "rl_webhooks", path_prefix = "/v1/webhooks/", requests_per_period = 300, period = 60, action = "log" },
+# ]
+# webhook_ip_allowlist = { vnpay = ["<CIDR từ tài liệu VNPay>"] }

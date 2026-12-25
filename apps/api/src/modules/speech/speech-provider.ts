@@ -20,12 +20,38 @@ export interface AudioInput {
   mime: string;
 }
 
+/** C6: điểm từng âm vị (Azure Granularity=Phoneme; ký hiệu theo dịch vụ – en-US dùng SAPI, vd "ih", "th") */
+export interface PronunciationPhoneme {
+  phoneme: string;
+  accuracy: number;
+}
+
 export interface PronunciationWord {
   word: string;
   accuracy: number;
   /** None | Mispronunciation | Omission | Insertion | UnexpectedBreak | MissingBreak | Monotone */
   errorType: string;
   offsetMs: number | null;
+  durationMs: number | null;
+  /** C6: âm vị của từ (rỗng khi dịch vụ không trả) */
+  phonemes?: PronunciationPhoneme[];
+}
+
+/** C5: một đoạn nhận dạng (STT) có mốc thời gian */
+export interface TranscriptSegment {
+  start_ms: number;
+  end_ms: number;
+  text: string;
+  confidence: number | null;
+}
+
+/** C5: kết quả nhận dạng giọng nói (STT) – bài nói tự do (IELTS, TOEIC Q3–11) không có văn bản mẫu */
+export interface TranscriptionResult {
+  provider: SpeechProviderName;
+  text: string;
+  /** Độ tin cậy 0–1 (NBest[0].Confidence) – null khi dịch vụ không trả */
+  confidence: number | null;
+  segments: TranscriptSegment[];
   durationMs: number | null;
 }
 
@@ -44,11 +70,12 @@ export interface PronunciationAssessment {
   durationMs: number | null;
 }
 
-/** Interface chung; `transcribe` (STT) bổ sung ở S6/S9 */
+/** Interface chung; C5: `transcribe` (STT, REST short-audio ≤ 60 s/đoạn – SpeechAnalysisService cắt đoạn ≤ 28 s) */
 export interface SpeechProvider {
   readonly name: SpeechProviderName;
   synthesize(text: string, voice: string, locale: string): Promise<SynthesisResult>;
   assessPronunciation(audio: AudioInput, referenceText: string, locale: string): Promise<PronunciationAssessment>;
+  transcribe(audio: AudioInput, locale: string): Promise<TranscriptionResult>;
 }
 
 export class SpeechProviderError extends Error {

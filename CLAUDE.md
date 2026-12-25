@@ -4,7 +4,7 @@ Tệp này là chỉ dẫn thường trực cho Claude Code khi làm việc tron
 
 ## 1. Sản phẩm trong một đoạn
 
-Allingo ("Ngoại ngữ cho tất cả") là nền tảng luyện thi bằng AI cho TOEIC, IELTS, JLPT và HSK, thị trường Việt Nam: làm đề đúng định dạng thi, AI giải thích song ngữ từng câu, AI chấm Writing/Speaking theo rubric giám khảo, shadowing & chấm phát âm, từ vựng FSRS, lộ trình thích ứng đến ngày thi, gói Free/Pro bán trên web (VNPay/MoMo/ZaloPay), B2B cho trường/trung tâm. Tài liệu nguồn nằm trong `docs/spec/`.
+Allingo ("Ngoại ngữ cho tất cả") là nền tảng luyện thi bằng AI cho TOEIC, IELTS, JLPT và HSK, thị trường Việt Nam: làm đề đúng định dạng thi, AI giải thích song ngữ từng câu, AI chấm Writing/Speaking theo rubric giám khảo, shadowing & chấm phát âm, từ vựng FSRS, lộ trình thích ứng đến ngày thi, năm ra mắt (đến 30/11/2027) miễn phí toàn bộ tính năng cho mọi người (ADR-0055), sau đó gói Free/Pro bán trên web (VNPay/MoMo/ZaloPay), B2B cho trường/trung tâm. Tài liệu nguồn nằm trong `docs/spec/`.
 
 ## 2. Nguồn sự thật (đọc theo thứ tự khi cần)
 

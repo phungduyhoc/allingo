@@ -1,10 +1,228 @@
-# HANDOFF — Sprint 1 → 12 và backlog tính năng B6 · B7 · B5 · B2 · C1 · C2 · C3 (09/11/2026)
+# HANDOFF — Sprint 1 → 12, backlog tính năng B6 · B7 · B5 · B2 · C1 · C2 · C3 · C4 · C5 · C6 · C7 và Đợt 0 → Đợt 6 (18/11/2026)
 
-Bàn giao sau phiên Claude Code chạy lần lượt Sprint 1–12 theo `docs/prompts/ALLINGO-SPRINT-PROMPTS.md`, rồi backlog tính năng (chủ dự án: **xây đủ tính năng trước, thu phí/thương mại hoá làm sau cùng**). Đọc cùng `README.md`, `CLAUDE.md`, `docs/ASSUMPTIONS.md` (A1–A267), `docs/SPEC-ISSUES.md` (S1–S173), ADR 0001–0039, `docs/gates/GATE-2-report.md`. Bàn giao Sprint 0 xem lịch sử git của tệp này (`git log -p docs/HANDOFF.md`).
+Bàn giao sau phiên Claude Code chạy lần lượt Sprint 1–12 theo `docs/prompts/ALLINGO-SPRINT-PROMPTS.md`, rồi backlog tính năng (chủ dự án: **xây đủ tính năng trước, thu phí/thương mại hoá làm sau cùng**), rồi kế hoạch triển khai phần còn lại theo đợt (Đợt 0–6, danh mục `docs/FEATURE-STATUS.md`). Đọc cùng `README.md`, `CLAUDE.md`, `docs/ASSUMPTIONS.md` (A1–A400), `docs/SPEC-ISSUES.md` (S1–S227), ADR 0001–0052, `CHANGELOG.md`, `docs/runbooks/release.md`, `docs/gates/GATE-2-report.md`, `docs/FEATURE-STATUS.md`. Bàn giao Sprint 0 xem lịch sử git của tệp này (`git log -p docs/HANDOFF.md`).
 
 Mọi kiểm tra dưới đây chạy trong phiên cloud: Postgres 16 + pgvector, Valkey/Redis cục bộ, không Docker, không Meilisearch/MinIO/Azure/khoá AI/cổng thanh toán thật (A1, A25). Quy trình cài trên máy mới đã chạy thử trên bản clone sạch (A214).
 
-## 0. Chuyển máy – đọc trước khi mở phiên mới (09/11/2026)
+## 0. Chuyển máy – đọc trước khi mở phiên mới (09/11/2026; cập nhật 19/11/2026 – bộ cài Windows, giải thích tác giả D7)
+
+**Gộp vào `main` + bản chụp database (25/12/2026).** Chủ dự án yêu cầu đưa mọi bản mới nhất, database và dữ liệu dùng thử lên `main`.
+- `main` nhận toàn bộ nhánh `feat/release-1.0-launch-free` (Đợt 0 → 6, D7, D8, ra mắt 1.0, VPS, Windows Server, trang Tải ứng dụng).
+- `db/snapshots/2026-12-25/`: `pg_dump` database dev + 23 tệp ghi âm thử; `export.sh` / `restore.sh`, cách dùng ở `db/snapshots/README.md` (A526).
+- Repo công khai: chỉ dữ liệu tài khoản demo. Không xuất phiên đăng nhập, bộ nhớ đệm TTS, âm thanh TTS, hoá đơn PDF.
+- Chưa tag `v1.0.0`.
+
+**D7 – giải thích của tác giả (19/11/2026).** Chủ dự án chạy thử thấy nhiều câu chưa có giải thích rõ.
+- Nhánh `feat/content-d7-author-explanations`, nối tiếp `feat/infra-windows-demo-installer`, chưa push.
+- Rà dữ liệu demo:
+  - TOEIC 216/216 câu đã có giải thích (4 câu quá ngắn);
+  - IELTS 39/40;
+  - **JLPT 0/102, HSK 0/80**;
+  - đề nói/viết chưa có hướng dẫn.
+- Thêm nữa, **Review và trang kết quả bài viết/nói không hiện giải thích của tác giả**: API bỏ trường này qua `toPublicContent`.
+- Đã làm:
+  - OpenAPI 1.1.0-d7: `ReviewItem.author_explanation`, `Submission.author_explanation` / `author_model_answer` (A408: ẩn khi đang thi).
+  - Web: khối "Giải thích của tác giả" ở Review; "Hướng dẫn làm bài / Bài mẫu của tác giả" ở `/submissions/[id]`; i18n 5 ngôn ngữ.
+  - Nội dung: helper `explained()` (`packages/schemas/src/content/cjk/types.ts`), giải thích JLPT 102 + HSK 80, hướng dẫn 44 đề nói/viết, flow chart IELTS demo, viết lại 4 câu TOEIC ngắn.
+  - Sửa 6 câu có hai đáp án hợp lý: JLPT v23, g09, g10, g15, g16; HSK r15.
+  - Test chặn `db/test/content-explanations.test.ts`; integration: review, submission, ẩn khi đang thi (c7).
+- Còn chờ người duyệt bản ngữ: A407, S229.
+- Sau khi merge: `pnpm db:seed --set core,demo` (cập nhật nội dung tại chỗ theo `seed_key`), `pnpm client:gen`.
+
+**D7 – AI thật với Claude (19/11/2026).** Chủ dự án cấp khoá Anthropic, đặt trong `D:\Allingo\allingo.env`; khoá không vào chat hay log.
+- Nhánh `fix/ai-gateway-d7-claude-5-5` (nối tiếp nhánh D7 nội dung).
+- Đã sửa:
+  - model Claude mặc định → `claude-sonnet-5-5` / `claude-haiku-5-5`; gọi `reasoning: 'none'`; bảng giá mới (A409);
+  - **JSON Schema đầu ra tới model qua system prompt.** Trước đây không model nào nhận schema, lỗi chỉ lộ khi chạy AI thật;
+  - `max_tokens` của 9 task trong `allingo-prompts.yaml` (A410);
+  - Claude làm fallback cuối cho 5 task văn bản vốn chỉ có Gemini/OpenAI (summarize_attempt, upgrade_phrasing, segment_translate,
+    guard_classify: Haiku 5.5; check_question: Sonnet 5.5), nâng `max_tokens`, `timeout_ms` dịch 30 s (A411);
+  - `ai-check` kiểm trạng thái câu trước khi gọi model (câu đã xuất bản → 409 không tốn token).
+- Chạy thật trên API dev (`AI_PROVIDER=live`, chỉ khoá Claude):
+  - giải thích câu TOEIC: Haiku 5.5, 7,2 s, $0,0014, phải repair 1 lần vì quá `maxLength`;
+  - chấm IELTS Writing Task 2: Sonnet 5.5, 22,6 s, band 6.5 + nhận xét tiếng Việt + 6 lỗi + bài mẫu, $0,043;
+  - 5 task mới có Claude: guard 0,9–1,3 s (chặn đúng câu ngoài phạm vi), dịch 1,0 s, upgrade_phrasing 1,3 s (fixed / not_yet đúng),
+    tóm tắt 5,6 s (1 lần repair), check_question Sonnet 11,9 s $0,028; mỗi lượt Haiku ≤ $0,001.
+- Còn lại (S230):
+  - eval với bài có điểm giáo viên (T5);
+  - `realtime_tutor` (hội thoại giọng nói) vẫn cần khoá Gemini;
+  - check_question nên dùng model khác họ với model sinh câu khi lên bản thật.
+- Sau khi merge: `pnpm schemas:gen-ai` (đã chạy), `pnpm db:seed --set core` (route `max_tokens`, fallback, `timeout_ms`, giá).
+
+**Bản 1.0 – Ra mắt chính thức + VPS + app (20–22/11/2026).** Chủ dự án: bỏ beta, ra mắt 1.0, năm đầu miễn phí toàn bộ tính
+năng (đến 30/11/2027), sau đó thu phí; triển khai một VPS Contabo Singapore; phát hành PWA + app iOS/Android (tài khoản cá nhân).
+ADR-0055, ADR-0056, A442–A499, S236–S241.
+- Nhánh `feat/release-1.0-launch-free` (nối tiếp `feat/speech-d8-cjk-speaking`), **đã push tới 5b0a273** (22/11), chưa tag.
+  Commit:
+  - 179e4c1 phiên bản 1.0.0 + ADR-0055; d0597b3 server năm ra mắt; 5d8e4a0 web/mobile/pháp lý + trang IELTS/JLPT/HSK;
+  - db15231 bộ triển khai VPS (`infra/vps`); c21da6a sửa sau chạy thử (checksum S3, reindex, staging Azure theo biến);
+  - ddeabf0 PWA + app sẵn sàng store.
+- Đã kiểm: chạy thử bộ VPS cục bộ (`DOMAIN=localtest.me`) – first-run, S3 ký + CORS, deploy/rollback, backup → restore khớp
+  180 bảng; test unit/integration/E2E các phần mới xanh (số liệu trong từng commit).
+- **Chủ dự án tự làm** (runbook `deploy-vps.md`, `backup-restore-vps.md`, `mobile-release.md`):
+  - thuê VPS Contabo 12 GB, mua tên miền, Cloudflare (proxy, SSL Full strict, tắt Always Use HTTPS);
+  - Gmail App Password, khoá Claude + Azure Speech, kho B2/R2; environment `production-vps` trên GitHub; lưu bản sao `env/`
+    ngoài VPS;
+  - Apple Developer + Google Play Console (cá nhân): bắt đầu closed testing 12 người × 14 ngày sớm; EAS init/credentials;
+  - hỏi luật sư: văn bản pháp lý (S236) và Nghị định 53/2022 (S241).
+- Sau khi merge: production là DB mới → `first-run.sh` (seed core bật đúng cờ). DB đã có sẵn thì bật/tắt cờ qua `PUT /admin/flags`.
+
+**Windows Server 2022 + trang Tải ứng dụng (25/11/2026).** Chủ dự án đổi máy chủ production sang **Windows Server 2022**
+(thay VPS Linux, `infra/vps` giữ làm dự phòng), nền Linux **WSL2**, gói nhỏ tải phần mềm khi cài; Windows/macOS dùng PWA + trang
+tải app. Kế hoạch đã duyệt, ADR-0057, A500–A525.
+- Commit (sau 5b0a273, **chưa push**): cffec37 trang `/[locale]/download`; bc35aec bộ `infra/windows-server` + CI
+  `release-windows-server.yml` + runbook `deploy-windows-server.md`; commit tài liệu này.
+- Bộ triển khai: `bash infra/windows-server/build-kit.sh --version 1.0.0` → `dist/windows-server/Allingo-Deploy-1.0.0.zip`
+  (gitignore; bản chép ra Windows ở `D:\Projects\Claude\Projects\Allingo\dist\windows-server\`). Trong zip: `scripts\`
+  (Install-AllingoPrereqs, Deploy-AllingoFirst, Update-Allingo, Get-AllingoStatus, Backup/Rollback, Publish-AllingoApk,
+  watchdog), `kit\` (infra/vps + override Windows), `release.json` (phiên bản ghim + SHA-256), `HUONG-DAN.md`, `CHECKSUMS.sha256`.
+- Đã kiểm trên máy Windows 11 (`-TestMode`, distro `Allingo-Test`, `DOMAIN=localtest.me`, Caddy 8080/8443): cài WSL distro +
+  Docker + Caddy, deploy lần đầu 9/9 kiểm khói, update lên bản thử, update ép lỗi → tự rollback, Rollback-Allingo, watchdog bật
+  lại sau `wsl --terminate` (12 s, email cảnh báo + đã ổn); Pester 40/40, PSScriptAnalyzer 0, shellcheck, actionlint.
+  Sự cố khi thử: Docker của distro thử xoá `docker0` của distro `Ubuntu` (chung network namespace) – đã khôi phục, TestMode dùng
+  bridge riêng (A518).
+- **Chưa kiểm được**: bật tính năng Windows / service Caddy / Firewall / Event Log / tác vụ chạy khi không đăng nhập trên
+  Server 2022 thật qua nhiều lần khởi động lại, Let's Encrypt thật qua Cloudflare, pull GHCR, `-ImageSource build` trên máy
+  chủ, sao lưu B2/R2, workflow CI thật.
+- **Deploy thật cần tag `v1.0.0` trên GitHub**: `-ImageSource build` clone mã nguồn theo tag (kiểm đúng commit trong
+  `release.json`); `-ImageSource ghcr` cần CI đã build image. Đặt repo variable `DEPLOY_TARGET=windows-server` (tag chỉ build
+  image một lần, bỏ job SSH lên VPS) và `VPS_DOMAIN` = tên miền (image web nhúng `NEXT_PUBLIC_*` đúng tên miền).
+- **Chủ dự án tự làm** (runbook `deploy-windows-server.md`): Windows Update + bật ảo hoá, NAT cổng 80/443 vào máy; PowerShell
+  admin chạy Install → Deploy; Cloudflare 5 bản ghi A (Proxied), SSL Full (strict), tắt Always Use HTTPS; chép
+  `secrets-backup` ra ngoài máy chủ, cấu hình B2/R2; theo dõi WSL 2–4 tuần đầu (tắt thường xuyên → chuyển Hyper-V/VPS).
+- Dọn tay trên máy dev: `E:\AllingoServerTest` (1,7 GB, distro thử đã gỡ); image build thử trong distro `Ubuntu`.
+
+**D8 – Nghe/nói tiếng Nhật, tiếng Trung (19/11/2026).** Chủ dự án chọn: HSK làm đề HSKK đầy đủ, JLPT làm shadowing + bài nói ngắn.
+Kế hoạch đã duyệt, ADR-0054, A412–A441, S231–S235.
+- Nhánh `feat/speech-d8-cjk-speaking` (nối tiếp `fix/ai-gateway-d7-claude-5-5`), chưa push. Commit theo giai đoạn:
+  - G0 spike Azure (29e78ce): zh-CN trả âm tiết pinyin có số thanh; ja-JP không có tên âm vị, không đo trọng âm cao độ;
+  - G1 lõi CJK (5f361c6): locale theo chương trình, đơn vị chữ, "nghi sai thanh", prosody chỉ en-US;
+  - G2 chép chính tả + lời thoại (941e12d): chấm theo chữ, gõ kana được, furigana lời thoại JLPT;
+  - G3 prompt (be5dac7): `grade_speaking_jlpt`, `grade_speaking_hskk` + eval kiểm khói 12 bài mỗi prompt;
+  - nội dung (5c66387, fa7fa24): 12 bài nói JLPT N3, 4 bộ shadowing ja/zh, HSKK 27 + 14 + 22 câu, 4 tranh SVG;
+  - G4 luyện nói JLPT (7d01c25): `practice_only` / `practice_skills`, cờ `ff.grading.speaking_cjk`;
+  - G5 HSKK (708fa40 backend, af41862 web): đề theo bước, nghe một lần ép ở server, quy đổi 0–100 ước tính.
+- Chạy thật trên API dev (Claude Sonnet 5.5 + Azure Speech, ghi âm sinh bằng TTS):
+  - HSKK nhắc lại đúng 4/4, bỏ nửa câu 1/4, nghe trả lời 4/4, trả lời câu hỏi quá ngắn 3/10, nhìn tranh 7/10;
+  - JLPT tình huống nói trống không với cấp trên 1/5 (AI chỉ đúng lỗi kính ngữ); shadowing ja/zh chấm được, zh có tones;
+  - chi phí mỗi câu $0,012–0,031, 6–20 s → ước tính đề HSKK Sơ cấp ~$0,35, Trung cấp ~$0,25.
+- Sửa sau chạy thật:
+  - chỉ báo thanh điệu khi có văn bản mẫu (A440 – nói tự do bị báo nhầm 14 âm tiết);
+  - prompt JLPT coi điểm 0 của kana đơn lẻ là nhiễu (A441);
+  - tài khoản demo `learner_pro` có Pro JLPT/HSK (A439 – gói Pro tính theo chương trình, trước đây 403).
+- Còn lại:
+  - người bản ngữ duyệt nội dung trước khi bật cờ ở production (S231);
+  - đọc to tiếng Nhật: nhận dạng PA lệch với giọng TTS (S233), cần thử ghi âm người thật;
+  - điểm HSKK/JLPT chưa hiệu chỉnh bằng bài có điểm giáo viên (S232, T5);
+  - HSKK Cao cấp (S234); ruby/HSKK trên mobile (S235).
+- Sau khi merge: `pnpm db:seed --set core,demo`, `pnpm --filter @allingo/api seed:media` (audio HSKK/JLPT mới, Azure).
+
+**Bộ cài dùng thử Windows (19/11/2026).** Chủ dự án yêu cầu "bản setup app trên Windows để cài và dùng thử".
+- Nhánh `feat/infra-windows-demo-installer`, nối tiếp `chore/release-d6-beta`, chưa push. ADR-0053, A401–A405, S228.
+- `bash infra/windows/build.sh` dựng `dist/windows/Allingo-Setup-0.9.0-beta.exe` (278 MB, gitignore; bản chép ra Windows ở `D:\Projects\Claude\Projects\Allingo\dist\windows\`). Bộ cài này:
+  - nhập distro WSL2 `Allingo` (Alpine) gồm API/worker/web, PostgreSQL 18 + pgvector, Valkey, Mailpit và dữ liệu demo seed sẵn;
+  - chạy mock mọi nhà cung cấp, offline;
+  - dùng cổng 3100/4100/8125.
+- `Allingo.exe` khởi động ẩn và mở cửa sổ ứng dụng Edge. Tham số: `/stop`, `/mail`, `/logs`.
+- Biến mới `LOG_FORMAT` (auto | pretty | json) cho API, có unit test trong `s11-observability`.
+- Kiểm trên máy dev:
+  - cài im lặng 16–19 giây;
+  - mở lần đầu 9 giây;
+  - đăng nhập learner_pro, làm câu Part 5 có giải thích;
+  - OTP email tới Mailpit;
+  - `/stop` 4 giây, mở lại vẫn còn dữ liệu;
+  - gỡ cài sạch (distro, thư mục, shortcut, registry).
+- Sự cố gặp khi build:
+  - binary SWC musl trong cache pnpm store của BuildKit bị cắt cụt (60 MiB thay vì 98 MB), sửa bằng `docker builder prune --filter type=exec.cachemount`;
+  - `next build` trong RUN của BuildKit chết "Bus error" trên máy này, nên web được build bằng `docker run` trên stage `deps` (`infra/windows/README.md`).
+- Âm thanh: bản cài mặc định TTS mock, nên nút loa và đề Listening im lặng. Chủ dự án chọn dùng Azure Speech thật:
+  - điền khoá vào `allingo.env` rồi khởi động lại;
+  - sinh lại audio đề bằng Start Menu › "Tạo lại âm thanh đề (Azure)" (`allingo media` → `node dist/seed-media.js --force`);
+  - script `seed:media` chuyển từ `apps/api/scripts` vào `apps/api/src`, thêm `start:seed-media` (dùng được cho staging).
+- Chưa làm: ký số (SmartScreen sẽ cảnh báo), nâng cấp giữ dữ liệu, CI chạy test trên PG18.
+
+**Kế hoạch phần còn lại (16/11/2026).** Chủ dự án đã duyệt kế hoạch 7 đợt cho 29 chức năng "Chưa làm" của `docs/FEATURE-STATUS.md`: Đợt 0 dọn nợ nhỏ → Đợt 1 tính năng lẻ không cần nhà cung cấp mới → Đợt 2 IELTS đủ 4 kỹ năng trong một đề → Đợt 3 B2B → Đợt 4 JLPT/HSK → Đợt 5 tích hợp & nền tảng (Google Calendar, voice realtime – chốt nhà cung cấp khi tới, giao diện ja/ko/th, app Expo) → Đợt 6 vận hành & phát hành (cần đầu vào bên ngoài). Quyết định đã chốt: YouTube **chỉ nhúng + người dùng tự dán phụ đề** (giữ ADR-0016); **chưa push** – mỗi gói một nhánh cục bộ `feat/<module>-<slug>` xếp chồng lên nhánh trước; sau mỗi đợt dừng lại để chủ dự án duyệt.
+
+**Đợt 6 (18/11/2026) – vận hành & phát hành.** Chủ dự án duyệt Đợt 5 rồi cho làm tiếp. Bảy nhánh cục bộ nối tiếp `feat/mobile-d5-expo-app` (chưa push/PR – merge theo thứ tự, xem `docs/runbooks/release.md` §1):
+
+| Nhánh | Commit | Nội dung |
+| --- | --- | --- |
+| `feat/ops-d6-provider-check` | `59500ad` | T2: OTP gửi thật qua eSMS (SMS brandname, mẫu không dấu) và Zalo ZNS (token OA tự làm mới, lưu mã hoá `ops.provider_tokens` – migration 0019, khoá advisory, refresh token dùng một lần), Zalo lỗi → gửi lại qua SMS, kênh chưa cấu hình/nhà cung cấp lỗi → 503 `otp_delivery_failed`; `pnpm ops:check` – 28 mục kiểm credential/kết nối chỉ đọc + ~28 luật cấu hình staging/production (`--json`, mã thoát ≠ 0 khi LỖI); runbook `credentials`, `secrets`; Redis dev `noeviction` (S222) |
+| `feat/infra-d6-production` | `773ada8` | T3: Terraform `envs/production` (Postgres HA GP_Standard_D2ds_v5, PITR 35 ngày geo, Redis Standard C1, ≥ 2 replica), `main.tf` giống hệt giữa các env (`validate.sh` chặn lệch), job ACA `opscheck`; `deploy-production.yml` (image đã chạy staging → plan/apply → preflight ops:check → migrate [duyệt 1] → canary 10/25/50 % → promote [duyệt 2] → smoke → rollback tự động); runbook `deploy-production`, `load-test`; ADR-0051 |
+| `feat/web-d6-perf` | `8c826d0` | T9: ngân sách JS theo route (`apps/web/scripts/route-js.mjs --check`, `perf-budget.json`) chặn ở CI; Lighthouse CI trang công khai staging (`lighthouse.yml`); tải lười hộp thoại MFA step-up / đồng ý giọng nói / khảo sát / bắt đầu đề – dashboard 312,7 → 305,6 KB gzip; `docs/perf/report-D6.md` |
+| `feat/catalog-d6-search-ranking` | `a3cf244` | T10 (S140): Meilisearch `rankingRules` words → exactness → typo → proximity → attribute → sort → `published_at:desc`; PG dự phòng xếp theo bậc (nguyên từ / tiền tố / trigram) + ngày phát hành; bộ truy vấn chuẩn chạy trên Meilisearch thật (CI thêm service) |
+| `feat/growth-d6-mobile-push` | `fe6bbb8` | S216: migration 0020 `ops.mobile_push_tokens`, `POST/DELETE /me/push-tokens`, gửi Expo push (lô 100, `DeviceNotRegistered` → xoá token), app bật thông báo ở Tài khoản, chạm thông báo mở đúng màn, gỡ token khi đăng xuất |
+| `feat/billing-d6-b2b-sales` | `d214ddc` | S204: migration 0021 `billing.b2b_quotes` (RLS), báo giá ghế theo bậc chiết khấu → org_admin chấp thuận kèm MST + phiên bản điều khoản (hợp đồng điện tử, PDF) → cổng online hoặc chuyển khoản do nhân viên xác nhận (`POST /admin/orders/{id}/confirm-transfer`) → ghế + gia hạn quyền học viên + hoá đơn theo MST; job `b2b.quotes` (hết hạn, báo giá gia hạn 30 ngày trước hạn); web: tab Thanh toán của tổ chức + hộp thoại báo giá trong admin; ADR-0052, runbook `b2b-sales` |
+| `chore/release-d6-beta` | (commit cuối đợt) | #25: `CHANGELOG.md` 0.9.0-beta, runbook `release` (PR xếp chồng, cấu hình repo, staging → beta → production), `infra/scripts/github-protect.sh` (branch protection + environments, mặc định dry-run), danh mục chức năng 88/97, tài liệu cuối đợt |
+
+ADR-0051–0052, A380–A400, S220–S227 (đóng S140, S204, S216; S221–S223 xử lý trong đợt). Migration 0019–0021 (112 bảng, 9 policy RLS). OpenAPI 1.1.0-d6 (232 đường dẫn / 273 operation). **Sau khi merge:** `pnpm i`, `pnpm docker:up` (tạo lại container Redis để áp `noeviction` + `restart: unless-stopped`), `pnpm db:migrate` (0019–0021), `pnpm db:seed --set core` (giá ghế `b2b_seat`), `pnpm --filter @allingo/api search:reindex` (áp `rankingRules` mới). CMS: không có migration Payload mới từ Đợt 1 (`d1_lesson_step_types` là cuối) – T11 chỉ còn `payload migrate` trên staging. **Chạy thật cần:** credential theo `docs/runbooks/credentials.md` tới khi `pnpm ops:check` hết LỖI (eSMS brandname + mẫu, Zalo OA + mẫu ZNS, EAS projectId + APNs/FCM …), ADR-0023 được duyệt + tài khoản Azure + ngân sách (staging ≈ 115–200, production ≈ 700–1.100 USD/tháng) + domain, bảng giá B2B chính thức + tài khoản nhận chuyển khoản + điều khoản B2B đã duyệt (A396, S227). **Tiếp theo – cần chủ dự án quyết:** push các nhánh xếp chồng + mở PR, chạy `github-protect.sh`, sửa số liệu `CLAUDE.md`, bootstrap staging (runbook `release`).
+
+**Đợt 5 (18/11/2026) – tích hợp & nền tảng.** Chủ dự án duyệt Đợt 4, chốt nhà cung cấp voice **LiveKit + Gemini Live**. Bốn nhánh cục bộ nối tiếp `feat/web-d4-jlpt-hsk` (chưa push/PR – merge theo thứ tự):
+
+| Nhánh | Commit | Nội dung |
+| --- | --- | --- |
+| `feat/growth-d5-google-calendar` | `91c421a` | Migration 0017 `iam.user_integrations` (token AES-256-GCM – `SecretBox` dùng chung MFA); OAuth code + state JWT, scope `calendar.app.created` (lịch phụ "Allingo"), URI callback web không theo locale; đồng bộ chênh lệch 21 ngày (Free: tuần hiện tại), job `calendar.sync` (kết nối, đồng bộ ngay, outbox lộ trình trễ 30″, hằng đêm), thu hồi → revoked + thông báo, ngắt kết nối/xoá tài khoản xoá lịch; Cài đặt → Tích hợp; ADR-0047 |
+| `feat/i18n-d5-ja-ko-th` | `879adaa` | Giao diện ja/ko/th: 3.270 chuỗi/ngôn ngữ (bản nháp AI, kiểm cấu trúc ICU bằng parser formatjs), gộp fallback en → vi, entry `@allingo/i18n/locales` cho client, công tắc `NEXT_PUBLIC_UI_LOCALES`, noindex + sitemap/hreflang chỉ vi/en, CMS/cổng thanh toán dùng en, Intl theo locale, font theo `:lang`; sửa a11y nút đáp án câu mẫu trang chủ; ADR-0048 |
+| `feat/learning-d5-voice-realtime` | `b6a81fe` | Migration 0018 `learn.voice_sessions`; `POST /ai/realtime/token` (consent → Exam Mode → gate → phút còn lại → kịch bản → một phiên mở), token LiveKit tự ký, webhook ký sha256, tính phút `voice_minutes` (Free 5 / Pro 60/tháng), quét quá hạn; prompt `realtime_tutor` (17 prompt) qua `AiGatewayService.realtimeConfig` + chi phí `recordRealtimeUsage`; agent `src/voice-agent.ts` (LiveKit Agents 1.9.5 + Gemini Live); web Speaking → Hội thoại với AI (livekit-client, phòng giả lập ở dev); ADR-0049 |
+| `feat/mobile-d5-expo-app` | `0dbe084` (+ commit tài liệu) | `apps/mobile` Expo SDK 58: đăng nhập bearer (refresh trong SecureStore), Hôm nay, Luyện tập mcq_single + xem lại, Ôn từ FSRS, Speaking ghi âm → chấm, Tài khoản, hàng đợi ngoại tuyến idempotent; Jest + `expo export`; ADR-0050 |
+
+ADR-0047–0050, A368–A379, S212–S219. Migration 0017, 0018 (109 bảng). **Sau khi merge:** `pnpm i` (thêm `@livekit/agents`, `livekit-client`, Expo), `pnpm db:migrate`, `pnpm db:seed --set core` (prompt + route `realtime_tutor`, quota `voice_minutes`, cờ `ff.ai.voice_realtime`). **Chạy thật cần:** Google Cloud project + màn đồng ý OAuth + URI `${WEB}/api/integrations/google-calendar/callback` (có thể phải qua xác minh Google – S213); dự án LiveKit + webhook `/v1/webhooks/livekit` + khoá Google AI có Live API + tiến trình `start:voice-agent`; người duyệt bản ngữ ja/ko/th (đặt `NEXT_PUBLIC_UI_LOCALES=vi,en` ở production tới khi duyệt xong); tài khoản Expo/EAS, Apple Developer, Google Play cho app. **Tiếp theo: Đợt 6 – vận hành & phát hành** (sau khi chủ dự án duyệt Đợt 5).
+
+**Đợt 4 (17/11/2026) – JLPT & HSK.** Chủ dự án duyệt Đợt 3 rồi cho làm tiếp. Năm nhánh cục bộ nối tiếp `feat/web-d3-b2b` (chưa push/PR – merge theo thứ tự):
+
+| Nhánh | Commit | Nội dung |
+| --- | --- | --- |
+| `feat/scoring-d4-jlpt-hsk` | `75b19f7` | `@allingo/scoring` jlpt-hsk: quy đổi theo cấp đề (JLPT N1–N3 ba phần × 60 sàn 19, N4–N5 gộp kiến thức + đọc 0–120 sàn 38; điểm đỗ theo cấp; HSK cấp 1–2 /200 đỗ 120, 3–6 /300 đỗ 180), `scoreByProgram.level`, registry `implemented: true`; seed core sửa thang HSK 'hsk3' → points (cả DDL spec) + thời lượng/số câu phần thi JLPT N3, HSK 1–6; OpenAPI 1.1.0-d4 |
+| `feat/schemas-d4-ruby-types` | `bc6951f` | Chú âm `{chữ|đọc}` (ruby web + nút Furigana/Pinyin, AI nhận dạng ngoặc); handwriting gõ bộ gõ tự chấm, chữ đích không còn lộ trong nội dung công khai; dictation tiếng Nhật/Trung theo ký tự; renderer ordering / dictation / handwriting |
+| `feat/catalog-d4-jlpt-hsk-content` | `95c2fcf` | Đề JLPT N3 đầy đủ 102 câu + mini 17, HSK 3 đầy đủ 80 câu + mini 14 (tự biên soạn, đúng cấu trúc mondai/phần); seed demo theo cấp + bật cờ JLPT/HSK; `seed:media` giọng ja-JP / zh-CN; web mock; integration `d4-jlpt-hsk` |
+| `feat/grading-d4-hsk-writing` | `4fa3e68` | Prompt `grade_writing_hsk` (16 prompt): HSK 4 đặt câu 0–3, HSK 5 đoạn ~80 chữ 0–5, đếm theo chữ, trần số chữ; nhiệm vụ + seed demo + mock; eval kiểm khói 12 bài; `WritingTasksService.get` hết cứng ielts/toeic |
+| `feat/web-d4-jlpt-hsk` | `83a6489` (+ commit tài liệu) | Thẻ điểm JLPT/HSK (tổng, phần, vạch điểm sàn, đạt/chưa đạt), biểu đồ điểm theo thang chương trình, Exam Mode bắt buộc chỉ cho đề bước TOEIC/IELTS, nút "Mở danh sách câu" đạt WCAG 2.5.3; furigana trong đoạn đọc N3; E2E `jlpt-hsk.spec.ts` |
+
+ADR-0046, A354–A367, S206–S211. Không migration. **Sau khi merge:** `pnpm db:seed --set core` (thang HSK, kích thước phần thi, `handwriting` tự chấm, prompt + model route `grade_writing_hsk`), `pnpm db:seed --set demo` (4 đề JLPT/HSK, 3 đề viết HSK, cờ JLPT/HSK), `pnpm --filter @allingo/api seed:media` (TTS tiếng Nhật/Trung – cần `SPEECH_PROVIDER=azure` + khoá; mock sinh audio im lặng), `pnpm eval:build`. **Trước khi bật cờ JLPT/HSK trên production:** người duyệt bản ngữ tiếng Nhật/Trung rà đề N3 / HSK 3 (A360). **Tiếp theo: Đợt 5 – tích hợp & nền tảng** (sau khi chủ dự án duyệt Đợt 4).
+
+**Đợt 3 (17/11/2026) – B2B: trường / trung tâm.** Chủ dự án duyệt Đợt 2 rồi cho làm tiếp. Bốn nhánh cục bộ nối tiếp `feat/web-d2-ielts-full` (chưa push/PR – merge theo thứ tự):
+
+| Nhánh | Commit | Nội dung |
+| --- | --- | --- |
+| `feat/db-d3-b2b-rls` | `b979c87` | Migration 0016: `iam.org_invites` (token băm sha256, một lời mời chờ/email/tổ chức, RLS), RLS + policy 3 bảng billing có `org_id` (S124), index B2B; gói `b2b_seat` (seed core, không bán lẻ); `bootTestApp({ appRole: true })` – integration test chạy bằng `allingo_app` (RLS thật); org_admin không còn trong STAFF (A341) |
+| `feat/b2b-d3-orgs` | `6db0b5c` | OpenAPI 1.1.0-d3 (tag B2B đủ response/lỗi); `OrgAccessService` (404 người ngoài, 403 sai vai trò/lớp, mọi truy vấn trong `withRls`); tổ chức, thành viên, lời mời (email + in-app, chấp nhận đúng email, kiểm seat `FOR UPDATE`), lớp; seat = subscription `b2b_seat`, quyền học viên `source = org`; quỹ credit tổ chức + chia cho thành viên; admin `GET /admin/orgs`, `POST /admin/orgs/{id}/seats` (audit) |
+| `feat/b2b-d3-assignments` | `44685ef` | Giao bài (đề full/luyện, bài học, Writing/Speaking lẻ – kiểm đã phát hành, đúng loại, cùng chương trình), thông báo `b2b.assignment_new`, tự hoàn thành từ `attempt.graded` / `submission.graded` / `lesson.completed`, `GET /me/assignments`, báo cáo lớp JSON + CSV (BOM, CRLF) |
+| `feat/web-d3-b2b` | (commit cuối đợt) | `/org` (tổ chức của tôi + tạo), `/org/{orgId}` (lớp, thành viên + lời mời, seat & chia credit), `/org/{orgId}/classes/{classId}` (mời học viên, giao bài, báo cáo + tải CSV), `/assignments` + thẻ trên "Hôm nay", `/org-invites/{token}`, tab "Tổ chức" ở admin billing (cấp seat), biểu tượng header + liên kết Cài đặt; i18n `b2b` vi/en, thông báo b2b dịch ở web; mock + E2E `b2b.spec.ts`; seed demo 30 seat + 2 bài giao; tài liệu cuối đợt |
+
+ADR-0045, A341–A353, S202–S205 (đóng S124/T8). **Sau khi merge:** `pnpm db:migrate` (0016), `pnpm db:seed --set core` (gói `b2b_seat`), `pnpm db:seed --set demo` (30 seat + 2 bài giao cho "Trung tâm Ngoại ngữ ABC (demo)"); API staging/production **bắt buộc chạy bằng vai trò `allingo_app`** (owner `allingo` bỏ qua RLS); SMTP thật để gửi email lời mời. **Tiếp theo: Đợt 4 – JLPT & HSK** (sau khi chủ dự án duyệt Đợt 3).
+
+**Đợt 2 (17/11/2026) – IELTS đủ 4 kỹ năng trong một đề.** Chủ dự án duyệt Đợt 1 rồi cho làm tiếp. Ba nhánh cục bộ nối tiếp `feat/shared-d1-realtime-bus` (chưa push/PR – merge theo thứ tự):
+
+| Nhánh | Commit | Nội dung |
+| --- | --- | --- |
+| `feat/catalog-d2-ielts-full-content` | `412a96f` | Đề `ielts-full-01` (dùng lại câu L/R của hai đề C3 + Writing Task 1 biểu đồ đường tự vẽ + Task 2 + Speaking Part 1–3); kịch bản `ielts-listening-01` dài thêm ~80 % (S172); seed core Speaking Part 1/3 = 1 câu |
+| `feat/test-engine-d2-ielts-full` | `848afe1` | Cơ chế bước dùng chung (`kind` toeic_sw / ielts_ws, `after_skills`), `IeltsFullService` (mở đề, nộp L/R + W/S, hợp nhất band, chấm lại), band Writing/Speaking/overall (`@allingo/scoring`), đánh số L/R riêng, xem lại L/R ngay khi nộp; OpenAPI 1.1.0-d2 |
+| `feat/web-d2-ielts-full` | (commit cuối đợt) | `IeltsFullRunner` (Listening → Reading từng màn, "Kết thúc …" thay nộp bài) → `SwExamRunner` cho Writing/Speaking (Task/Part, thẻ gợi ý Part 2, dừng nói sớm), trang kết quả 4 band + band tổng; đề có W/S chỉ Exam Mode; mock + E2E; tài liệu cuối đợt |
+
+ADR-0044, A331–A340, S199–S201 (đóng S172). Không migration. **Sau khi merge:** `pnpm db:seed --set core` (question_count Speaking), `pnpm db:seed --set demo` (`ielts-full-01`), `pnpm --filter @allingo/api seed:media` (audio Listening sinh lại theo kịch bản mới + ảnh biểu đồ). **Tiếp theo: Đợt 3 – B2B** (sau khi chủ dự án duyệt Đợt 2).
+
+**Đợt 0 + Đợt 1 (16/11/2026).** Chuỗi nhánh cục bộ nối tiếp `feat/test-engine-c7-toeic-sw` (mỗi nhánh một commit, chưa push/PR – merge theo đúng thứ tự):
+
+| Nhánh | Commit | Nội dung |
+| --- | --- | --- |
+| `chore/repo-d0-cleanup` | `820982d` | Danh mục chức năng `.md` + `.xlsx` (bộ sinh `docs/tools/feature-status`); S171, S173; turbo race `@allingo/api-client`; `billing-s7` chập chờn; `.env.example` |
+| `feat/learning-d1-vocab-lists` | `43609bc` | 1.1 Bộ từ của tôi `POST /vocab/lists` (Free 3 × 100 từ, Pro 50 × 500); sửa rò bộ từ riêng vào lộ trình/danh sách chung; purger |
+| `feat/learning-d1-lessons` | `e9513a3` | 1.2 Bài học từng bước: `GET /lessons(/{id})` về module learning đúng spec, `POST /lessons/{id}/steps/{n}/complete`, bước check chấm ở server, `lesson.completed` → lộ trình + XP 30 (S103); Payload migration `d1_lesson_step_types` |
+| `feat/admin-d1-plans` | `e9d22b8` | 1.3 `GET/PUT /admin/plans`: giá (dòng mới, hẹn giờ), quyền gói, quota, bảng credit; một transaction + audit; `ConfigBus` (Redis pub/sub xoá cache quota/task registry/entitlement) |
+| `feat/grading-d1-impromptu` | `012cdf7` | 1.4 Speaking ngẫu hứng `POST /impromptu/draw` (IELTS Part 1–3, TOEIC Q11; 8 nhóm chủ đề, khung gợi ý), nộp kind `impromptu`; 30 đề tự biên soạn |
+| `feat/grading-d1-outline` | `d4c59e7` | 1.5 Dàn ý Writing: migration 0015 `learn.submissions.outline`, dàn ý vào prompt chấm (khối `<user_input>` thứ hai), ô dàn ý + thẻ kết quả (S176) |
+| `feat/test-engine-d1-sw-finish` | `86b7c0b` | 1.6 S&W: `POST /attempts/{id}/regrade` (S190), pha nghe câu hỏi TTS Q5–10 (S191), điểm 0–200 trong `GET /me/stats` + dashboard (S192), cắt ghi âm theo thời gian nói (S194) |
+| `feat/grading-d1-voice-consent` | `fa9452a` | 1.7 Đồng ý xử lý giọng nói: presign ghi âm → 403 `consent_required` theo `VOICE_CONSENT_VERSION`, hộp thoại đồng ý trên web (S180) |
+| `feat/speech-d1-youtube` | `aeca202` | 1.8 Shadowing YouTube: `POST /videos` (link + phụ đề WebVTT/SRT dán), `POST /videos/{id}/translate` (job, quota `video_translate`), iframe youtube-nocookie phát theo câu |
+| `feat/shared-d1-realtime-bus` | `2f5649a` | 1.9 Bus realtime Redis pub/sub – sự kiện từ worker và mọi replica API tới Socket.IO (ADR-0043, S177, S193) + commit tài liệu cuối đợt |
+
+ADR-0043, A307–A330, S195–S198; đóng S103, S171, S173, S176, S177, S180, S183 (chế độ ngẫu hứng), S190–S194. OpenAPI `1.1.0-d1` 229/238 operation. **Sau khi merge:** `pnpm db:migrate` (0015), `pnpm db:seed --set core` (quota `video_translate`, prompt chấm Writing có dàn ý), `pnpm db:seed --set demo` (bài học 6 bước, 30 đề ngẫu hứng, đồng ý giọng nói cho tài khoản demo), CMS `pnpm payload migrate` (`d1_lesson_step_types`), đặt `YOUTUBE_API_KEY` (trống = giả lập metadata) và `VOICE_CONSENT_VERSION` (mặc định `2026-11`) trên staging/production. **Tiếp theo: Đợt 2 – IELTS đủ 4 kỹ năng trong một đề** (sau khi chủ dự án duyệt Đợt 1).
+
+**C7 (16/11/2026).** Đề TOEIC Speaking (11 câu, 20 phút) và Writing (8 câu, 60 phút) đầy đủ ở Exam Mode theo bước, chấm từng câu bất đồng bộ, quy đổi 0–200 + mức năng lực (ước tính) làm trên nhánh `feat/test-engine-c7-toeic-sw` – tách từ `feat/speech-c5-c6` (ba nhánh C4 → C5/C6 → C7 nối tiếp, chưa push/PR – chờ chủ dự án duyệt, merge theo thứ tự): ADR-0042, A296–A306, S188–S194, không migration (dùng `learn.submissions.attempt_id` sẵn có). Sau khi merge: `pnpm db:seed --set demo` (2 đề `toeic-speaking-full-01`, `toeic-writing-full-01`) + `pnpm --filter @allingo/api seed:media` (7 tranh SVG). Tiếp theo: #25 chốt backlog.
+
+**C5 + C6 (16/11/2026).** Speaking chấm AI (IELTS Part 1–3, TOEIC Q1–11), shadowing và chép chính tả làm trên nhánh `feat/speech-c5-c6` – tách từ `feat/grading-c4-writing` (cả hai nhánh chưa push/PR, chờ chủ dự án duyệt; merge C4 trước): ADR-0041, A282–A295, S180–S187, migration 0014 (`catalog.videos.source`/`voice`, `youtube_id` nullable). Tiếp theo: C7 (đề TOEIC Speaking & Writing đầy đủ). Sau khi merge: `pnpm db:migrate`, `pnpm db:seed --set demo` (9 đề Speaking + 3 bộ câu shadowing tự biên soạn); API/worker cần `ffmpeg` để chuyển ghi âm sang WAV 16 kHz khi dùng Azure (`SPEECH_PROVIDER=azure` + khoá mới – xem bước 3 bên dưới).
+
+**C4 (16/11/2026).** Writing chấm AI (IELTS Task 1 Academic/General, Task 2; TOEIC Q1–5/Q6–7/Q8) làm trên nhánh `feat/grading-c4-writing` (máy WSL, chưa push/PR – chờ chủ dự án duyệt): ADR-0040, A268–A281, S174–S179, migration 0013 (`learn.submissions.expires_at`). Tiếp theo: C5 + C6 (Speaking, phát âm, shadowing, chép chính tả). Sau khi merge: chạy `pnpm db:migrate`, `pnpm db:seed --set core` (quota `phrasing_fix`), `pnpm db:seed --set demo` + `pnpm --filter @allingo/api seed:media` (đề Writing mẫu + ảnh SVG).
 
 **Trạng thái.** Nhánh `main` trên GitHub `phungduyhoc/allingo` chứa toàn bộ việc đã làm. Backlog đã xong: B6, B7, B5, B2, C1, C2, **C3** (bảng "Backlog tính năng" ở mục 1). C3 (IELTS Reading & Listening – ADR-0039, A258–A267, S171–S173) làm trên máy mới (WSL2 Ubuntu), merge qua PR #1 (rebase) ngày 09/11/2026: CI xanh mọi job trừ Docker build (lỗi có sẵn từ trước – đã sửa ở PR kế tiếp: `pnpm install --prefer-offline` thay `--offline` trong 3 Dockerfile vì cache mount không nằm trong cache layer GHA). Tiếp theo: C4.
 
@@ -20,11 +238,12 @@ Mọi kiểm tra dưới đây chạy trong phiên cloud: Postgres 16 + pgvector
    > Đọc CLAUDE.md, docs/HANDOFF.md (mục 0 và 5), docs/ASSUMPTIONS.md, docs/SPEC-ISSUES.md, ADR-0036 → 0038. Kiểm tra CI của commit mới nhất trên main, rồi làm đầu mục C3 theo phạm vi ở HANDOFF mục 5: lập kế hoạch và task list, triển khai hết phạm vi, kiểm thử một lượt ở cuối, commit theo Conventional Commits.
 5. Tuỳ chọn cá nhân (không thuộc repo): thêm "Luôn trả lời bằng tiếng Việt" vào `~/.claude/CLAUDE.md` của máy mới.
 
-**Số liệu trong `CLAUDE.md` đã lệch – chờ chủ dự án duyệt rồi mới sửa.** Mục 2: DDL nay 106 bảng (đang ghi 97); OpenAPI 197 đường dẫn / 230 operation (đang ghi 100 đường dẫn); registry 15 prompt (đang ghi 14 – thêm `generate_item_set` ở B2).
+**Số liệu trong `CLAUDE.md` đã lệch – chờ chủ dự án duyệt rồi mới sửa.** Mục 2: DDL nay 112 bảng (đang ghi 97; Đợt 6 thêm `ops.provider_tokens`, `ops.mobile_push_tokens`, `billing.b2b_quotes`); OpenAPI 232 đường dẫn / 273 operation sau Đợt 6 (đang ghi 100 đường dẫn); registry 17 prompt (đang ghi 14 – thêm `generate_item_set` ở B2, `grade_writing_hsk` ở Đợt 4, `realtime_tutor` ở Đợt 5).
 
 **Quy ước làm việc rút ra trong phiên (giữ khi làm tiếp).**
 - Sửa `db/` hoặc `packages/*` → build lại dist (`pnpm --filter './packages/*' --filter @allingo/db build`) trước khi chạy API hoặc typecheck web. `@allingo/schemas` là ESM nhiều entry, web import theo đường dẫn con.
-- Turbo `--concurrency>1`: `@allingo/api-client` chạy `gen` ở cả `typecheck` lẫn `build` → dist có thể thiếu kiểu; xử lý tạm `pnpm turbo run build --filter=@allingo/api-client --force` (sửa gốc ở mục 5).
+- Turbo: `@allingo/api-client` – `typecheck`/`lint`/`test` phụ thuộc `build` của chính gói (`packages/api-client/turbo.json`, Đợt 0) nên hết race khi chạy song song; `build` có `inputs` gồm spec OpenAPI (Đợt 3) – trước đó turbo phát lại dist cũ khi spec đổi vì `src/generated/` bị gitignore. Endpoint mới trên web cần `pnpm --filter @allingo/api-client build` sau `pnpm client:gen`; khoá i18n mới cần `pnpm --filter @allingo/i18n build` trước E2E.
+- Lint `apps/api` (typescript-eslint có kiểu) cần ~2,9 GB heap → script `lint` chạy eslint với `--max-old-space-size=4096` (Đợt 1); máy dev ≥ 6 GB RAM cho WSL.
 - Bảng/cột mới: migration Drizzle + `docs/spec/allingo-schema.sql` (`pnpm db:diff`). Endpoint mới: sửa YAML trước, rồi `pnpm api:openapi && pnpm api:diff`, `pnpm client:gen`. CMS production không push schema → `payload migrate:create`.
 - Integration test không phụ thuộc `.env` (CI không có): tự đặt `JOBS_INLINE`, TTL cache… trong `beforeAll`. DB test dùng chung giữa các tệp → không giả định bảng/cache trống.
 - BullMQ jobId không chứa `:` → dùng `jobIdFor()`. Không `console.log` trong API. UI không chuỗi cứng; chạy `node apps/web/scripts/i18n-scopes.mjs` khi thêm namespace/trang.
@@ -197,6 +416,11 @@ Bổ sung bảo mật: MFA TOTP step-up cho admin (RFC 6238), mật khẩu ≥ 1
 
 | Đầu mục | Nội dung chính | Tài liệu |
 | --- | --- | --- |
+| Đợt 2 – IELTS đủ 4 kỹ năng | Một lượt Exam Mode Listening → Reading (đồng hồ kỹ năng C3) → Writing Task 1 + 2 (một bước 60′) → Speaking Part 1–3 (bước C7, `kind = ielts_ws`); bước đầu bắt đầu khi kết thúc Reading hoặc hết giờ Reading, L/R khoá; nộp: L/R chấm ngay, mỗi Task/Part một bài chấm AI → band Writing (Task 2 × 2), Speaking (trung bình tiêu chí), band tổng = `scaled_score`; chỉ Exam Mode, quyền + credit + kill-switch như bài chấm lẻ; đánh số L/R riêng 1–40; xem lại L/R ngay khi nộp; đề `ielts-full-01`; kịch bản Listening dài thêm (S172) | ADR-0044, A331–A340, S199–S201 |
+| Đợt 1 – tính năng lẻ (kế hoạch phần còn lại) | 1.1 Bộ từ của tôi (`POST /vocab/lists`, hạn mức Free/Pro, sửa rò bộ từ riêng); 1.2 bài học từng bước (`GET /lessons(/{id})` đúng spec ở module learning, `POST …/steps/{n}/complete`, bước check chấm ở server, `lesson.completed` → lộ trình + XP, Payload migration loại bước); 1.3 `GET/PUT /admin/plans` (giá/quyền/quota/credit, audit, `ConfigBus`); 1.4 Speaking ngẫu hứng (`POST /impromptu/draw`, 30 đề); 1.5 dàn ý Writing (migration 0015, prompt chấm); 1.6 S&W: chấm lại câu lỗi kỹ thuật, nghe câu hỏi TTS Q5–10, điểm 0–200 trong thống kê, cắt ghi âm theo thời gian nói; 1.7 đồng ý xử lý giọng nói (403 `consent_required`); 1.8 shadowing YouTube nhúng + phụ đề dán + dịch phụ đề (job, quota `video_translate`); 1.9 bus realtime Redis (worker → Socket.IO) | ADR-0043, A307–A330, S195–S198 |
+| C7 – Đề TOEIC Speaking & Writing đầy đủ | Đề Speaking 11 câu (20 phút) và Writing 8 câu (60 phút) ở Exam Mode theo BƯỚC (`toeicSwPlan`/`toeicSwWindows` dùng chung web/server; Speaking đọc thông tin → chuẩn bị → tự ghi âm đúng thời gian nói, Writing Q1–5 chung 8 phút; chỉ đi tiếp – sự kiện `step_start`, 409 `section_locked` khi bước khoá); mở đề: chỉ Exam Mode, kill-switch chấm, quyền grade_*, đủ credit; nộp → bài chấm từng câu (`AttemptGradingService`, `learn.submissions.attempt_id`, credit theo câu) → hợp nhất qua sự kiện submission.graded → 0–200 + mức năng lực (ước tính; không ghi scaled_score L&R); kết quả theo dõi khi đang chấm; câu của đề không vào luyện lẻ; `image_description` không lộ qua GET /attempts; web runner + trang kết quả; 2 đề mẫu tự biên soạn (7 tranh SVG) | ADR-0042, A296–A306, S188–S194 |
+| C5 + C6 – Speaking, shadowing, chép chính tả | `SpeechProvider` thêm STT (`transcribe`) + phát âm mức âm vị; `SpeechAnalysisService` (WAV 16 kHz, cắt ≤ 28 s, gộp điểm theo thời lượng); `SPEAKING_TASKS` (IELTS Part 1–3 cue card + chuẩn bị 60 s; TOEIC Q1–2/3–4/5–7/8–10/11) + `GET /programs/{p}/speaking-tasks`, `/speaking-tasks/{id}`; `POST /submissions` kind speaking (kill-switch `ff.grading.speaking`, Exam Mode, quyền `grade_speaking`, ghi âm đủ dài/đã tải/chưa dùng, credit, quota) → job `grade.speaking` (band Pronunciation do server đặt từ PA, credit cùng transaction, lỗi `no_speech`/`unsupported_audio`/`speech_failed` hoàn quota); shadowing bộ câu TTS (`catalog.videos.source = tts`, migration 0014), `POST /shadowing/score` + `/pronunciation/score` đồng bộ, điểm cao nhất mỗi câu; chép chính tả từ audio Listening đã phát hành (`GET /programs/{p}/dictation-items`, `POST /dictation/check`, `diffDictation` dùng chung web/server); web: `useRecorder`/`RecorderPanel` (đếm ngược chuẩn bị, giới hạn thời gian, nghe lại), `/[program]/speaking|shadowing|dictation`, kết quả Speaking trong `/submissions/[id]` (ghi âm URL ký 10 phút, điểm từng từ/âm vị, transcript); 9 đề + 3 bộ câu tự biên soạn | ADR-0041, A282–A295, S180–S187 |
+| C4 – Writing chấm AI | Đề Writing theo nhiệm vụ (`WRITING_TASKS`: IELTS T1 Academic/GT, T2; TOEIC Q1–5/6–7/8; nội dung essay thêm mô tả ảnh, từ khoá, e-mail, gạch đầu dòng) + `GET /programs/{p}/writing-tasks`, `/writing-tasks/{id}`; `POST /submissions` (Idempotency-Key, kill-switch `ff.grading.writing`, Exam Mode 403, quyền `grade_writing`, số từ nhận chấm, credit, quota) → job `grade.writing` → `AiGateway` (credit trừ cùng transaction kết quả; lỗi → `failed`, không trừ, hoàn quota) → Socket.IO `submission.graded`; server tính lại band (trần too_short/off_topic, hạ confidence), định vị lỗi `(quote, occurrence)`; Upgrade your phrasing (gate `phrasing_fix`, bản sửa ẩn tới khi `fixed`/lần 3); redo + `previous_overall`; lịch sử `GET /me/submissions`; `expires_at` 90/365 ngày + purger xoá tài khoản; bộ sinh Zod giải `$ref` (S174); web `/[program]/writing`, trình soạn (đếm từ cùng quy tắc server, đồng hồ, nháp), `/submissions/[id]` (band 4 tiêu chí tên chính thức + giải nghĩa, bài tô lỗi, tự sửa, bài mẫu tô cụm); 8 đề mẫu tự biên soạn | ADR-0040, A268–A281, S174–S179 |
 | B6 – nợ kỹ thuật S12 | 403 `mfa_required` kèm `details.enrolled` (S144); OpenAPI required + Zod admin (S145); NPS chỉ cho beta tester (S146); gửi mời theo lô/đã chọn (S147); link báo lỗi câu về trang xem lại (S148); gộp mẫu thông báo (S149); `/feedback` miễn beta gate (S150); seed superadmin (S151); 404 thật cho route sai dạng (S152); runbook SMTP (S153); tách `@allingo/schemas` thành ESM nhiều entry, `sideEffects:false` (S141) | A224–A233, S155–S157 |
 | B7 – độ bền | Outbox giao theo từng consumer, lấy việc `FOR UPDATE SKIP LOCKED` + lease, retry backoff, dead-letter `ops.jobs_deadletter` + replay (S26, migration 0010) | ADR-0036 |
 | B5 – Part 7 đa đoạn, CMS | `catalog.passage_parts` (S24), tab văn bản Part 7 (tablist WAI-ARIA), trình dựng bộ đề kéo thả theo blueprint trong CMS (A26, `test_sets.metadata` – S30), passage nhiều văn bản đồng bộ catalog (migration 0011, Payload `b5_passage_parts_blueprint`) | ADR-0037 |
@@ -231,27 +455,46 @@ Bổ sung bảo mật: MFA TOTP step-up cho admin (RFC 6238), mật khẩu ≥ 1
 
 **Sửa lỗi quan trọng phát hiện trong phiên.** `QueueService.enqueue` luôn thất bại âm thầm vì jobId chứa `:` (BullMQ ≥ 5) → `jobIdFor()`; Postgres jsonb đổi thứ tự khoá làm so sánh nội dung sai → so sánh chuẩn hoá; `@allingo/db` dist nhúng kiểu cũ → luôn build lại sau khi sửa schema; SSE thiếu header CORS làm trình duyệt chặn explain/gia sư (S6); CMS production thiếu migration Payload (S6); deadlock pool kết nối dưới tải (S11); `POST /submit` 500 khi truyền Date vào SQL thô (S11); `seed:media` không dựng được context và thoát im lặng, `db:migrate` không đọc `.env`, compose dev thiếu bucket hoá đơn (phát hiện khi chạy thử cài máy mới). Sau Sprint 12: cài sạch (CI, Docker) không có `node_modules/.bin/esbuild` nên bản build thiếu service worker (PWA offline/push hỏng) → esbuild thành devDependency trực tiếp của web, `build-sw` dừng hẳn khi thiếu; E2E Web Push đỏ vì chromium headless shell luôn từ chối quyền thông báo → CI chạy Chromium đầy đủ; quét axe khi hộp thoại đang fade báo tương phản giả → chờ animation xong.
 
-## 3. Số liệu kiểm thử (lần chạy cuối, 09/11/2026 – sau C3, máy Windows WSL2 + Docker Engine)
+## 3. Số liệu kiểm thử (lần chạy cuối, 18/11/2026 – sau Đợt 6, máy Windows WSL2 + Docker Engine)
 
 | Bộ | Kết quả |
 | --- | --- |
-| `pnpm turbo run lint typecheck` | 29/29 task xanh (concurrency 1) |
-| api (unit + integration Postgres/Redis thật) | 533: 532 pass, 1 đỏ cục bộ – referral do `.env` đặt `REFERRAL_SHARE_BASE_URL=` rỗng (S173); chạy không có `.env` như CI: tệp `s8-billing-growth` 17/17 xanh |
-| web unit | 405 |
-| schemas | 687 |
-| db | 101 |
-| cms | 85 |
-| scoring / planner / fsrs / api-client | 140 / 28 / 10 / 8 |
-| **Tổng unit + integration** | **1.997** |
-| Sau C1 + C2 (lần chạy trước) | api 514, web 382, schemas 657, cms 74, scoring 42 – tổng 1.816 |
+| `pnpm install --frozen-lockfile` | lockfile khớp |
+| `pnpm turbo run lint typecheck` | **31/31** task xanh (concurrency 1) |
+| api (unit + integration Postgres/Redis thật) | **687/687** (90 tệp, 408 s, integration tuần tự). Đợt 6 thêm unit `d6-otp-providers` (eSMS/ZNS với server giả, chuẩn hoá số, dự phòng SMS, lỗi token), `d6-provider-check` (luật cấu hình, runner, mã thoát), `d6-search-ranking`, `d6-mobile-push` (lô 100, DeviceNotRegistered, chọn sender theo `EXPO_PUSH_MODE`), `d6-b2b-sales` (bậc chiết khấu, tổng tiền, MST, nội dung chuyển khoản) và integration `d6-provider-tokens` (token Zalo OA mã hoá, làm mới đồng thời một lần, reseed khi đổi bootstrap), `d6-search-ranking` (bộ truy vấn chuẩn – PG + Meilisearch thật), `d6-mobile-push` (đăng ký/huỷ token, đổi người dùng trên máy, gửi + xoá token hỏng, xoá tài khoản), `d6-b2b-sales` (báo giá → chấp thuận kèm MST → chuyển khoản → ghế + quyền học viên + hoá đơn, sai tiền/trùng mã, học viên 403, gia hạn, chạy bằng `allingo_app`). Sửa trong lượt: số mẫu thông báo (22) và policy RLS (9) trong test cũ, bộ lập lịch billing có job `b2b.quotes`; `c3-ielts-rl` chập chờn khi DB test dùng chung tích > 50 đề IELTS (id ngẫu nhiên) → đọc hết các trang theo `next_cursor` |
+| web unit | 432 |
+| schemas / db / cms | 751 / 101 (bảng 112) / 85 |
+| scoring / planner / fsrs / api-client / i18n | 169 / 28 / 10 / 8 / 8 |
+| mobile (Jest jest-expo) | 11 (Đợt 6 thêm `push.test.ts` 4 ca: quyền + token theo projectId EAS, không tự hỏi quyền khi mở app, API lỗi, đường dẫn thông báo → màn app) |
+| **Tổng unit + integration** | **2.290** |
+| Ngân sách JS theo route (`route-js.mjs --check`, build production) | 9/9 route trong ngân sách: dashboard 306,0 KB gzip (ngân sách 312), Hôm nay 308,2, làm bài 328,9, trang chủ 262,2 |
+| E2E mock sau Đợt 6 (1 luồng, chromium + mobile) | 10 spec – `b2b-sales` (mới), `b2b`, `admin-billing`, `notifications`, `practice`, `dashboard`, `mfa`, `speaking`, `auth`, `checkout`: **50 pass, 4 skip, 0 đỏ** (12,7 phút) |
+| Terraform | `infra/terraform/scripts/validate.sh` (Terraform 1.13 trong Docker): fmt + validate dev/staging/production đạt; `main.tf` giống hệt giữa các env |
+| `ops:check` (dev) | chạy được với `.env` dev; phát hiện Redis dev `allkeys-lru` (S222 – đã sửa) |
+| `github-protect.sh` (dry-run) | 1 lệnh branch protection (4 check bắt buộc), 4 environment, 6 deployment-branch-policy. Sửa trong lượt: dry-run in lặp `[dry-run]` trước mỗi tham số, không in policy nhánh |
+| Sau Đợt 5 (lần chạy trước) | api 630, web 432, schemas 751, db 101, cms 85, scoring 169, mobile 7 – tổng 2.229; lint + typecheck 31/31; E2E `integrations`/`locales`/`voice-live` + 12 spec hồi quy (1 luồng) xanh |
+| Sau Đợt 4 (lần chạy trước) | api 599, web 428, schemas 751, db 101, cms 85, scoring 169 – tổng 2.179; E2E `jlpt-hsk.spec.ts` 4/4 + spec liên quan 60 pass |
+| Sau Đợt 3 (lần chạy trước) | api 594, web 425, schemas 732, db 101, cms 85, scoring 162 – tổng 2.145; E2E `b2b.spec.ts` 4/4 + spec liên quan 28 pass |
+| Sau Đợt 2 (lần chạy trước) | api 591, web 421, schemas 728, db 101, cms 85, scoring 162 – tổng 2.134; E2E `ielts-full4.spec.ts` + spec liên quan chromium + mobile xanh |
+| Sau Đợt 1 (lần chạy trước) | api 588, web 418, schemas 721, scoring 155 – tổng 2.114; E2E mock các luồng Đợt 1 chromium + mobile 72 ca (63 pass, 5 skip, 4 đỏ ở lượt chung → sửa i18n bảng giá + chạy lại riêng xanh) |
+| Seed sau Đợt 1 | `db:seed --set core,demo` chạy lại được (idempotent): +30 đề ngẫu hứng (`impromptu-demo`), bài học Part 5 sáu bước, đồng ý giọng nói của tài khoản demo |
+| Sau C7 (lần chạy trước) | api 564, web 413, schemas 715, scoring 155 – tổng 2.079 |
+| E2E mock sau C7 | `toeic-sw.spec.ts` 4 ca (Writing 8 câu theo bước → kết quả 0–200; Speaking 11 câu tự ghi âm với đồng hồ rút gọn `mock.sw_fast`; Free bị chặn; axe + tràn ngang) chromium + mobile 8/8; spec liên quan (speaking, writing, guest-flow, exam-layout, listening, programs, ielts-full, practice, a11y, dashboard) chromium 34 pass / 1 skip / 1 đỏ khi chạy song song lúc máy quá tải (`speaking.spec` IELTS Part 2 – chạy lại riêng 2/2 xanh). Sửa trong lượt: runner Speaking gọi bắt đầu ghi âm lặp mỗi tick đồng hồ (ghi âm chỉ còn vài trăm ms) → giữ callback qua ref, ghi âm một lần |
+| Seed demo sau C7 | `db:seed --set demo` thêm 2 đề `toeic-speaking-full-01`, `toeic-writing-full-01` (19 câu, kiểm cấu trúc đề full) |
+| Sau C5 + C6 (lần chạy trước) | api 562, web 411, schemas 710, scoring 153 – tổng 2.068 |
+| E2E mock sau C5 + C6 | `speaking.spec.ts` 6 ca (IELTS Part 2 ghi âm → band + phát âm, TOEIC Free → CTA, shadowing, chép chính tả, axe + tràn ngang + MISSING_MESSAGE, lối vào) chromium + mobile 12/12 – micro giả Chromium (`--use-fake-device-for-media-stream`); spec liên quan (writing, practice, flags, s12-pages, a11y, errors) chromium 18 pass / 2 skip. Chưa chạy: E2E toàn bộ, E2E API thật cho Speaking |
+| Seed demo sau C5 + C6 | `db:seed --set demo` chạy lại được (idempotent): 9 đề Speaking, 3 bộ câu shadowing / 17 câu (`source = tts`) |
+| Sau C4 (lần chạy trước) | api 550, web 409, schemas 704, scoring 151 – tổng 2.046; E2E `writing.spec.ts` chromium + mobile 6/6 |
+| Sau C3 (lần chạy trước) | api 533, web 405, schemas 687, scoring 140 – tổng 1.997 |
+| Sau C1 + C2 | api 514, web 382, schemas 657, cms 74, scoring 42 – tổng 1.816 |
 | E2E mock cục bộ sau C3 (chromium: ielts-full, ielts-question-types, programs, listening, exam-layout) | 15/15 pass; luồng Web của C3 chạy thêm chromium + mobile các spec liên quan 18/18. Chưa chạy: E2E toàn bộ, E2E API thật cho `ielts-full.spec.ts` |
 | E2E mock trên CI GitHub (commit `6739e72`, trước C1/C2) | 148 pass, 22 skip, 0 fail |
 | E2E mock cục bộ mô phỏng CI sau C1/C2 | lượt toàn bộ 166 pass, 24 skip, 2 fail (onboarding, a11y admin – lỗi do C1, đã sửa); chạy lại chromium 91 pass / 5 skip, mobile các spec liên quan 14 pass / 3 skip |
 | E2E API thật sau C1/C2 (programs, ielts-question-types, onboarding, content-tools, cms-builder) | chromium 16/16 pass; mobile 2 pass, 3 skip (test đổi cờ toàn cục chỉ chạy desktop) |
 | E2E API thật toàn bộ (Sprint 12, 168 ca) | 147 pass, 21 skip có chủ đích, 0 fail – 38,8 phút |
-| `db:diff` | 106 bảng, 240 index, 4 policy khớp spec |
-| `api:diff` | 206/230 operation đã triển khai, 0 lệch hợp đồng |
-| `pnpm install --frozen-lockfile` | lockfile khớp |
+| `db:diff` | 112 bảng, 264 index, 9 policy khớp spec (Đợt 6: 0019 `ops.provider_tokens`, 0020 `ops.mobile_push_tokens`, 0021 `billing.b2b_quotes` + RLS. Đợt 5: 0017 `iam.user_integrations`, 0018 `learn.voice_sessions`. Đợt 3: 0016 `iam.org_invites` + RLS 3 bảng billing + index B2B; Đợt 1: 0015 `learn.submissions.outline`) |
+| `api:diff` | **273/273** operation đã triển khai, 0 lệch hợp đồng (Đợt 6: OpenAPI 1.1.0-d6 – 503 `otp_delivery_failed`, `/me/push-tokens` (+ `{tokenId}`), báo giá B2B của tổ chức (danh sách, chi tiết, chấp thuận, PDF), admin báo giá (lập, gửi, huỷ) + xác nhận chuyển khoản; 232 đường dẫn. Đợt 5: OpenAPI 1.1.0-d5 – Google Calendar GET/POST/DELETE + authorize + sync, `/ai/realtime/token` đầy đủ + `…/sessions/{id}/end`, `/me/voice-sessions`, `/webhooks/livekit`; 222 đường dẫn. Đợt 4: OpenAPI 1.1.0-d4 – mô tả `AttemptResult.scale` JLPT/HSK, `task_type` hsk_w_sentence/hsk_w_essay, `keywords` tối đa 5. Đợt 3: OpenAPI 1.1.0-d3 – tag B2B: tổ chức, thành viên, lời mời, lớp, giao bài, `/me/assignments`, báo cáo lớp JSON/CSV, chia credit, admin tổ chức + seat; chưa làm 3: Google Calendar (2), voice realtime token (1). Đợt 2: OpenAPI 1.1.0-d2 – `ToeicSwFormat.kind` ielts_ws + `after_skills`, `ToeicSwStep.skill`, `IeltsWsResult`, `AttemptResult.ielts_ws`. Đợt 1: OpenAPI 1.1.0-d1 – `POST /vocab/lists`, `GET /lessons(/{id})` đúng spec, `POST /lessons/{id}/steps/{n}/complete`, `GET/PUT /admin/plans`, `POST /impromptu/draw`, `POST /attempts/{id}/regrade`, `POST /videos`, `POST /videos/{id}/translate`; `Submission.outline`, `Stats.sw_history/sw_latest`, mã lỗi `consent_required`). |
+| `i18n-scopes --check` | khớp |
 | Cài máy mới (bản clone sạch) | install → build → migrate → seed core+demo → seed:media → API đăng nhập + 15 đề (A214) |
 
 ## 4. Cách chạy
@@ -269,7 +512,17 @@ pnpm dev                                               # web :3000, api :4000 (/
 pnpm lint && pnpm typecheck && pnpm test && pnpm db:diff && pnpm api:openapi && pnpm api:diff
 E2E_REAL_API=1 E2E_CMS_URL=http://localhost:3001 pnpm --filter @allingo/web test:e2e
 pnpm report:beta                                       # báo cáo beta tuần (Markdown)
-k6 run tests/load/exam-day.js                          # trên staging (5.000 VU / 30 phút)
+# Đợt 5 – voice realtime thật: docker compose -f infra/docker/compose.dev.yml --profile voice up -d livekit
+#   LIVEKIT_URL=ws://localhost:7880 LIVEKIT_API_KEY=devkey LIVEKIT_API_SECRET=secret + GOOGLE_GENERATIVE_AI_API_KEY
+pnpm --filter @allingo/api dev:voice-agent              # agent allingo-voice (LiveKit Agents + Gemini Live)
+pnpm --filter @allingo/api voice:smoke                  # kiểm khói: nạp thư viện LiveKit + DI agent (không cần LiveKit)
+pnpm --filter @allingo/mobile start                     # app Expo (EXPO_PUBLIC_API_URL=http://<ip>:4000/v1)
+pnpm --filter @allingo/mobile export:check              # Metro đóng gói JS Android
+k6 run tests/load/exam-day.js                          # trên staging (5.000 VU / 30 phút) – runbook load-test
+pnpm ops:check                                         # Đợt 6: kiểm credential/kết nối nhà cung cấp + luật cấu hình (--json)
+node apps/web/scripts/route-js.mjs --check             # ngân sách JS theo route (sau pnpm --filter @allingo/web build)
+bash infra/terraform/scripts/validate.sh               # terraform fmt + validate dev/staging/production
+infra/scripts/github-protect.sh <owner/repo> <reviewers>   # xem trước branch protection + environments (APPLY=1 để áp dụng – cần đồng ý)
 ```
 
 Windows: chạy trong WSL2 (Ubuntu), mã nguồn đặt trong thư mục nhà của Ubuntu. Tài khoản demo mật khẩu `Allingo@2026`: `learner_free@`, `learner_pro@`, `teacher@`, `admin@`, `org_admin@allingo.dev`.
@@ -278,30 +531,31 @@ Windows: chạy trong WSL2 (Ubuntu), mã nguồn đặt trong thư mục nhà c�
 
 ### 5a. Backlog tính năng – làm tiếp theo thứ tự (thu phí/thương mại hoá để sau cùng)
 
+Theo kế hoạch đã duyệt (16/11/2026) – chi tiết từng gói trong danh mục `docs/FEATURE-STATUS.md` (cột "Cần có"); sau mỗi đợt dừng lại để chủ dự án duyệt.
+
 | # | Đầu mục | Phạm vi |
 | --- | --- | --- |
-| C4 | Writing: IELTS Task 1 (Academic biểu đồ/sơ đồ, GT thư) + Task 2; TOEIC Writing | Trình soạn có đếm từ và đồng hồ; nộp → job BullMQ chấm qua `AiGateway` (`grade_writing_ielts`/`grade_writing_toeic`, provider mock) → Socket.IO; band từng tiêu chí (TR/TA, CC, LR, GRA), nhận xét song ngữ, gợi ý viết lại (`upgrade_phrasing`); credit/quota kiểm ở server, trừ trong cùng transaction; Exam Mode khoá trợ giúp; bài viết lưu theo quy định dữ liệu cá nhân (CLAUDE.md §9) |
-| C5 + C6 | Speaking + phát âm; shadowing + chép chính tả | Speaking IELTS Part 1–3 (cue card, 1 phút chuẩn bị) và TOEIC Speaking: ghi âm trên web, tải lên bucket riêng (URL ký 10 phút, vòng đời 90/365 ngày), ASR + đánh giá phát âm qua `SpeechProvider` (Azure; mock), chấm `grade_speaking_*`. Shadowing: nghe câu → ghi âm lặp → chấm phát âm theo từ/âm vị. Chép chính tả từ audio Listening sẵn có, so khớp từng từ |
-| C7 | Đề TOEIC Speaking & Writing đầy đủ | Speaking 11 câu (~20 phút), Writing 8 câu (~60 phút), quy đổi 0–200 (`toeic_speaking_scaled`/`toeic_writing_scaled` – ghi "ước tính"), đề mẫu tự biên soạn |
-| #25 | Chốt backlog | Kiểm thử tổng; cập nhật `docs/HANDOFF.md` và danh mục tính năng Excel; sửa số liệu `CLAUDE.md` (sau khi duyệt); bộ cài Windows cập nhật; chuyển job E2E thành bắt buộc sau vài lượt xanh liên tiếp; branch protection; tag `v0.9.0-beta` |
+| ~~Đợt 5~~ | Tích hợp & nền tảng – **xong 18/11/2026** | Google Calendar, voice realtime (LiveKit + Gemini Live), giao diện ja/ko/th (bản nháp), app Expo MVP – còn lại xem (11) dưới |
+| ~~Đợt 6~~ | Vận hành & phát hành – **phần trong repo xong 18/11/2026** | OTP SMS/Zalo thật + `ops:check` (T2), Terraform production + deploy canary (T3), ngân sách JS + Lighthouse CI (T9), xếp hạng tìm kiếm (T10), push app mobile, bán gói B2B (S204), chuẩn bị phát hành – còn lại cần đầu vào bên ngoài: mục 5b, (12) dưới |
+| #25 | Chốt backlog | Đã làm (Đợt 6): kiểm thử tổng, `docs/HANDOFF.md` + `docs/FEATURE-STATUS.*`, `CHANGELOG.md`, runbook `release`, script `github-protect.sh`. Còn (cần đồng ý): push + PR các nhánh xếp chồng, sửa số liệu `CLAUDE.md`, bộ cài Windows cập nhật, E2E bắt buộc sau ≥ 3 lượt xanh liên tiếp, áp branch protection, tag `v0.9.0-beta` |
 
-**Dọn nhỏ đã biết.** (1) Turbo race `@allingo/api-client` (`gen` chạy ở cả `typecheck` và `build`) → bỏ `gen` khỏi `typecheck` hoặc cho `typecheck` phụ thuộc `build` trong `turbo.json`. (2) `billing-s7` thỉnh thoảng đỏ vì sắp thông báo chỉ theo `created_at` → thêm khoá phụ `id` trong truy vấn. (3) Nhập Excel mới hỗ trợ `mcq_single`; đề Listening do AI soạn chưa có audio; ngưỡng lọc trùng embedding đang đặt theo mock; chưa đồng bộ ngược catalog → CMS (B2). (4) Trước khi bật model thật cho IELTS: chạy eval `explain_mcq_ielts_v1` (157 dòng, S169) với model thật. (5) C3: đề mini IELTS tự sinh còn đếm câu catalog (S171); kịch bản `ielts-listening-01` ngắn hơn đề thật (S172); `.env.example` `REFERRAL_SHARE_BASE_URL=` rỗng làm test referral đỏ cục bộ (S173); E2E API thật cho `ielts-full.spec.ts` chưa chạy (Listening exam bỏ qua khi API thật vì audio seed dài).
+**Dọn nhỏ đã biết.** (1) Nhập Excel mới hỗ trợ `mcq_single`; đề Listening do AI soạn chưa có audio; ngưỡng lọc trùng embedding đang đặt theo mock; chưa đồng bộ ngược catalog → CMS (B2). (2) Trước khi bật model thật cho IELTS: chạy eval `explain_mcq_ielts_v1` (157 dòng, S169) với model thật. (3) C3: kịch bản `ielts-listening-01` ngắn hơn đề thật (S172 – Đợt 2); E2E API thật cho `ielts-full.spec.ts` chưa chạy (Listening exam bỏ qua khi API thật vì audio seed dài). (4) C4: giá TOEIC Writing theo câu cần chốt spec (S178); cấp lẻ entitlement làm mất quyền Free (S179); eval Writing với model thật chưa chạy (cần bài có band giáo viên – T5); E2E `writing.spec.ts` mới chạy mock. (5) C5/C6: chưa thử với Azure Speech thật (mock STT trả transcript cố định – A291; cần khoá mới + ghi âm thật + band giáo viên để hiệu chỉnh `paToIeltsBand`); E2E `speaking.spec.ts` mới chạy mock; shadowing đồng bộ cần đo p95 (S185); bài nói dài tốn 5–7 lượt REST (S186); JLPT/HSK Speaking chưa hỗ trợ (S184); giá TOEIC Speaking theo câu (S187). (6) C7: E2E `toeic-sw.spec.ts` chạy mock với đồng hồ rút gọn (`mock.sw_fast`) – đồng hồ thật và API thật chỉ kiểm ở integration test; mock chấm theo luật, không có bài chấm chi tiết. (8) Đợt 2: Speaking trong đề 4 kỹ năng là một ghi âm/Part, chưa phỏng vấn hỏi từng câu (S201); công thức gộp band W/S là ước tính chờ chốt chuyên môn (S199); tên `toeic_sw`/`ToeicSwFormat` dùng chung cho IELTS – đổi tên khi nâng major API (S200); kịch bản Listening ~21–23′ lời thoại (đề thật ~30′ gồm cả khoảng dừng); E2E `ielts-full4.spec.ts` chạy mock với đồng hồ rút gọn (`mock.sw_fast`) – đồng hồ thật và API thật kiểm ở integration test. (7) Đợt 1: bộ từ tự tạo chưa đổi tên/xoá/thêm bớt từ (S195); bước practice/drill/ai_grade của bài học tự báo xong, chưa chạy lượt luyện theo câu của bước (S196); `PUT /admin/plans` chưa tạo gói mới / huỷ giá hẹn (S197); chưa có màn biên tập duyệt video YouTube người dán vào thư viện chung (S198); `YOUTUBE_API_KEY` trống = metadata giả lập (tiêu đề người dán, độ dài theo mốc phụ đề cuối) – chưa thử YouTube Data API thật; văn bản đồng ý giọng nói vẫn là bản nháp chờ luật sư (T6). (9) Đợt 3: chưa có xoá khỏi lớp / chuyển lớp / sửa-xoá bài giao / giao cho nhóm (S202); quỹ credit tổ chức chỉ chia cho thành viên, chưa trừ thẳng khi chấm bài được giao (S203); seat cấp tay bởi admin Allingo (S204); báo cáo đọc DB chính, chưa có báo cáo cấp tổ chức (S205); `learner_free@allingo.dev` là học viên lớp demo nhưng không nhận quyền theo seat (A352); E2E `b2b.spec.ts` chạy mock – RLS/seat/quyền thật kiểm ở integration test `d3-b2b-*`. (10) Đợt 4: điểm JLPT/HSK quy đổi tuyến tính (S206); HSK 7–9 / HSK 3.0 chưa hỗ trợ (S207); JLPT 聴解 in lựa chọn ở mọi mondai (S208); chưa có bảng viết tay (S209); chỉ có đề JLPT N3 / HSK 3 (S210); eval HSK Writing là bộ kiểm khói (S211); Speaking JLPT/HSK vẫn chưa có (S184); E2E `jlpt-hsk.spec.ts` chạy mock (audio demo), luồng API thật kiểm ở integration `d4-*`. (11) Đợt 5: Calendar chưa thử với Google thật (giả lập trong process), xác minh OAuth của Google (S213); voice realtime chưa chạy với LiveKit + Gemini thật – E2E dùng phòng giả lập, agent chỉ kiểm khói nạp thư viện + DI (`pnpm --filter @allingo/api voice:smoke`), cần thử thủ công độ trễ/ngắt lời/chất lượng và đối chiếu chi phí thực (A374, S215); bản dịch ja/ko/th là nháp AI chờ người duyệt, email/push/in-app + CMS vẫn vi/en (S219); app mobile chưa có push (S216), cache đọc ngoại tuyến (S217), dạng câu khác mcq_single, chưa kiểm trên thiết bị (S218). (12) Đợt 6: OTP eSMS/ZNS chưa thử với tài khoản thật (A380/A381); job `opscheck` staging còn `continue-on-error` (S224); dashboard vẫn > 300 KB gzip – còn Zod ở client, ICU (S225); push Expo chưa đọc biên nhận, chưa thử máy thật, `extra.eas.projectId` trống (S226); B2B chưa đối soát sao kê tự động, PDF báo giá không dấu, hoàn tiền chưa thu hồi ghế (S227); Terraform mới `validate`, chưa `plan/apply` (S223). Đã xử lý ở Đợt 0–1: turbo race `@allingo/api-client`, `billing-s7` chập chờn, S171, S173, S176, S177, S180, S190–S194.
 
 ### 5b. Hạ tầng, credential, vận hành
 
 | # | Việc | Khi nào |
 | --- | --- | --- |
-| T1 | CI GitHub 5 job; E2E vẫn `continue-on-error` (đã xanh đủ trên `6739e72`, `f0debf8`). Security – Semgrep theo chính sách `docs/security/semgrep-exclusions.md` (A223/S154). Tiếp: branch protection, E2E bắt buộc, tag `v0.9.0-beta` | Khi CI xanh liên tiếp |
-| T2 | Credential thật: OAuth Google/Apple/Facebook, VNPay/MoMo/ZaloPay sandbox, MISA, khoá AI (Gemini/Claude/OpenAI), Azure Speech, PostHog, Sentry, SMTP/Zalo ZNS/eSMS | Tuần 1–2 trước beta |
-| T3 | Staging theo ADR-0023 (Terraform), Payload `migrate`, Meilisearch/MinIO/R2 thật; k6 5.000 VU/30′; SLO 2 tuần | Tuần 1–3 |
+| T1 | CI GitHub 5 job; E2E vẫn `continue-on-error` (đã xanh đủ trên `6739e72`, `f0debf8`). Security – Semgrep theo chính sách `docs/security/semgrep-exclusions.md` (A223/S154). Đợt 6: ngân sách JS theo route trong job Integration, service Meilisearch, actionlint sạch; `infra/scripts/github-protect.sh` (4 check bắt buộc, linear history, environments staging/production). Tiếp: push, áp script, E2E bắt buộc, tag `v0.9.0-beta` (runbook `release`) | Khi được đồng ý push + CI xanh liên tiếp |
+| T2 | Credential thật: OAuth Google/Apple/Facebook (+ Google Calendar – S213), VNPay/MoMo/ZaloPay sandbox, MISA, khoá AI (Gemini/Claude/OpenAI; Gemini Live cho voice), LiveKit (URL/key/secret + webhook), Azure Speech, PostHog, Sentry, SMTP/Zalo ZNS/eSMS, Expo/EAS + Apple Developer + Google Play (app). Đợt 6: OTP SMS/Zalo đã gọi API thật; danh sách biến + cách lấy từng credential ở `docs/runbooks/credentials.md`; kiểm bằng `pnpm ops:check` | Tuần 1–2 trước beta |
+| T3 | Staging theo ADR-0023 (Terraform), Payload `migrate`, Meilisearch/MinIO/R2 thật; k6 5.000 VU/30′ (runbook `load-test`); SLO 2 tuần. Đợt 6: Terraform production + `deploy-production.yml` canary (ADR-0051) sẵn sàng, `validate` đạt – chưa `plan/apply` | Tuần 1–3 |
 | T4 | Nội dung: ≥ 3.000 câu, ≥ 10 đề full, 30 mini, 60 drill (AI nháp + duyệt 2 lớp), rà ngẫu nhiên không sao chép | Tuần 1–6 |
 | T5 | Eval AI thật (explain ≥ 4/5, guard recall ≥ 98 %), GATE-1 số liệu thật (Writing/Speaking có điểm giáo viên) | Tuần 2 / trước GĐ2 |
 | T6 | Pháp lý: luật sư duyệt điều khoản/riêng tư/hoàn tiền/xử lý giọng nói; kế toán xác nhận huỷ/điều chỉnh hoá đơn khi hoàn tiền (S90) | Tuần 3–4 |
 | T7 | Beta kín thật 300 người, 2 tuần; điền lại `GATE-2-report.md` bằng số thật | Tuần 5–6 |
-| T8 | Bật RLS 3 bảng billing có `org_id` (S124) trước khi bán B2B | Trước B2B |
-| T9 | Hiệu năng: tree-shake `@allingo/schemas` (S141), đo Lighthouse dashboard trên staging | GĐ2 |
-| T10 | Xếp hạng tìm kiếm (S140). Outbox retry + dead-letter (S26) đã xong ở B7 | GĐ2 |
-| T11 | Staging/production chạy Payload migration `b5_passage_parts_blueprint`, `c2_ielts_question_types` (CMS dev đang push schema, enum C2 thêm tay – A256) và `pnpm db:seed --set core` để cập nhật prompt đã sửa ở C2 | Lần triển khai đầu |
+| T8 | ~~Bật RLS 3 bảng billing có `org_id` (S124)~~ – xong ở Đợt 3 (ADR-0045); còn lại: API staging/production chạy bằng vai trò `allingo_app` | Lần triển khai đầu |
+| T9 | Hiệu năng: tree-shake `@allingo/schemas` (S141, B6); Đợt 6: ngân sách JS theo route chặn ở CI, Lighthouse CI staging, tải lười hộp thoại. Còn: Zod khỏi client, precompile ICU, RSC dashboard, đo Lighthouse mobile trên staging (S225) | GĐ2 |
+| T10 | ~~Xếp hạng tìm kiếm (S140)~~ – xong ở Đợt 6; còn `search:reindex` trên staging. Outbox retry + dead-letter (S26) đã xong ở B7 | Lần triển khai đầu |
+| T11 | Staging/production chạy Payload migration `b5_passage_parts_blueprint`, `c2_ielts_question_types` (CMS dev đang push schema, enum C2 thêm tay – A256) và `pnpm db:seed --set core` để cập nhật prompt đã sửa ở C2. Đợt 6 kiểm: migration Payload cuối là `d1_lesson_step_types`, không có thay đổi CMS sau Đợt 1 | Lần triển khai đầu |
 | T12 | Theo dõi GHSA bắc cầu đã override (hạn 30/11/2026, Renovate) | 30/11/2026 |
 
 ## 6. Rủi ro & lưu ý
@@ -315,3 +569,8 @@ Windows: chạy trong WSL2 (Ubuntu), mã nguồn đặt trong thư mục nhà c�
 - **ffmpeg bắt buộc** cho worker và `seed:media`; thiếu ffmpeg thì test media tự skip — CI đã cài.
 - **`INTERNAL_API_TOKEN`, `AUTH_SECRET`, `MFA_ENCRYPTION_KEY`, `PAYLOAD_SECRET`**: đặt riêng trên staging/prod (Key Vault), không dùng giá trị dev.
 - **Hoá đơn khi hoàn tiền**: đang huỷ hoá đơn; quy định thường yêu cầu điều chỉnh/thay thế — chờ kế toán (S90).
+- **Voice realtime tốn chi phí theo phút** (Gemini Live + LiveKit): hạn mức Free 5 / Pro 60 phút là ước tính (A371/A374) – theo dõi `ai_tasks` (task `realtime_tutor`) và hoá đơn nhà cung cấp sau beta; tắt nhanh bằng `ff.ai.voice_realtime`.
+- **Nhánh xếp chồng rất dài chưa push** (C4 → Đợt 6: 39 nhánh, 56 commit so với main): CI GitHub chưa kiểm phần này; nên push + mở PR sớm (runbook `release` §1) để lộ xung đột/khác biệt môi trường CI.
+- **Chi phí production** (≈ 700–1.100 USD/tháng theo A386) chỉ phát sinh khi `terraform apply` – workflow production cần 2 lần duyệt; không chạy khi chưa có ngân sách + ADR-0023.
+- **Chuyển khoản B2B xác nhận tay**: nhân viên đối chiếu sao kê rồi nhập mã giao dịch – sai số tiền bị chặn (`amount_mismatch`), trùng mã bị chặn (`reference_used`), nhưng chưa có đối soát tự động (S227).
+- **Bản dịch ja/ko/th là nháp AI**: không bật cho người dùng thật trước khi người bản ngữ duyệt (`NEXT_PUBLIC_UI_LOCALES=vi,en`).

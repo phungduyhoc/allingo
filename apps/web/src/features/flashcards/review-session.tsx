@@ -15,7 +15,7 @@ import { getSrsDue, postSrsReview } from '@/lib/s10-api';
 import { parseQuotaExceeded, resetParts } from '@/lib/quota';
 import { useExamLock } from '@/lib/exam-lock';
 import { usePatchTask } from '@/features/plan/queries';
-import { UPGRADE_HREF } from '@/features/quota/quota-ui';
+import { UpgradeCta } from '@/features/billing/launch';
 import { cardView } from './card-view';
 import { FlashcardFace } from './flashcard-face';
 import { useInvalidateVocab, useSrsCounts } from './queries';
@@ -412,9 +412,9 @@ export function NewLimitNotice({ resetAt }: { resetAt: string | null }) {
       <AlertTitle>{t('newLimitTitle')}</AlertTitle>
       <AlertDescription>
         <p>{parts ? tq('resetAt', { ...parts }) : t('newLimitHint')}</p>
-        <Link href={UPGRADE_HREF} className="font-semibold underline underline-offset-4">
+        <UpgradeCta className="font-semibold underline underline-offset-4" testId="new-limit-upgrade">
           {t('newLimitUpgrade')}
-        </Link>
+        </UpgradeCta>
       </AlertDescription>
     </Alert>
   );

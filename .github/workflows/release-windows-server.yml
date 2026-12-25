@@ -1,0 +1,125 @@
+# =============================================================================
+# Bộ triển khai Windows Server 2022 (ADR-0057): build image (dùng lại deploy-vps.yml qua workflow_call, build_only) → dựng
+# Allingo-Deploy-<version>.zip (infra/windows-server/build-kit.sh, có digest image) → đính vào GitHub Release của tag.
+# Runbook: docs/runbooks/deploy-windows-server.md
+#
+# Trigger: push tag v* (chỉ khi repo variable DEPLOY_TARGET=windows-server – VPS thì deploy-vps.yml tự build, tránh build hai lần)
+#          | workflow_dispatch (tag vX.Y.Z, skip_build khi image sha-<commit> đã có trên GHCR).
+# Variables (repo): VPS_DOMAIN = tên miền của máy chủ Windows → image web hậu tố -vps nhúng đúng NEXT_PUBLIC_*; release.json ghi
+#   web_domain để Deploy/Update pull web thay vì build trên máy (khác tên miền → máy chủ tự build web).
+# Release chưa có → tạo bản nháp (draft) – chủ dự án kiểm rồi bấm Publish.
+# =============================================================================
+name: Release Windows Server kit
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Tag git đã có (vd v1.0.0)'
+        required: true
+      skip_build:
+        description: 'Không build image – dùng image sha-<commit> đã có trên GHCR'
+        type: boolean
+        default: false
+
+concurrency:
+  group: release-windows-server-${{ inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  images:
+    name: Build image (deploy-vps.yml)
+    if: ${{ !inputs.skip_build && (github.event_name == 'workflow_dispatch' || vars.DEPLOY_TARGET == 'windows-server') }}
+    uses: ./.github/workflows/deploy-vps.yml
+    with:
+      tag: ${{ inputs.tag || github.ref_name }}
+      build_only: true
+    permissions:
+      contents: read
+      packages: write
+
+  kit:
+    name: Dựng + đính Allingo-Deploy zip
+    needs: images
+    if: ${{ always() && (github.event_name == 'workflow_dispatch' || vars.DEPLOY_TARGET == 'windows-server') && (needs.images.result == 'success' || needs.images.result == 'skipped') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+      packages: read
+    env:
+      TAG: ${{ inputs.tag || github.ref_name }}
+      WEB_DOMAIN: ${{ vars.VPS_DOMAIN }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+          fetch-depth: 0
+
+      - name: Phiên bản + commit
+        id: v
+        run: |
+          case "$TAG" in
+            v[0-9]*.[0-9]*.[0-9]*) ;;
+            *) echo "::error::Tag phải dạng vX.Y.Z (nhận: $TAG)"; exit 1 ;;
+          esac
+          echo "version=${TAG#v}" >> "$GITHUB_OUTPUT"
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Digest image trên GHCR
+        env:
+          SHA: ${{ steps.v.outputs.sha }}
+        run: |
+          owner="${GITHUB_REPOSITORY_OWNER,,}"
+          : > digests.txt
+          for app in api web cms tools; do
+            ref="ghcr.io/${owner}/allingo-${app}:sha-${SHA}"
+            [ "$app" = web ] && ref="${ref}-vps"
+            digest="$(docker buildx imagetools inspect "$ref" --format '{{json .Manifest}}' | jq -r .digest)"
+            case "$digest" in sha256:*) ;; *) echo "::error::Không đọc được digest $ref"; exit 1 ;; esac
+            echo "$app $digest" >> digests.txt
+          done
+          cat digests.txt
+
+      - name: Dựng bộ triển khai
+        env:
+          VERSION: ${{ steps.v.outputs.version }}
+          SHA: ${{ steps.v.outputs.sha }}
+        run: |
+          bash infra/windows-server/build-kit.sh --ref HEAD --version "$VERSION" --git-tag "$TAG" --commit "$SHA" \
+            --image-tag "sha-${SHA}" --web-suffix -vps --web-domain "$WEB_DOMAIN" --digests digests.txt
+          unzip -l "dist/windows-server/Allingo-Deploy-${VERSION}.zip" | tail -n 3
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: allingo-deploy-${{ steps.v.outputs.version }}
+          path: dist/windows-server/
+          retention-days: 30
+
+      - name: Đính vào GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.v.outputs.version }}
+        run: |
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" --draft --verify-tag --title "Allingo $TAG" \
+              --notes "Bộ triển khai Windows Server: Allingo-Deploy-${VERSION}.zip – docs/runbooks/deploy-windows-server.md"
+          fi
+          gh release upload "$TAG" "dist/windows-server/Allingo-Deploy-${VERSION}.zip" "dist/windows-server/Allingo-Deploy-${VERSION}.zip.sha256" --clobber
+          {
+            echo "### Bộ triển khai Windows Server ${VERSION}"
+            echo '```'
+            cat "dist/windows-server/Allingo-Deploy-${VERSION}.zip.sha256"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"

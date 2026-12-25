@@ -5,6 +5,7 @@ services:
   postgres:
     image: pgvector/pgvector:pg16
     container_name: allingo-postgres
+    restart: unless-stopped # Đợt 6: tự chạy lại sau khi WSL/Docker khởi động lại (recreate không mất chính sách)
     environment:
       POSTGRES_USER: allingo
       POSTGRES_PASSWORD: allingo
@@ -28,7 +29,9 @@ services:
   redis:
     image: valkey/valkey:8-alpine
     container_name: allingo-redis
-    command: ['valkey-server', '--save', '', '--appendonly', 'no', '--maxmemory', '512mb', '--maxmemory-policy', 'allkeys-lru']
+    restart: unless-stopped
+    # Đợt 6: noeviction như staging/production – BullMQ cần (allkeys-lru có thể xoá job khi đầy bộ nhớ; `pnpm ops:check` báo lỗi)
+    command: ['valkey-server', '--save', '', '--appendonly', 'no', '--maxmemory', '512mb', '--maxmemory-policy', 'noeviction']
     ports:
       - '6379:6379'
     healthcheck:
@@ -40,6 +43,7 @@ services:
   meilisearch:
     image: getmeili/meilisearch:v1.15
     container_name: allingo-meilisearch
+    restart: unless-stopped
     environment:
       MEILI_MASTER_KEY: masterKey-dev-only
       MEILI_ENV: development
@@ -88,12 +92,31 @@ services:
   mailpit:
     image: axllent/mailpit:latest
     container_name: allingo-mailpit
+    restart: unless-stopped
     ports:
       - '1025:1025'
       - '8025:8025'
     environment:
       MP_SMTP_AUTH_ACCEPT_ANY: 1
       MP_SMTP_AUTH_ALLOW_INSECURE: 1
+
+  # Đợt 5 (ADR-0049): máy chủ LiveKit cho voice realtime ở dev – `docker compose --profile voice up -d livekit`; chế độ --dev dùng
+  # khoá devkey/secret (LIVEKIT_URL=ws://localhost:7880, LIVEKIT_API_KEY=devkey, LIVEKIT_API_SECRET=secret). Webhook về API qua
+  # host.docker.internal. Cần thêm GOOGLE_GENERATIVE_AI_API_KEY để agent (pnpm --filter @allingo/api dev:voice-agent) nói chuyện.
+  livekit:
+    image: livekit/livekit-server:v1.13.10
+    profiles: ['voice']
+    container_name: allingo-livekit
+    command: --dev --bind 0.0.0.0
+    ports:
+      - '7880:7880'
+      - '7881:7881'
+      - '7882:7882/udp'
+    environment:
+      LIVEKIT_WEBHOOK_URLS: http://host.docker.internal:4000/v1/webhooks/livekit
+      LIVEKIT_WEBHOOK_API_KEY: devkey
+    extra_hosts:
+      - 'host.docker.internal:host-gateway'
 
 volumes:
   pgdata:

@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 import { freshGuestStorage, REAL } from './helpers';
 import { apiCall, registerNewUser } from './billing-helpers';
 import { completeDiagnostic, TZ, vnDate } from './plan-helpers';
+import { launchYearOff } from './launch-helpers';
 
 /**
  * Sprint 9 – người mới: dashboard mời lập lộ trình → onboarding 4 bước (chương trình → mục tiêu + ngày thi → giờ học/tuần + ngày
@@ -11,6 +12,8 @@ import { completeDiagnostic, TZ, vnDate } from './plan-helpers';
  */
 
 test.use({ timezoneId: TZ });
+// v1.2 – R1: người học Free bật dùng thử PRO7DAY để xem mọi tuần – luồng ngoài năm ra mắt (năm ra mắt: Pro sẵn)
+launchYearOff();
 
 test.beforeEach(async ({ page }) => {
   await freshGuestStorage(page);

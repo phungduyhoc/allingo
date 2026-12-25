@@ -17,7 +17,7 @@ import {
   type MasteryRow,
   type Weekday,
 } from '@allingo/planner';
-import { DEFAULT_PROGRAM, DOMAIN_EVENTS, programDef, JOB_NAMES, XP_TABLE, type PlanCreateInput, type PlanSettings, type PlanTask, type PlanTaskPatch, type PlanToday, type ProgramCode, type StudyPlan } from '@allingo/schemas';
+import { DEFAULT_PROGRAM, DOMAIN_EVENTS, programDef, JOB_NAMES, XP_TABLE, type LocalizedText, type PlanCreateInput, type PlanSettings, type PlanTask, type PlanTaskPatch, type PlanToday, type ProgramCode, type StudyPlan } from '@allingo/schemas';
 import { CLOCK, type Clock } from '../../../shared/clock/clock.module.js';
 import { DbService, type DbOrTx } from '../../../shared/db/db.module.js';
 import { OutboxService } from '../../../shared/events/outbox.service.js';
@@ -63,6 +63,14 @@ export interface PlanTree {
   weeks: WeekRow[];
   tasks: TaskRow[];
   enrollment: { id: string; userId: string; programCode: string };
+}
+
+/** Đợt 5 – nhiệm vụ lộ trình theo ngày của một chương trình (đồng bộ Google Calendar ở growth) */
+export interface CalendarPlanDays {
+  program: string;
+  timezone: string | null;
+  reminderTime: string | null;
+  days: Array<{ date: string; tasks: Array<{ title: LocalizedText | null; est_minutes: number; status: string; task_type: string }> }>;
 }
 
 /**
@@ -468,6 +476,12 @@ export class PlanService implements OnModuleInit {
     await this.onLocalGraded(ev.payload);
   }
 
+  /** Đợt 1: LessonsService phát cả `local.lesson.completed` (cùng process – Hôm nay cập nhật ngay) lẫn outbox; xử lý idempotent */
+  @OnEvent('local.lesson.completed')
+  async onLocalLessonCompleted(p: { user_id: string; lesson_id: string; program?: string }): Promise<void> {
+    await this.onLessonCompleted({ payload: p });
+  }
+
   @OnEvent('outbox.lesson.completed')
   async onLessonCompleted(ev: { payload: { user_id: string; lesson_id: string; program?: string } }): Promise<void> {
     const p = ev.payload;
@@ -506,6 +520,8 @@ export class PlanService implements OnModuleInit {
       const tree = await this.currentTree(userId, program, tx);
       if (!tree) return null;
       if (tree.tasks.some((t) => (t.resultRef as { attempt_id?: string } | null)?.attempt_id === result.attempt_id && result.attempt_id)) return null;
+      // Đợt 1: lesson.completed phát MỘT lần/người/bài (local + outbox) → task bài học đã done theo bài này thì bỏ qua lần giao thứ hai
+      if (ref.kind === 'lesson' && tree.tasks.some((t) => t.status === 'done' && (t.resultRef as { lesson_id?: string } | null)?.lesson_id === ref.id)) return null;
       const cur = tree.weeks[this.weekIndexOf(tree, ctx.today)];
       const weekEnd = cur ? (tree.strategy.weeks_meta?.find((m) => m.week_no === cur.weekNo)?.end_date ?? addDays(cur.startDate, 6)) : ctx.today;
       const from = addDays(ctx.today, -TASK_EXPIRE_AFTER_DAYS);
@@ -580,6 +596,33 @@ export class PlanService implements OnModuleInit {
     const t = await this.today(userId, program);
     const pending = [...t.tasks, ...t.overdue].filter((x) => x.status === 'pending');
     return { minutes: pending.reduce((a, x) => a + x.est_minutes, 0), tasks: pending.length };
+  }
+
+  /**
+   * Đợt 5 – nhiệm vụ của lộ trình HIỆN TẠI theo ngày trong [from, to] (mọi chương trình đang học) cho đồng bộ Google Calendar
+   * (growth). Trả tiêu đề đa ngôn ngữ thô – nơi gọi chọn ngôn ngữ; kèm giờ nhắc học + múi giờ của lộ trình. Cùng quy tắc hiển thị
+   * như GET /me/plan: Free chỉ thấy tuần hiện tại (tuần sau bị khoá) → không đồng bộ nhiệm vụ của tuần bị khoá.
+   */
+  async calendarDays(userId: string, from: string, to: string): Promise<CalendarPlanDays[]> {
+    const enrollments = (await this.enrollments.list(userId)).filter((e) => e.is_active !== false);
+    const out: CalendarPlanDays[] = [];
+    for (const e of enrollments) {
+      const tree = await this.currentTree(userId, e.program);
+      if (!tree) continue;
+      const isPro = (await this.gate.context(userId, e.program)).isPro;
+      const lockedFrom = isPro ? null : this.weekIndexOf(tree, from) + 2;
+      const visibleWeeks = new Set(tree.weeks.filter((w) => lockedFrom === null || w.weekNo < lockedFrom).map((w) => w.id));
+      const byDate = new Map<string, CalendarPlanDays['days'][number]['tasks']>();
+      for (const t of tree.tasks) {
+        if (t.dueDate < from || t.dueDate > to || !visibleWeeks.has(t.planWeekId)) continue;
+        const list = byDate.get(t.dueDate) ?? [];
+        list.push({ title: (t.title as LocalizedText | null) ?? null, est_minutes: t.estMinutes ?? 0, status: t.status, task_type: t.taskType });
+        byDate.set(t.dueDate, list);
+      }
+      const settings = tree.strategy.settings;
+      out.push({ program: e.program, timezone: settings?.timezone ?? null, reminderTime: settings?.reminder_time ?? null, days: [...byDate.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([date, tasks]) => ({ date, tasks })) });
+    }
+    return out;
   }
 
   /** Tóm tắt cho GET /me/stats */

@@ -24,6 +24,7 @@ import {
   catalogVocabListItems,
   catalogVocabLists,
   iamClasses,
+  iamConsents,
   iamOrgMemberships,
   iamOrganizations,
   iamUserRoles,
@@ -31,12 +32,22 @@ import {
   learnEnrollments,
 } from '../../drizzle/schema/index.js';
 import { questionContentSchema } from '@allingo/schemas';
+
+/** Phiên bản văn bản đồng ý xử lý giọng nói – trùng VOICE_CONSENT_VERSION của API (mặc định '2026-11') */
+const VOICE_CONSENT_VERSION = process.env.VOICE_CONSENT_VERSION ?? '2026-11';
 import { DEMO_LESSON, DEMO_PART2, DEMO_PART5, DEMO_VOCAB, type DemoQuestion } from './content.js';
 import { seedGeneratedMinis, seedListeningFull01, seedLrFull01 } from './listening-01.seed.js';
 import { seedReadingFull01 } from './reading-01.seed.js';
 import { seedDiagnostic01 } from './diagnostic-01.seed.js';
 import { seedIeltsTypesDemo } from './ielts-types-demo.seed.js';
 import { seedIeltsFull } from './ielts-full.seed.js';
+import { seedWritingDemo } from './writing-demo.seed.js';
+import { seedSpeakingDemo } from './speaking-demo.seed.js';
+import { seedImpromptuDemo } from './impromptu.seed.js';
+import { seedToeicSwFull } from './toeic-sw-full.seed.js';
+import { seedB2bDemo } from './b2b-demo.seed.js';
+import { seedCjkTests } from './cjk-tests.seed.js';
+import { seedHskk } from './hskk.seed.js';
 
 // nosemgrep: ajinabraham.njsscan.generic.hardcoded_secrets.node_password – mật khẩu tài khoản demo cục bộ (công khai trong README), seed demo chặn chạy ở production
 export const DEMO_PASSWORD = 'Allingo@2026';
@@ -113,6 +124,13 @@ export async function seedDemo(db: Db, opts: { webPublicUrl?: string } = {}): Pr
       .insert(billingCreditBalances)
       .values({ ownerType: 'user', ownerId: row!.id, balance: 0 })
       .onConflictDoNothing();
+    // Đợt 1 (S180): tài khoản demo đã đồng ý xử lý giọng nói (phiên bản hiện hành) – ghi âm được ngay khi thử
+    const [voice] = await db
+      .select({ id: iamConsents.id })
+      .from(iamConsents)
+      .where(and(eq(iamConsents.userId, row!.id), eq(iamConsents.type, 'voice_processing'), eq(iamConsents.version, VOICE_CONSENT_VERSION), sql`${iamConsents.revokedAt} is null`))
+      .limit(1);
+    if (!voice) await db.insert(iamConsents).values({ userId: row!.id, type: 'voice_processing', version: VOICE_CONSENT_VERSION });
   }
   const adminId = userIds.get('admin@allingo.dev')!;
 
@@ -396,6 +414,18 @@ export async function seedDemo(db: Db, opts: { webPublicUrl?: string } = {}): Pr
   await seedIeltsTypesDemo(db, adminId);
   // ---------------------------------------------------------------- C3: đề IELTS Reading Academic + Listening đầy đủ, bật cờ IELTS (demo)
   await seedIeltsFull(db, adminId);
+  // ---------------------------------------------------------------- C4: đề Writing mẫu (IELTS Task 1/2, TOEIC Q1–8) cho chấm AI
+  await seedWritingDemo(db, adminId, proId);
+  // ---------------------------------------------------------------- C5/C6: đề Speaking mẫu (IELTS Part 1–3, TOEIC Q1–11) + bộ câu shadowing TTS
+  await seedSpeakingDemo(db, adminId);
+  // C7: đề TOEIC Speaking / Writing đầy đủ mẫu
+  await seedToeicSwFull(db, adminId);
+  // Đợt 1: đề Speaking ngẫu hứng (POST /impromptu/draw)
+  await seedImpromptuDemo(db, adminId);
+  // ---------------------------------------------------------------- Đợt 4: đề JLPT N3 + HSK 3 (đầy đủ + mini), bật cờ JLPT/HSK (demo)
+  await seedCjkTests(db, adminId);
+  // ---------------------------------------------------------------- D8: HSKK Sơ cấp / Trung cấp (2 đề đầy đủ theo bước + ngân hàng luyện nói)
+  await seedHskk(db, adminId);
 
   // ---------------------------------------------------------------- Từ vựng
   const vocabIds: string[] = [];
@@ -495,6 +525,9 @@ export async function seedDemo(db: Db, opts: { webPublicUrl?: string } = {}): Pr
           : s.content,
     })),
   );
+
+  // ---------------------------------------------------------------- Đợt 3: seat tổ chức demo + bài giao cho lớp
+  await seedB2bDemo(db, { orgId, classId, teacherId: userIds.get('teacher@allingo.dev')!, part5SetId, lessonId });
 
   console.log(
     `[seed:demo] users=${DEMO_USERS.length} questions=${questionIdByKey.size} vocab=${vocabIds.length} org=1 class=1 lesson=1 test_sets=${6 + Object.keys(reading.testSetIds).length + Object.keys(listening.testSetIds).length}`,

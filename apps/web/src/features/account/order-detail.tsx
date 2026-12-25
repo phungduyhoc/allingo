@@ -14,6 +14,7 @@ import { useLocalized } from '@/lib/localized';
 import { PageHeader } from '@/components/page-header';
 import { CardSkeleton, ErrorState } from '@/components/states';
 import { OrderStatusBadge } from './order-status-badge';
+import { viOrEn } from '@allingo/i18n/locales';
 
 /** Chi tiết đơn (`/account/orders/{id}` – cũng là đích của thông báo order_paid/invoice_issued): thanh toán + hoá đơn điện tử */
 export function OrderDetail({ orderId }: { orderId: string }) {
@@ -27,7 +28,7 @@ export function OrderDetail({ orderId }: { orderId: string }) {
   const order = useQuery({ queryKey: billingKeys.order(orderId), queryFn: () => getOrder(orderId) });
   const [downloading, setDownloading] = React.useState(false);
   const retry = useMutation({
-    mutationFn: (provider: string) => payOrder(orderId, { provider, return_url: `${window.location.origin}/${locale}/checkout/result`, locale: locale === 'en' ? 'en' : 'vi' }),
+    mutationFn: (provider: string) => payOrder(orderId, { provider, return_url: `${window.location.origin}/${locale}/checkout/result`, locale: viOrEn(locale) }),
     onSuccess: (pay) => {
       if (pay.redirect_url) window.location.assign(pay.redirect_url);
       else if (pay.deeplink) window.location.href = pay.deeplink;

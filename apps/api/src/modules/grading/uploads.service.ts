@@ -1,16 +1,19 @@
 import { randomUUID } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
-import { and, isNotNull, lt, sql } from 'drizzle-orm';
+import { and, eq, isNotNull, lt, sql } from 'drizzle-orm';
 import { schema } from '@allingo/db';
 import { PROGRAM_CODES } from '@allingo/schemas';
-import { DbService } from '../../shared/db/db.module.js';
+import { DbService, type DbOrTx } from '../../shared/db/db.module.js';
 import type { AuthUser } from '../../shared/auth/auth.guard.js';
 import { baseMime, StorageService } from '../../shared/storage/storage.module.js';
+import { ConsentRequired } from '../../shared/http/errors.js';
 import { getLogger } from '../../shared/telemetry/logger.js';
 import { EntitlementService } from '../billing/index.js';
+import { ConsentsService } from '../iam/index.js';
 import { MediaAssetsService } from '../speech/index.js';
 
 const { learnRecordings } = schema;
+export type RecordingRow = typeof learnRecordings.$inferSelect;
 
 /** Vòng đời ghi âm theo gói (CLAUDE.md §9): Free 90 ngày, Pro 365 ngày */
 export const RECORDING_RETENTION_DAYS = { free: 90, pro: 365 } as const;
@@ -44,14 +47,20 @@ export class UploadsService {
     private readonly storage: StorageService,
     private readonly entitlements: EntitlementService,
     private readonly media: MediaAssetsService,
+    private readonly consents: ConsentsService,
   ) {}
 
   /** Pro ở bất kỳ chương trình nào → 365 ngày (entitlement không gắn chương trình áp cho mọi chương trình) */
   async retentionDays(user: AuthUser): Promise<number> {
-    if (user.isGuest) return RECORDING_RETENTION_DAYS.free;
+    return this.retentionDaysFor(user.id, !!user.isGuest);
+  }
+
+  /** Như retentionDays theo user id (C7 – bài chấm của đề S&W tạo lúc nộp attempt, không có AuthUser) */
+  async retentionDaysFor(userId: string, isGuest = false): Promise<number> {
+    if (isGuest) return RECORDING_RETENTION_DAYS.free;
     try {
       for (const program of PROGRAM_CODES) {
-        const ctx = await this.entitlements.getContext(user.id, program);
+        const ctx = await this.entitlements.getContext(userId, program);
         if (ctx.isPro) return RECORDING_RETENTION_DAYS.pro;
       }
     } catch (err) {
@@ -65,6 +74,11 @@ export class UploadsService {
     if (input.kind === 'image') {
       const r = await this.media.createUpload({ kind: 'image', mimeType: input.mime_type, sizeBytes: input.size_bytes, origin: 'learner_upload', bucket: 'recordings', createdBy: user.id });
       return { upload_url: r.uploadUrl, resource_id: r.mediaAssetId, expires_at: r.expiresAt.toISOString() };
+    }
+    // Đợt 1 (S180): ghi âm = dữ liệu giọng nói – cần đồng ý `voice_processing` của ĐÚNG phiên bản văn bản hiện hành
+    const version = this.consents.voiceConsentVersion;
+    if (!(await this.consents.has(user.id, 'voice_processing', undefined, version))) {
+      throw new ConsentRequired({ consent: 'voice_processing', version, document: 'voice_consent' });
     }
     const id = randomUUID();
     const now = new Date();
@@ -82,6 +96,38 @@ export class UploadsService {
     const ttl = this.storage.defaultTtlSec;
     const upload_url = await this.storage.presignPut('recordings', key, { contentType: input.mime_type, contentLength: input.size_bytes, ttlSec: ttl });
     return { upload_url, resource_id: id, expires_at: new Date(now.getTime() + ttl * 1000).toISOString() };
+  }
+
+  // ------------------------------------------------------------------ C5/C6: dùng ghi âm đã tải lên
+  /** Ghi âm của người học (null nếu không có / của người khác / đã bị dọn) */
+  async recordingFor(userId: string, id: string): Promise<RecordingRow | null> {
+    const [row] = await this.dbs.db.select().from(learnRecordings).where(eq(learnRecordings.id, id)).limit(1);
+    if (!row || row.userId !== userId || row.storageKey.startsWith('purged/')) return null;
+    return row;
+  }
+
+  /** Đối tượng đã thật sự được PUT lên bucket (presign không đảm bảo client đã tải) */
+  async recordingUploaded(row: RecordingRow): Promise<boolean> {
+    const head = await this.storage.headObject('recordings', row.storageKey).catch(() => null);
+    return !!head && (head.size ?? 0) > 0;
+  }
+
+  async recordingBuffer(row: RecordingRow): Promise<Buffer> {
+    return this.storage.getObjectBuffer('recordings', row.storageKey);
+  }
+
+  /** URL nghe lại có hạn (10 phút – CLAUDE.md §9) */
+  async recordingUrl(storageKey: string): Promise<string | null> {
+    if (storageKey.startsWith('purged/')) return null;
+    return this.storage.presignGet('recordings', storageKey).catch(() => null);
+  }
+
+  /** Lưu transcript STT + độ tin cậy + thời lượng đo được vào learn.recordings */
+  async saveTranscript(id: string, data: { segments: unknown[]; confidence: number | null; durationMs: number | null }, db: DbOrTx = this.dbs.db): Promise<void> {
+    await db
+      .update(learnRecordings)
+      .set({ transcript: data.segments, sttConfidence: data.confidence === null ? null : String(data.confidence), ...(data.durationMs !== null ? { durationMs: data.durationMs } : {}) })
+      .where(eq(learnRecordings.id, id));
   }
 
   /**

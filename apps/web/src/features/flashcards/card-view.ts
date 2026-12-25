@@ -81,7 +81,7 @@ export function cardView(card: Pick<SrsCard, 'card_type' | 'payload'>, locale: s
       headword,
       pos: str(p.pos),
       ipa: formatIpa(str(p.ipa_us) ?? str(p.ipa) ?? str(p.ipa_uk)),
-      meaning: (locale === 'en' ? str(p.meaning_en) : null) ?? (localMeanings.length ? localMeanings.join('; ') : str(p.meaning_local)) ?? str(p.meaning_en),
+      meaning: (locale !== 'vi' ? str(p.meaning_en) : null) ?? (localMeanings.length ? localMeanings.join('; ') : str(p.meaning_local)) ?? str(p.meaning_en),
       meaningEn: str(p.meaning_en),
       examples: examplesOf(p.examples, locale),
       collocations: Array.isArray(p.collocations) ? (p.collocations as unknown[]).filter((x): x is string => typeof x === 'string').slice(0, 4) : [],

@@ -7,6 +7,7 @@ import type { AccuracyRow, ScorePoint } from './stats-model';
 /**
  * Biểu đồ thống kê (S10) – recharts, CHỈ nạp bằng `next/dynamic` (ssr: false) từ dashboard/thống kê để không tăng JS trang đầu.
  * Màu theo token `--chart-*` (navy/gold, sáng/tối). Mỗi biểu đồ có bảng số liệu tương đương ở thẻ cha cho trình đọc màn hình.
+ * D8: biểu đồ nằm trong khối `aria-hidden` → tắt `accessibilityLayer` của recharts 3 (svg tabIndex=0 – axe `aria-hidden-focus`).
  */
 
 const tooltipStyle = { background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 8, color: 'var(--foreground)', fontSize: 12 };
@@ -20,7 +21,7 @@ export function ScoreChart({ data, target, max }: { data: ScorePoint[]; target: 
   return (
     <div className="h-56 w-full" aria-hidden data-testid="chart-score">
       <ResponsiveContainer width="100%" height="100%">
-        <LineChart data={data} margin={{ top: 8, right: 8, left: -12, bottom: 0 }}>
+        <LineChart data={data} margin={{ top: 8, right: 8, left: -12, bottom: 0 }} accessibilityLayer={false}>
           <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} />
           <XAxis dataKey="at" tickFormatter={fmt} tick={tick} axisLine={false} tickLine={false} minTickGap={16} />
           <YAxis domain={[0, max]} tick={tick} axisLine={false} tickLine={false} width={44} />
@@ -42,7 +43,7 @@ export function AccuracyChart({ rows, label }: { rows: AccuracyRow[]; label: (ke
   return (
     <div className="h-56 w-full" aria-hidden data-testid="chart-accuracy">
       <ResponsiveContainer width="100%" height="100%">
-        <BarChart data={data} margin={{ top: 8, right: 8, left: -12, bottom: 0 }} barGap={2}>
+        <BarChart data={data} margin={{ top: 8, right: 8, left: -12, bottom: 0 }} barGap={2} accessibilityLayer={false}>
           <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} />
           <XAxis dataKey="name" tick={tick} axisLine={false} tickLine={false} interval={0} />
           <YAxis domain={[0, 100]} unit="%" tick={tick} axisLine={false} tickLine={false} width={44} />
@@ -63,7 +64,7 @@ export function MinutesChart({ data }: { data: Array<{ week: string; minutes: nu
   return (
     <div className="h-44 w-full" aria-hidden data-testid="chart-minutes">
       <ResponsiveContainer width="100%" height="100%">
-        <BarChart data={data} margin={{ top: 8, right: 8, left: -12, bottom: 0 }}>
+        <BarChart data={data} margin={{ top: 8, right: 8, left: -12, bottom: 0 }} accessibilityLayer={false}>
           <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} />
           <XAxis dataKey="week" tickFormatter={fmt} tick={tick} axisLine={false} tickLine={false} />
           <YAxis allowDecimals={false} tick={tick} axisLine={false} tickLine={false} width={40} />

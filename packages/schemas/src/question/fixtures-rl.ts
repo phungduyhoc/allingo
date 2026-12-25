@@ -588,6 +588,10 @@ export const RL_RAW: Record<(typeof RL_QUESTION_TYPE_CODES)[number], RawRlFixtur
           { text: 'Returned seeds are checked by {{3}}.' },
         ],
         answer_key: { gaps: { '1': { accepted: ['home'] }, '2': { accepted: ['harvest'] }, '3': { accepted: ['volunteers'] } } },
+        explanation: {
+          vi: 'Ô 1 – home: đoạn A viết "Borrowers take the seeds home, grow the plants" (người mượn mang hạt về nhà và trồng). Ô 2 – harvest: cũng đoạn A, "return seeds saved from their own harvest" (trả lại hạt giữ từ vụ thu hoạch của mình); "plants" sai vì hạt lấy từ vụ thu hoạch, không phải từ cây nói chung. Ô 3 – volunteers: đoạn C, "Volunteers must check that returned seeds are clean, dry and correctly labelled". Chỉ được MỘT từ, nên viết đúng một từ trong bài.',
+          en: 'Gap 1 – home: paragraph A says borrowers "take the seeds home, grow the plants". Gap 2 – harvest: seeds are "saved from their own harvest" (A). Gap 3 – volunteers: paragraph C says "Volunteers must check that returned seeds are clean, dry and correctly labelled". One word only for each gap.',
+        },
         tags: ['ielts:reading', 'flow_chart_completion'],
       },
       correct_answer: { type: 'flow_chart_completion', gaps: { '1': 'home', '2': 'harvest', '3': 'Volunteers' } },

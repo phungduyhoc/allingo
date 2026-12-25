@@ -8,6 +8,7 @@ import { getLogger } from '../../shared/telemetry/logger.js';
 import { CreditService } from './credit.service.js';
 import { FreeCreditsService } from './free-credits.service.js';
 import { InvoicesService } from './invoices/invoices.service.js';
+import { B2BQuotesService } from './b2b-quotes.service.js';
 import { OrdersService } from './orders.service.js';
 import { PaymentsService } from './payments.service.js';
 import { vnDateTime } from './payments/crypto.js';
@@ -27,6 +28,8 @@ export const BILLING_JOB_INTERVALS: Record<BillingJob, number> = {
   // S8: Free cấp lại credit tháng (idempotent theo (user, kỳ)); hoá đơn thử lại theo backoff + quét hàng kẹt
   'credit.grant_free_monthly': 3600,
   'invoice.retry': 60,
+  // Đợt 6 (S204): báo giá B2B hết hạn + báo giá gia hạn ghế sắp hết
+  'b2b.quotes': 3600,
 };
 
 /**
@@ -53,6 +56,7 @@ export class BillingJobsService implements OnModuleInit, OnApplicationBootstrap,
     private readonly reconciliation: ReconciliationService,
     private readonly freeCredits: FreeCreditsService,
     private readonly invoices: InvoicesService,
+    private readonly quotes: B2BQuotesService,
     private readonly mailer: MailerService,
   ) {}
 
@@ -91,6 +95,8 @@ export class BillingJobsService implements OnModuleInit, OnApplicationBootstrap,
       }
       case 'invoice.retry':
         return this.invoices.retryDue(now);
+      case 'b2b.quotes':
+        return { expired: await this.quotes.expireDue(now), renewals: await this.quotes.createRenewals(now) };
     }
   }
 

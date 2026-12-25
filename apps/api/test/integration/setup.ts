@@ -39,9 +39,47 @@ export async function prepareTestDatabase(): Promise<string> {
   return base;
 }
 
-export async function bootTestApp(): Promise<NestFastifyApplication> {
+/**
+ * Đợt 3: cấp quyền cho vai trò runtime `allingo_app` (NOSUPERUSER NOBYPASSRLS – như production, CLAUDE.md §5.10) trên mọi schema
+ * nghiệp vụ và trả URL kết nối bằng vai trò đó – policy RLS có hiệu lực thật (chủ bảng `allingo` bỏ qua RLS).
+ */
+export async function appRoleUrl(base: string): Promise<string> {
+  const sql = postgres(base, { max: 1, onnotice: () => undefined });
+  await sql.unsafe(`DO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'allingo_app') THEN CREATE ROLE allingo_app LOGIN PASSWORD 'allingo_app' NOSUPERUSER NOBYPASSRLS; END IF; END $$;`);
+  const schemas = 'iam, learn, billing, catalog, ai, ops';
+  await sql.unsafe(`GRANT USAGE ON SCHEMA ${schemas} TO allingo_app; GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA ${schemas} TO allingo_app; GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA ${schemas} TO allingo_app;`);
+  await sql.end();
+  const u = new URL(base);
+  u.username = 'allingo_app';
+  u.password = 'allingo_app';
+  return u.toString();
+}
+
+/**
+ * v1.2 – R1: đặt trạng thái bật/tắt một cờ trong DB test dùng chung (giữ `rules` đã có) + xoá cache cờ (process/Redis) và –
+ * qua người nghe của FeatureFlagService – cache quyền khi là cờ năm ra mắt. Dùng thay PUT /admin/flags khi test không cần admin.
+ */
+export async function setFlag(app: NestFastifyApplication, key: string, enabled: boolean, rules?: Record<string, unknown>): Promise<void> {
+  const { schema } = await import('@allingo/db');
+  const { DbService } = await import('../../src/shared/db/db.module.js');
+  const { FeatureFlagService } = await import('../../src/modules/billing/index.js');
+  await app
+    .get(DbService)
+    .db.insert(schema.billingFeatureFlags)
+    .values({ key, enabled, rules: rules ?? {}, updatedAt: new Date() })
+    .onConflictDoUpdate({ target: schema.billingFeatureFlags.key, set: { enabled, ...(rules ? { rules } : {}), updatedAt: new Date() } });
+  await app.get(FeatureFlagService).invalidate(key);
+}
+
+/**
+ * Đợt 3: `appRole` – chạy API bằng vai trò `allingo_app` (RLS thật).
+ * v1.2 – R1: seed core (bản 1.0) bật năm ra mắt `ff.billing.launch_access` và tắt `ff.billing.checkout`; DB test dùng chung giữa các
+ * tệp → mỗi lần khởi động ĐẶT LẠI hai cờ này theo giả định của test cũ (Free bị chặn tính năng Pro, bán hàng bật) trừ khi test chỉ
+ * định khác (`launchAccess: true` – test năm ra mắt r1-launch-access; `checkout: false`).
+ */
+export async function bootTestApp(opts: { appRole?: boolean; launchAccess?: boolean; checkout?: boolean } = {}): Promise<NestFastifyApplication> {
   const url = await prepareTestDatabase();
-  process.env.DATABASE_URL = url;
+  process.env.DATABASE_URL = opts.appRole ? await appRoleUrl(url) : url;
   process.env.DATABASE_URL_MIGRATE = url;
   process.env.APP_ENV = 'test';
   process.env.LOG_LEVEL = 'error';
@@ -60,6 +98,8 @@ export async function bootTestApp(): Promise<NestFastifyApplication> {
   const app = await createApp(env);
   await app.init();
   await app.getHttpAdapter().getInstance().ready();
+  await setFlag(app, 'ff.billing.launch_access', opts.launchAccess ?? false);
+  await setFlag(app, 'ff.billing.checkout', opts.checkout ?? true);
   return app;
 }
 

@@ -64,8 +64,9 @@ export class OrdersService {
     return new Date(this.clock.now());
   }
 
+  /** v1.2 – R1: cờ chưa có dòng DB → mặc định theo môi trường (production TẮT – năm ra mắt chưa bán gói) */
   private async assertCheckout(userId: string): Promise<void> {
-    if (!(await this.flags.isEnabled(CHECKOUT_FLAG, { userId }, true))) throw new FeatureDisabled(CHECKOUT_FLAG);
+    if (!(await this.flags.isEnabled(CHECKOUT_FLAG, { userId }))) throw new FeatureDisabled(CHECKOUT_FLAG);
   }
 
   // ------------------------------------------------------------------ tạo đơn

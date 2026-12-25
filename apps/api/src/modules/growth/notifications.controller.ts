@@ -12,6 +12,8 @@ import {
   pageSchema,
   pushSubscriptionInputSchema,
   pushSubscriptionSchema,
+  mobilePushTokenInputSchema,
+  mobilePushTokenSchema,
   vapidPublicKeySchema,
   notificationManagePatchSchema,
   notificationManageSchema,
@@ -21,6 +23,7 @@ import {
   type AdminTestNotificationInput,
   type NotificationPreferencesPatch,
   type PushSubscriptionInput,
+  type MobilePushTokenInput,
 } from '@allingo/schemas';
 import { ENV, type Env } from '../../config/env.js';
 import { CurrentUser, Public, Roles, type AuthUser } from '../../shared/auth/auth.guard.js';
@@ -30,6 +33,7 @@ import { NotificationsService } from './notifications.service.js';
 import { NotificationService } from './notify/notification.service.js';
 
 const subParam = z.object({ subscriptionId: z.uuid() });
+const tokenParam = z.object({ tokenId: z.uuid() });
 const notificationParam = z.object({ notificationId: z.uuid() });
 const inboxQuery = cursorQuerySchema.extend({ unread: z.stringbool().optional() });
 
@@ -97,6 +101,30 @@ export class MeNotificationsController {
   @ApiZod({ responses: { 204: 'empty', 404: 'empty' } })
   async unsubscribe(@CurrentUser() user: AuthUser, @ZodParams(subParam) p: z.infer<typeof subParam>) {
     await this.notifications.unsubscribe(user.id, p.subscriptionId);
+  }
+
+  // Đợt 6 (S216): token Expo push của app mobile
+  @Get('push-tokens')
+  @ApiZod({ responses: { 200: pageSchema(mobilePushTokenSchema) } })
+  async listTokens(@CurrentUser() user: AuthUser) {
+    return { data: await this.notifications.listMobileTokens(user.id), next_cursor: null };
+  }
+
+  /** 201 mới, 200 đã có (cùng token – chuyển sang người dùng hiện tại); Expo push tắt → 503 feature_disabled */
+  @Post('push-tokens')
+  @HttpCode(201)
+  @ApiZod({ body: mobilePushTokenInputSchema, responses: { 200: mobilePushTokenSchema, 201: mobilePushTokenSchema, 400: 'empty', 503: 'empty' } })
+  async registerToken(@CurrentUser() user: AuthUser, @ZodBody(mobilePushTokenInputSchema) body: MobilePushTokenInput, @Res({ passthrough: true }) reply: FastifyReply) {
+    const r = await this.notifications.registerMobileToken(user.id, body);
+    if (r.created === false) void reply.status(200);
+    return r;
+  }
+
+  @Delete('push-tokens/:tokenId')
+  @HttpCode(204)
+  @ApiZod({ responses: { 204: 'empty', 404: 'empty' } })
+  async deleteToken(@CurrentUser() user: AuthUser, @ZodParams(tokenParam) p: z.infer<typeof tokenParam>) {
+    await this.notifications.deleteMobileToken(user.id, p.tokenId);
   }
 }
 

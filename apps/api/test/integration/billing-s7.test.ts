@@ -242,7 +242,8 @@ describe('S7 billing (integration)', () => {
         expect(n).toHaveLength(1);
       });
       const inbox = await api.call('GET', '/me/notifications');
-      expect(inbox.body.data[0]).toMatchObject({ template_code: 'billing.order_paid', channel: 'inapp', status: 'sent' });
+      // Không giả định thứ tự: thông báo in-app khác (chào mừng, thưởng…) có thể cùng thời điểm lên lịch
+      expect((inbox.body.data as Array<{ template_code: string }>).find((n) => n.template_code === 'billing.order_paid')).toMatchObject({ template_code: 'billing.order_paid', channel: 'inapp', status: 'sent' });
       const subs = await api.call('GET', '/me/subscriptions');
       expect(subs.body).toHaveLength(1);
       expect(subs.body[0]).toMatchObject({ status: 'active', program: 'toeic', is_current: true, upcoming: false, days_left: 30, cancel_at_period_end: false, source_order_id: o.id });
@@ -686,8 +687,8 @@ describe('S7 billing (integration)', () => {
       const base = Date.UTC(2031, 0, 1) + Math.floor(Math.random() * 3000) * 86_400_000;
       const at = new Date(base + 19 * 3600_000); // 02:00 giờ VN
       const ran = await jobs.tick(at);
-      // S8: + credit.grant_free_monthly (1 giờ), invoice.retry (1 phút)
-      expect(ran.sort()).toEqual(['billing.reconcile', 'credit.expire', 'credit.grant_free_monthly', 'credit.grant_monthly', 'invoice.retry', 'order.expire', 'payment.reconcile', 'subscription.expire']);
+      // S8: + credit.grant_free_monthly (1 giờ), invoice.retry (1 phút); Đợt 6: + b2b.quotes (1 giờ – hết hạn báo giá, báo giá gia hạn)
+      expect(ran.sort()).toEqual(['b2b.quotes', 'billing.reconcile', 'credit.expire', 'credit.grant_free_monthly', 'credit.grant_monthly', 'invoice.retry', 'order.expire', 'payment.reconcile', 'subscription.expire']);
       expect(await jobs.tick(new Date(at.getTime() + 10_000))).toEqual([]);
       expect((await jobs.tick(new Date(at.getTime() + 61_000))).sort()).toEqual(['invoice.retry', 'order.expire']);
       // ngày hôm sau 01:00 VN: chưa tới giờ đối soát

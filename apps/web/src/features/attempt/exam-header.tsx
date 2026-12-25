@@ -17,9 +17,11 @@ export interface ExamHeaderProps {
   pending: number;
   onSubmit: () => void;
   submitting?: boolean;
+  /** Đợt 2: nhãn nút thay cho "Nộp bài" (đề IELTS 4 kỹ năng – "Kết thúc Listening" …) */
+  submitLabel?: string;
 }
 
-export function ExamHeader({ title, sectionLabel, modeLabel, remaining, tone, saveStatus, pending, onSubmit, submitting }: ExamHeaderProps) {
+export function ExamHeader({ title, sectionLabel, modeLabel, remaining, tone, saveStatus, pending, onSubmit, submitting, submitLabel }: ExamHeaderProps) {
   const t = useTranslations('attempt');
   return (
     <header className="sticky top-0 z-40 bg-navy text-navy-foreground shadow-md" data-testid="exam-header">
@@ -44,9 +46,9 @@ export function ExamHeader({ title, sectionLabel, modeLabel, remaining, tone, sa
               {t('timerNoLimit')}
             </Badge>
           )}
-          <Button variant="gold" size="sm" onClick={onSubmit} disabled={submitting} data-testid="submit-button">
+          <Button variant="gold" size="sm" onClick={onSubmit} disabled={submitting} aria-label={submitLabel ?? t('submit')} data-testid="submit-button">
             <Send aria-hidden />
-            <span className="hidden sm:inline">{t('submit')}</span>
+            <span className="hidden sm:inline">{submitLabel ?? t('submit')}</span>
           </Button>
         </div>
       </div>

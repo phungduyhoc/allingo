@@ -4,3 +4,6 @@
 # Playwright
 /playwright-report
 /test-results
+
+# Đợt 6: báo cáo Lighthouse CI cục bộ
+.lighthouseci/

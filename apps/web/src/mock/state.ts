@@ -1,13 +1,20 @@
+import type { MockB2bState } from './b2b';
+import type { MockCalendarIntegration } from './integrations';
+import type { MockVoiceSession } from './voice';
 import type { AttemptMode, AttemptResult } from '@allingo/schemas/api/attempt';
+import type { AdminPlanConfig } from '@allingo/schemas/api/admin-plans';
 import type { ReconciliationRun } from '@allingo/schemas/api/billing';
 import type { AttemptAiDiagnosis, Enrollment, Explanation, RefusalCode, TutorCitation, User } from '@allingo/schemas/api/core';
 import type { PlanAdjustProposal, PlanSettings, PlanTask } from '@allingo/schemas/api/learning-plan';
 import type { Note, NotificationPreferences } from '@allingo/schemas/api/learning-tools';
 import type { AnswerInput } from '@allingo/schemas/question/answer';
 import type { DiagnosticState } from '@allingo/scoring';
+import type { ToeicSwDraft } from '@allingo/schemas/api/toeic-sw';
 import type { MockPromotion } from './billing-fixtures';
 import type { MockS12State } from './s12';
 import type { MockContentToolsState } from './content-tools';
+import type { MockWritingState } from './writing';
+import type { MockSpeechState } from './speech';
 
 /** Trạng thái "máy chủ" giả lập, lưu localStorage để tải lại trang vẫn giữ phiên/nháp */
 
@@ -156,6 +163,13 @@ export interface MockAttemptRecord {
   idempotency_key?: string | null;
   /** S9: trạng thái bài chẩn đoán thích ứng (draft_state.adaptive) */
   adaptive?: DiagnosticState;
+  /** C7: đề TOEIC Speaking/Writing đầy đủ – kế hoạch + mốc bắt đầu bước (draft_state.toeic_sw) */
+  sw?: ToeicSwDraft;
+  /** Đợt 1 (S190) – E2E: cờ `mock.sw_ai_fail` lúc mở đề → câu chấm được báo lỗi kỹ thuật tới khi chấm lại */
+  sw_ai_fail?: boolean;
+  /** Đợt 2 – đề IELTS 4 kỹ năng: kết quả phần Listening/Reading chấm lúc nộp (W/S chấm giả lập sau đó) */
+  ws_lr?: AttemptResult;
+  sw_regrades?: number;
 }
 
 /** S9 – lộ trình giả lập (learn.study_plans/plan_weeks/plan_tasks) */
@@ -278,6 +292,14 @@ export interface MockState {
   mastery: Record<string, { subskill: string; skill: string; sections?: string[]; mastery: number; confidence: number; n_obs: number }[]>;
   /** S10: thẻ SRS FSRS giả lập (learn.srs_cards) – thẻ vocab S6 (`srsCards`) được nhập vào đây khi đọc */
   srs: Record<string, MockSrsRecord>;
+  /** Đợt 1: bộ từ tự tạo (POST /vocab/lists) – `words` là id mục từ điển giả lập */
+  customVocabLists?: Array<{ id: string; owner_id: string; title: { vi: string; en: string }; kind: 'custom'; topic: null; is_free: true; sort_order: number; words: string[] }>;
+  /** Đợt 1: cấu hình gói/giá/quota/bảng credit (GET/PUT /admin/plans) – khởi tạo lười từ MOCK_PLANS + DEFAULT_QUOTAS */
+  planConfig?: AdminPlanConfig;
+  /** Đợt 1 (S180): đồng ý (GET/POST /me/consents) theo người dùng */
+  consents?: Record<string, Array<{ type: string; version: string; granted_at: string; revoked_at: string | null }>>;
+  /** Đợt 1: tiến độ bài học từng bước theo người dùng → bài */
+  lessonProgress?: Record<string, Record<string, { status: 'in_progress' | 'completed'; current_step: number; score: number | null; completed_at: string | null }>>;
   /** S10: khoá idempotent `${card_id}|${reviewed_at}` của POST /me/srs/review */
   srsReviews: Record<string, true>;
   /** S10: sổ lỗi (learn.error_log_entries) – gộp theo (user, question) */
@@ -290,6 +312,16 @@ export interface MockState {
   s12?: MockS12State;
   /** B2: hàng chờ duyệt / nhập Excel / AI soạn đề (khởi tạo lười trong content-tools.ts) */
   contentTools?: MockContentToolsState;
+  /** C4: bài Writing, Idempotency-Key, lượt Upgrade your phrasing (khởi tạo lười trong writing.ts) */
+  writing?: MockWritingState;
+  /** C5/C6: điểm shadowing cao nhất, ghi âm đã chấm */
+  speech?: MockSpeechState;
+  /** Đợt 3: tổ chức, lớp, lời mời, bài giao (khởi tạo lười trong b2b.ts) */
+  b2b?: MockB2bState;
+  /** Đợt 5: tích hợp Google Calendar theo người dùng (khởi tạo lười trong integrations.ts) */
+  calendar?: Record<string, MockCalendarIntegration>;
+  /** Đợt 5: phiên voice realtime giả lập */
+  voice?: Record<string, MockVoiceSession>;
 }
 
 /** S10 – thẻ SRS giả lập */

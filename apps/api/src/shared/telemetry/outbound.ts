@@ -8,7 +8,7 @@ const tracer = trace.getTracer('allingo.outbound');
  * span này thêm ngữ nghĩa nghiệp vụ (`allingo.system`, host) và metrics `billing_provider_call_duration_seconds{provider,op,status}`.
  * Không ghi URL đầy đủ/query/body (có chữ ký, dữ liệu người mua).
  */
-export async function observeOutbound<T extends { status: number }>(system: 'payment' | 'einvoice' | 'speech' | 'email', url: string, method: string, fn: () => Promise<T>): Promise<T> {
+export async function observeOutbound<T extends { status: number }>(system: 'payment' | 'einvoice' | 'speech' | 'email' | 'messaging', url: string, method: string, fn: () => Promise<T>): Promise<T> {
   let host = 'unknown';
   try {
     host = new URL(url).host;

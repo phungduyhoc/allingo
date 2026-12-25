@@ -1,0 +1,106 @@
+# =============================================================================
+# Caddy – cửa vào duy nhất của VPS (ADR-0056). Sau Cloudflare proxy (SSL "Full (strict)"): Caddy tự lấy chứng chỉ Let's Encrypt
+# bằng HTTP-01 qua cổng 80 → trong Cloudflare phải TẮT "Always Use HTTPS" (Caddy tự chuyển http→https, chừa đường dẫn ACME).
+# Biến (compose): DOMAIN, CADDY_TLS (email ACME | internal), S3_MEDIA_BUCKET.
+#
+#   <DOMAIN>         → 308 https://app.<DOMAIN>
+#   app.<DOMAIN>     → web:3000   (Next.js – tự đặt CSP/HSTS/X-Frame-Options… → Caddy không đặt lại)
+#   api.<DOMAIN>     → api:4000   (helmet đặt HSTS/X-Frame-Options; chặn /v1/metrics, /v1/internal/*, /docs từ Internet)
+#   cms.<DOMAIN>     → cms:3001   (Payload admin; Caddy thêm header mặc định nếu thiếu)
+#   s3.<DOMAIN>      → garage:3900 S3 API (giữ nguyên Host để chữ ký SigV4 khớp); GET/HEAD không ký vào /<bucket media>/… →
+#                      garage:3902 website endpoint (đọc công khai media – Garage không có bucket policy/ACL)
+# =============================================================================
+{
+	admin localhost:2019
+	servers {
+		# IP thật của người dùng: chỉ tin CF-Connecting-IP khi kết nối đến từ dải IP Cloudflare (scripts/refresh-cloudflare-ips.sh)
+		import /etc/caddy/conf.d/cloudflare-trusted.caddy
+		client_ip_headers CF-Connecting-IP X-Forwarded-For
+	}
+}
+
+(common) {
+	tls {$CADDY_TLS}
+	header -Server
+	header -X-Powered-By
+}
+
+# API/web tin MỌI hop proxy (TRUST_PROXY=true) → Caddy GHI ĐÈ X-Forwarded-For bằng đúng một IP đã xác thực, client không giả được
+(upstream_headers) {
+	header_up X-Forwarded-For {client_ip}
+	header_up X-Real-IP {client_ip}
+}
+
+# Chỉ đặt khi upstream chưa đặt (tiền tố ?) – tránh trùng/xung đột với header của ứng dụng
+(default_security_headers) {
+	header ?Strict-Transport-Security "max-age=31536000; includeSubDomains"
+	header ?X-Content-Type-Options "nosniff"
+	header ?Referrer-Policy "strict-origin-when-cross-origin"
+}
+
+{$DOMAIN} {
+	import common
+	redir https://app.{$DOMAIN}{uri} 308
+}
+
+app.{$DOMAIN} {
+	import common
+	request_body {
+		max_size 10MB
+	}
+	reverse_proxy web:3000 {
+		import upstream_headers
+	}
+}
+
+api.{$DOMAIN} {
+	import common
+	# Prometheus đọc metrics qua mạng nội bộ (api:4000); CMS/web gọi /v1/internal qua api:4000; Swagger tắt ở production
+	@blocked path /v1/metrics /v1/metrics/* /v1/internal /v1/internal/* /docs /docs/* /v1/docs /v1/docs/*
+	respond @blocked 404
+	# BODY_LIMIT_BYTES của API (2 MB) vẫn áp; ghi âm/ảnh tải thẳng lên s3.<DOMAIN> bằng URL ký
+	request_body {
+		max_size 25MB
+	}
+	reverse_proxy api:4000 {
+		import upstream_headers
+	}
+}
+
+cms.{$DOMAIN} {
+	import common
+	import default_security_headers
+	header ?X-Frame-Options "SAMEORIGIN"
+	# Payload upload.limits.fileSize = 25 MB
+	request_body {
+		max_size 30MB
+	}
+	reverse_proxy cms:3001 {
+		import upstream_headers
+	}
+}
+
+s3.{$DOMAIN} {
+	import common
+	import default_security_headers
+	# Ghi âm ≤ 20 MB (API kiểm), media seed vài MB. Cloudflare Free cắt request > 100 MB ở edge (trong máy không qua Cloudflare)
+	request_body {
+		max_size 100MB
+	}
+	@media_public {
+		method GET HEAD
+		path /{$S3_MEDIA_BUCKET}/*
+		not header Authorization *
+		not query X-Amz-Algorithm=AWS4-HMAC-SHA256
+	}
+	handle @media_public {
+		uri strip_prefix /{$S3_MEDIA_BUCKET}
+		reverse_proxy garage:3902 {
+			header_up Host {$S3_MEDIA_BUCKET}.web.garage.internal
+		}
+	}
+	handle {
+		# Host gốc (s3.<DOMAIN>) giữ nguyên – Caddy mặc định chuyển Host của client cho upstream
+		reverse_proxy garage:3900
+	}
+}

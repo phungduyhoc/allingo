@@ -1,4 +1,4 @@
-import { Inject, Injectable, type OnModuleInit } from '@nestjs/common';
+import { Inject, Injectable, Optional, type OnModuleInit } from '@nestjs/common';
 import { and, desc, eq, sql } from 'drizzle-orm';
 import { schema } from '@allingo/db';
 import {
@@ -12,6 +12,8 @@ import {
   type PushPayload,
   type PushSubscriptionInput,
   type PushSubscriptionView,
+  type MobilePushTokenInput,
+  type MobilePushTokenView,
 } from '@allingo/schemas';
 import { ENV, type Env } from '../../config/env.js';
 import { DbService } from '../../shared/db/db.module.js';
@@ -21,8 +23,10 @@ import { FeatureDisabled, NotFound } from '../../shared/http/errors.js';
 import { getLogger } from '../../shared/telemetry/logger.js';
 import { ConsentsService, UsersService } from '../iam/index.js';
 import { PUSH_SENDER, type PushSender } from './push/push-sender.js';
+import { EXPO_PUSH_SENDER, type ExpoMessage, type ExpoPushSender } from './push/expo-push-sender.js';
 
-const { opsNotificationPreferences, opsPushSubscriptions, opsNotifications } = schema;
+const { opsNotificationPreferences, opsPushSubscriptions, opsNotifications, opsMobilePushTokens } = schema;
+type TokenRow = typeof opsMobilePushTokens.$inferSelect;
 type SubRow = typeof opsPushSubscriptions.$inferSelect;
 type NotificationRow = typeof opsNotifications.$inferSelect;
 
@@ -80,23 +84,36 @@ export class NotificationsService implements OnModuleInit {
     private readonly users: UsersService,
     private readonly consents: ConsentsService,
     private readonly personalData: PersonalDataRegistry,
+    @Optional() @Inject(EXPO_PUSH_SENDER) private readonly expo: ExpoPushSender | null = null,
   ) {}
 
   onModuleInit(): void {
     this.personalData.register('growth.push', async (userId) => {
       const subs = await this.dbs.db.delete(opsPushSubscriptions).where(eq(opsPushSubscriptions.userId, userId)).returning({ id: opsPushSubscriptions.id });
+      // Đợt 6: token Expo của app mobile
+      const tokens = await this.dbs.db.delete(opsMobilePushTokens).where(eq(opsMobilePushTokens.userId, userId)).returning({ id: opsMobilePushTokens.id });
       const prefs = await this.dbs.db.delete(opsNotificationPreferences).where(eq(opsNotificationPreferences.userId, userId)).returning({ id: opsNotificationPreferences.userId });
-      return subs.length + prefs.length;
+      return subs.length + tokens.length + prefs.length;
     });
   }
 
-  /** Push bật khi có khoá VAPID (hoặc sender memory ở test) */
-  get pushEnabled(): boolean {
+  /** Web Push bật khi có khoá VAPID (hoặc sender memory ở test) */
+  get webPushEnabled(): boolean {
     return !!this.sender;
   }
 
+  /** Đợt 6: push app mobile (Expo) – tắt khi EXPO_PUSH_MODE=off */
+  get mobilePushEnabled(): boolean {
+    return !!this.expo;
+  }
+
+  /** Kênh push bật khi có ít nhất một đường gửi (web hoặc mobile) */
+  get pushEnabled(): boolean {
+    return this.webPushEnabled || this.mobilePushEnabled;
+  }
+
   vapidPublicKey(): { public_key: string | null; enabled: boolean } {
-    return { public_key: this.env.VAPID_PUBLIC_KEY ?? null, enabled: this.pushEnabled };
+    return { public_key: this.env.VAPID_PUBLIC_KEY ?? null, enabled: this.webPushEnabled };
   }
 
   // ------------------------------------------------------------------ in-app
@@ -173,7 +190,7 @@ export class NotificationsService implements OnModuleInit {
   // ------------------------------------------------------------------ tuỳ chọn
   async getPreferences(userId: string): Promise<NotificationPreferences> {
     const [row] = await this.dbs.db.select().from(opsNotificationPreferences).where(eq(opsNotificationPreferences.userId, userId)).limit(1);
-    const [cnt] = await this.dbs.db.select({ n: sql<number>`count(*)::int` }).from(opsPushSubscriptions).where(eq(opsPushSubscriptions.userId, userId));
+    const cnt = { n: await this.subscriptionCount(userId) };
     if (!row) {
       // Chưa lưu tuỳ chọn: email marketing theo đồng ý marketing lúc đăng ký (PDPL/NĐ 13 – cần đồng ý)
       const marketing = await this.consents.has(userId, 'marketing').catch(() => false);
@@ -214,14 +231,16 @@ export class NotificationsService implements OnModuleInit {
     return rows.map((r) => this.toView(r));
   }
 
+  /** Số thiết bị nhận push: trình duyệt (Web Push) + app mobile (Expo – Đợt 6) */
   async subscriptionCount(userId: string): Promise<number> {
     const [cnt] = await this.dbs.db.select({ n: sql<number>`count(*)::int` }).from(opsPushSubscriptions).where(eq(opsPushSubscriptions.userId, userId));
-    return cnt?.n ?? 0;
+    const [mob] = await this.dbs.db.select({ n: sql<number>`count(*)::int` }).from(opsMobilePushTokens).where(eq(opsMobilePushTokens.userId, userId));
+    return (cnt?.n ?? 0) + (mob?.n ?? 0);
   }
 
   /** Idempotent theo endpoint: đã có → cập nhật khoá/người dùng (thiết bị đổi tài khoản), created=false */
   async subscribe(userId: string, input: PushSubscriptionInput): Promise<PushSubscriptionView> {
-    if (!this.pushEnabled) throw new FeatureDisabled('push');
+    if (!this.webPushEnabled) throw new FeatureDisabled('push');
     const values = {
       userId,
       endpoint: input.endpoint,
@@ -245,18 +264,48 @@ export class NotificationsService implements OnModuleInit {
     if (!r.length) throw new NotFound('push_subscription', subscriptionId);
   }
 
+  // ------------------------------------------------------------------ Đợt 6: token Expo của app mobile
+  private tokenView(r: TokenRow, created?: boolean): MobilePushTokenView {
+    return { id: r.id, platform: r.platform as MobilePushTokenView['platform'], app_version: r.appVersion ?? null, locale: r.locale ?? null, created_at: r.createdAt.toISOString(), last_success_at: r.lastSuccessAt?.toISOString() ?? null, ...(created === undefined ? {} : { created }) };
+  }
+
+  async listMobileTokens(userId: string): Promise<MobilePushTokenView[]> {
+    const rows = await this.dbs.db.select().from(opsMobilePushTokens).where(eq(opsMobilePushTokens.userId, userId)).orderBy(desc(opsMobilePushTokens.createdAt));
+    return rows.map((r) => this.tokenView(r));
+  }
+
+  /** Idempotent theo token: đã có → cập nhật nền tảng/phiên bản và chuyển sang người dùng hiện tại (máy đổi tài khoản) */
+  async registerMobileToken(userId: string, input: MobilePushTokenInput): Promise<MobilePushTokenView> {
+    if (!this.mobilePushEnabled) throw new FeatureDisabled('push');
+    const [existing] = await this.dbs.db.select({ id: opsMobilePushTokens.id }).from(opsMobilePushTokens).where(eq(opsMobilePushTokens.token, input.token)).limit(1);
+    const set = { userId, platform: input.platform, appVersion: input.app_version ?? null, locale: input.locale ?? null, failureCount: 0 };
+    const [row] = await this.dbs.db
+      .insert(opsMobilePushTokens)
+      .values({ token: input.token, ...set })
+      .onConflictDoUpdate({ target: opsMobilePushTokens.token, set })
+      .returning();
+    return this.tokenView(row!, !existing);
+  }
+
+  async deleteMobileToken(userId: string, tokenId: string): Promise<void> {
+    const r = await this.dbs.db.delete(opsMobilePushTokens).where(and(eq(opsMobilePushTokens.id, tokenId), eq(opsMobilePushTokens.userId, userId))).returning({ id: opsMobilePushTokens.id });
+    if (!r.length) throw new NotFound('push_token', tokenId);
+  }
+
   // ------------------------------------------------------------------ gửi push
   /**
    * Đẩy một payload tới MỌI thiết bị của người dùng (S6, dùng chung với NotificationService – S8). Endpoint 404/410 → xoá
    * đăng ký; lỗi khác tăng failure_count. Không log endpoint/khoá (định danh thiết bị).
    */
   async pushToUser(userId: string, payload: PushPayload, opts: { topic?: string; urgency?: 'very-low' | 'low' | 'normal' | 'high' } = {}): Promise<PushDelivery> {
-    if (!this.sender) throw new FeatureDisabled('push');
-    const subs = await this.dbs.db.select().from(opsPushSubscriptions).where(eq(opsPushSubscriptions.userId, userId));
-    const body = JSON.stringify(payload);
+    if (!this.pushEnabled) throw new FeatureDisabled('push');
     const results: AdminTestNotificationResult['results'] = [];
+    if (this.expo) results.push(...(await this.pushToMobile(this.expo, userId, payload, opts.urgency)));
+    const sender = this.sender;
+    const subs = sender ? await this.dbs.db.select().from(opsPushSubscriptions).where(eq(opsPushSubscriptions.userId, userId)) : [];
+    const body = JSON.stringify(payload);
     for (const s of subs) {
-      const r = await this.sender.send({ endpoint: s.endpoint, p256dh: s.p256Dh, auth: s.auth }, body, { ttlSeconds: this.env.PUSH_TTL_SECONDS, topic: (opts.topic ?? payload.template_code).replace(/[^A-Za-z0-9_-]/g, '').slice(0, 32), urgency: opts.urgency ?? 'normal' });
+      const r = await sender!.send({ endpoint: s.endpoint, p256dh: s.p256Dh, auth: s.auth }, body, { ttlSeconds: this.env.PUSH_TTL_SECONDS, topic: (opts.topic ?? payload.template_code).replace(/[^A-Za-z0-9_-]/g, '').slice(0, 32), urgency: opts.urgency ?? 'normal' });
       if (r.ok) await this.dbs.db.update(opsPushSubscriptions).set({ lastSuccessAt: new Date(), failureCount: 0 }).where(eq(opsPushSubscriptions.id, s.id));
       else if (r.gone) await this.dbs.db.delete(opsPushSubscriptions).where(eq(opsPushSubscriptions.id, s.id));
       else await this.dbs.db.update(opsPushSubscriptions).set({ failureCount: sql`least(${opsPushSubscriptions.failureCount} + 1, 32000)` }).where(eq(opsPushSubscriptions.id, s.id));
@@ -266,9 +315,38 @@ export class NotificationsService implements OnModuleInit {
     return { sent, failed: results.length - sent, removed: results.filter((r) => r.removed).length, results };
   }
 
+  /**
+   * Đợt 6 (S216): gửi qua Expo tới mọi token app của người dùng (một request ≤ 100 tin). `data.url` là đường dẫn web – app tự
+   * ánh xạ sang màn hình. DeviceNotRegistered → xoá token; lỗi khác tăng failure_count.
+   */
+  private async pushToMobile(expo: ExpoPushSender, userId: string, payload: PushPayload, urgency?: 'very-low' | 'low' | 'normal' | 'high'): Promise<AdminTestNotificationResult['results']> {
+    const tokens = await this.dbs.db.select().from(opsMobilePushTokens).where(eq(opsMobilePushTokens.userId, userId));
+    if (!tokens.length) return [];
+    const messages: ExpoMessage[] = tokens.map((t) => ({
+      to: t.token,
+      title: payload.title,
+      body: payload.body,
+      data: { url: payload.url, notification_id: payload.notification_id, template_code: payload.template_code },
+      sound: 'default',
+      priority: urgency === 'high' ? 'high' : 'default',
+      ttl: this.env.PUSH_TTL_SECONDS,
+      channelId: 'default',
+    }));
+    const tickets = await expo.send(messages);
+    const out: AdminTestNotificationResult['results'] = [];
+    for (const [i, t] of tokens.entries()) {
+      const r = tickets[i] ?? { ok: false, gone: false };
+      if (r.ok) await this.dbs.db.update(opsMobilePushTokens).set({ lastSuccessAt: new Date(), failureCount: 0 }).where(eq(opsMobilePushTokens.id, t.id));
+      else if (r.gone) await this.dbs.db.delete(opsMobilePushTokens).where(eq(opsMobilePushTokens.id, t.id));
+      else await this.dbs.db.update(opsMobilePushTokens).set({ failureCount: sql`least(${opsMobilePushTokens.failureCount} + 1, 32000)` }).where(eq(opsMobilePushTokens.id, t.id));
+      out.push({ subscription_id: t.id, ok: r.ok, status_code: null, removed: r.gone });
+    }
+    return out;
+  }
+
   /** Admin gửi thử (S6): ghi ops.notifications (push, template_code), bỏ qua giờ yên lặng; tắt push → skipped (trừ `force`) */
   async sendPush(userId: string, input: AdminTestNotificationInput): Promise<AdminTestNotificationResult> {
-    if (!this.sender) throw new FeatureDisabled('push');
+    if (!this.pushEnabled) throw new FeatureDisabled('push');
     const user = await this.users.findById(userId);
     if (!user) throw new NotFound('user', userId);
     const prefs = await this.getPreferences(userId);
@@ -286,7 +364,7 @@ export class NotificationsService implements OnModuleInit {
       .update(opsNotifications)
       .set({ status, sentAt: d.sent > 0 ? new Date() : null, error: d.failed ? `${d.failed} failed (${d.removed} removed)` : null })
       .where(eq(opsNotifications.id, notificationId));
-    this.logger.info({ notification_id: notificationId, sent: d.sent, failed: d.failed, removed: d.removed, sender: this.sender.kind }, 'push notification sent');
+    this.logger.info({ notification_id: notificationId, sent: d.sent, failed: d.failed, removed: d.removed, sender: this.sender?.kind ?? null, expo: this.expo?.kind ?? null }, 'push notification sent');
     return { notification_id: notificationId, user_id: userId, status, reason: d.sent > 0 ? null : 'all_failed', ...d };
   }
 }

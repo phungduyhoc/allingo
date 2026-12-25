@@ -157,11 +157,15 @@ export class AuthService {
         await this.consents.recordSignupConsents(tx, user.id, { ip: meta.ip });
         const attribution = this.attributionOf(input.attribution, input.referral_code);
         await this.users.setAttribution(tx, user.id, attribution);
-        await this.welcome.grant(tx, user.id, 'registered');
+        // v1.2 – R1: đăng ký bằng OTP = đã xác minh → credit năm ra mắt (không áp → Free như cũ)
+        await this.welcome.grant(tx, user.id, 'registered', { verified: true });
         await this.outbox.write(tx, { aggregateType: 'user', aggregateId: user.id, eventType: DOMAIN_EVENTS.USER_REGISTERED, payload: { ...registeredPayload(user.id, ident.kind, !!guestId, input.referral_code, meta), ...attributionEventFields(attribution) } });
       }
       if (user.status !== 'active') throw new Unauthorized('Account inactive');
+      // v1.2 – R1: tài khoản đăng ký mật khẩu xác minh lần đầu bằng OTP → credit năm ra mắt (một lần/tháng)
+      const wasVerified = created || user.isGuest ? true : await this.users.isVerified(user.id, tx);
       await this.users.linkIdentity(tx, { userId: user.id, provider: ident.kind, providerUid: ident.id, email: ident.kind === 'email' ? ident.id : null });
+      if (!wasVerified) await this.welcome.onVerified(tx, user.id);
       if (guestId) await this.merge.mergeGuestInto(tx, guestId, user.id, meta);
       const roles = await this.users.getRoles(user.id, tx);
       const tokens = await this.sessions.create(tx, { id: user.id, isGuest: false }, roles, { device: { ...deviceOf(meta), provider: ident.kind }, ip: meta.ip });

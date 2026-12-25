@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { freshGuestStorage, REAL } from './helpers';
 import { adminApi, backdatePayments, openCheckout, orderIdFromUrl, payAtMockGateway, registerNewUser, submitCheckout } from './billing-helpers';
+import { launchYearOff } from './launch-helpers';
 
 /**
  * Sprint 7/8 – mua gói: đăng ký → /pricing (mã WELCOME20 xem trước giá) → checkout (mã đã áp, thông tin hoá đơn doanh nghiệp
@@ -8,6 +9,9 @@ import { adminApi, backdatePayments, openCheckout, orderIdFromUrl, payAtMockGate
  * `failed` → "Thử thanh toán lại" → `paid`; `paid-drop` (mất webhook) → admin chạy `payment.reconcile` → `paid`.
  * Cổng: API thật = trang /v1/payments/mock/checkout (PAYMENT_PROVIDERS=mock); mock = /[locale]/mock-gateway (cùng data-outcome).
  */
+
+// v1.2 – R1: luồng mua gói (giai đoạn trả phí) – năm ra mắt tắt; năm ra mắt: /pricing và /checkout là thông báo miễn phí (launch.spec)
+launchYearOff();
 
 test.beforeEach(async ({ page }) => {
   await freshGuestStorage(page);

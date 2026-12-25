@@ -3,6 +3,7 @@ import { APP_FILTER, APP_GUARD } from '@nestjs/core';
 import { ConfigModule } from './config/config.module.js';
 import { DbModule } from './shared/db/db.module.js';
 import { RedisModule } from './shared/cache/redis.module.js';
+import { ConfigBusModule } from './shared/cache/config-bus.js';
 import { QueueModule } from './shared/queue/queue.module.js';
 import { JobsModule } from './shared/queue/jobs.service.js';
 import { ClockModule } from './shared/clock/clock.module.js';
@@ -37,6 +38,7 @@ import { AdminModule } from './modules/admin/index.js';
     ConfigModule,
     DbModule,
     RedisModule,
+    ConfigBusModule,
     QueueModule,
     JobsModule,
     ClockModule,

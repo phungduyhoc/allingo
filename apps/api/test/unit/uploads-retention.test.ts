@@ -15,7 +15,7 @@ function service(proPrograms: string[], fail = false) {
       return Promise.resolve({ userId: 'u', program, isPro: proPrograms.includes(program), planKind: 'free', features: new Set<string>() });
     },
   } as unknown as EntitlementService;
-  const svc = new UploadsService({} as Ctor[0], {} as Ctor[1], entitlements, {} as Ctor[3]);
+  const svc = new UploadsService({} as Ctor[0], {} as Ctor[1], entitlements, {} as Ctor[3], {} as Ctor[4]);
   return { svc, calls };
 }
 

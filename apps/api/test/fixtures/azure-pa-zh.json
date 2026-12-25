@@ -1,0 +1,1161 @@
+{
+  "locale": "zh-CN",
+  "voice": "zh-CN-XiaoxiaoNeural",
+  "reference": "我想买一本书",
+  "generated_at": "2026-11-19T09:15:14.426Z",
+  "cases": {
+    "correct": {
+      "note": "đọc đúng 买 mǎi (thanh 3)",
+      "ssml": "我想买一本书",
+      "audio_bytes": 58284,
+      "stt": {
+        "http": 200,
+        "status": "Success",
+        "display": "我想买一本书。",
+        "lexical": "我 想 买 一 本 书",
+        "scores": {
+          "pros": null
+        },
+        "words": []
+      },
+      "pa_current": {
+        "http": 200,
+        "status": "Success",
+        "display": "我想买一本书。",
+        "lexical": "我 想 买 一本 书",
+        "scores": {
+          "acc": 98,
+          "flu": 100,
+          "comp": 100,
+          "pron": 84.8,
+          "pros": 63
+        },
+        "words": [
+          {
+            "word": "我",
+            "acc": 100,
+            "err": "None",
+            "phonemes": [
+              [
+                "wo 3",
+                100
+              ]
+            ],
+            "syllables": [
+              [
+                "",
+                "我",
+                100
+              ]
+            ]
+          },
+          {
+            "word": "想",
+            "acc": 100,
+            "err": "None",
+            "phonemes": [
+              [
+                "xiang 3",
+                100
+              ]
+            ],
+            "syllables": [
+              [
+                "",
+                "想",
+                100
+              ]
+            ]
+          },
+          {
+            "word": "买",
+            "acc": 100,
+            "err": "None",
+            "phonemes": [
+              [
+                "mai 3",
+                100
+              ]
+            ],
+            "syllables": [
+              [
+                "",
+                "买",
+                100
+              ]
+            ]
+          },
+          {
+            "word": "一本",
+            "acc": 97,
+            "err": "None",
+            "phonemes": [
+              [
+                "yi 4",
+                84
+              ],
+              [
+                "ben 3",
+                100
+              ]
+            ],
+            "syllables": [
+              [
+                "",
+                "一",
+                84
+              ],
+              [
+                "",
+                "本",
+                100
+              ]
+            ]
+          },
+          {
+            "word": "书",
+            "acc": 94,
+            "err": "None",
+            "phonemes": [
+              [
+                "shu 1",
+                94
+              ]
+            ],
+            "syllables": [
+              [
+                "",
+                "书",
+                94
+              ]
+            ]
+          }
+        ]
+      },
+      "pa_no_prosody_sapi": {
+        "http": 200,
+        "status": "Success",
+        "display": "我想买一本书。",
+        "lexical": "我 想 买 一本 书",
+        "scores": {
+          "acc": 98,
+          "flu": 100,
+          "comp": 100,
+          "pron": 98.8,
+          "pros": null
+        },
+        "words": [
+          {
+            "word": "我",
+            "acc": 100,
+            "err": "None",
+            "phonemes": [
+              [
+                "wo 3",
+                100
+              ]
+            ],
+            "syllables": [
+              [
+                "",
+                "我",
+                100
+              ]
+            ]
+          },
+          {
+            "word": "想",
+            "acc": 100,
+            "err": "None",
+            "phonemes": [
+              [
+                "xiang 3",
+                100
+              ]
+            ],
+            "syllables": [
+              [
+                "",
+                "想",
+                100
+              ]
+            ]
+          },
+          {
+            "word": "买",
+            "acc": 100,
+            "err": "None",
+            "phonemes": [
+              [
+                "mai 3",
+                100
+              ]
+            ],
+            "syllables": [
+              [
+                "",
+                "买",
+                100
+              ]
+            ]
+          },
+          {
+            "word": "一本",
+            "acc": 97,
+            "err": "None",
+            "phonemes": [
+              [
+                "yi 4",
+                84
+              ],
+              [
+                "ben 3",
+                100
+              ]
+            ],
+            "syllables": [
+              [
+                "",
+                "一",
+                84
+              ],
+              [
+                "",
+                "本",
+                100
+              ]
+            ]
+          },
+          {
+            "word": "书",
+            "acc": 94,
+            "err": "None",
+            "phonemes": [
+              [
+                "shu 1",
+                94
+              ]
+            ],
+            "syllables": [
+              [
+                "",
+                "书",
+                94
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    "tone_only_mai4": {
+      "note": "đọc 卖 mài – cùng âm tiết, CHỈ khác thanh (4)",
+      "ssml": "我想卖一本书",
+      "audio_bytes": 58284,
+      "stt": {
+        "http": 200,
+        "status": "Success",
+        "display": "我想卖一本书。",
+        "lexical": "我 想 卖 一 本 书",
+        "scores": {
+          "pros": null
+        },
+        "words": []
+      },
+      "pa_current": {
+        "http": 200,
+        "status": "Success",
+        "display": "我想买一本书。",
+        "lexical": "我 想 买 一本 书",
+        "scores": {
+          "acc": 91,
+          "flu": 100,
+          "comp": 100,
+          "pron": 83.3,
+          "pros": 62.7
+        },
+        "words": [
+          {
+            "word": "我",
+            "acc": 100,
+            "err": "None",
+            "phonemes": [
+              [
+                "wo 3",
+                100
+              ]
+            ],
+            "syllables": [
+              [
+                "",
+                "我",
+                100
+              ]
+            ]
+          },
+          {
+            "word": "想",
+            "acc": 100,
+            "err": "None",
+            "phonemes": [
+              [
+                "xiang 3",
+                100
+              ]
+            ],
+            "syllables": [
+              [
+                "",
+                "想",
+                100
+              ]
+            ]
+          },
+          {
+            "word": "买",
+            "acc": 63,
+            "err": "None",
+            "phonemes": [
+              [
+                "mai 3",
+                68
+              ]
+            ],
+            "syllables": [
+              [
+                "",
+                "买",
+                68
+              ]
+            ]
+          },
+          {
+            "word": "一本",
+            "acc": 97,
+            "err": "None",
+            "phonemes": [
+              [
+                "yi 4",
+                92
+              ],
+              [
+                "ben 3",
+                100
+              ]
+            ],
+            "syllables": [
+              [
+                "",
+                "一",
+                92
+              ],
+              [
+                "",
+                "本",
+                100
+              ]
+            ]
+          },
+          {
+            "word": "书",
+            "acc": 94,
+            "err": "None",
+            "phonemes": [
+              [
+                "shu 1",
+                94
+              ]
+            ],
+            "syllables": [
+              [
+                "",
+                "书",
+                94
+              ]
+            ]
+          }
+        ]
+      },
+      "pa_no_prosody_sapi": {
+        "http": 200,
+        "status": "Success",
+        "display": "我想买一本书。",
+        "lexical": "我 想 买 一本 书",
+        "scores": {
+          "acc": 91,
+          "flu": 100,
+          "comp": 100,
+          "pron": 94.6,
+          "pros": null
+        },
+        "words": [
+          {
+            "word": "我",
+            "acc": 100,
+            "err": "None",
+            "phonemes": [
+              [
+                "wo 3",
+                100
+              ]
+            ],
+            "syllables": [
+              [
+                "",
+                "我",
+                100
+              ]
+            ]
+          },
+          {
+            "word": "想",
+            "acc": 100,
+            "err": "None",
+            "phonemes": [
+              [
+                "xiang 3",
+                100
+              ]
+            ],
+            "syllables": [
+              [
+                "",
+                "想",
+                100
+              ]
+            ]
+          },
+          {
+            "word": "买",
+            "acc": 63,
+            "err": "None",
+            "phonemes": [
+              [
+                "mai 3",
+                68
+              ]
+            ],
+            "syllables": [
+              [
+                "",
+                "买",
+                68
+              ]
+            ]
+          },
+          {
+            "word": "一本",
+            "acc": 97,
+            "err": "None",
+            "phonemes": [
+              [
+                "yi 4",
+                92
+              ],
+              [
+                "ben 3",
+                100
+              ]
+            ],
+            "syllables": [
+              [
+                "",
+                "一",
+                92
+              ],
+              [
+                "",
+                "本",
+                100
+              ]
+            ]
+          },
+          {
+            "word": "书",
+            "acc": 94,
+            "err": "None",
+            "phonemes": [
+              [
+                "shu 1",
+                94
+              ]
+            ],
+            "syllables": [
+              [
+                "",
+                "书",
+                94
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    "tone_only_mai2_phoneme": {
+      "note": "SSML phoneme sapi \"mai 2\" cho 买 – chỉ khác thanh (2)",
+      "ssml": "我想<phoneme alphabet=\"sapi\" ph=\"mai 2\">买</phoneme>一本书",
+      "audio_bytes": 58284,
+      "stt": {
+        "http": 200,
+        "status": "Success",
+        "display": "我想买一本书。",
+        "lexical": "我 想 买 一 本 书",
+        "scores": {
+          "pros": null
+        },
+        "words": []
+      },
+      "pa_current": {
+        "http": 200,
+        "status": "Success",
+        "display": "我想买一本书。",
+        "lexical": "我 想 买 一本 书",
+        "scores": {
+          "acc": 97,
+          "flu": 100,
+          "comp": 100,
+          "pron": 84.4,
+          "pros": 62.4
+        },
+        "words": [
+          {
+            "word": "我",
+            "acc": 100,
+            "err": "None",
+            "phonemes": [
+              [
+                "wo 3",
+                100
+              ]
+            ],
+            "syllables": [
+              [
+                "",
+                "我",
+                100
+              ]
+            ]
+          },
+          {
+            "word": "想",
+            "acc": 100,
+            "err": "None",
+            "phonemes": [
+              [
+                "xiang 3",
+                100
+              ]
+            ],
+            "syllables": [
+              [
+                "",
+                "想",
+                100
+              ]
+            ]
+          },
+          {
+            "word": "买",
+            "acc": 100,
+            "err": "None",
+            "phonemes": [
+              [
+                "mai 3",
+                100
+              ]
+            ],
+            "syllables": [
+              [
+                "",
+                "买",
+                100
+              ]
+            ]
+          },
+          {
+            "word": "一本",
+            "acc": 94,
+            "err": "None",
+            "phonemes": [
+              [
+                "yi 4",
+                86
+              ],
+              [
+                "ben 3",
+                100
+              ]
+            ],
+            "syllables": [
+              [
+                "",
+                "一",
+                86
+              ],
+              [
+                "",
+                "本",
+                100
+              ]
+            ]
+          },
+          {
+            "word": "书",
+            "acc": 91,
+            "err": "None",
+            "phonemes": [
+              [
+                "shu 1",
+                91
+              ]
+            ],
+            "syllables": [
+              [
+                "",
+                "书",
+                91
+              ]
+            ]
+          }
+        ]
+      },
+      "pa_no_prosody_sapi": {
+        "http": 200,
+        "status": "Success",
+        "display": "我想买一本书。",
+        "lexical": "我 想 买 一本 书",
+        "scores": {
+          "acc": 97,
+          "flu": 100,
+          "comp": 100,
+          "pron": 98.2,
+          "pros": null
+        },
+        "words": [
+          {
+            "word": "我",
+            "acc": 100,
+            "err": "None",
+            "phonemes": [
+              [
+                "wo 3",
+                100
+              ]
+            ],
+            "syllables": [
+              [
+                "",
+                "我",
+                100
+              ]
+            ]
+          },
+          {
+            "word": "想",
+            "acc": 100,
+            "err": "None",
+            "phonemes": [
+              [
+                "xiang 3",
+                100
+              ]
+            ],
+            "syllables": [
+              [
+                "",
+                "想",
+                100
+              ]
+            ]
+          },
+          {
+            "word": "买",
+            "acc": 100,
+            "err": "None",
+            "phonemes": [
+              [
+                "mai 3",
+                100
+              ]
+            ],
+            "syllables": [
+              [
+                "",
+                "买",
+                100
+              ]
+            ]
+          },
+          {
+            "word": "一本",
+            "acc": 94,
+            "err": "None",
+            "phonemes": [
+              [
+                "yi 4",
+                86
+              ],
+              [
+                "ben 3",
+                100
+              ]
+            ],
+            "syllables": [
+              [
+                "",
+                "一",
+                86
+              ],
+              [
+                "",
+                "本",
+                100
+              ]
+            ]
+          },
+          {
+            "word": "书",
+            "acc": 91,
+            "err": "None",
+            "phonemes": [
+              [
+                "shu 1",
+                91
+              ]
+            ],
+            "syllables": [
+              [
+                "",
+                "书",
+                91
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    "other_syllable": {
+      "note": "đọc 看 kàn thay 买 – khác âm tiết",
+      "ssml": "我想看一本书",
+      "audio_bytes": 58284,
+      "stt": {
+        "http": 200,
+        "status": "Success",
+        "display": "我想看一本书。",
+        "lexical": "我 想 看 一 本 书",
+        "scores": {
+          "pros": null
+        },
+        "words": []
+      },
+      "pa_current": {
+        "http": 200,
+        "status": "Success",
+        "display": "我想一本书。",
+        "lexical": "我 想 一本 书",
+        "scores": {
+          "acc": 72,
+          "flu": 83,
+          "comp": 80,
+          "pron": 71.7,
+          "pros": 61.8
+        },
+        "words": [
+          {
+            "word": "我",
+            "acc": 100,
+            "err": "None",
+            "phonemes": [
+              [
+                "wo 3",
+                100
+              ]
+            ],
+            "syllables": [
+              [
+                "",
+                "我",
+                100
+              ]
+            ]
+          },
+          {
+            "word": "想",
+            "acc": 69,
+            "err": "None",
+            "phonemes": [
+              [
+                "xiang 3",
+                80
+              ]
+            ],
+            "syllables": [
+              [
+                "",
+                "想",
+                80
+              ]
+            ]
+          },
+          {
+            "word": "买",
+            "acc": 0,
+            "err": "Omission",
+            "phonemes": [],
+            "syllables": []
+          },
+          {
+            "word": "一本",
+            "acc": 97,
+            "err": "None",
+            "phonemes": [
+              [
+                "yi 4",
+                95
+              ],
+              [
+                "ben 3",
+                100
+              ]
+            ],
+            "syllables": [
+              [
+                "",
+                "一",
+                95
+              ],
+              [
+                "",
+                "本",
+                100
+              ]
+            ]
+          },
+          {
+            "word": "书",
+            "acc": 94,
+            "err": "None",
+            "phonemes": [
+              [
+                "shu 1",
+                94
+              ]
+            ],
+            "syllables": [
+              [
+                "",
+                "书",
+                94
+              ]
+            ]
+          }
+        ]
+      },
+      "pa_no_prosody_sapi": {
+        "http": 200,
+        "status": "Success",
+        "display": "我想一本书。",
+        "lexical": "我 想 一本 书",
+        "scores": {
+          "acc": 72,
+          "flu": 83,
+          "comp": 80,
+          "pron": 75.8,
+          "pros": null
+        },
+        "words": [
+          {
+            "word": "我",
+            "acc": 100,
+            "err": "None",
+            "phonemes": [
+              [
+                "wo 3",
+                100
+              ]
+            ],
+            "syllables": [
+              [
+                "",
+                "我",
+                100
+              ]
+            ]
+          },
+          {
+            "word": "想",
+            "acc": 69,
+            "err": "None",
+            "phonemes": [
+              [
+                "xiang 3",
+                80
+              ]
+            ],
+            "syllables": [
+              [
+                "",
+                "想",
+                80
+              ]
+            ]
+          },
+          {
+            "word": "买",
+            "acc": 0,
+            "err": "Omission",
+            "phonemes": [],
+            "syllables": []
+          },
+          {
+            "word": "一本",
+            "acc": 97,
+            "err": "None",
+            "phonemes": [
+              [
+                "yi 4",
+                95
+              ],
+              [
+                "ben 3",
+                100
+              ]
+            ],
+            "syllables": [
+              [
+                "",
+                "一",
+                95
+              ],
+              [
+                "",
+                "本",
+                100
+              ]
+            ]
+          },
+          {
+            "word": "书",
+            "acc": 94,
+            "err": "None",
+            "phonemes": [
+              [
+                "shu 1",
+                94
+              ]
+            ],
+            "syllables": [
+              [
+                "",
+                "书",
+                94
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    "omission": {
+      "note": "bỏ 一本",
+      "ssml": "我想买书",
+      "audio_bytes": 58284,
+      "stt": {
+        "http": 200,
+        "status": "Success",
+        "display": "我想买书。",
+        "lexical": "我 想 买 书",
+        "scores": {
+          "pros": null
+        },
+        "words": []
+      },
+      "pa_current": {
+        "http": 200,
+        "status": "Success",
+        "display": "我想买书。",
+        "lexical": "我 想 买 书",
+        "scores": {
+          "acc": 73,
+          "flu": 100,
+          "comp": 80,
+          "pron": 74.3,
+          "pros": 59.2
+        },
+        "words": [
+          {
+            "word": "我",
+            "acc": 100,
+            "err": "None",
+            "phonemes": [
+              [
+                "wo 3",
+                100
+              ]
+            ],
+            "syllables": [
+              [
+                "",
+                "我",
+                100
+              ]
+            ]
+          },
+          {
+            "word": "想",
+            "acc": 100,
+            "err": "None",
+            "phonemes": [
+              [
+                "xiang 3",
+                100
+              ]
+            ],
+            "syllables": [
+              [
+                "",
+                "想",
+                100
+              ]
+            ]
+          },
+          {
+            "word": "买",
+            "acc": 97,
+            "err": "None",
+            "phonemes": [
+              [
+                "mai 3",
+                97
+              ]
+            ],
+            "syllables": [
+              [
+                "",
+                "买",
+                97
+              ]
+            ]
+          },
+          {
+            "word": "一本",
+            "acc": 0,
+            "err": "Omission",
+            "phonemes": [],
+            "syllables": []
+          },
+          {
+            "word": "书",
+            "acc": 69,
+            "err": "None",
+            "phonemes": [
+              [
+                "shu 1",
+                69
+              ]
+            ],
+            "syllables": [
+              [
+                "",
+                "书",
+                69
+              ]
+            ]
+          }
+        ]
+      },
+      "pa_no_prosody_sapi": {
+        "http": 200,
+        "status": "Success",
+        "display": "我想买书。",
+        "lexical": "我 想 买 书",
+        "scores": {
+          "acc": 73,
+          "flu": 100,
+          "comp": 80,
+          "pron": 79.8,
+          "pros": null
+        },
+        "words": [
+          {
+            "word": "我",
+            "acc": 100,
+            "err": "None",
+            "phonemes": [
+              [
+                "wo 3",
+                100
+              ]
+            ],
+            "syllables": [
+              [
+                "",
+                "我",
+                100
+              ]
+            ]
+          },
+          {
+            "word": "想",
+            "acc": 100,
+            "err": "None",
+            "phonemes": [
+              [
+                "xiang 3",
+                100
+              ]
+            ],
+            "syllables": [
+              [
+                "",
+                "想",
+                100
+              ]
+            ]
+          },
+          {
+            "word": "买",
+            "acc": 97,
+            "err": "None",
+            "phonemes": [
+              [
+                "mai 3",
+                97
+              ]
+            ],
+            "syllables": [
+              [
+                "",
+                "买",
+                97
+              ]
+            ]
+          },
+          {
+            "word": "一本",
+            "acc": 0,
+            "err": "Omission",
+            "phonemes": [],
+            "syllables": []
+          },
+          {
+            "word": "书",
+            "acc": 69,
+            "err": "None",
+            "phonemes": [
+              [
+                "shu 1",
+                69
+              ]
+            ],
+            "syllables": [
+              [
+                "",
+                "书",
+                69
+              ]
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

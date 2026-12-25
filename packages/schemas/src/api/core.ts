@@ -5,7 +5,8 @@
 import { z } from 'zod';
 import { isoDateSchema, localeSchema, localizedTextSchema, programCodeSchema, uuidSchema } from '../common.js';
 import { answerInputSchema } from '../question/answer.js';
-import { planPriceSchema } from './billing.js';
+import { PROGRAM_CONTENT_STATUSES } from '../program/registry.js';
+import { ACCESS_SOURCES, planPriceSchema } from './billing.js';
 import { attributionInputSchema, statsS10Schema } from './learning-s10.js';
 
 // ----------------------------------------------------------------------------- Auth / Me
@@ -206,10 +207,19 @@ export const programSchema = z.object({
   sort_order: z.number().int().optional(),
   /** Kỹ năng theo thứ tự (mã – nhãn qua i18n `programs.skills.*`) */
   skills: z.array(z.string()).optional(),
+  /** D8: kỹ năng chỉ luyện tập, không thuộc kỳ thi/thang điểm (JLPT: speaking) */
+  practice_skills: z.array(z.string()).optional(),
+  /**
+   * D8: kỹ năng làm theo BƯỚC ở Exam Mode (đề đầy đủ chấm AI từng câu – `sw_format`): đề có câu thuộc kỹ năng này chỉ mở
+   * `mode = exam` (400 `exam_only`). TOEIC speaking/writing, IELTS writing/speaking, HSK speaking (HSKK)
+   */
+  step_skills: z.array(z.string()).optional(),
   /** Số đề đã phát hành */
   published_test_sets: z.number().int().min(0).optional(),
   /** Dạng câu hỗ trợ (registry) */
   question_types: z.array(z.string()).optional(),
+  /** v1.2 – R1: độ hoàn thiện nội dung (registry) – stable (TOEIC, IELTS) | preview (JLPT, HSK – nội dung xem trước, còn bổ sung) */
+  content_status: z.enum(PROGRAM_CONTENT_STATUSES).optional(),
 });
 export type Program = z.infer<typeof programSchema>;
 export const sectionSchema = z.object({
@@ -235,6 +245,8 @@ export const testSetSummarySchema = z.object({
   last_score: z.number().nullable(),
   best_score: z.number().nullable(),
   attempts_count: z.number().int(),
+  /** v1.1 – C7: kỹ năng có trong đề (registry phần thi) – đề chỉ Speaking hoặc chỉ Writing của TOEIC chỉ làm ở Exam Mode */
+  skills: z.array(z.string()).optional(),
 });
 export type TestSetSummary = z.infer<typeof testSetSummarySchema>;
 export const testSetSchema = testSetSummarySchema.extend({
@@ -415,6 +427,15 @@ export const entitlementsSchema = z.object({
     }),
   ),
   credits: z.number().int(),
+  /**
+   * v1.2 – R1 (server luôn trả; optional cho client cũ): nguồn quyền hiện hành – subscription | org | promo | launch (năm ra mắt,
+   * chưa có quyền trả phí/ghế/tặng) | free. Có quyền thật trong năm ra mắt → nguồn thật (quyền = gói thật ∪ Pro năm ra mắt).
+   */
+  access_source: z.enum(ACCESS_SOURCES).optional(),
+  /** v1.2 – R1: hết hạn của nguồn quyền `access_source` (launch → mốc kết thúc năm ra mắt; trọn đời/free → null) */
+  access_ends_at: z.string().nullable().optional(),
+  /** v1.2 – R1: năm ra mắt đang áp cho người dùng (kể cả người có gói trả phí) → mốc kết thúc; không áp → null */
+  launch_ends_at: z.string().nullable().optional(),
 });
 export type Entitlements = z.infer<typeof entitlementsSchema>;
 

@@ -78,7 +78,9 @@
     "admin": "Admin",
     "security": "Security",
     "feedback": "Feedback",
-    "contentAdmin": "Content admin"
+    "contentAdmin": "Content admin",
+    "org": "Organization",
+    "download": "Get the app"
   },
   "landing": {
     "heroTitle": "Languages for everyone",
@@ -100,9 +102,9 @@
     "programsSubtitle": "Start with TOEIC. IELTS, JLPT and HSK open in the next releases.",
     "programDesc": {
       "toeic": "Listening & Reading, 7 Parts, mini tests and full 200-question tests.",
-      "ielts": "Academic & General, four skills, Writing and Speaking graded by band.",
-      "jlpt": "N5–N1: vocabulary, grammar, reading and listening.",
-      "hsk": "HSK 1–6: listening, reading, writing and character practice."
+      "ielts": "IELTS Academic, all four skills, AI band scoring for Writing and Speaking.",
+      "jlpt": "JLPT N3: vocabulary, grammar, reading and listening; Japanese speaking practice.",
+      "hsk": "HSK 3 listening, reading and writing, HSKK Beginner and Intermediate, shadowing with pinyin."
     },
     "benefitsTitle": "AI that does a tutor's job, not a textbook's",
     "benefits": {
@@ -130,7 +132,9 @@
     "jlpt": "JLPT",
     "hsk": "HSK",
     "active": "Open",
-    "comingSoon": "Coming soon"
+    "comingSoon": "Coming soon",
+    "preview": "Content in progress",
+    "previewHint": "Open to everyone; more tests and lessons are being added."
   },
   "auth": {
     "loginTitle": "Log in",
@@ -277,7 +281,13 @@
     "dialogStart": "Start",
     "starting": "Opening test…",
     "quotaExceeded": "You have used today's test allowance.",
-    "quotaCta": "Upgrade to Pro"
+    "quotaCta": "Upgrade to Pro",
+    "modeExamSwDesc": "Like the real test: every question has its own preparation and response time and you cannot go back. Each question is graded by AI after you submit (credits per question).",
+    "levels": {
+      "hskk_beginner": "HSKK Beginner",
+      "hskk_intermediate": "HSKK Intermediate"
+    },
+    "scoreOutOf": "{score}/{max}"
   },
   "attempt": {
     "examTitle": "Exam",
@@ -449,7 +459,31 @@
     "ieltsNowPart": "Now playing {part} · questions {from}–{to}",
     "ieltsPrereadTime": "{seconds, plural, =1 {Audio starts in 1 second} other {Audio starts in # seconds}}",
     "ieltsReviewTime": "Review time left: {time}",
-    "ieltsPrereadBadge": "Read the questions"
+    "ieltsPrereadBadge": "Read the questions",
+    "ordering": {
+      "answer": "Your sentence",
+      "empty": "Tap the words below in the right order.",
+      "pool": "Words",
+      "add": "Add “{word}”",
+      "remove": "Remove “{word}” (position {position})",
+      "reset": "Start over",
+      "preview": "Sentence:",
+      "correct": "Correct sentence:"
+    },
+    "dictation": {
+      "label": "Write down what you hear",
+      "hint": "Spelling counts; punctuation does not.",
+      "hintCjk": "Type with a Japanese/Chinese input method; marked character by character, punctuation not counted.",
+      "correct": "Answer:"
+    },
+    "handwriting": {
+      "labelZh": "Type the Chinese character (Chinese input method)",
+      "labelJa": "Type the kanji (Japanese input method)",
+      "hint": "Use your keyboard input method – on-screen handwriting is not supported yet.",
+      "correct": "Correct character:"
+    },
+    "rubyFurigana": "Furigana",
+    "rubyPinyin": "Pinyin"
   },
   "result": {
     "title": "Result",
@@ -574,6 +608,25 @@
       "overall": "Overall band: {band}",
       "overallPartial": "The overall band is only calculated when all four skills (Listening, Reading, Writing, Speaking) are taken.",
       "note": "Bands are Allingo estimates from the number of correct answers, not official IELTS results."
+    },
+    "points": {
+      "title": "{level} estimated score",
+      "passed": "Pass (estimate)",
+      "failed": "Not yet passing (estimate)",
+      "passMark": "Pass mark: {pass} – and every section must reach its minimum.",
+      "partial": "This test does not cover every scored section, so there is no total or pass/fail.",
+      "rawOf": "{correct}/{total} correct",
+      "minPass": "Minimum {min}",
+      "belowMin": "Below the {min} minimum – the real exam would be a fail even with a high total",
+      "sections": {
+        "language_knowledge": "Language knowledge (vocabulary · grammar)",
+        "language_reading": "Language knowledge + Reading",
+        "reading": "Reading",
+        "listening": "Listening",
+        "writing": "Writing"
+      },
+      "noteJlpt": "Linear conversion from correct answers – the real JLPT uses scaled (equated) scores, so official results may differ.",
+      "noteHsk": "Each section is scaled to 100 from correct answers – an estimate, not an official result."
     }
   },
   "review": {
@@ -623,6 +676,7 @@
     "wrongNavIdle": "{total, plural, =0 {No wrong answers} =1 {1 wrong answer} other {# wrong answers}}",
     "itemsCount": "{count, plural, =0 {No questions} =1 {1 question} other {# questions}}",
     "transcriptTitle": "Transcript",
+    "furigana": "Furigana",
     "speaker": {
       "man": "Man",
       "woman": "Woman",
@@ -648,7 +702,8 @@
     "feedbackNoteSubmit": "Send note",
     "feedbackNoteSaved": "Note sent. Thank you!",
     "feedbackGroup": "Rate this explanation",
-    "seekTo": "{time} – play from here"
+    "seekTo": "{time} – play from here",
+    "authorExplanation": "Author’s explanation"
   },
   "settings": {
     "title": "Settings",
@@ -686,7 +741,14 @@
     "securityDesc": "Two-factor verification for admin accounts, contact the support team.",
     "securityLink": "Account security",
     "supportLink": "Help center",
-    "adminOpsLink": "Operations admin"
+    "adminOpsLink": "Operations admin",
+    "orgLink": "Schools & centers",
+    "integrationsTitle": "Integrations",
+    "integrationsDesc": "Sync your study schedule with Google Calendar.",
+    "integrationsLink": "Manage integrations",
+    "appsTitle": "Allingo apps",
+    "appsDesc": "Install Allingo on your computer, Android phone or iPhone/iPad – same account, same progress.",
+    "appsLink": "Get the app"
   },
   "errors": {
     "title": "Something went wrong",
@@ -702,6 +764,7 @@
       "rate_limited": "Too many requests. Try again in a few minutes.",
       "exam_mode_locked": "This feature is locked during an exam.",
       "feature_disabled": "This feature is temporarily unavailable.",
+      "otp_delivery_failed": "We could not send the code through this channel. Please try again in a few minutes or choose another way to receive it.",
       "internal": "Server error. Try again later.",
       "network": "Could not reach the server. Check your connection and retry.",
       "ai_failed": "The AI could not produce a result. Your usage was refunded – please try again.",
@@ -727,7 +790,8 @@
       "ready": "You can try again now."
     },
     "betaCta": "Enter invitation code",
-    "mfaCta": "Turn on two-factor verification"
+    "mfaCta": "Turn on two-factor verification",
+    "consent_required": "Please agree to voice data processing before recording."
   },
   "offline": {
     "title": "You are offline",
@@ -776,7 +840,12 @@
     "writing_q8": "Writing Q8 · Opinion essay",
     "vocab": "Vocabulary",
     "grammar": "Grammar",
-    "writing": "Writing"
+    "writing": "Writing",
+    "speaking": "Speaking practice (not part of the JLPT)",
+    "hskk_repeat": "Listen and repeat · 听后重复",
+    "hskk_listen_answer": "Listen and answer · 听后回答",
+    "hskk_answer_question": "Answer the questions · 回答问题",
+    "hskk_describe_picture": "Describe the picture · 看图说话"
   },
   "questionTypes": {
     "mcq_single": "Single choice",
@@ -815,15 +884,18 @@
       "You are responsible for keeping your account secure and must not share paid accounts.",
       "Results and estimated scores are for reference only and do not replace official certificates.",
       "AI-generated content may contain mistakes; verify with a teacher when needed.",
-      "Paid plans, refunds and AI credits follow the pricing policy published at the time of purchase."
+      "Paid plans, refunds and AI credits follow the pricing policy published at the time of purchase.",
+      "Launch year: all Allingo features are free for registered accounts until the end date shown on the Pricing page. Allingo will announce paid plans and prices at least 30 days before they apply. During the launch year Allingo collects no payment details and makes no automatic charges; your learning data is kept when paid plans start."
     ],
     "privacyTitle": "Privacy Policy",
     "privacyBody": [
-      "We collect your email/phone, study progress, answers and recordings (when you consent to voice processing) to provide the service.",
+      "We collect your email/phone, display name, study progress, answers, essays and recordings (when you consent to voice processing) to provide the service on the web and in the Allingo app (iOS, Android).",
+      "The mobile app keeps your sign-in token in the device’s secure storage (Keychain/Keystore). When you turn on notifications we store the device push token with its platform, app version and language to send study reminders and grading results; signing out or deleting your account removes it.",
+      "Recordings are sent to Microsoft Azure AI Speech for pronunciation scoring and transcription; essays, answers and transcripts are sent to AI model providers (Google, Anthropic, OpenAI) for grading and explanations. What we send never includes your name, email, phone number or user ID.",
       "Essays and recordings are stored in a private bucket, accessed only via short-lived signed URLs, and deleted after 90 days (Free) or 365 days (Pro).",
-      "Content sent to AI models never includes your name, email or phone number.",
-      "You can request account deletion in Settings; deletion completes within 72 hours, and billing records are retained in anonymized form as required by law.",
-      "We comply with Vietnam's Decree 13/2023/ND-CP on personal data protection."
+      "Usage analytics are recorded on our servers with a one-way hashed user ID, without your email or phone number; analytics cookies on the web are only enabled with your consent. The app uses no advertising ID and does not track you across other companies’ apps or websites.",
+      "You can request account deletion in Settings (web), Account (app) or by following the \"Delete your account and data\" page. You are signed out of every device immediately; deletion completes within 72 hours, and billing records are retained in anonymized form as required by law.",
+      "We comply with Vietnam’s Decree 13/2023/ND-CP on personal data protection."
     ],
     "draftPending": "Draft pending legal review",
     "draftPendingDesc": "This text is being reviewed by counsel and may change before Allingo's public launch.",
@@ -833,20 +905,23 @@
     "otherDocs": "Other documents",
     "refundTitle": "Refund Policy",
     "refundBody": [
+      "During the launch year Allingo sells no plans and processes no payments, so there is nothing to refund. The rules below apply once paid plans go on sale.",
       "Monthly/yearly Pro plans can be cancelled at any time in Account → Billing; you keep Pro until the end of the paid period.",
       "You may request a refund within 7 days of your first payment if you have used less than 20% of the period's AI quota – send the request from the Support page.",
-      "Used AI credits are not refundable; promotional/beta credits cannot be exchanged for money.",
+      "Used AI credits are not refundable; promotional and launch-year credits cannot be exchanged for money.",
       "When a refund is issued, the e-invoice is adjusted as required by law and Pro access ends immediately.",
       "If a system error costs you usage, support will grant compensation credits after verification."
     ],
     "voiceTitle": "Voice Data Processing Consent",
     "voiceBody": [
-      "Speaking practice, shadowing and pronunciation scoring (coming soon) need recordings of your voice.",
+      "Speaking practice, shadowing and pronunciation scoring need recordings of your voice.",
       "Recordings are stored in a private bucket, accessible only through time-limited signed links, and deleted automatically after 90 days (Free) or 365 days (Pro).",
       "Your voice is sent to our speech recognition/pronunciation provider only to produce your results; it is not used to train models.",
       "You can withdraw consent at any time in Settings; existing recordings are deleted within 72 hours.",
       "Processing follows Decree 13/2023/ND-CP on personal data protection (biometric data is sensitive data)."
-    ]
+    ],
+    "inEffect": "In effect",
+    "accountDeletionLink": "Delete your account and data"
   },
   "practice": {
     "title": "Practice by Part",
@@ -867,7 +942,25 @@
     "timedPerQuestionHint": "Each question has a time limit and moves on automatically; answers are shown after you submit. Listening plays once like the real test.",
     "perQuestionLabel": "Seconds per question",
     "perQuestionAuto": "Default for this Part ({seconds}s)",
-    "perQuestionSeconds": "{seconds} seconds"
+    "perQuestionSeconds": "{seconds} seconds",
+    "writingCard": {
+      "title": "AI-graded writing practice",
+      "desc": "IELTS Task 1/2 · TOEIC Writing – criterion bands, specific errors, rewrite practice"
+    },
+    "speakingCard": {
+      "title": "AI-graded speaking practice",
+      "desc": "Exam-style recording · word-level pronunciation · criterion bands",
+      "descPractice": "The JLPT has no speaking test – practice tasks: read aloud, self-introduction, situations, listen and retell · 0–5 scale",
+      "descHskk": "HSKK Beginner/Intermediate: listen and repeat, listen and answer, answer questions, describe a picture · tone scoring"
+    },
+    "shadowingCard": {
+      "title": "Shadowing – speak along",
+      "desc": "Listen → repeat → pronunciation by word and sound"
+    },
+    "dictationCard": {
+      "title": "Dictation",
+      "desc": "Listen to Listening sentences and type them, checked word by word"
+    }
   },
   "quota": {
     "feature": {
@@ -975,12 +1068,15 @@
       "dictionary_ai": "AI dictionary & sentence translation",
       "srs_new_cards": "New SRS vocabulary cards",
       "grade_writing": "AI Writing grading",
+      "phrasing_fix": "Writing phrasing upgrades",
       "grade_speaking": "AI Speaking grading",
       "shadowing": "Shadowing & pronunciation scoring",
+      "video_translate": "YouTube subtitle translation",
       "study_plan": "Study plan to your exam date",
       "plan_adjust": "Adjust plan with natural language",
       "streak_freeze": "Streak freeze",
-      "notes": "Notes"
+      "notes": "Notes",
+      "voice_realtime": "Voice conversations with AI (minutes/month)"
     }
   },
   "examLock": {
@@ -1135,7 +1231,8 @@
     "later": "Later",
     "iosTitle": "Add Allingo to your Home Screen",
     "iosDesc": "In Safari: tap the Share button, then choose “Add to Home Screen”.",
-    "dismiss": "Dismiss"
+    "dismiss": "Dismiss",
+    "moreOptions": "Other ways to install"
   },
   "push": {
     "study_reminder": {
@@ -1270,6 +1367,10 @@
         "referral_rewarded": {
           "title": "Referral reward +{credits} credits",
           "body": "{referrer, select, yes {Your friend {stage, select, upgraded {upgraded to Pro} other {started learning}}.} other {Welcome gift from your referral.}}"
+        },
+        "calendar_disconnected": {
+          "title": "Google Calendar disconnected",
+          "body": "Reconnect in Settings → Integrations to keep your study schedule in sync."
         }
       },
       "learning": {
@@ -1316,6 +1417,24 @@
         "invite": {
           "title": "Closed beta invitation",
           "body": "Your Allingo invitation code is ready – redeem it for a Pro trial and AI credits."
+        }
+      },
+      "b2b": {
+        "org_invite": {
+          "title": "Invitation to {org}",
+          "body": "You're invited as {role, select, learner {a learner} teacher {a teacher} other {an admin}}{class, select, none {} other { in class {class}}}. Tap to review and accept."
+        },
+        "assignment_new": {
+          "title": "New assignment: {title}",
+          "body": "Class {class} assigned you new work."
+        },
+        "quote_sent": {
+          "title": "{renewal, select, yes {Seat renewal quote} other {New seat quote}} {number}",
+          "body": "Total {total} – open to review and accept."
+        },
+        "quote_paid": {
+          "title": "Payment received for {number}",
+          "body": "{seats} seats valid until {date}."
         }
       }
     },
@@ -1693,7 +1812,9 @@
       "dead-letters": "Dead letters",
       "reconciliations": "Reconciliation",
       "promotions": "Promotions",
-      "jobs": "Jobs"
+      "jobs": "Jobs",
+      "plans": "Plans & pricing",
+      "orgs": "Organizations"
     },
     "any": "Any",
     "apply": "Filter",
@@ -1879,7 +2000,54 @@
     "newUsersOnly": "New users only",
     "standalone": "Redeem directly (no purchase)",
     "save": "Save",
-    "promoCredits": "{count, plural, =1 {1 credit} other {# credits}}"
+    "promoCredits": "{count, plural, =1 {1 credit} other {# credits}}",
+    "plans": {
+      "plansTitle": "Plans & pricing",
+      "plansDesc": "Changing a price never edits the old one: the current price is closed and a new one is created (existing orders keep their price). Prices can be scheduled.",
+      "kind": {
+        "free": "Free",
+        "monthly": "Monthly",
+        "yearly": "Yearly",
+        "lifetime": "Lifetime",
+        "combo": "Combo",
+        "credit_pack": "Credit pack",
+        "b2b_seat": "B2B (seat)"
+      },
+      "price": "Current price",
+      "scheduled": "→ {amount} from",
+      "credits": "Included credits",
+      "editPlan": "Edit plan {code}",
+      "amount": "New price (VND)",
+      "compareAt": "Strike-through price (VND)",
+      "effectiveFrom": "Effective from (Vietnam time)",
+      "effectiveHint": "Leave empty to apply now. A new schedule replaces the previously scheduled price.",
+      "onSale": "On sale",
+      "features": "Plan entitlements",
+      "featuresHint": "Applies to the Free plan immediately and to new orders; current subscribers keep what they were granted until the period ends.",
+      "reason": "Reason for change (audit log)",
+      "reasonPlaceholder": "e.g. December exam-season promotion",
+      "save": "Save plan",
+      "saveChanges": "Save {count, plural, one {# change} other {# changes}}",
+      "saved": "Configuration saved – live on every server now.",
+      "saveFailed": "Could not save ({code}).",
+      "quotasTitle": "Usage limits by plan",
+      "quotasDesc": "Usage limits per plan kind and period (Vietnam time). Leave empty for unlimited (removes the limit).",
+      "feature": "Feature",
+      "period": "Period",
+      "periods": {
+        "day": "Day",
+        "month": "Month",
+        "lifetime": "Lifetime"
+      },
+      "limit": "Limit",
+      "limitFor": "Limit of {feature} for {kind} plans",
+      "addQuota": "Add limit",
+      "creditsTitle": "AI credits per task",
+      "creditsDesc": "Credits charged per task run (ai.model_routes) – applies from the next run.",
+      "task": "Task",
+      "creditCost": "Credits / run",
+      "creditCostFor": "Credits for task {task}"
+    }
   },
   "onboarding": {
     "title": "Build your study plan",
@@ -2369,10 +2537,34 @@
     "step": "Step {n}",
     "practiceStep": "Practice {count, plural, =1 {1 question} other {# questions}} (included in your plan's Part practice).",
     "tapToReveal": "Tap to see the meaning",
-    "markLessonDone": "I've finished this lesson",
     "markVocabDone": "I've reviewed these",
-    "completed": "Marked as done in your plan.",
-    "backToday": "Back to Today"
+    "backToday": "Back to Today",
+    "progressLabel": "{done}/{total} steps done",
+    "stepOf": "Step {n}/{total}",
+    "stepType": {
+      "teach": "Lesson",
+      "check": "Quick check",
+      "drill": "Drill",
+      "practice": "Practice",
+      "ai_grade": "AI-graded task"
+    },
+    "continue": "Continue",
+    "checkAnswer": "Check",
+    "correct": "Correct!",
+    "incorrect": "Not quite – see the answer and explanation",
+    "checkDone": "You have answered this question.",
+    "practiceDone": "Practice done",
+    "aiGradeStep": "Complete the writing/speaking task as instructed, then tap Done.",
+    "markStepDone": "Done",
+    "completedTitle": "Lesson complete!",
+    "completedDesc": "The lesson task in your study plan was marked done automatically.",
+    "scoreLabel": "Quick checks {score}% correct",
+    "xpEarned": "+{xp} XP",
+    "lockedTitle": "This lesson is for Pro",
+    "lockedDesc": "Upgrade to unlock every lesson with quick checks and practice.",
+    "upgrade": "Upgrade",
+    "stepFailed": "Could not save this step – please try again.",
+    "outOfOrder": "Please finish the earlier steps first."
   },
   "vocab": {
     "title": "Vocabulary",
@@ -2421,7 +2613,22 @@
       "mastered": "Mastered"
     },
     "speakWord": "Pronounce {word}",
-    "loadMore": "Load more"
+    "loadMore": "Load more",
+    "createList": "Create my word list",
+    "createTitle": "Create my word list",
+    "createDesc": "Name the list and paste your words – one word or phrase per line or comma. Duplicates are skipped.",
+    "listNameLabel": "List name",
+    "pasteLabel": "Paste your words",
+    "wordsPlaceholder": "invoice\ndeadline\nreimburse, quarterly report",
+    "wordsCount": "{count, plural, one {# word} other {# words}}",
+    "limitReached": "You have created the maximum of {limit} lists for your plan.",
+    "tooManyWords": "A list can have at most {limit} words – split it into several lists.",
+    "created": "List created ({count, plural, one {# word} other {# words}})",
+    "createFailed": "Could not create the list – please try again.",
+    "cancel": "Cancel",
+    "creating": "Creating…",
+    "create": "Create list",
+    "kindCustom": "Mine"
   },
   "flashcards": {
     "title": "Flashcard review",
@@ -2651,7 +2858,18 @@
       "mastered": "Mastered",
       "due_today": "Due today",
       "reviews_7d": "Reviews (7 days)"
-    }
+    },
+    "swTitle": "TOEIC Speaking & Writing",
+    "swSkill": {
+      "speaking": "Speaking",
+      "writing": "Writing"
+    },
+    "swMeta": "Level {level} · best {best} · {count, plural, one {# test} other {# tests}} · {date}",
+    "swNone": "No full test yet.",
+    "hskkTitle": "HSKK – HSK speaking test",
+    "hskkSkill": "Full HSKK tests (0–100, estimated)",
+    "hskkMeta": "Best {best} · {count, plural, one {# test} other {# tests}} · {date}",
+    "swRecent": "Recent: {list}"
   },
   "forecast": {
     "label": {
@@ -2692,7 +2910,8 @@
       "privacy": "Privacy",
       "refund": "Refunds",
       "voice": "Voice consent",
-      "beta": "Closed beta"
+      "accountDeletion": "Delete account",
+      "download": "Get the app"
     },
     "etsTitle": "No affiliation",
     "etsBody": "TOEIC® is a registered trademark of ETS (Educational Testing Service). Allingo is an independent product and is not affiliated with, sponsored or endorsed by ETS. All practice items are written by Allingo in the publicly known test format; scores shown are estimates, not official scores.",
@@ -2726,6 +2945,77 @@
       "items": "Items",
       "itemsCount": "{count, plural, other {# items}}",
       "note": "200 items · about 120 minutes. Allingo follows this structure with self-written items."
+    },
+    "ieltsFormat": {
+      "title": "IELTS Academic format (computer-delivered)",
+      "skill": "Skill",
+      "structure": "Structure",
+      "time": "Time",
+      "skills": {
+        "listening": "Listening",
+        "reading": "Reading",
+        "writing": "Writing",
+        "speaking": "Speaking"
+      },
+      "parts": {
+        "listening": "{count, plural, other {# parts}}",
+        "reading": "{count, plural, other {# passages}}",
+        "writing": "{count, plural, other {# tasks}}",
+        "speaking": "{count, plural, other {# parts}}"
+      },
+      "questions": "{count, plural, other {# questions}}",
+      "minutes": "{count, plural, other {# min}}",
+      "minutesApprox": "{count, plural, other {about # min}}",
+      "minutesRange": "{min}–{max} min",
+      "note": "Band {min}–{max} in steps of {step, number}. Allingo follows this structure with self-written content; bands are estimates, not official results."
+    },
+    "jlptFormat": {
+      "title": "JLPT N5–N1 structure",
+      "level": "Level",
+      "pass": "Pass mark",
+      "passOf": "Pass {pass}/{total}",
+      "sections": {
+        "language_knowledge": "Language knowledge",
+        "language_reading": "Language knowledge + Reading",
+        "reading": "Reading",
+        "listening": "Listening"
+      },
+      "available": "Available on Allingo",
+      "note": "Each section has a minimum of {min}/{max} (combined section at N4–N5: {minCombined}/{maxCombined}). Full tests on Allingo today: {levels}; other levels are being added. Scores on Allingo are estimates, not official results."
+    },
+    "hskFormat": {
+      "title": "HSK and HSKK levels",
+      "hskTitle": "HSK – written test",
+      "hskkTitle": "HSKK – speaking test",
+      "level": "Level",
+      "pass": "Pass mark",
+      "levelName": "HSK {level}",
+      "passOf": "Pass {pass}/{total}",
+      "sections": {
+        "listening": "Listening",
+        "reading": "Reading",
+        "writing": "Writing"
+      },
+      "unscored": "Not converted",
+      "unscoredDesc": "HSK 3.0 standard – not on Allingo yet",
+      "hskkLevels": {
+        "hskk_beginner": "HSKK Beginner",
+        "hskk_intermediate": "HSKK Intermediate"
+      },
+      "hskkSections": {
+        "hskk_repeat": "Listen and repeat",
+        "hskk_listen_answer": "Listen and answer",
+        "hskk_describe_picture": "Describe a picture",
+        "hskk_answer_question": "Answer questions"
+      },
+      "available": "Available on Allingo",
+      "note": "HSK 1–6 follow the 2.0 standard, with no per-section minimum. Full tests on Allingo today: HSK {levels}, {hskk}; other levels are being added. Scores on Allingo are estimates, not official results."
+    },
+    "programDisclaimer": {
+      "title": "No affiliation",
+      "ielts": "IELTS is a trademark of the British Council, IDP and Cambridge University Press & Assessment. Allingo is an independent product and is not affiliated with, sponsored or endorsed by these organisations. All practice content is written by Allingo in the publicly known test format; bands shown are estimates, not official results.",
+      "jlpt": "The JLPT (Japanese-Language Proficiency Test) is administered by the Japan Foundation and Japan Educational Exchanges and Services (JEES). Allingo is an independent product and is not affiliated with, sponsored or endorsed by these organisations. All practice questions are written by Allingo in the publicly known test format; scores shown are estimates, not official results.",
+      "hsk": "HSK and HSKK are tests of the Center for Language Education and Cooperation (CLEC), administered by Chinese Testing International (CTI). Allingo is an independent product and is not affiliated with, sponsored or endorsed by these organisations. All practice questions are written by Allingo in the publicly known test format; scores shown are estimates, not official results."
     },
     "fallback": {
       "home": {
@@ -2830,6 +3120,227 @@
         "ctaButton": "Start free",
         "seoTitle": "Online TOEIC prep with AI | Allingo",
         "seoDescription": "TOEIC practice in the real 7-part format, exam mode, bilingual AI explanations, an error log and a target-based plan."
+      },
+      "ielts": {
+        "title": "IELTS Academic prep",
+        "eyebrow": "IELTS Academic",
+        "heading": "Practise all four IELTS skills, with AI band scoring for Writing and Speaking",
+        "subheading": "Listening and Reading in the computer-delivered format, Writing Tasks 1–2 and Speaking Parts 1–3 scored by AI against the band criteria, plus bilingual explanations for every question.",
+        "primaryCta": "Sign up free",
+        "secondaryCta": "See what's included",
+        "tryCta": "Try IELTS free",
+        "featuresHeading": "What you can practise",
+        "features": [
+          {
+            "icon": "headphones",
+            "title": "Computer-delivered Listening & Reading",
+            "body": "4 listening parts and 3 reading passages, 40 questions per skill, with every question type: True/False/Not Given, Matching Headings, completion, diagram and map labelling…"
+          },
+          {
+            "icon": "pencil-line",
+            "title": "Writing Task 1 and Task 2",
+            "body": "Write within 60 minutes as in the exam, with a word count; each task is scored separately by AI."
+          },
+          {
+            "icon": "mic",
+            "title": "Speaking Parts 1–3",
+            "body": "Record each part, with 1 minute to prepare for Part 2; AI listens and gives feedback."
+          },
+          {
+            "icon": "file-check",
+            "title": "Full four-skill test",
+            "body": "Listening → Reading → Writing → Speaking in exam mode, with a band for each skill and an overall band."
+          }
+        ],
+        "aiHeading": "How AI feedback works",
+        "ai": [
+          {
+            "icon": "sparkles",
+            "title": "Every question explained",
+            "body": "After you submit, AI explains in Vietnamese and English why the answer is right and the other options are wrong."
+          },
+          {
+            "icon": "chart-line",
+            "title": "Scored against band criteria",
+            "body": "Writing and Speaking are scored on the four public band criteria, with specific mistakes and suggestions for stronger answers."
+          },
+          {
+            "icon": "route",
+            "title": "Know what to practise next",
+            "body": "Mistakes go to your error log and new words to FSRS review cards; your plan follows your target band and exam date."
+          }
+        ],
+        "pricingHeading": "IELTS plans",
+        "pricingNote": "Free has daily allowances; Pro adds more tests, AI scoring and the AI tutor.",
+        "faqHeading": "IELTS FAQ",
+        "faq": [
+          {
+            "q": "Are these real IELTS tests?",
+            "a": "No. Passages, recordings and questions are written by Allingo in the publicly known IELTS Academic format; no real test material is copied."
+          },
+          {
+            "q": "Is the AI band as accurate as an examiner?",
+            "a": "AI scores against the public band criteria and explains each mistake, but bands on Allingo are practice estimates – not official results."
+          },
+          {
+            "q": "Can I take a full four-skill test?",
+            "a": "Yes. The full test runs Listening, Reading, Writing and Speaking in exam mode; the overall band is only given when you complete all four skills."
+          }
+        ],
+        "ctaHeading": "Start practising IELTS today",
+        "ctaBody": "Create a free account to keep your answers, estimated bands and study plan.",
+        "ctaButton": "Sign up free",
+        "seoTitle": "Online IELTS prep with AI Writing & Speaking scoring | Allingo",
+        "seoDescription": "Practise IELTS Academic across all four skills: computer-format Listening and Reading, AI band scoring for Writing and Speaking, bilingual explanations and full tests with an overall band."
+      },
+      "jlpt": {
+        "title": "JLPT prep",
+        "eyebrow": "JLPT · Japanese-Language Proficiency Test",
+        "heading": "Practise the JLPT in the real format, with explanations in Vietnamese",
+        "subheading": "A full JLPT N3 test covering vocabulary, grammar, reading and listening; switchable furigana, dictation and Japanese speaking practice with AI.",
+        "primaryCta": "Sign up free",
+        "secondaryCta": "See what's included",
+        "tryCta": "Try JLPT free",
+        "featuresHeading": "What you can practise",
+        "features": [
+          {
+            "icon": "book-open",
+            "title": "Full N3 test and mini tests",
+            "body": "Vocabulary, grammar, reading and listening in the exam's order and timing; mini tests for quick practice."
+          },
+          {
+            "icon": "languages",
+            "title": "Furigana when you need it",
+            "body": "Show furigana over kanji while learning, hide it to test your reading."
+          },
+          {
+            "icon": "headphones",
+            "title": "Dictation",
+            "body": "Listen to a Japanese sentence and type it in kana or kanji; it is compared with the original and mistakes are highlighted."
+          },
+          {
+            "icon": "mic",
+            "title": "Speaking and shadowing",
+            "body": "Read aloud, introduce yourself, handle situations and shadow with pronunciation scoring – extra practice, not part of the JLPT."
+          }
+        ],
+        "aiHeading": "How AI feedback works",
+        "ai": [
+          {
+            "icon": "sparkles",
+            "title": "Explained in Vietnamese",
+            "body": "AI explains every question; examples with kanji come with furigana so you can read them right away."
+          },
+          {
+            "icon": "chart-line",
+            "title": "Estimated score by level",
+            "body": "Converted to the 0–180 scale per section, with pass/fail and section minimums as the JLPT calculates them."
+          },
+          {
+            "icon": "mic",
+            "title": "Speaking feedback",
+            "body": "AI listens, scores on Allingo's 0–5 scale and suggests more natural phrasing at the right level of politeness."
+          }
+        ],
+        "pricingHeading": "JLPT plans",
+        "pricingNote": "Free has daily allowances; Pro adds more tests, AI scoring and the AI tutor.",
+        "faqHeading": "JLPT FAQ",
+        "faq": [
+          {
+            "q": "Which JLPT levels does Allingo have?",
+            "a": "A full test and a mini test for JLPT N3 today. Tests and lessons for other levels are being added – which is why the programme is labelled \"Content in progress\"."
+          },
+          {
+            "q": "Can I practise speaking Japanese?",
+            "a": "Yes, as extra practice scored by AI on Allingo's 0–5 scale. The real JLPT has no speaking section, so it does not count towards your estimated JLPT score."
+          },
+          {
+            "q": "Are these real JLPT tests?",
+            "a": "No. Questions are written by Allingo in the publicly known format; scores and pass/fail results are estimates based on correct answers."
+          }
+        ],
+        "ctaHeading": "Start practising JLPT today",
+        "ctaBody": "Create a free account to keep your answers, estimated scores and vocabulary cards.",
+        "ctaButton": "Sign up free",
+        "seoTitle": "Online JLPT N3 prep with AI | Allingo",
+        "seoDescription": "Self-written JLPT N3 tests in the real format: vocabulary, grammar, reading and listening; furigana, dictation, Japanese speaking practice and AI explanations in Vietnamese."
+      },
+      "hsk": {
+        "title": "HSK and HSKK prep",
+        "eyebrow": "HSK · HSKK",
+        "heading": "Practise HSK and HSKK with AI, with pinyin for every sentence",
+        "subheading": "A full HSK 3 test for listening, reading and writing, HSKK Beginner and Intermediate speaking tests scored by AI item by item, and shadowing with pinyin and tones.",
+        "primaryCta": "Sign up free",
+        "secondaryCta": "See what's included",
+        "tryCta": "Try HSK free",
+        "featuresHeading": "What you can practise",
+        "features": [
+          {
+            "icon": "book-open",
+            "title": "Full HSK 3 test and mini tests",
+            "body": "Listening, reading and writing in the exam's format and timing; mini tests for quick practice."
+          },
+          {
+            "icon": "pencil-line",
+            "title": "Writing Chinese characters",
+            "body": "Type characters with a pinyin keyboard; sentence-building and short-paragraph tasks are scored by AI, with wrong characters pointed out."
+          },
+          {
+            "icon": "mic",
+            "title": "HSKK Beginner and Intermediate",
+            "body": "Take the speaking test step by step as in the exam: listen, prepare, speak – each item has its own timer."
+          },
+          {
+            "icon": "headphones",
+            "title": "Shadowing with pinyin",
+            "body": "Listen to a model sentence, repeat it and see pinyin and tones; pronunciation is scored syllable by syllable."
+          }
+        ],
+        "aiHeading": "How AI feedback works",
+        "ai": [
+          {
+            "icon": "sparkles",
+            "title": "Explained in Vietnamese",
+            "body": "AI explains every question; Chinese examples come with pinyin and tone marks."
+          },
+          {
+            "icon": "chart-line",
+            "title": "Estimated score by level",
+            "body": "HSK is converted to each level's scale; HSKK to a 0–100 scale with 60 to pass."
+          },
+          {
+            "icon": "route",
+            "title": "Review your weak spots",
+            "body": "Mistakes go to your error log and new words to FSRS review cards so they stick."
+          }
+        ],
+        "pricingHeading": "HSK plans",
+        "pricingNote": "Free has daily allowances; Pro adds more tests, AI scoring and the AI tutor.",
+        "faqHeading": "HSK FAQ",
+        "faq": [
+          {
+            "q": "Which HSK levels does Allingo have?",
+            "a": "A full test and a mini test for HSK 3, plus HSKK Beginner and Intermediate tests today. Tests and lessons for other levels are being added – which is why the programme is labelled \"Content in progress\"."
+          },
+          {
+            "q": "How does HSKK practice work?",
+            "a": "Just like the exam: each item has its own listening, preparation and speaking time, and you can only move forward. AI scores each item and converts the result to a 0–100 scale – an estimate, not an official result."
+          },
+          {
+            "q": "Are these real HSK tests?",
+            "a": "No. Questions are written by Allingo in the publicly known format; scores shown are estimates based on correct answers."
+          }
+        ],
+        "ctaHeading": "Start practising HSK today",
+        "ctaBody": "Create a free account to keep your answers, estimated scores and vocabulary cards.",
+        "ctaButton": "Sign up free",
+        "seoTitle": "Online HSK 3 and HSKK prep with AI | Allingo",
+        "seoDescription": "Self-written HSK 3 tests for listening, reading and writing, AI-scored HSKK Beginner and Intermediate speaking tests, shadowing with pinyin and explanations in Vietnamese."
+      },
+      "launchFaq": {
+        "q": "How long is {program} on Allingo free?",
+        "a": "During the Allingo 1.0 launch year, every registered account can use all {program} features free of charge until the common end date published on the Pricing page. No card and no automatic charges; Allingo will give at least 30 days' notice before paid plans start, and your learning data is kept.",
+        "aDate": "During the Allingo 1.0 launch year, every registered account can use all {program} features free of charge until {date}. No card and no automatic charges; Allingo will give at least 30 days' notice before paid plans start, and your learning data is kept."
       }
     },
     "comingSoon": {
@@ -3229,8 +3740,8 @@
   "surveys": {
     "npsTitle": "How likely are you to recommend Allingo to a friend?",
     "npsQuestion": "Likelihood to recommend, from 0 (never) to 10 (definitely)",
-    "npsDescD7": "One week into the beta – tell us how it's going (under 30 seconds).",
-    "npsDescD14": "Two weeks into the beta – your answer helps decide what comes next.",
+    "npsDescD7": "One week with Allingo – tell us how it's going (under 30 seconds).",
+    "npsDescD14": "Two weeks with Allingo – your answer helps decide what comes next.",
     "scaleLow": "0 – Never",
     "scaleHigh": "10 – Definitely",
     "reasonPromoter": "What do you like most?",
@@ -4006,6 +4517,1406 @@
     "title": "{program} practice is coming soon",
     "desc": "Allingo is finishing tests, scoring and study plans for {program}. Join the waitlist to hear as soon as it opens – meanwhile keep practising the programs that are open.",
     "backTo": "Keep practising {program}",
-    "unknownTitle": "This program was not found"
+    "unknownTitle": "This program was not found",
+    "optionPreview": "{program} (content in progress)"
+  },
+  "writing": {
+    "title": "Writing practice – AI graded",
+    "subtitle": "Write in the real exam format; AI grades by the examiner criteria, points out specific errors and suggests rewrites. Scores are practice estimates.",
+    "disabled": "Writing grading is under maintenance – you can still view graded work.",
+    "loading": "Loading…",
+    "backToList": "Writing tasks",
+    "empty": {
+      "title": "No writing tasks yet",
+      "desc": "Tasks for this programme are being prepared. Please check back later."
+    },
+    "history": {
+      "title": "Your submissions",
+      "empty": "You have not submitted any writing yet.",
+      "unknownTask": "Writing task",
+      "words": "{count, plural, one {# word} other {# words}}"
+    },
+    "task": {
+      "minWords": "At least {min} words",
+      "maxWords": "At most {max} words",
+      "minutes": "{minutes} min",
+      "hasImage": "Has image",
+      "lastScore": "Last: {score}",
+      "writeAgain": "Write again",
+      "write": "Write"
+    },
+    "status": {
+      "queued": "Waiting",
+      "processing": "Grading",
+      "graded": "Graded",
+      "failed": "Failed",
+      "cancelled": "Cancelled"
+    },
+    "taskTypes": {
+      "ielts_task1_academic": "IELTS Task 1 – Academic (chart/diagram)",
+      "ielts_task1_general": "IELTS Task 1 – General Training (letter)",
+      "ielts_task2": "IELTS Task 2 – Essay",
+      "toeic_w_q1_5": "TOEIC Writing Q1–5 – Sentence based on a picture",
+      "toeic_w_q6_7": "TOEIC Writing Q6–7 – Respond to an e-mail",
+      "toeic_w_q8": "TOEIC Writing Q8 – Opinion essay",
+      "hsk_w_sentence": "HSK 4 Writing – Make a sentence with the given word",
+      "hsk_w_essay": "HSK 5 Writing – Short passage (~80 characters)"
+    },
+    "upgrade": {
+      "title": "AI writing grading is a Pro feature",
+      "desc": "Upgrade to get criterion-based grading, specific error feedback and rewrite practice.",
+      "cta": "See Pro plans"
+    },
+    "examLocked": "You have a test in Exam mode – writing grading and AI help are locked until you submit it.",
+    "errors": {
+      "tooShort": "Write at least {min} words to get AI grading.",
+      "tooLong": "Your answer is longer than {max} words for this task.",
+      "staleVersion": "This task was just updated – reload the page and submit again.",
+      "recording_too_short": "The recording is too short to grade.",
+      "recording_not_uploaded": "The recording has not finished uploading – please try again.",
+      "recording_in_use": "This recording was already submitted. Please record a new one.",
+      "no_speech": "No speech recognised – record again closer to the microphone."
+    },
+    "editor": {
+      "title": "Write",
+      "redoBadge": "Redo",
+      "startTimer": "Start timer ({minutes} min)",
+      "timeUp": "Time is up – you can still submit",
+      "imageAlt": "Task image",
+      "keywords": "Required words:",
+      "bullets": "Your answer should:",
+      "scaleBand": "Graded on the four IELTS criteria, band 0–9 (estimate).",
+      "scalePoints": "Graded with the TOEIC scoring guide, 0–{max} for this question (estimate).",
+      "yourAnswer": "Your answer",
+      "wordsOfMin": "{count} / at least {min} words",
+      "wordsOfMax": "{count} / at most {max} words",
+      "words": "{count, plural, one {# word} other {# words}}",
+      "placeholder": "Write your answer in English here…",
+      "draftSaved": "Your draft is saved automatically on this device.",
+      "estimateNote": "Results are practice estimates, not official scores.",
+      "submit": "Submit for AI grading",
+      "outline": {
+        "title": "My outline (optional)",
+        "hint": "Jot down your plan before writing – the AI will comment on whether your essay follows it (the outline itself is not scored).",
+        "thesis": "Thesis / main answer",
+        "point": "Main point {n}",
+        "addPoint": "+ Add a point",
+        "conclusion": "Conclusion"
+      },
+      "chars": "{count, plural, one {# character} other {# characters}}",
+      "charsOfMin": "{count} / at least {min} characters",
+      "charsOfMax": "{count} / at most {max} characters"
+    },
+    "result": {
+      "title": "Writing result",
+      "pendingTitle": "AI is grading your writing…",
+      "pendingDesc": "This usually takes 20–40 seconds. You can leave this page – the result is saved under Your submissions.",
+      "failedTitle": "We could not grade this answer",
+      "failed": {
+        "ai_failed": "The AI service had a problem. No credits were charged – please try again.",
+        "ai_timeout": "The AI took too long. No credits were charged – please try again.",
+        "insufficient_credits": "Not enough credits to grade this answer. No credits were charged.",
+        "no_speech": "No speech was recognised in the recording. No credits were charged – record again closer to the microphone.",
+        "unsupported_audio": "The recording file is not valid. No credits were charged – please record again.",
+        "speech_failed": "The speech service had a problem. No credits were charged – please try again."
+      },
+      "retry": "Try again",
+      "bandTitle": "Estimated band",
+      "pointsTitle": "Estimated score",
+      "estimateNote": "A practice estimate by AI using public criteria – not an official result.",
+      "delta": "{delta} vs last time ({previous})",
+      "meta": "{words} words · {credits} credits",
+      "warningsTitle": "Notes about your answer",
+      "fixFirst": "Fix first:",
+      "yourEssay": "Your answer",
+      "errorsHint": "{count, plural, one {# marked error – click it to fix it yourself} other {# marked errors – click one to fix it yourself}}",
+      "noErrors": "No errors were marked.",
+      "redo": "Redo this task",
+      "weakest": "Weakest criterion",
+      "requirements": "Task requirements",
+      "met": "Met",
+      "notMet": "Not met",
+      "errorAria": "{type} error: {text}",
+      "errorsTitle": "Errors in your answer",
+      "modelAnswer": "Model answer from your ideas",
+      "modelAnswerBand": "Model answer from your ideas (band {band})",
+      "modelAnswerHint": "Rewritten from your own ideas and position; highlighted phrases are worth learning.",
+      "outlineTitle": "My outline",
+      "authorGuideTitle": "Author’s guidance for this task",
+      "authorModelAnswer": "Author’s model answer"
+    },
+    "warnings": {
+      "too_short": "Below the minimum word count – the Task Response/Achievement band is capped.",
+      "off_topic": "The answer seems to be off topic.",
+      "language_mismatch": "The answer is not written in English.",
+      "memorized_template": "Memorised template text unrelated to the task – only your own sentences count.",
+      "plagiarism_suspected": "The answer is very similar to a well-known model essay.",
+      "low_confidence": "Low confidence result – treat it as a rough guide.",
+      "memorized_script": "The answer sounds memorised and unrelated to the question.",
+      "no_speech": "No speech was recognised.",
+      "repeat_incomplete": "Less than half of the sentence was repeated – this item is capped at 2/4."
+    },
+    "criteria": {
+      "task": {
+        "name": "Task Response / Task Achievement",
+        "gloss": "Answering the task"
+      },
+      "coherence_cohesion": {
+        "name": "Coherence and Cohesion",
+        "gloss": "Organisation and linking"
+      },
+      "lexical_resource": {
+        "name": "Lexical Resource",
+        "gloss": "Vocabulary"
+      },
+      "grammatical_range_accuracy": {
+        "name": "Grammatical Range and Accuracy",
+        "gloss": "Grammar range and accuracy"
+      },
+      "fluency_coherence": {
+        "name": "Fluency and Coherence",
+        "gloss": "Fluency and coherence"
+      },
+      "pronunciation": {
+        "name": "Pronunciation",
+        "gloss": "Pronunciation"
+      }
+    },
+    "errorTypes": {
+      "subject_verb_agreement": "Subject–verb agreement",
+      "tense": "Verb tense",
+      "article": "Article",
+      "preposition": "Preposition",
+      "word_form": "Word form",
+      "word_choice": "Word choice",
+      "collocation": "Collocation",
+      "spelling": "Spelling",
+      "punctuation": "Punctuation",
+      "run_on": "Run-on sentence",
+      "fragment": "Sentence fragment",
+      "sentence_structure": "Sentence structure",
+      "cohesion": "Cohesion",
+      "register": "Register",
+      "task_response": "Task response",
+      "pronoun_reference": "Pronoun reference",
+      "countability": "Countability",
+      "comparison": "Comparison",
+      "conditional": "Conditional",
+      "passive": "Passive voice",
+      "relative_clause": "Relative clause",
+      "other": "Other"
+    },
+    "severity": {
+      "minor": "Minor",
+      "moderate": "Moderate",
+      "major": "Major"
+    },
+    "phrasing": {
+      "title": "Upgrade your phrasing – fix it yourself",
+      "label": "Rewrite the sentence with the error",
+      "verdict": {
+        "fixed": "Fixed",
+        "partly": "Partly fixed",
+        "not_yet": "Not fixed yet"
+      },
+      "suggestion": "Suggested fix:",
+      "hiddenHint": "The suggested fix unlocks when you fix it or after 3 attempts.",
+      "remaining": "{count, plural, one {# try left today} other {# tries left today}}",
+      "check": "Check"
+    }
+  },
+  "speaking": {
+    "title": "Speaking practice – AI graded",
+    "subtitle": "Record answers in the real exam format; speech recognition scores your pronunciation word by word and AI grades by the examiner criteria. Scores are practice estimates.",
+    "disabled": "Speaking grading is under maintenance – you can still view graded work.",
+    "loading": "Loading…",
+    "backToList": "Speaking tasks",
+    "taskTitle": "Speaking task",
+    "empty": {
+      "title": "No speaking tasks yet",
+      "desc": "Tasks for this programme are being prepared."
+    },
+    "taskTypes": {
+      "ielts_part1": "IELTS Speaking Part 1 – Introduction & interview",
+      "ielts_part2": "IELTS Speaking Part 2 – Cue card (long turn)",
+      "ielts_part3": "IELTS Speaking Part 3 – Discussion",
+      "toeic_s_q1_2": "TOEIC Speaking Q1–2 – Read a text aloud",
+      "toeic_s_q3_4": "TOEIC Speaking Q3–4 – Describe a picture",
+      "toeic_s_q5_7": "TOEIC Speaking Q5–7 – Respond to questions",
+      "toeic_s_q8_10": "TOEIC Speaking Q8–10 – Respond using information",
+      "toeic_s_q11": "TOEIC Speaking Q11 – Express an opinion",
+      "jlpt_read_aloud": "JLPT speaking practice – Read aloud (音読)",
+      "jlpt_self_intro": "JLPT speaking practice – Self-introduction (自己紹介)",
+      "jlpt_situational": "JLPT speaking practice – Situational response (場面会話)",
+      "jlpt_retell": "JLPT speaking practice – Listen and retell (聞いて話す)",
+      "hskk_b_repeat": "HSKK Beginner – Listen and repeat (听后重复)",
+      "hskk_b_listen_answer": "HSKK Beginner – Listen and answer (听后回答)",
+      "hskk_b_answer": "HSKK Beginner – Answer the questions (回答问题)",
+      "hskk_i_repeat": "HSKK Intermediate – Listen and repeat (听后重复)",
+      "hskk_i_picture": "HSKK Intermediate – Describe the picture (看图说话)",
+      "hskk_i_answer": "HSKK Intermediate – Answer the questions (回答问题)"
+    },
+    "task": {
+      "prepAndSpeak": "Prepare {prep}s · speak {speak}s",
+      "speak": "Speak up to {speak}s",
+      "start": "Practise"
+    },
+    "historyEmpty": "You have not submitted any speaking yet.",
+    "youShouldSay": "You should say:",
+    "imageAlt": "Task image",
+    "scaleBand": "Graded on the four IELTS Speaking criteria, band 0–9 (estimate); pronunciation is scored by speech recognition.",
+    "scalePoints": "Graded with the TOEIC Speaking scoring guide, 0–{max} for this question (estimate).",
+    "submit": "Submit for grading",
+    "estimateNote": "Results are practice estimates, not official scores. Recordings are stored privately and deleted after the retention period.",
+    "result": {
+      "pronunciation": "Pronunciation & recording",
+      "transcript": "What you said (automatic transcript)",
+      "connectors": "Linking words you used: {list}",
+      "backToErrors": "See other errors",
+      "dimensions": "Feedback by aspect",
+      "heardTitle": "What you heard"
+    },
+    "impromptu": {
+      "title": "Impromptu speaking",
+      "subtitle": "Draw a surprise question by part and topic, read the answer framework while you prepare, then speak as in the exam. AI grades it like a regular Speaking task.",
+      "entry": "Impromptu speaking",
+      "entryDesc": "Draw a surprise question – Part 1/3 one question at a time, Part 2 cue cards – with an answer framework, phrases and connectors.",
+      "unsupported": "Impromptu speaking is not available for this program yet.",
+      "part": "Part",
+      "parts": {
+        "part1": "Part 1 – single question",
+        "part2": "Part 2 – Cue card",
+        "part3": "Part 3 – Discussion",
+        "toeic_q11": "TOEIC Q11 – Express an opinion"
+      },
+      "topic": "Topic group",
+      "anyTopic": "Any topic",
+      "topics": {
+        "people": "People",
+        "places": "Places",
+        "objects": "Objects",
+        "experiences": "Experiences",
+        "work_study": "Work & study",
+        "leisure": "Leisure",
+        "technology": "Technology",
+        "society": "Society"
+      },
+      "draw": "Draw a question",
+      "drawAgain": "Another question",
+      "none": "No question for this choice yet – try another topic group.",
+      "pickFirst": "Choose a part and topic, then draw a question.",
+      "hintsTitle": "Answer tips",
+      "framework": "{name} framework",
+      "phrases": "Useful phrases",
+      "connectors": "Connectors",
+      "history": "Your impromptu answers",
+      "historyEmpty": "You have not submitted any impromptu answers yet."
+    },
+    "live": {
+      "entry": "Talk with AI (real time)",
+      "entryDesc": "A live voice conversation: free talk, IELTS Part 1/2/3, TOEIC Q11 or a mock test.",
+      "start": "Start talking"
+    },
+    "practiceNote": "The real JLPT has no speaking section. These are practice tasks scored 0–5 on an Allingo scale, not converted to a JLPT score.",
+    "scalePractice": "Practice task, scored 0–{max} on the Allingo scale (not an exam score).",
+    "listenTitle": "Listen to the passage",
+    "listenHint": "You can replay it while preparing; the passage text is shown only after you submit.",
+    "situation": "Situation",
+    "listener": "Listener",
+    "pointsToCover": "Points to cover:",
+    "dimensions": {
+      "pronunciation": "Pronunciation",
+      "fluency": "Fluency",
+      "grammar": "Grammar",
+      "vocabulary": "Vocabulary",
+      "register": "Politeness & register",
+      "content": "Content",
+      "completeness": "Completeness",
+      "relevance": "Relevance",
+      "organisation": "Organisation",
+      "pronunciation_tones": "Pronunciation & tones"
+    },
+    "hskk": {
+      "note": "HSKK is the separate HSK speaking test (Beginner, Intermediate). This is an item-by-item practice bank – item scores are Allingo estimates; full tests are under Tests (exam mode only).",
+      "listenTitle": "Listen",
+      "listenHint": "Practice: you may replay as often as you like (in the exam it plays only once). The text and pinyin of the sentence appear after you submit.",
+      "play": "Play",
+      "replay": "Play again",
+      "playing": "Playing…",
+      "plays": "{count, plural, one {Played # time} other {Played # times}}",
+      "audioError": "The audio could not be played – try again.",
+      "scale": "Graded with HSKK criteria (Allingo estimate) on a 0–{max} scale for this item; tones are scored by speech recognition."
+    }
+  },
+  "shadowing": {
+    "title": "Shadowing – speak along",
+    "subtitle": "Listen to a model sentence, repeat it right away and see your pronunciation score word by word and sound by sound.",
+    "empty": {
+      "title": "No sentence sets yet",
+      "desc": "Sets for this programme are being prepared."
+    },
+    "sentences": "{count, plural, one {# sentence} other {# sentences}}",
+    "progress": "Progress",
+    "continue": "Continue",
+    "start": "Start",
+    "loading": "Loading…",
+    "backToList": "Sentence sets",
+    "setTitle": "Shadowing",
+    "sentenceList": "Sentences",
+    "listen": "Listen",
+    "listenSlow": "Listen slowly",
+    "score": "Score pronunciation",
+    "best": "Best score for this sentence: {best}",
+    "next": "Next sentence",
+    "done": "You have practised the whole set!",
+    "youtube": {
+      "add": "Add a YouTube video",
+      "title": "Practise with a YouTube video",
+      "desc": "Paste a video link (up to 10 minutes) and timed subtitles (WebVTT or SRT). The video only plays embedded from YouTube; the set is visible only to you until it is reviewed.",
+      "url": "YouTube link",
+      "videoTitle": "Set name (optional)",
+      "subtitles": "Timed subtitles",
+      "subtitlesHint": "One timestamp per line like 00:00:01.000 --> 00:00:03.500. Copy them from the video's captions or write your own.",
+      "create": "Create set",
+      "cancel": "Cancel",
+      "mine": "Mine",
+      "playerTitle": "YouTube player",
+      "playSegment": "Play original clip",
+      "translate": "Translate subtitles",
+      "translating": "Translating…",
+      "translateFailed": "Could not translate – please try again later.",
+      "errors": {
+        "invalid_youtube_url": "This is not a YouTube video link.",
+        "subtitles_invalid": "No timed lines found – paste WebVTT or SRT subtitles.",
+        "subtitles_out_of_range": "Subtitle timestamps go beyond the video length.",
+        "video_too_long": "The video is longer than 10 minutes.",
+        "video_not_found": "Video not found (it may be deleted or private).",
+        "not_embeddable": "This video does not allow embedding.",
+        "video_in_review": "This video is waiting for review from another learner.",
+        "video_limit": "You already have the maximum of 20 videos waiting for review.",
+        "generic": "Could not create the set – check the link and subtitles."
+      },
+      "urlPlaceholder": "https://www.youtube.com/watch?v=…",
+      "subtitlesPlaceholder": "WEBVTT\n\n00:00:01.000 --> 00:00:03.500\nGood morning, everyone."
+    }
+  },
+  "dictation": {
+    "title": "Dictation",
+    "subtitle": "Listen to each sentence from a Listening recording and type it exactly – checked word by word.",
+    "section": "Section",
+    "allSections": "All",
+    "newSet": "New set",
+    "loading": "Loading…",
+    "empty": {
+      "title": "No dictation sentences",
+      "desc": "This section needs Listening audio with timestamps."
+    },
+    "progress": "Sentence {current}/{total}",
+    "play": "Play",
+    "playSlow": "Play slowly",
+    "words": "{count, plural, one {# word} other {# words}}",
+    "chars": "{count, plural, one {# character} other {# characters}}",
+    "typeWhatYouHear": "Type what you hear",
+    "hintCjk": "Type with a Japanese/Chinese input method. Japanese: kanji or the kana reading both count; punctuation is not scored.",
+    "enterHint": "Enter to check · Shift+Enter for a new line",
+    "extraChars": "Extra characters: {chars}",
+    "check": "Check",
+    "resultCorrect": "Correct! {score}%",
+    "resultScore": "{score}% correct – see the coloured words",
+    "youTyped": "You typed: {typed}",
+    "extra": "Extra words: {words}",
+    "legend": "Green = correct · yellow = close · red struck = wrong · grey = missing",
+    "retry": "Try again",
+    "next": "Next"
+  },
+  "speechCommon": {
+    "prep": "Preparation time: {seconds}s",
+    "startNow": "Start speaking now",
+    "recording": "Recording – {left} left",
+    "stop": "Stop",
+    "duration": "Length {time}",
+    "again": "Record again",
+    "consentNote": "Recordings are used to score pronunciation and stored privately for a limited time.",
+    "consentLink": "Voice processing terms",
+    "startPrep": "Start ({seconds}s preparation)",
+    "start": "Start recording",
+    "errors": {
+      "denied": "Microphone access is blocked. Allow the microphone for this site and try again.",
+      "no_device": "No microphone was found.",
+      "unsupported": "This browser cannot record audio. Use a recent Chrome, Edge, Firefox or Safari.",
+      "failed": "Recording failed. Please try again."
+    },
+    "metrics": {
+      "overall": "Overall",
+      "accuracy": "Accuracy",
+      "fluency": "Fluency",
+      "prosody": "Prosody",
+      "completeness": "Completeness"
+    },
+    "bandHint": "Estimated IELTS pronunciation band: {band}",
+    "phonemes": "Sounds",
+    "weakPhonemes": "Sounds to practise",
+    "legend": "Green = good (≥ 80) · yellow = fair (60–79) · red = practise; hover a word to see each sound's score.",
+    "furigana": "Furigana",
+    "legendCjk": "Each character is coloured by score: green = good (≥ 80) · yellow = fair (60–79) · red = needs work; hover a character to see its score.",
+    "tones": {
+      "legend": "Pinyin and the expected tone are shown above each character; red-outlined cells are syllables with a possible tone error (syllable score below 75).",
+      "expected": "tone {tone}",
+      "suspect": "possible tone error",
+      "suspectCount": "{count, plural, one {# syllable with a possible tone error – replay the model and listen to the pitch} other {# syllables with a possible tone error – replay the model and listen to the pitch}}",
+      "noSuspect": "No syllables with a suspected tone error."
+    },
+    "pinyin": "Pinyin"
+  },
+  "toeicSw": {
+    "title": {
+      "speaking": "TOEIC Speaking – test",
+      "writing": "TOEIC Writing – test"
+    },
+    "progress": "Step {current}/{total}",
+    "question": "Question {n}",
+    "questionRange": "Questions {from}–{to}",
+    "noReturn": "You cannot go back",
+    "phase": {
+      "read": "Read the information",
+      "prep": "Prepare",
+      "record": "Recording – speak now",
+      "save": "Saving your recording…",
+      "listen": "Listen to the question"
+    },
+    "timeLeft": "Time left",
+    "imageAlt": "Picture for the question",
+    "keywords": "Required words:",
+    "answerLabel": "Answer to question {n}",
+    "words": "{count, plural, one {# word} other {# words}}",
+    "next": "Next part",
+    "submit": "Submit",
+    "confirmNextTitle": "Go to the next part?",
+    "confirmSubmitTitle": "Submit your writing?",
+    "confirmDesc": "Your answers are saved. After you move on you cannot come back to edit this part.",
+    "stay": "Stay",
+    "submitting": "Submitting – each question will now be graded…",
+    "submitFailed": "Could not submit. Check your connection and try again.",
+    "saveFailed": "Your answer could not be saved – check your connection.",
+    "resultTitle": {
+      "speaking": "TOEIC Speaking result",
+      "writing": "TOEIC Writing result"
+    },
+    "backToTests": "All tests",
+    "scaledTitle": "Scaled score (0–200)",
+    "estimated": "Estimate",
+    "level": "Proficiency level {level}/{max}",
+    "grading": "Grading {done}/{total} questions – this page updates automatically",
+    "rawTitle": "Raw score",
+    "rawHint": "Sum of the per-question scores",
+    "itemsTitle": "Score by question",
+    "status": {
+      "pending": "Grading",
+      "graded": "Graded",
+      "failed": "Not graded",
+      "unanswered": "No answer"
+    },
+    "errorCodes": {
+      "text_too_short": "The response is too short to grade",
+      "recording_not_uploaded": "The recording was not uploaded",
+      "recording_in_use": "The recording was used for another answer",
+      "no_speech": "No speech was recognised",
+      "unsupported_audio": "The recording file is not valid",
+      "speech_failed": "The speech service had a problem",
+      "task_not_found": "Question not found"
+    },
+    "detail": "See feedback",
+    "estimateNote": "The 0–200 score and proficiency level are Allingo ESTIMATES (linear conversion of the raw score), not official scores. Unanswered or ungraded questions score 0; credits are only charged for questions graded by AI.",
+    "regrade": {
+      "desc": "{count, plural, one {# question} other {# questions}} could not be graded because of a technical error (scored 0). Regrade – credits are only charged once grading succeeds.",
+      "button": "Regrade failed questions",
+      "queued": "Queued {count, plural, one {# question} other {# questions}} for regrading.",
+      "noCredits": "Not enough credits to regrade – top up and try again.",
+      "limit": "This test has been regraded the maximum of 3 times.",
+      "failed": "Could not regrade – please try again later."
+    },
+    "ielts": {
+      "title": {
+        "writing": "IELTS Writing – test",
+        "speaking": "IELTS Speaking – test"
+      },
+      "writingSteps": "Writing – Task 1 and Task 2",
+      "task": "Task {n}",
+      "part": "Speaking Part {n}",
+      "finish": {
+        "listening": "Finish Listening",
+        "reading": "Finish Reading"
+      },
+      "finishTitle": {
+        "listening": "Finish the Listening section?",
+        "reading": "Finish the Reading section?"
+      },
+      "finishDesc": {
+        "listening": "You will move on to Reading (60 minutes) and cannot return to Listening.",
+        "reading": "You will move on to Writing (60 minutes for Task 1 and Task 2) and cannot return to Reading."
+      },
+      "finishConfirm": {
+        "listening": "Go to Reading",
+        "reading": "Go to Writing"
+      },
+      "finishing": "Moving on…",
+      "timeUpDesc": {
+        "listening": "Listening time is up – moving on to Reading.",
+        "reading": "Reading time is up – moving on to Writing."
+      },
+      "writingHint": "One 60-minute step for both tasks – spend about 20 minutes on Task 1 and 40 minutes on Task 2 (Task 2 counts double).",
+      "minWords": "at least {min} words",
+      "cuePoints": "You should say:",
+      "stopEarly": "Done speaking – next part",
+      "resultTitle": "IELTS result – full 4-skill test",
+      "overall": "Overall band (estimated)",
+      "skill": {
+        "listening": "Listening",
+        "reading": "Reading",
+        "writing": "Writing",
+        "speaking": "Speaking"
+      },
+      "pendingBand": "Grading",
+      "grading": "Grading Writing/Speaking {done}/{total} – this page updates automatically",
+      "writingTasks": "Writing – band per task",
+      "speakingParts": "Speaking – band per part",
+      "criteria": {
+        "fluency_coherence": "Fluency & coherence",
+        "lexical_resource": "Lexical resource",
+        "grammatical_range_accuracy": "Grammar",
+        "pronunciation": "Pronunciation"
+      },
+      "review": "Review Listening & Reading",
+      "estimateNote": "Bands are Allingo ESTIMATES: Writing = (Task 1 + 2 × Task 2) / 3, Speaking = each criterion averaged across parts, overall = average of the four skills (.25/.75 rounding). Blank or ungradable tasks/parts count as 0; credits are only charged for AI-graded work."
+    },
+    "hskk": {
+      "name": "HSKK",
+      "title": "{level} – test",
+      "levels": {
+        "hskk_beginner": "HSKK Beginner",
+        "hskk_intermediate": "HSKK Intermediate"
+      },
+      "phaseListen": "Listen (played once)",
+      "play": "Play",
+      "audio": {
+        "loading": "Preparing the audio…",
+        "ready": "The audio plays once when the listening phase starts.",
+        "playing": "Playing – listen carefully (once only).",
+        "played": "Played – it cannot be replayed.",
+        "blocked": "Your browser blocked autoplay – press Play to listen (once only).",
+        "unavailable": "The audio for this item could not be loaded – answer with what you heard.",
+        "missed": "The listening phase of this item is over."
+      },
+      "hint": {
+        "hskk_repeat": "Listen to a sentence (played once), then repeat it word for word when recording starts.",
+        "hskk_listen_answer": "Listen to a question (played once), then answer it in one short, complete sentence.",
+        "hskk_answer_question": "Read the question, prepare within the time allowed, then answer when recording starts.",
+        "hskk_describe_picture": "Look at the picture, prepare, then talk about the people, the place and what is happening."
+      },
+      "resultTitle": "{level} result",
+      "scaledTitle": "Converted score (0–100)",
+      "passed": "Pass",
+      "notPassed": "Not passed yet",
+      "passMark": "Pass mark {mark}/{max}",
+      "partsTitle": "Score by part",
+      "cols": {
+        "part": "Part",
+        "items": "Items",
+        "raw": "Item points",
+        "points": "Part score"
+      },
+      "itemsGraded": "{graded}/{total} items graded",
+      "ungraded": "{count, plural, one {# item blank / not gradable (0 points)} other {# items blank / not gradable (0 points)}}",
+      "estimateNote": "The 0–{max} score and the pass/fail result (pass mark {mark}) are Allingo ESTIMATES: each part score = share of item points × the part weight – not the official HSKK scale. Blank or ungradable items score 0; credits are only charged for items graded by AI."
+    }
+  },
+  "voiceConsent": {
+    "title": "Consent to voice data processing",
+    "desc": "To grade your Speaking and pronunciation, Allingo needs to record your voice.",
+    "point1": "Recordings are transcribed and scored for pronunciation automatically (by a speech provider under a data processing agreement).",
+    "point2": "Recordings are private – only you can play them back – and are deleted after 90 days (Free) or 365 days (Pro).",
+    "point3": "You can withdraw consent or request deletion at any time in Settings.",
+    "readFull": "Read the full voice processing consent",
+    "accept": "Agree and record",
+    "decline": "Decline",
+    "failed": "Could not save your consent – please try again."
+  },
+  "b2b": {
+    "back": "Back",
+    "roles": {
+      "org_admin": "Organization admin",
+      "teacher": "Teacher",
+      "learner": "Learner",
+      "platform_admin": "Allingo admin"
+    },
+    "orgTypes": {
+      "school": "School",
+      "center": "Language center",
+      "company": "Company",
+      "other": "Other"
+    },
+    "taskTypes": {
+      "full_test": "Full test",
+      "part_drill": "Part drill",
+      "lesson": "Lesson",
+      "writing": "Writing task",
+      "speaking": "Speaking task"
+    },
+    "fields": {
+      "orgName": "Organization name",
+      "orgType": "Type",
+      "className": "Class name",
+      "program": "Program",
+      "teacher": "Teacher in charge",
+      "emails": "Emails (one per line or comma-separated)",
+      "emailsHint": "student1@school.edu, student2@school.edu",
+      "role": "Role"
+    },
+    "home": {
+      "title": "Schools & centers",
+      "desc": "Manage your organization's classes, teachers and learners.",
+      "create": "Create organization",
+      "createTitle": "New organization",
+      "createDesc": "You will be its admin. Contact Allingo to buy learner seats.",
+      "emptyTitle": "You're not in any organization yet",
+      "emptyDesc": "Create one for your school or center, or open the invitation link in your email to join.",
+      "manage": "Manage",
+      "myAssignments": "My assignments"
+    },
+    "tabs": {
+      "classes": "Classes",
+      "members": "Members",
+      "seats": "Seats & credits",
+      "billing": "Quotes & payment"
+    },
+    "classTabs": {
+      "learners": "Learners",
+      "assignments": "Assignments",
+      "report": "Report"
+    },
+    "seats": {
+      "title": "Learner seats",
+      "pending": "{count, plural, one {# pending invitation holds a seat} other {# pending invitations hold seats}}",
+      "validTo": "Valid until {date}",
+      "none": "No seats yet – contact Allingo to buy an organization plan.",
+      "hint": "Each learner in a class uses one seat and gets Pro access while the seats are valid."
+    },
+    "credits": {
+      "title": "Organization credits",
+      "allocateTitle": "Give credits to a member",
+      "member": "Member",
+      "pick": "Choose a member",
+      "amount": "Credits",
+      "allocate": "Give credits",
+      "allocated": "Credits given. Pool balance: {balance}."
+    },
+    "classes": {
+      "create": "Create class",
+      "createDesc": "A class groups learners for assignments and reports.",
+      "created": "Class created.",
+      "emptyTitle": "No classes yet",
+      "emptyDesc": "Create your first class, then invite learners by email.",
+      "emptyTeacher": "You haven't been assigned to a class yet.",
+      "anyProgram": "Any program",
+      "members": "{count, plural, one {# learner} other {# learners}}",
+      "pending": "{count, plural, one {# invitation} other {# invitations}}",
+      "teacher": "Teacher: {name}",
+      "noTeacher": "No teacher"
+    },
+    "members": {
+      "inviteTitle": "Invite teachers or admins",
+      "invite": "Send invitations",
+      "invited": "{count, plural, one {# invitation sent} other {# invitations sent}}{skipped, plural, =0 {} other {, # skipped}}.",
+      "name": "Name",
+      "class": "Class",
+      "remove": "Remove",
+      "removeOf": "Remove {name} from the organization",
+      "empty": "No members yet.",
+      "pendingTitle": "Pending invitations",
+      "revoke": "Revoke"
+    },
+    "learners": {
+      "inviteTitle": "Invite learners to this class",
+      "inviteHint": "Each invitation holds a seat for 14 days. Learners sign in with the invited email and accept."
+    },
+    "assignments": {
+      "createTitle": "New assignment",
+      "type": "Type",
+      "content": "Content",
+      "pick": "Choose content",
+      "titleLabel": "Title",
+      "titleHint": "Leave empty to use the content name",
+      "due": "Due date",
+      "create": "Assign",
+      "created": "Assigned to the whole class.",
+      "empty": "No assignments yet.",
+      "untitled": "Assignment",
+      "dueOn": "Due {date}",
+      "progress": "{done}/{total} done"
+    },
+    "report": {
+      "range": "From {from} to {to}",
+      "csv": "Download CSV",
+      "learners": "Learners",
+      "assignments": "Assignments",
+      "avgCompletion": "Avg. completion",
+      "avgScaled": "Avg. estimated score",
+      "done": "Done",
+      "scaled": "Latest score",
+      "attempts": "Attempts",
+      "minutes": "Study minutes",
+      "lastActive": "Last active",
+      "note": "Scores are estimates from Allingo practice tests, not official results."
+    },
+    "my": {
+      "title": "My assignments",
+      "desc": "Work your teachers assigned to your classes – completion is recorded automatically.",
+      "filters": {
+        "pending": "To do",
+        "done": "Done",
+        "all": "All"
+      },
+      "status": {
+        "pending": "To do",
+        "done": "Done",
+        "overdue": "Overdue"
+      },
+      "start": "Start",
+      "again": "Do again",
+      "doneOn": "Completed {date}",
+      "noDue": "No due date",
+      "emptyTitle": "Nothing here",
+      "emptyDesc": "Assignments from your teachers show up here and on the Today page.",
+      "todayTitle": "{count, plural, one {# assignment} other {# assignments}}",
+      "viewAll": "View all"
+    },
+    "invite": {
+      "title": "Organization invitation",
+      "as": "Role: {role}",
+      "asClass": "Role: {role} · Class {class}",
+      "emailHint": "Sent to {email}",
+      "accept": "Accept invitation",
+      "learnerNote": "You get Pro access while the organization's seats are valid. Teachers can see your progress and practice scores in the class.",
+      "mismatchTitle": "Wrong account",
+      "mismatchDesc": "This invitation is for {email}. Sign out, then sign in (or sign up) with that email.",
+      "closed": {
+        "accepted": "This invitation has already been used.",
+        "revoked": "This invitation was revoked.",
+        "expired": "This invitation has expired – ask for a new one."
+      },
+      "notFoundTitle": "Invitation not found",
+      "notFoundDesc": "The link is wrong or was removed."
+    },
+    "admin": {
+      "title": "B2B organizations",
+      "search": "Search by name",
+      "searchHint": "High school…",
+      "empty": "No organizations.",
+      "members": "Learners/members",
+      "validTo": "Valid until",
+      "actions": "Actions",
+      "grant": "Grant seats",
+      "grantTitle": "Grant seats to {name}",
+      "grantDesc": "Set the organization plan's seats and end date (overwrites on renewal). Credits, if any, go to the organization pool.",
+      "seats": "Seats",
+      "credits": "Credits added to the pool",
+      "note": "Note (required – contract number/reason)",
+      "noteHint": "CT-2026-015, 120 seats for 2026–2027",
+      "invalid": "Check the seats, end date and note (at least 3 characters).",
+      "granted": "{seats} seats granted to {name}."
+    },
+    "errors": {
+      "generic": "Couldn't complete that. Try again later.",
+      "seats_exhausted": "The organization has no seats left. Contact Allingo to buy more.",
+      "last_org_admin": "You can't remove the organization's last admin.",
+      "org_role_required": "You don't have permission for this in the organization.",
+      "not_class_teacher": "You don't teach this class.",
+      "teacher_not_member": "The teacher must be a member of the organization.",
+      "org_limit": "You've reached the maximum number of organizations.",
+      "guest_not_allowed": "Guest accounts can't use organizations – please sign up.",
+      "invite_email_mismatch": "This invitation is for a different email.",
+      "invite_expired": "This invitation has expired.",
+      "invite_used": "This invitation was already used or revoked.",
+      "invalid_ref": "This content doesn't fit the assignment type or the class program.",
+      "invalid_range": "Invalid date range.",
+      "insufficient_credits": "Not enough credits in the organization pool.",
+      "already_member": "Already a member.",
+      "already_invited": "Already invited.",
+      "not_found": "Not found.",
+      "forbidden": "You don't have permission.",
+      "terms_outdated": "The terms have been updated – reload the page and accept again.",
+      "quote_expired": "This quote has expired.",
+      "quote_not_open": "This quote is no longer open.",
+      "quote_not_draft": "Only draft quotes can be sent.",
+      "amount_mismatch": "The amount does not match the order total.",
+      "reference_used": "This transaction ID was used for another order.",
+      "already_paid": "The order is already paid.",
+      "not_b2b_order": "This is not a B2B seat order.",
+      "order_not_payable": "The order can no longer be paid."
+    },
+    "quotes": {
+      "title": "Seat quotes",
+      "empty": "No quotes yet.",
+      "emptyHint": "Contact Allingo to get a learner seat quote for your organisation.",
+      "renewal": "Renewal",
+      "summary": "{seats} seats × {months} months",
+      "detailTitle": "Quote {number}",
+      "pdf": "Download PDF",
+      "pdfFailed": "Could not download the PDF. Please try again.",
+      "seatsMonths": "Seats × term",
+      "unitPrice": "Unit price",
+      "perSeatMonth": "{price} / seat / month",
+      "subtotal": "Subtotal",
+      "discount": "Discount ({pct}%)",
+      "total": "Total",
+      "validUntil": "Valid until",
+      "status": {
+        "draft": "Draft",
+        "sent": "Awaiting acceptance",
+        "accepted": "Awaiting payment",
+        "paid": "Paid",
+        "expired": "Expired",
+        "cancelled": "Cancelled"
+      },
+      "acceptTitle": "Accept the quote",
+      "acceptDesc": "We use the details below to issue the e-invoice under your organisation's tax code after payment.",
+      "buyer": {
+        "company": "Organisation name",
+        "tax_code": "Tax code",
+        "address": "Invoice address",
+        "email": "Invoice email",
+        "name": "Contact person (optional)"
+      },
+      "buyerErrors": {
+        "company": "Enter the organisation name (at least 2 characters).",
+        "tax_code": "Tax code has 10 digits, or 10 digits plus \"-\" and 3 digits.",
+        "address": "Enter the full address.",
+        "email": "Invalid email.",
+        "name": "Up to 120 characters."
+      },
+      "terms": {
+        "seats": "Each learner in a class uses one seat and gets Pro access for the seat term.",
+        "data": "Your organisation's admins and teachers can see learners' progress, assigned work and estimated scores within the organisation.",
+        "invoice": "Seats become active once Allingo receives full payment; the e-invoice is issued under the tax code above.",
+        "refund": "Activated seats are not refunded for unused days unless both parties agree otherwise."
+      },
+      "agree": "On behalf of the organisation I accept Allingo's B2B learner seat terms (version {version}).",
+      "accept": "Accept and create the order",
+      "accepted": "Quote accepted. Please pay as instructed.",
+      "payTitle": "Pay by bank transfer",
+      "bank": "Bank",
+      "accountNo": "Account number",
+      "accountName": "Account holder",
+      "amount": "Amount",
+      "content": "Transfer reference",
+      "payHint": "Seats are activated once Allingo confirms receipt (usually within 1 business day). Use the exact transfer reference for fast reconciliation.",
+      "payOnline": "Or pay online (VNPay/MoMo/ZaloPay)",
+      "paidNote": "Payment received on {date}. Seats are active; the e-invoice is sent to your invoice email.",
+      "expiredNote": "This quote has expired. Contact Allingo for a new one."
+    },
+    "adminQuotes": {
+      "open": "Quotes",
+      "title": "Seat quotes – {name}",
+      "desc": "Empty unit price = seat plan list price; empty discount = tiers (≥ 50 seats 10%, ≥ 200 seats 15%, ≥ 12 months +5%).",
+      "fields": {
+        "seats": "Seats",
+        "months": "Months",
+        "valid_days": "Valid for (days)",
+        "unit_price": "Unit price (VND/seat/month)",
+        "discount_pct": "Discount (%)",
+        "notes": "Notes shown on the quote",
+        "send": "Send to the organisation admins now"
+      },
+      "preview": "Preview: {pct}% discount – total {total}",
+      "create": "Create quote",
+      "created": "Quote {number} created",
+      "listTitle": "Quotes",
+      "empty": "No quotes yet.",
+      "buyer": "Buyer: {company} – tax code {tax}",
+      "send": "Send",
+      "cancel": "Cancel quote",
+      "reference": "Bank transaction ID",
+      "confirm": "Confirm payment received",
+      "confirmed": "Payment confirmed – seats activated."
+    }
+  },
+  "integrations": {
+    "title": "Integrations",
+    "subtitle": "Connect Allingo with the services you use every day.",
+    "back": "Settings",
+    "calendar": {
+      "title": "Google Calendar",
+      "desc": "Put the next 3 weeks of your study plan into Google Calendar: one event per study day at your reminder time, updated automatically when the plan changes.",
+      "privacy": "Allingo creates a separate calendar called \"Allingo\" and only has access to that calendar – it never reads your other calendars. Disconnecting deletes this calendar.",
+      "freeNote": "Free accounts sync the current week; Pro syncs the full 21 days.",
+      "connected": "Connected",
+      "notConnected": "Not connected",
+      "statusError": "Sync error",
+      "statusRevoked": "Reconnect needed",
+      "connect": "Connect Google Calendar",
+      "reconnect": "Reconnect",
+      "syncNow": "Sync now",
+      "disconnect": "Disconnect",
+      "disconnectConfirmTitle": "Disconnect Google Calendar?",
+      "disconnectConfirmDesc": "The \"Allingo\" calendar and all study sessions in it will be deleted from Google Calendar. You can reconnect at any time.",
+      "cancel": "Cancel",
+      "calendarName": "Calendar",
+      "lastSynced": "Last synced",
+      "never": "Not synced yet",
+      "events": "Study days in calendar",
+      "eventsValue": "{count, plural, =0 {None yet} one {# day} other {# days}} (next {days} days)",
+      "connecting": "Connecting…",
+      "connectedToast": "Google Calendar connected – your study schedule is syncing.",
+      "syncedToast": "Study schedule synced.",
+      "syncQueued": "Sync scheduled – it will finish in a few minutes.",
+      "disconnectedToast": "Disconnected and the Allingo calendar was deleted.",
+      "unavailable": "Google Calendar integration is not enabled on the server.",
+      "mock": "Test mode: Google is not contacted.",
+      "revokedHint": "Access to Google Calendar was revoked or has expired. Reconnect to keep syncing.",
+      "errorHint": "The last sync did not finish because Google did not respond. Allingo will retry automatically.",
+      "guest": "Create an account to connect Google Calendar.",
+      "errors": {
+        "invalid_state": "The connection session expired or does not match the signed-in account. Please try again.",
+        "oauth_failed": "Google rejected the authorisation code. Please try again.",
+        "scope_missing": "You did not grant permission to manage the Allingo calendar. Reconnect and tick the calendar permission.",
+        "no_refresh_token": "Google did not grant long-term access. Remove Allingo from your Google account permissions, then reconnect.",
+        "redirect_uri_mismatch": "The connection is misconfigured. Please contact support.",
+        "google_unavailable": "Google Calendar is not responding right now. Please try again in a few minutes.",
+        "access_denied": "You cancelled the permission request on Google.",
+        "reconnect_required": "Please reconnect Google Calendar.",
+        "feature_disabled": "Google Calendar integration is not enabled on the server.",
+        "generic": "Could not connect Google Calendar. Please try again later."
+      }
+    }
+  },
+  "voiceLive": {
+    "back": "Speaking",
+    "title": "Talk with AI",
+    "subtitle": "Real-time speaking practice: the AI listens, answers out loud and corrects you during the conversation.",
+    "disabled": "Talking with AI is temporarily unavailable. Please come back later.",
+    "guest": "Create an account to practise conversations with AI.",
+    "setupTitle": "Choose a scenario",
+    "minutesUnlimited": "Unlimited minutes this month.",
+    "minutesLeft": "Conversation minutes left this month: {minutes}.",
+    "scenarioLabel": "Scenario",
+    "upTo": "Up to {minutes} min",
+    "topicLabel": "Suggested topic (optional)",
+    "topicPlaceholder": "e.g. travel, work, films",
+    "privacy": "Needs a microphone and voice-processing consent. Allingo does not record audio or keep a transcript; minutes are counted when the session ends (rounded up).",
+    "start": "Start conversation",
+    "mock": "Test mode: no real audio.",
+    "privacyLive": "Not recorded – only the session length is counted.",
+    "mute": "Mute",
+    "unmute": "Unmute",
+    "end": "End",
+    "timeLeft": "{time} left",
+    "summary": "Session ended: {minutes} min used ({seconds} s).",
+    "historyTitle": "Recent sessions",
+    "billed": "{minutes} min",
+    "statusExpired": "Not started",
+    "endOld": "End the previous session",
+    "oldEnded": "Previous session ended – you can start a new one.",
+    "status": {
+      "connecting": "Connecting…",
+      "waitingAgent": "Waiting for the AI to join…",
+      "agentSpeaking": "AI is speaking",
+      "listening": "AI is listening"
+    },
+    "errors": {
+      "consent_required": "Voice-processing consent is required before the conversation.",
+      "quota_exceeded": "You have used all conversation minutes for this month. Upgrade to Pro for more.",
+      "session_open": "You still have a conversation session open.",
+      "scenario_unavailable": "This scenario is not available for the current programme.",
+      "exam_mode_locked": "An Exam Mode test is in progress – AI conversations are locked until you submit.",
+      "feature_disabled": "Talking with AI is temporarily unavailable. Please come back later.",
+      "guest_not_allowed": "Create an account to practise conversations with AI.",
+      "mic_denied": "The browser has not allowed the microphone. Grant microphone access and try again.",
+      "connect_failed": "Could not connect to the conversation room. Check your connection and try again.",
+      "endFailed": "Could not end the session – it will close automatically in a few minutes.",
+      "generic": "Could not start the conversation. Please try again later."
+    },
+    "scenarios": {
+      "free_talk": {
+        "name": "Free conversation",
+        "desc": "Talk about a topic you choose; the AI follows up and gently corrects."
+      },
+      "ielts_part1": {
+        "name": "IELTS Part 1",
+        "desc": "A short interview on familiar topics, like a real examiner."
+      },
+      "ielts_part2": {
+        "name": "IELTS Part 2",
+        "desc": "Get a cue card, 1 minute to prepare, speak for up to 2 minutes."
+      },
+      "ielts_part3": {
+        "name": "IELTS Part 3",
+        "desc": "Discuss abstract questions – reasons, examples, comparisons."
+      },
+      "toeic_q11": {
+        "name": "TOEIC Q11",
+        "desc": "Give your opinion: 45 s to prepare, 60 s to answer, feedback on structure."
+      },
+      "mock_examiner": {
+        "name": "IELTS Speaking mock test",
+        "desc": "All 3 parts with an AI examiner, feedback and a practice band at the end."
+      }
+    }
+  },
+  "mobile": {
+    "tabs": {
+      "today": "Today",
+      "practice": "Practice",
+      "review": "Review",
+      "speaking": "Speaking",
+      "account": "Account"
+    },
+    "login": {
+      "title": "Sign in to Allingo",
+      "subtitle": "Use the account you registered on the web.",
+      "email": "Email",
+      "password": "Password",
+      "submit": "Sign in",
+      "failed": "Incorrect email or password.",
+      "network": "Could not reach the server. Check your connection and try again.",
+      "noAccount": "No account yet? Sign up for free on the Allingo website.",
+      "register": "Sign up on the web",
+      "forgot": "Forgot password?",
+      "forgotHint": "Sign in with a code sent to your email on the Allingo website.",
+      "deletionScheduled": "Account deletion requested. Your account and data will be permanently deleted before {date}."
+    },
+    "today": {
+      "title": "Hi {name}",
+      "error": "Could not load today's plan.",
+      "streak": "{days}-day study streak",
+      "minutesLeft": "{minutes} min left today",
+      "noPlan": "No study plan yet – create one on the web to get daily tasks.",
+      "task": "{minutes} min · {status, select, done {done} skipped {skipped} expired {expired} other {to do}}"
+    },
+    "practice": {
+      "title": "Practice",
+      "subtitle": "Part drills and mini tests – instant answers after each question.",
+      "error": "Could not load the tests.",
+      "locked": "This test needs Pro or you have reached today’s limit.",
+      "empty": "No practice tests for this programme yet.",
+      "meta": "{count} questions · {minutes} min",
+      "start": "Start"
+    },
+    "attempt": {
+      "play": "Play audio",
+      "unsupported": "This question type is not in the app yet – please use the web.",
+      "correct": "Correct!",
+      "wrong": "Not quite.",
+      "question": "Question {n}/{total}",
+      "savedOffline": "Offline – your answers are saved on this device and will be sent when you are back online.",
+      "submitFailed": "Could not submit. Check your connection and try again.",
+      "loadFailed": "Could not load the attempt.",
+      "prev": "Previous",
+      "next": "Next",
+      "submit": "Submit"
+    },
+    "result": {
+      "title": "Result",
+      "error": "Could not load the result.",
+      "score": "{correct}/{total} correct",
+      "scaled": "Estimated score: {score}",
+      "xp": "+{xp} XP",
+      "item": "Q{n}: you chose {yours} · answer {right}",
+      "back": "Back to practice"
+    },
+    "review": {
+      "title": "Vocabulary review",
+      "queued": "{count} reviews waiting to sync",
+      "error": "Could not load review cards.",
+      "done": "You have reviewed all cards due today.",
+      "reload": "Reload",
+      "progress": "Card {n}/{total}",
+      "show": "Show meaning",
+      "rating1": "Again",
+      "rating2": "Hard",
+      "rating3": "Good",
+      "rating4": "Easy"
+    },
+    "speaking": {
+      "title": "Speaking practice",
+      "subtitle": "Record your answer – the AI grades it against examiner criteria.",
+      "consentTitle": "Voice processing consent",
+      "consentBody": "Allingo needs to process your recording to grade it. Recordings are kept only as long as the policy allows and can be deleted at any time.",
+      "consentDecline": "Decline",
+      "consentAccept": "Agree",
+      "micDenied": "Microphone access has not been granted to Allingo.",
+      "failed": "Could not send your answer. Please try again later.",
+      "quota": "You have used all Speaking grading for today.",
+      "pro": "Speaking grading needs Pro.",
+      "record": "Start recording",
+      "stop": "Stop and submit ({seconds} s)",
+      "uploading": "Uploading recording…",
+      "grading": "The AI is grading…",
+      "score": "Score: {score}",
+      "back": "Choose another task",
+      "loadFailed": "Could not load Speaking tasks.",
+      "empty": "No Speaking tasks for this programme yet.",
+      "choose": "Do this task"
+    },
+    "account": {
+      "title": "Account",
+      "program": "Current programme",
+      "language": "Interface language",
+      "pending": "{count} actions waiting to sync",
+      "synced": "Everything is synced",
+      "syncNow": "Sync now",
+      "logout": "Sign out",
+      "version": "Version {version}",
+      "launchTitle": "Launch year – free until {date}",
+      "launchTitleNoDate": "Launch year – all features free",
+      "launchDesc": "You have every feature for free. No payment is needed in the app.",
+      "legalTitle": "Legal & privacy",
+      "terms": "Terms of use",
+      "privacy": "Privacy policy",
+      "deletionInfo": "Delete your account and data",
+      "delete": "Delete account",
+      "deleteTitle": "Delete account?",
+      "deleteBody": "You will be signed out of every device right away. Within 72 hours your account and study data (essays, recordings, notes) are permanently deleted and cannot be recovered.",
+      "deleteConfirm": "Delete permanently",
+      "deleteCancel": "Cancel",
+      "deleteFailed": "Could not send the deletion request. Check your connection and try again."
+    },
+    "push": {
+      "title": "Phone notifications",
+      "enable": "Turn on notifications",
+      "status": {
+        "on": "On – study reminders, grading results and account updates.",
+        "off": "Off.",
+        "denied": "Your phone is blocking Allingo notifications – turn them back on in your phone Settings.",
+        "unsupported": "This device cannot receive push notifications (emulator).",
+        "no_project": "Push notifications are not configured in this app build.",
+        "failed": "Could not turn on notifications. Check your connection and try again."
+      }
+    },
+    "update": {
+      "title": "Please update Allingo",
+      "body": "Version {current} is no longer supported. Update to {min} or later to keep studying.",
+      "cta": "Update now",
+      "retry": "Check again"
+    }
+  },
+  "launch": {
+    "signupCta": "Sign up free",
+    "lockedTitle": "Sign up to use this feature",
+    "lockedDesc": "Launch year: every registered account gets all features free – no payment needed.",
+    "testLockedHint": "Sign up free to unlock this test",
+    "quotaExhausted": "{period, select, day {You have used all your turns for today – come back tomorrow} month {You have used all your turns for this month – come back next month} other {You have used all your turns for this feature}}",
+    "creditsHint": "During the launch year, AI credits are topped up at the start of every month.",
+    "threadLimitDesc": "Each conversation allows up to {limit} questions. Start a new conversation to keep asking.",
+    "threadLimitDescUnknown": "This conversation has used all its questions. Start a new conversation to keep asking.",
+    "voiceQuota": "You have used all conversation minutes for this month – come back next month.",
+    "banner": {
+      "title": "Launch year: every feature is free for you until {date}.",
+      "titleNoDate": "Launch year: every feature is free for you.",
+      "desc": "No payment needed, no automatic charges, and your learning data is kept.",
+      "more": "Learn more",
+      "dismiss": "Dismiss"
+    },
+    "billing": {
+      "title": "Launch year – free until {date}",
+      "titleNoDate": "Launch year – all features free",
+      "desc": "Your account has every Pro feature for free. No payment is needed and nothing is charged automatically; Allingo will give at least 30 days of notice before any paid plan starts."
+    },
+    "checkout": {
+      "title": "No payment needed right now",
+      "desc": "During the launch year every feature is free until {date} – there is nothing to buy yet.",
+      "descNoDate": "During the launch year every feature is free – there is nothing to buy yet.",
+      "details": "See details",
+      "back": "Back to dashboard"
+    },
+    "teaser": {
+      "title": "All features free until {date}",
+      "titleNoDate": "All features free during the launch year",
+      "desc": "Allingo 1.0 launch year: every registered account gets the full feature set for TOEIC, IELTS, JLPT and HSK – no payment needed.",
+      "cta": "See details"
+    },
+    "pricing": {
+      "eyebrow": "Allingo 1.0 launch year",
+      "title": "All features free until {date}",
+      "titleNoDate": "All features free during the launch year",
+      "subtitle": "Every registered account gets the full feature set for TOEIC, IELTS, JLPT and HSK – no card, no payment.",
+      "cta": "Start for free",
+      "ctaApp": "Go to my dashboard",
+      "featuresTitle": "Included for free",
+      "features": [
+        "Full mock tests, mini tests and section practice for TOEIC, IELTS, JLPT and HSK",
+        "Bilingual AI explanations for every question and an AI tutor",
+        "AI scoring for Writing and Speaking against examiner criteria",
+        "Shadowing, pronunciation scoring and voice conversations with AI",
+        "An adaptive study plan up to your exam date",
+        "FSRS vocabulary review, an error log and progress stats"
+      ],
+      "fairUse": "Daily limits stay at Pro level and AI credits are topped up every month to keep quality high for everyone.",
+      "faqTitle": "Frequently asked questions",
+      "faq": {
+        "after": {
+          "q": "What happens after the launch year?",
+          "a": "Allingo will announce paid plans and prices at least 30 days before they apply. You choose whether to move to a paid plan or stay on the Free plan."
+        },
+        "charge": {
+          "q": "Will I be charged automatically?",
+          "a": "No. During the launch year Allingo collects no payment details and makes no automatic charges."
+        },
+        "data": {
+          "q": "Is my learning data kept?",
+          "a": "Yes. Your attempts, study plan, vocabulary and stats stay as they are when paid plans start."
+        }
+      }
+    }
+  },
+  "accountDeletion": {
+    "dialog": {
+      "title": "Delete your Allingo account?",
+      "desc": "You will be signed out of every device right away. Within 72 hours your account, essays, recordings, notes and AI tutor chats are permanently deleted; billing records are kept in anonymized form as required by law.",
+      "ack": "I understand the request cannot be cancelled and my data cannot be recovered.",
+      "confirm": "Delete account",
+      "cancel": "Cancel",
+      "failed": "Could not send the deletion request. Check your connection and try again."
+    },
+    "action": {
+      "cardTitle": "Delete account",
+      "cardDesc": "Permanently delete your account and study data – completed within 72 hours.",
+      "button": "Delete account",
+      "learnMore": "What gets deleted?",
+      "signInPrompt": "Sign in to request account deletion right here on the web.",
+      "signIn": "Sign in",
+      "scheduledTitle": "Account deletion requested",
+      "scheduledDesc": "You have been signed out of every device. Your account and data will be permanently deleted before {date}."
+    },
+    "page": {
+      "title": "Delete your account and data",
+      "intro": "You can delete your Allingo account and personal data at any time, on the web or in the iOS/Android app – no need to reinstall the app.",
+      "howTitle": "How to request deletion",
+      "how": [
+        "In the Allingo app: open Account → Delete account → confirm.",
+        "On the web: sign in → Settings → Delete account, or use the button at the bottom of this page.",
+        "Can’t sign in: send a request through the Contact page with your registered email – we verify ownership and then delete the account."
+      ],
+      "deletedTitle": "What gets deleted",
+      "deleted": [
+        "Profile: email, phone number, display name, avatar, Google/Apple sign-in links, password and sessions.",
+        "Essays, recordings, uploaded photos, notes, AI tutor chats and recorded consents.",
+        "Notification registrations (app push tokens, Web Push) and calendar links."
+      ],
+      "keptTitle": "What is kept in anonymized form",
+      "kept": [
+        "Payment records, invoices and the credit ledger – kept for accounting and tax rules, tied to an anonymized ID (no email or name).",
+        "Multiple-choice test results under an anonymized ID, used only for question-quality statistics – they cannot be linked back to you."
+      ],
+      "timelineTitle": "Timeline",
+      "timeline": "As soon as you submit the request you are signed out of every device. Deletion completes within 72 hours and you receive a confirmation email. Once submitted, the request cannot be cancelled.",
+      "contact": "Contact support",
+      "privacy": "Privacy policy"
+    }
+  },
+  "download": {
+    "metaTitle": "Download the Allingo app – Windows, macOS, Android, iPhone",
+    "metaDescription": "Install Allingo for free on Windows/macOS computers, Android phones and iPhone/iPad. The app updates itself and shares your account and progress with the web version.",
+    "title": "Download the Allingo app",
+    "lead": "Prepare for your exam on any device: install Allingo on your computer, Android phone or iPhone/iPad. The app is free and shares your account and progress with the web version.",
+    "detected": "Your device: {platform}. The best way to install is shown first.",
+    "detectedUnknown": "We couldn’t recognise your device – pick the option that suits you below.",
+    "recommended": "Best for your device",
+    "newTab": "(opens in a new tab)",
+    "platform": {
+      "windows": "Windows",
+      "macos": "macOS",
+      "android": "Android",
+      "ios": "iPhone/iPad",
+      "linux": "Linux",
+      "other": "Other"
+    },
+    "standalone": {
+      "title": "You’re using the Allingo app",
+      "desc": "Allingo is installed on this device and updates itself – there’s nothing to download again. Happy studying!",
+      "cta": "Continue studying"
+    },
+    "pwa": {
+      "install": "Install the app",
+      "installed": "Allingo is installed. Open it from the Start menu, Dock/Launchpad or your home screen.",
+      "installedHere": "Allingo is already installed on this device."
+    },
+    "desktop": {
+      "title": "Install on your computer (Windows/macOS)",
+      "desc": "Allingo runs in its own window, has an icon on your desktop/Dock and sends study reminders.",
+      "autoUpdate": "The app updates itself whenever there’s a new version of Allingo – no need to download or reinstall.",
+      "manualTitle": "Install from your browser",
+      "manualAltTitle": "Or install manually",
+      "yourBrowser": "Your browser",
+      "firefox": "Firefox can’t install web apps yet. Open this page in Microsoft Edge, Google Chrome or Safari.",
+      "edge": {
+        "name": "Microsoft Edge",
+        "steps": [
+          "Click the … (Settings and more) button in the top-right corner.",
+          "Choose Apps → Install this site as an app.",
+          "Click Install. Allingo appears in the Start menu and can be pinned to the taskbar."
+        ]
+      },
+      "chrome": {
+        "name": "Google Chrome",
+        "steps": [
+          "Click the install icon at the end of the address bar (or open the ⋮ menu).",
+          "Choose Cast, save and share → Install page as app.",
+          "Click Install."
+        ]
+      },
+      "safari": {
+        "name": "Safari on macOS",
+        "steps": [
+          "Open this page in Safari 17 or later (macOS Sonoma 14+).",
+          "Choose File → Add to Dock (or the Share button → Add to Dock).",
+          "Click Add. Allingo appears in the Dock and Launchpad."
+        ]
+      }
+    },
+    "android": {
+      "title": "Android",
+      "desc": "Install from Google Play for automatic updates, download the APK directly from Allingo, or install straight from your browser.",
+      "play": "Get it on Google Play",
+      "apkTitle": "APK for direct install",
+      "apkDownload": "Download APK",
+      "version": "Version",
+      "size": "Size",
+      "published": "Released",
+      "sha256": "SHA-256 checksum",
+      "copy": "Copy SHA-256 checksum",
+      "copied": "SHA-256 checksum copied",
+      "copyFailed": "Couldn’t copy – please select and copy it manually.",
+      "notes": "What’s new:",
+      "loading": "Checking for the APK…",
+      "verifyNote": "Compare this checksum with the downloaded file’s checksum to make sure it is the original Allingo app.",
+      "guideTitle": "How to install the APK",
+      "guide": [
+        "Tap Download APK and wait for the download to finish.",
+        "Open the downloaded file from the download notification or the Files app.",
+        "If Android asks, allow your browser or the Files app to “Install unknown apps” (Settings → Apps → Special app access), then go back.",
+        "Tap Install. Once it’s installed you can turn that permission off again."
+      ],
+      "apkUpdateNote": "The APK doesn’t update itself through a store – when a new version is out, download it again from this page.",
+      "noNative": "A dedicated Android app isn’t available yet. You can still install Allingo from your browser as shown below.",
+      "browserTitle": "Install from your browser",
+      "browserDesc": "Lightweight, no installer file, and it updates itself.",
+      "browserSteps": [
+        "Open this page in Chrome.",
+        "Tap the ⋮ menu → Add to Home screen (or Install app).",
+        "Tap Install."
+      ]
+    },
+    "ios": {
+      "title": "iPhone/iPad",
+      "desc": "Install from the App Store, or add Allingo to your Home Screen from Safari – it opens full screen like an app.",
+      "appStore": "Download on the App Store",
+      "pwaTitle": "Add to Home Screen from Safari",
+      "pwaDesc": "Allingo opens full screen, updates itself and can send notifications (iOS 16.4 or later).",
+      "steps": [
+        "Open this page in Safari.",
+        "Tap the Share button (the square with an up arrow).",
+        "Choose Add to Home Screen, then tap Add."
+      ]
+    }
   }
 }

@@ -1,6 +1,8 @@
 import { attemptEventSchema, attemptUiStateSchema, timedDrillBudgetSeconds, type Attempt, type AttemptMode, type AttemptResult, type AttemptReview, type AttemptSummary, type TranscriptHighlight } from '@allingo/schemas/api/attempt';
 import { aiFeedbackInputSchema, type AttemptAiDiagnosis, type Entitlements, type Explanation, type Stats, type User } from '@allingo/schemas/api/core';
 import { ATTEMPT_GRACE_SECONDS, DEFAULT_QUOTAS, XP_RULES } from '@allingo/schemas/product';
+import { LAUNCH_ACCESS_DEFAULT_ENDS_AT } from '@allingo/schemas/api/billing';
+import { APP_MIN_VERSION_DEFAULTS, APP_MIN_VERSION_FLAG, parseAppMinVersion, type AppMinVersion } from '@allingo/schemas/api/app-version';
 import { answerInputSchema, isAnswered } from '@allingo/schemas/question/answer';
 import { correctAnswerOf, grade } from '@allingo/schemas/question/grade';
 import { isSpokenTextSection, redactSpokenText, toPublicContent } from '@allingo/schemas/question/public';
@@ -9,6 +11,7 @@ import { env } from '@/env';
 import { FLAG_DEFAULTS, PUBLIC_FLAG_KEYS } from '@/lib/flags';
 import { MOCK_PROGRAMS, MOCK_SUBSKILL_OF_TAG, MOCK_TEST_SETS, type MockQuestion, type MockTestSet } from './fixtures';
 import { MOCK_IELTS_TEST_SETS } from './ielts-fixtures';
+import { cjkProgramOf, MOCK_CJK_QUESTIONS, MOCK_CJK_TEST_SETS, mockCjkSetsOf } from './cjk-fixtures';
 import { evidenceSegmentsOf, mockExamFormat, mockNumbering, mockSectionClock, playedAssets } from './ielts-format';
 import { marksOf } from '@allingo/schemas/question/marks';
 import { isProgramCode, programDef, skillOfSection } from '@allingo/schemas/program/registry';
@@ -16,10 +19,20 @@ import { loadState, saveState, type MockAttemptRecord, type MockState, type Mock
 import { latestNoteFor, learningToolRoutes } from './learning-tools';
 import { billingRoutes } from './billing';
 import { growthRoutes, referralHooks } from './growth';
-import { learningPlanMock } from './learning-plan';
+import { learningPlanMock, MOCK_LESSON } from './learning-plan';
 import { s10Mock } from './s10';
-import { s12Mock } from './s12';
+import { s12Mock, VOICE_CONSENT_VERSION } from './s12';
 import { contentToolsMock } from './content-tools';
+import { MOCK_WRITING_TASKS, writingMock } from './writing';
+import { b2bRoutes } from './b2b';
+import { integrationRoutes } from './integrations';
+import { voiceRoutes } from './voice';
+import { MOCK_SPEAKING_TASKS, speechMock } from './speech';
+import { isRegradableItem, TOEIC_SW_MAX_REGRADES } from '@allingo/schemas/api/toeic-sw';
+import { isSwTestSet, MOCK_SW_TEST_SETS, mockSwDraft, mockSwFormat, mockSwLockedStep, mockSwResult, mockSwStartStep, mockSwStats } from './toeic-sw';
+import { isHskkTestSet, MOCK_HSKK_TEST_SETS, mockHskkDraft, mockHskkWithheld } from './hskk';
+import { CJK_SPEAKING_FLAG } from '@allingo/schemas/api/speech';
+import { IELTS_FULL4_SET, isIeltsFull4Set, isWsQuestion, mockIeltsWsDraft, mockIeltsWsResult, mockWsFirstStart, mockWsFormat, mockWsLockedStep, mockWsStartStep } from './ielts-full4';
 import { MOCK_DIAGNOSTIC_QUESTIONS, MOCK_DIAGNOSTIC_SET } from './diagnostic-fixtures';
 
 /**
@@ -82,7 +95,15 @@ function resetAtOf(period: string): string {
 }
 
 type MockPlan = 'free' | 'monthly';
-const planOf = (u: MockUserRecord): MockPlan => u.plan ?? 'free';
+/**
+ * v1.2 – R1 (ADR-0055): năm ra mắt của "máy chủ" giả – như `LaunchAccessService` của API: cờ `ff.billing.launch_access` bật và chưa
+ * qua mốc → tài khoản đăng ký (không phải khách) dùng quyền + hạn mức Pro. Gán trong createMockFetch (cần trạng thái cờ).
+ */
+let mockLaunchActive: () => boolean = () => false;
+/** Gói thật (đơn hàng/dùng thử/ghế B2B) – không tính năm ra mắt */
+const realPlanOf = (u: MockUserRecord): MockPlan => u.plan ?? 'free';
+/** Gói quyết định quyền/hạn mức: gói thật, hoặc năm ra mắt → Pro (mock chỉ có dòng quota `monthly`) cho tài khoản không phải khách */
+const planOf = (u: MockUserRecord): MockPlan => (realPlanOf(u) !== 'free' ? realPlanOf(u) : mockLaunchActive() && !u.is_guest ? 'monthly' : 'free');
 const isPro = (u: MockUserRecord) => planOf(u) !== 'free';
 /** Hạn mức theo gói (seed DEFAULT_QUOTAS – như billing.quotas); không có dòng → không giới hạn */
 function quotaFor(u: MockUserRecord, feature: string): { feature: string; period: string; limit: number } | null {
@@ -116,14 +137,48 @@ function mockPasswordIssue(password: string, context: Array<string | undefined>)
   return null;
 }
 
-/** Cờ mặc định của "máy chủ" giả = FLAG_FALLBACKS của API (S12: `ff.ai.diagnose` bật mặc định cả hai phía) */
-const MOCK_FLAG_DEFAULTS: Record<string, boolean> = { ...FLAG_DEFAULTS };
+/**
+ * Cờ mặc định của "máy chủ" giả = FLAG_FALLBACKS của API (S12: `ff.ai.diagnose` bật mặc định cả hai phía). D8: máy chủ giả đóng
+ * vai API development → `ff.grading.speaking_cjk` bật (DEV_FLAG_FALLBACKS của API).
+ * v1.2 – R1: năm ra mắt `ff.billing.launch_access` BẬT như API 1.0 (E2E cũ cần bán hàng/Free tắt nó bằng `launchYearOff()`);
+ * `ff.billing.checkout` giữ BẬT ở máy chủ giả (luồng mua/checkout E2E khi tắt năm ra mắt), chương trình chưa ra mắt giữ tắt.
+ * v1.2 – R4: `ff.app.min_version` BẬT như seed API (1.0.0/1.0.0, chưa có URL cửa hàng) – GET /flags kèm `app_min_version`.
+ */
+const MOCK_FLAG_DEFAULTS: Record<string, boolean> = { ...FLAG_DEFAULTS, 'ff.grading.speaking_cjk': true, 'ff.billing.checkout': true, 'ff.billing.launch_access': true, [APP_MIN_VERSION_FLAG]: true };
+const LAUNCH_FLAG = 'ff.billing.launch_access';
+
+/**
+ * v1.2 – R4: `rules.config` của `ff.app.min_version` ở "máy chủ" giả = seed API (`APP_MIN_VERSION_DEFAULTS`, không URL cửa hàng);
+ * E2E ghi đè/bổ sung bằng init script `window.__ALLINGO_MOCK_APP_MIN_VERSION__ = { ios_store_url, android_store_url, … }` (trang
+ * Tải ứng dụng hiện nút App Store/Google Play). Đọc khoan dung như API (`parseAppMinVersion` – trường sai bỏ qua).
+ */
+function mockAppMinVersion(): AppMinVersion | null {
+  const extra = typeof window === 'undefined' ? undefined : (window as unknown as { __ALLINGO_MOCK_APP_MIN_VERSION__?: unknown }).__ALLINGO_MOCK_APP_MIN_VERSION__;
+  return parseAppMinVersion({ ...APP_MIN_VERSION_DEFAULTS, ...(extra && typeof extra === 'object' ? extra : {}) });
+}
+
+/**
+ * E2E: mặc định cờ của "máy chủ" giả đặt trước khi trang chạy (init script `window.__ALLINGO_MOCK_FLAG_DEFAULTS__ = { key: bool }`)
+ * – lớp giữa `state.flags` (PUT /admin/flags, hook setFlag) và MOCK_FLAG_DEFAULTS. Dùng cho `launchYearOff()` (mọi trang của context).
+ */
+function initFlagDefault(key: string): boolean | undefined {
+  if (typeof window === 'undefined') return undefined;
+  const v = (window as unknown as { __ALLINGO_MOCK_FLAG_DEFAULTS__?: Record<string, unknown> }).__ALLINGO_MOCK_FLAG_DEFAULTS__?.[key];
+  return typeof v === 'boolean' ? v : undefined;
+}
 /** Route có `@KillSwitch(flag)` ở API (S11) */
 const KILL_SWITCHES: Array<[string, RegExp, string]> = [
   ['POST', /^\/ai\/explain$/, 'ff.ai.explain'],
   ['POST', /^\/ai\/threads$/, 'ff.ai.tutor'],
   ['POST', /^\/attempts\/[^/]+\/diagnosis$/, 'ff.ai.diagnose'],
   ['POST', /^\/ai\/threads\/[^/]+\/messages$/, 'ff.ai.tutor'],
+  // C4: chấm Writing (FeatureDisabled ở SubmissionsService/PhrasingService)
+  ['POST', /^\/submissions$/, 'ff.grading.writing'],
+  ['POST', /^\/submissions\/[^/]+\/redo$/, 'ff.grading.writing'],
+  ['POST', /^\/grading-results\/[^/]+\/phrasing-fixes$/, 'ff.grading.writing'],
+  // C6
+  ['POST', /^\/shadowing\/score$/, 'ff.speech.shadowing'],
+  ['POST', /^\/pronunciation\/score$/, 'ff.speech.shadowing'],
 ];
 const killSwitchFor = (method: string, path: string) => KILL_SWITCHES.find(([m, re]) => m === method && re.test(path))?.[2] ?? null;
 
@@ -164,6 +219,8 @@ export function createMockFetch(): typeof fetch {
     const id = uuid();
     state.users[id] = { id, email: PRO_DEMO.email, password: PRO_DEMO.password, display_name: PRO_DEMO.display_name, phone: null, avatar_url: null, ui_locale: 'vi', explain_locale: 'vi', timezone: 'Asia/Ho_Chi_Minh', roles: ['learner'], active_program: 'toeic', created_at: nowIso(), is_guest: false, plan: 'monthly' };
     state.credits[id] = 5000;
+    // Đợt 1 (S180): tài khoản demo đã đồng ý xử lý giọng nói (như seed demo của API)
+    (state.consents ??= {})[id] = [{ type: 'voice_processing', version: VOICE_CONSENT_VERSION, granted_at: nowIso(), revoked_at: null }];
     persist();
   }
   if (!Object.values(state.users).some((u) => u.email === ADMIN_DEMO.email)) {
@@ -174,10 +231,23 @@ export function createMockFetch(): typeof fetch {
   const referral = referralHooks(state, uuid, nowIso);
 
   // C2: đề mẫu IELTS (chương trình khác TOEIC) – không vào ngân hàng luyện tập TOEIC
-  const findTestSet = (id: string): MockTestSet | undefined => MOCK_TEST_SETS.find((t) => t.id === id) ?? MOCK_IELTS_TEST_SETS.find((t) => t.id === id) ?? (id === MOCK_DIAGNOSTIC_SET.id ? MOCK_DIAGNOSTIC_SET : undefined);
+  const findTestSet = (id: string): MockTestSet | undefined => MOCK_TEST_SETS.find((t) => t.id === id) ?? MOCK_SW_TEST_SETS.find((t) => t.id === id) ?? MOCK_IELTS_TEST_SETS.find((t) => t.id === id) ?? (id === IELTS_FULL4_SET.id ? IELTS_FULL4_SET : undefined) ?? (id === MOCK_DIAGNOSTIC_SET.id ? MOCK_DIAGNOSTIC_SET : undefined) ?? MOCK_CJK_TEST_SETS.find((t) => t.id === id) ?? MOCK_HSKK_TEST_SETS.find((t) => t.id === id);
+  /** Đợt 2: hết giờ phần Listening/Reading của đề 4 kỹ năng (mốc kết thúc muộn nhất của section L/R) → mốc bắt đầu muộn nhất của Writing */
+  const wsFirstStart = (a: MockAttemptRecord): string | null => {
+    if (a.sw?.kind !== 'ielts_ws') return null;
+    const clock = mockSectionClock(a, findTestSet(a.test_set_id), questionsOf(a));
+    const ends = [...clock.entries()].filter(([code]) => !isWsQuestion({ section_code: code })).map(([, c]) => c.ends_at);
+    const lrEnd = ends.every((e) => !!e) ? ends.sort().at(-1)! : null;
+    return mockWsFirstStart(a.sw, lrEnd);
+  };
+  /** C7: thời lượng ghi âm đã tải lên của người học (null = chưa tải/không thuộc) – chấm giả lập Speaking */
+  const recordingMsOf = (userId: string) => (id: string): number | null => {
+    const up = (state as { s12?: { uploads?: Record<string, { user_id: string; uploaded: boolean; duration_ms?: number | null }> } }).s12?.uploads?.[id];
+    return up && up.user_id === userId && up.uploaded ? (up.duration_ms ?? 0) : null;
+  };
   /** Câu luyện tập (đề mock) – S9: ngân hàng chẩn đoán tách riêng, chỉ dùng để tra câu theo id/phiên bản */
   const bankQuestions = (): MockQuestion[] => MOCK_TEST_SETS.flatMap((t) => t.questions);
-  const allQuestions = (): MockQuestion[] => [...bankQuestions(), ...MOCK_IELTS_TEST_SETS.flatMap((t) => t.questions), ...MOCK_DIAGNOSTIC_QUESTIONS];
+  const allQuestions = (): MockQuestion[] => [...bankQuestions(), ...MOCK_IELTS_TEST_SETS.flatMap((t) => t.questions), ...MOCK_DIAGNOSTIC_QUESTIONS, ...MOCK_CJK_QUESTIONS];
   const questionsOf = (a: MockAttemptRecord): MockQuestion[] => {
     if (!a.question_ids) return findTestSet(a.test_set_id)?.questions ?? [];
     // Lượt luyện: câu từ nhiều đề → đánh số lại 1..n như snapshot question_order của API
@@ -279,11 +349,13 @@ export function createMockFetch(): typeof fetch {
   const toAttemptDto = (a: MockAttemptRecord): Attempt => {
     const ts = findTestSet(a.test_set_id);
     const qs = questionsOf(a);
-    const nums = mockNumbering(a.program, qs);
+    const nums = mockNumbering(a.program, qs, a.sw?.kind === 'ielts_ws');
     const clock = mockSectionClock(a, ts, qs);
     const examFormat = mockExamFormat(a, ts, qs);
     // Như API: part đã nghe xong ở Exam Mode → passage.media_url = null
     const played = a.status === 'in_progress' ? playedAssets(examFormat) : new Set<string>();
+    // D8 – đề HSKK Exam Mode: audio câu nghe chỉ có trong cửa sổ nghe của bước (bước chưa tới / đã qua → bỏ khỏi media)
+    const withheld = mockHskkWithheld(a);
     return {
       id: a.id,
       program: a.program as Attempt['program'],
@@ -299,10 +371,12 @@ export function createMockFetch(): typeof fetch {
         ends_at: clock.get(code)?.ends_at ?? null,
       })),
       questions: qs.map((q) => {
-        const pub = publicQuestion(q, 'attempt', nums.get(q.question_id));
+        const p0 = publicQuestion(q, 'attempt', nums.get(q.question_id));
+        const pub = withheld.size ? { ...p0, media: p0.media.filter((m) => !withheld.has(m.id)) } : p0;
         return pub.passage?.media_asset_id && played.has(pub.passage.media_asset_id) ? { ...pub, passage: { ...pub.passage, media_url: null, media_expires_at: null } } : pub;
       }),
       exam_format: examFormat,
+      ...(a.sw ? { sw_format: a.sw.kind === 'ielts_ws' ? mockWsFormat(a.sw, wsFirstStart(a)) : mockSwFormat(a) } : {}),
       draft_answers: Object.entries(a.answers).map(([question_id, r]) => ({ question_id, answer: r.answer, time_spent_ms: r.time_spent_ms, flagged: r.flagged })),
       started_at: a.started_at,
       expires_at: a.expires_at,
@@ -333,7 +407,7 @@ export function createMockFetch(): typeof fetch {
     const skillOf = (code: string) => skillOfSection(a.program, code);
     // C3: hình thức Reading IELTS theo catalog.test_sets.level (Academic/GT – bảng band riêng)
     const level = findTestSet(a.test_set_id)?.level;
-    const r = scoreByProgram({ program: a.program, kind: def?.scale.kind ?? 'points', bySection: Object.fromEntries(Object.entries(bySection).map(([k, v]) => [k, { marks: v.marks ?? v.correct, max_marks: v.max_marks ?? v.total }])), skillOf, module: level === 'general_training' ? 'general_training' : 'academic' });
+    const r = scoreByProgram({ program: a.program, kind: def?.scale.kind ?? 'points', bySection: Object.fromEntries(Object.entries(bySection).map(([k, v]) => [k, { marks: v.marks ?? v.correct, max_marks: v.max_marks ?? v.total }])), skillOf, module: level === 'general_training' ? 'general_training' : 'academic', level });
     for (const [code, s] of Object.entries(bySection)) s.score = r.sections[code] ?? null;
     const bySkill: NonNullable<AttemptResult['by_skill']> = {};
     for (const [code, s] of Object.entries(bySection)) {
@@ -363,8 +437,16 @@ export function createMockFetch(): typeof fetch {
     };
   };
 
-  const gradeAttempt = (a: MockAttemptRecord): AttemptResult => {
-    const qs = questionsOf(a);
+  /** Đợt 2: kết quả đề IELTS 4 kỹ năng = phần L/R đã chấm lúc nộp + W/S giả lập; overall khi đủ 4 band */
+  const ieltsWsAttemptResult = (a: MockAttemptRecord, userId: string): AttemptResult => {
+    const lr = a.ws_lr!;
+    const ws = mockIeltsWsResult(a, findTestSet(a.test_set_id)!, recordingMsOf(userId), { listening: lr.by_skill?.listening?.scaled ?? null, reading: lr.by_skill?.reading?.scaled ?? null });
+    const skill = (code: 'writing' | 'speaking') => ({ correct: 0, total: ws.items.filter((i) => i.section_code.startsWith(code)).length, scaled: ws.bands[code], range: null, avg_time_ms: null, community_avg_time_ms: null, by_subskill: {}, by_topic: {} });
+    return { ...lr, scaled_score: ws.overall, scale: { ...lr.scale, bands: Object.fromEntries(Object.entries(ws.bands).filter(([, v]) => v !== null)), band: ws.overall, partial: ws.overall === null }, by_skill: { ...(lr.by_skill ?? {}), writing: skill('writing'), speaking: skill('speaking') }, ielts_ws: ws };
+  };
+
+  const gradeAttempt = (a: MockAttemptRecord, only?: (q: MockQuestion) => boolean): AttemptResult => {
+    const qs = only ? questionsOf(a).filter(only) : questionsOf(a);
     const bySection: AttemptResult['by_section'] = {};
     const byType: AttemptResult['by_question_type'] = {};
     const bySubskill: AttemptResult['by_subskill'] = {};
@@ -621,7 +703,29 @@ export function createMockFetch(): typeof fetch {
   // B2: hàng chờ duyệt, nhập Excel, AI soạn đề nháp, phát hành đề nháp
   const contentTools = contentToolsMock<Route>({ state, persist, route, json, error, uuid, nowIso, currentUser });
 
+  // C4: Writing – đề, nộp/chấm, làm lại, Upgrade your phrasing
+  const writing = writingMock<Route>({
+    state,
+    persist,
+    route,
+    json,
+    error,
+    uuid,
+    nowIso,
+    requireUser,
+    isPro,
+    flagOn: (key) => mockFlagOn(key),
+    openExamId: (userId) => Object.values(state.attempts).find((a) => a.user_id === userId && a.status === 'in_progress' && a.mode === 'exam')?.id ?? null,
+  });
+
+  // C5/C6: đề Speaking, shadowing, chấm phát âm, chép chính tả (bài nộp Speaking đi qua writing mock – chung /submissions)
+  const speech = speechMock<Route>({ state, persist, route, json, error, uuid, requireUser, isPro, flagOn: (key) => mockFlagOn(key) });
+
   const routes: Route[] = [
+    // --------------------------------------------------------------------- C4
+    ...writing.routes,
+    // --------------------------------------------------------------------- C5/C6
+    ...speech.routes,
     // --------------------------------------------------------------------- S12
     ...s12.routes,
     // --------------------------------------------------------------------- B2
@@ -755,6 +859,8 @@ export function createMockFetch(): typeof fetch {
         ...learning.statsExtras(u),
         // S10: điểm theo thời gian, độ chính xác 30 ngày vs trước, phút/tuần, từ vựng, lỗi, cộng đồng
         ...s10.statsExtras(u, program),
+        // Đợt 1 (S192) / D8: đề theo bước – TOEIC S&W 0–200, HSKK 0–100 (thang riêng, không vào score_history)
+        ...mockSwStats(graded),
       };
       return json(200, stats);
     }),
@@ -762,17 +868,24 @@ export function createMockFetch(): typeof fetch {
       const u = requireUser();
       if (u instanceof Response) return u;
       const program = url.searchParams.get('program') ?? 'toeic';
+      // v1.2 – R1: năm ra mắt áp cho tài khoản không phải khách (kể cả có gói thật – nguồn quyền thật thắng nguồn `launch`)
+      const launch = launchOn() && !u.is_guest;
+      const launchEnds = launch ? new Date(LAUNCH_ACCESS_DEFAULT_ENDS_AT).toISOString() : null;
+      const realPro = realPlanOf(u) !== 'free';
       // Như API v1.1: remaining = limit − used (không âm), reset_at = 00:00 giờ VN của kỳ sau
       const ent: Entitlements & { plan_kind: string } = {
         program,
         is_pro: isPro(u),
-        plan_kind: u.plan_kind ?? (isPro(u) ? 'monthly' : 'free'),
+        plan_kind: u.plan_kind ?? (realPro ? 'monthly' : launch ? 'yearly' : 'free'),
         features: isPro(u) ? PRO_FEATURES : FREE_FEATURES,
         quotas: DEFAULT_QUOTAS.filter((q) => q.plan_kind === planOf(u)).map((q) => {
           const used = usageOf(u.id, q.feature, q.period);
           return { feature: q.feature, period: q.period, limit: q.limit, used, remaining: Math.max(0, q.limit - used), reset_at: resetAtOf(q.period) };
         }),
         credits: state.credits[u.id] ?? 0,
+        access_source: realPro ? 'subscription' : launch ? 'launch' : 'free',
+        access_ends_at: !realPro && launch ? launchEnds : null,
+        launch_ends_at: launchEnds,
       };
       return json(200, ent);
     }),
@@ -847,7 +960,8 @@ export function createMockFetch(): typeof fetch {
       const u = currentUser();
       const kind = url.searchParams.get('kind');
       // C1/C2: IELTS có đề mẫu các dạng câu; JLPT/HSK chưa có nội dung
-      const sets = params.program === 'toeic' ? MOCK_TEST_SETS : params.program === 'ielts' ? MOCK_IELTS_TEST_SETS : [];
+      // D8: HSK + đề HSKK Sơ cấp/Trung cấp (đề theo bước, chỉ Exam Mode)
+      const sets = params.program === 'toeic' ? [...MOCK_TEST_SETS, ...MOCK_SW_TEST_SETS] : params.program === 'ielts' ? [...MOCK_IELTS_TEST_SETS, IELTS_FULL4_SET] : [...mockCjkSetsOf(params.program!), ...(params.program === 'hsk' ? MOCK_HSKK_TEST_SETS : [])];
       const data = sets.filter((t) => !kind || t.kind === kind).map((t) => summarize(t, u?.id ?? null));
       return json(200, { data, next_cursor: null });
     }),
@@ -882,11 +996,29 @@ export function createMockFetch(): typeof fetch {
         }
         return json(201, toAttemptDto(existing));
       }
+      // C7: đề TOEIC Speaking/Writing – chỉ Exam Mode, kill-switch chấm, quyền Pro (credit: API thật kiểm – mock bỏ qua)
+      // D8: đề HSKK cùng cơ chế bước (`sw.kind = hskk`) + cờ ra mắt tối chấm nói tiếng Trung `ff.grading.speaking_cjk`
+      const sw = isSwTestSet(t) ? mockSwDraft(t, mockFlagOn('mock.sw_fast')) : isHskkTestSet(t) ? mockHskkDraft(t, mockFlagOn('mock.sw_fast')) : null;
+      if (sw) {
+        if (b.mode !== 'exam') return error(400, 'validation_failed', 'Exam mode only', { reason: 'exam_only' });
+        const flag = sw.skill === 'speaking' ? 'ff.grading.speaking' : 'ff.grading.writing';
+        if (!mockFlagOn(flag)) return error(503, 'feature_disabled', 'Feature is disabled', { flag, message_key: 'errors.feature_disabled', retry_after_sec: 60 });
+        if (sw.kind === 'hskk' && !mockFlagOn(CJK_SPEAKING_FLAG)) return error(503, 'feature_disabled', 'Feature is disabled', { flag: CJK_SPEAKING_FLAG, message_key: 'errors.feature_disabled', retry_after_sec: 60 });
+        if (!isPro(u)) return error(403, 'forbidden', 'Feature requires an upgrade', { feature: sw.skill === 'speaking' ? 'grade_speaking' : 'grade_writing', gate: sw.skill === 'speaking' ? 'grade_speaking' : 'grade_writing', upgrade: true });
+      }
+      // Đợt 2: đề IELTS 4 kỹ năng – chỉ Exam Mode, kill-switch Writing + Speaking, quyền chấm (Pro)
+      const ws = isIeltsFull4Set(t) ? mockIeltsWsDraft(t, mockFlagOn('mock.sw_fast')) : null;
+      if (ws) {
+        if (b.mode !== 'exam') return error(400, 'validation_failed', 'Exam mode only', { reason: 'exam_only' });
+        for (const flag of ['ff.grading.writing', 'ff.grading.speaking']) if (!mockFlagOn(flag)) return error(503, 'feature_disabled', 'Feature is disabled', { flag, message_key: 'errors.feature_disabled', retry_after_sec: 60 });
+        if (!isPro(u)) return error(403, 'forbidden', 'Feature requires an upgrade', { feature: 'grade_writing', gate: 'grade_writing', upgrade: true });
+      }
       const over = quotaExceeded(u, feature);
       if (over) return over;
       consumeQuota(u, feature);
       const started = Date.now();
       const rec: MockAttemptRecord = {
+        ...(sw ? { sw, ...(mockFlagOn('mock.sw_ai_fail') ? { sw_ai_fail: true } : {}) } : ws ? { sw: ws } : {}),
         id: uuid(),
         user_id: u.id,
         test_set_id: t.id,
@@ -983,7 +1115,31 @@ export function createMockFetch(): typeof fetch {
       // Quá hạn + ân hạn 30 s → 409 (như API)
       if (a.expires_at && Date.now() > Date.parse(a.expires_at) + ATTEMPT_GRACE_SECONDS * 1000) return error(409, 'conflict', 'Attempt has expired', { expires_at: a.expires_at });
       const b = body as { answers?: { question_id: string; answer: unknown; time_spent_ms?: number; flagged?: boolean }[]; section_elapsed_sec?: Record<string, number>; ui_state?: Record<string, unknown> };
+      // C7: đề TOEIC Speaking/Writing – khoá theo bước (chỉ đi tiếp), ghi âm phải của chính người học đã tải lên.
+      // Đợt 2: đề IELTS 4 kỹ năng – lô chỉ gồm câu Writing/Speaking đi theo bước; lô Listening/Reading theo đồng hồ kỹ năng (dưới)
+      const wsIds = a.sw?.kind === 'ielts_ws' ? new Set(a.sw.steps.flatMap((x) => x.question_ids)) : null;
+      if (a.sw && (!wsIds || (b.answers ?? []).every((x) => wsIds.has(x.question_id)))) {
+        let lockedStep: string | null = null;
+        let accepted = 0;
+        const firstStart = wsFirstStart(a);
+        for (const ans of b.answers ?? []) {
+          const parsed = answerInputSchema.safeParse(ans.answer);
+          if (!parsed.success) return error(400, 'validation_failed', 'Invalid answer', { question_id: ans.question_id });
+          const locked = wsIds ? mockWsLockedStep(a, ans.question_id, firstStart) : mockSwLockedStep(a, ans.question_id);
+          if (locked) {
+            lockedStep = locked;
+            continue;
+          }
+          if (parsed.data.type === 'speaking' && recordingMsOf(u.id)(parsed.data.recording_id) === null) return error(400, 'validation_failed', 'Upload the recording first', { reason: 'recording_not_uploaded' });
+          a.answers[ans.question_id] = { answer: parsed.data, time_spent_ms: ans.time_spent_ms };
+          accepted++;
+        }
+        persist();
+        if (lockedStep && accepted === 0) return error(409, 'conflict', 'Step time is over', { reason: 'section_locked', step: lockedStep });
+        return empty(204);
+      }
       // C3: đồng hồ theo section – đáp án vào section đã hết giờ → 409 section_locked (cả lô bị từ chối, client bỏ các câu đó)
+      if (wsIds) b.answers = (b.answers ?? []).filter((x) => !wsIds.has(x.question_id));
       const clock = mockSectionClock(a, findTestSet(a.test_set_id), questionsOf(a));
       const sectionOfQ = new Map(questionsOf(a).map((q) => [q.question_id, q.section_code]));
       // Như API: lưu phần hợp lệ của lô, câu thuộc section đã khoá → 409 conflict + details.reason = section_locked
@@ -1017,6 +1173,11 @@ export function createMockFetch(): typeof fetch {
         if ((parsed.data.type === 'audio_started' || parsed.data.type === 'audio_played') && qid && a.status === 'in_progress') {
           a.audio_plays = { ...a.audio_plays, [qid]: (a.audio_plays?.[qid] ?? 0) + 1 };
         }
+        // C7: step_start (meta.step) – bắt đầu bước kế tiếp của đề TOEIC Speaking/Writing
+        if (parsed.data.type === 'step_start' && a.sw && a.status === 'in_progress' && typeof parsed.data.meta?.step === 'string') {
+          if (a.sw.kind === 'ielts_ws') mockWsStartStep(a, parsed.data.meta.step, wsFirstStart(a));
+          else mockSwStartStep(a, parsed.data.meta.step);
+        }
         if (a.events.length > 500) a.events.shift();
         persist();
       }
@@ -1028,6 +1189,25 @@ export function createMockFetch(): typeof fetch {
       const a = state.attempts[params.attemptId!];
       if (!a || a.user_id !== u.id) return error(404, 'not_found', 'Attempt not found');
       if (a.result) return json(200, a.result); // idempotent
+      // Đợt 2: đề IELTS 4 kỹ năng – Listening/Reading chấm ngay, Writing/Speaking "đang chấm" ~1,5 s
+      if (a.sw?.kind === 'ielts_ws') {
+        if (!a.submitted_at) {
+          a.ws_lr = gradeAttempt(a, (q) => !isWsQuestion(q));
+          a.submitted_at = nowIso();
+          a.status = 'submitted';
+          persist();
+        }
+        return json(200, ieltsWsAttemptResult(a, u.id));
+      }
+      // C7: đề TOEIC Speaking/Writing – "đang chấm" ~1,5 s rồi hợp nhất (GET /result tính lại)
+      if (a.sw) {
+        if (!a.submitted_at) {
+          a.submitted_at = nowIso();
+          a.status = 'submitted';
+          persist();
+        }
+        return json(200, mockSwResult(a, findTestSet(a.test_set_id)!, recordingMsOf(u.id)));
+      }
       a.result = gradeAttempt(a);
       a.status = 'graded';
       a.submitted_at = nowIso();
@@ -1040,11 +1220,53 @@ export function createMockFetch(): typeof fetch {
       persist();
       return json(200, a.result);
     }),
+    // Đợt 1 (S190): chấm lại câu lỗi kỹ thuật của đề S&W (như ToeicSwService.regrade)
+    route('POST', '/attempts/{attemptId}/regrade', ({ params }) => {
+      const u = requireUser();
+      if (u instanceof Response) return u;
+      const a = state.attempts[params.attemptId!];
+      if (!a || a.user_id !== u.id) return error(404, 'not_found', 'Attempt not found');
+      if (!a.sw) return error(400, 'validation_failed', 'Only TOEIC Speaking/Writing tests can be regraded', { reason: 'not_toeic_sw' });
+      // Đợt 2: chấm giả lập W/S của đề IELTS không có lỗi kỹ thuật
+      if (a.sw.kind === 'ielts_ws') return error(409, 'conflict', 'No technically failed item to regrade', { reason: 'nothing_to_regrade' });
+      if (!a.submitted_at) return error(409, 'conflict', 'Attempt is not submitted', { reason: 'not_submitted' });
+      const r = mockSwResult(a, findTestSet(a.test_set_id)!, recordingMsOf(u.id));
+      const items = r.toeic_sw.items.filter(isRegradableItem);
+      if (!items.length) return error(409, 'conflict', 'No technically failed item to regrade', { reason: 'nothing_to_regrade' });
+      const round = (a.sw_regrades ?? 0) + 1;
+      if (round > TOEIC_SW_MAX_REGRADES) return error(409, 'conflict', 'Regrade limit reached', { reason: 'regrade_limit', max: TOEIC_SW_MAX_REGRADES });
+      a.sw_regrades = round;
+      a.submitted_at = nowIso();
+      a.status = 'submitted';
+      a.result = null;
+      persist();
+      return json(202, { attempt_id: a.id, status: 'submitted', round, items: items.map((i) => ({ question_id: i.question_id, submission_id: i.submission_id!, previous_error: i.error_code! })), credits_required: items.length * (a.sw.skill === 'speaking' ? 7 : 5) });
+    }),
     route('GET', '/attempts/{attemptId}/result', ({ params }) => {
       const u = requireUser();
       if (u instanceof Response) return u;
       const a = state.attempts[params.attemptId!];
       if (!a || a.user_id !== u.id) return error(404, 'not_found', 'Attempt not found');
+      if (a.sw?.kind === 'ielts_ws' && a.submitted_at) {
+        const r = ieltsWsAttemptResult(a, u.id);
+        if (r.ielts_ws?.status === 'graded' && !a.result) {
+          a.result = r;
+          a.status = 'graded';
+          learning.onAttemptGraded(a);
+          persist();
+        }
+        return json(200, r);
+      }
+      if (a.sw && a.submitted_at) {
+        const r = mockSwResult(a, findTestSet(a.test_set_id)!, recordingMsOf(u.id));
+        // Chấm xong → chốt kết quả (lịch sử đề, điểm gần nhất) như attempt graded của API
+        if (r.toeic_sw.status === 'graded' && !a.result) {
+          a.result = r;
+          a.status = 'graded';
+          persist();
+        }
+        return json(200, r);
+      }
       if (!a.result) return error(409, 'conflict', 'Attempt not submitted yet');
       return json(200, a.result);
     }),
@@ -1058,8 +1280,10 @@ export function createMockFetch(): typeof fetch {
       const seen = new Map<string, { id: string; kind: string; url: string; expires_at: string }>();
       // C3: Exam Mode IELTS đang làm – part đã nghe xong không được cấp lại URL (nghe một lần, ràng buộc phía server)
       const blocked = a.status === 'in_progress' ? playedAssets(mockExamFormat(a, findTestSet(a.test_set_id), questionsOf(a))) : new Set<string>();
+      // D8 – HSKK Exam Mode: chỉ audio của bước đang trong cửa sổ nghe
+      const withheld = mockHskkWithheld(a);
       for (const q of questionsOf(a)) {
-        for (const m of q.media) seen.set(m.id, { id: m.id, kind: m.kind, ...signUrl(m.url, sig) });
+        for (const m of q.media) if (!withheld.has(m.id)) seen.set(m.id, { id: m.id, kind: m.kind, ...signUrl(m.url, sig) });
         if (q.passage?.media_asset_id && q.passage.media_url && !blocked.has(q.passage.media_asset_id)) seen.set(q.passage.media_asset_id, { id: q.passage.media_asset_id, kind: 'audio', ...signUrl(q.passage.media_url, sig) });
       }
       return json(200, { data: [...seen.values()] }, { 'Cache-Control': 'no-store' });
@@ -1069,14 +1293,17 @@ export function createMockFetch(): typeof fetch {
       if (u instanceof Response) return u;
       const a = state.attempts[params.attemptId!];
       if (!a || a.user_id !== u.id) return error(404, 'not_found', 'Attempt not found');
-      if (!a.result) return error(409, 'conflict', 'Attempt not submitted yet');
+      // Đợt 2: đề IELTS 4 kỹ năng – xem lại Listening/Reading ngay khi nộp (W/S không có trong xem lại)
+      const wsReview = a.sw?.kind === 'ielts_ws';
+      if (!a.result && !(wsReview && a.submitted_at)) return error(409, 'conflict', 'Attempt not submitted yet');
       // Lọc kết hợp như API: only_wrong (is_correct === false), flagged, section
       const onlyWrong = url.searchParams.get('only_wrong') === 'true';
       const flaggedOnly = url.searchParams.get('flagged') === 'true';
       const section = url.searchParams.get('section');
       const items: AttemptReview['items'] = [];
-      const reviewNums = mockNumbering(a.program, questionsOf(a));
-      for (const q of questionsOf(a)) {
+      const reviewQs = wsReview ? questionsOf(a).filter((q) => !isWsQuestion(q)) : questionsOf(a);
+      const reviewNums = mockNumbering(a.program, reviewQs, wsReview);
+      for (const q of reviewQs) {
         const rec = a.answers[q.question_id];
         const g = grade(q.content, rec?.answer ?? null);
         if (onlyWrong && g.is_correct !== false) continue;
@@ -1095,6 +1322,8 @@ export function createMockFetch(): typeof fetch {
           details: g.details ?? null,
           // Như API: giải thích cache kèm Review không có ai_task_id (đánh giá → gọi lại /ai/explain lấy ai_task_id)
           explanation: state.explanations[cacheKey] ? { ...state.explanations[cacheKey], ai_task_id: null, cached: true } : null,
+          // D7: như API – giải thích của tác giả (content.explanation) hiện sẵn ở Review
+          author_explanation: (q.content as { explanation?: Record<string, string> }).explanation ?? null,
           transcript_highlight: transcriptOf(q),
           audio_plays: a.audio_plays?.[q.question_id] ?? 0,
           error_entry_id: null,
@@ -1208,6 +1437,66 @@ export function createMockFetch(): typeof fetch {
     ...billingRoutes({ state, persist, route, json, error, uuid, nowIso, requireUser, currentUser, onOrderPaid: (userId) => referral.onOrderPaid(userId) }),
     ...growthRoutes({ state, persist, route, json, error, uuid, nowIso, requireUser, currentUser, onOrderPaid: () => undefined }),
 
+    // --------------------------------------------------------------------- Đợt 5: Google Calendar (giả lập OAuth + đồng bộ)
+    ...integrationRoutes({ state, persist, route, json, error, uuid, nowIso, requireUser, currentUser }),
+    // Đợt 5: voice realtime (phòng giả lập)
+    ...voiceRoutes({
+      state,
+      persist,
+      route,
+      json,
+      error,
+      uuid,
+      nowIso,
+      requireUser,
+      currentUser,
+      voiceConsentVersion: VOICE_CONSENT_VERSION,
+      isPro: (userId) => {
+        const u = state.users[userId];
+        return !!u && isPro(u);
+      },
+      hasVoiceConsent: (userId) => (state.consents?.[userId] ?? []).some((c) => c.type === 'voice_processing' && !c.revoked_at && c.version === VOICE_CONSENT_VERSION),
+      usedMinutes: (userId) => usageOf(userId, 'voice_minutes', 'month'),
+      addMinutes: (userId, minutes) => bumpUsage(userId, 'voice_minutes', 'month', minutes),
+    }),
+
+    // --------------------------------------------------------------------- Đợt 3: B2B (tổ chức, lớp, lời mời, giao bài, báo cáo)
+    ...b2bRoutes({
+      state,
+      persist,
+      route,
+      json,
+      error,
+      uuid,
+      nowIso,
+      requireUser,
+      currentUser,
+      testSet: (id) => {
+        const t = findTestSet(id);
+        if (!t) return null;
+        const ielts = id === IELTS_FULL4_SET.id || MOCK_IELTS_TEST_SETS.some((x) => x.id === id);
+        return { program: cjkProgramOf(id) ?? (ielts ? 'ielts' : 'toeic'), kind: t.kind };
+      },
+      lesson: (id) => (id === MOCK_LESSON.id ? { program: MOCK_LESSON.program } : null),
+      task: (kind, qid) => {
+        const t = kind === 'writing' ? MOCK_WRITING_TASKS.find((x) => x.question_id === qid) : MOCK_SPEAKING_TASKS.find((x) => x.question_id === qid);
+        return t ? { program: t.program } : null;
+      },
+      gradedAttempts: (userId) =>
+        Object.values(state.attempts)
+          .filter((a) => a.user_id === userId && a.status === 'graded' && a.result)
+          .map((a) => ({ id: a.id, test_set_id: a.test_set_id, submitted_at: a.submitted_at, scaled: a.result?.scaled_score ?? null })),
+      lessonCompletedAt: (userId, lessonId) => {
+        const p = state.lessonProgress?.[userId]?.[lessonId];
+        return p?.status === 'completed' ? p.completed_at : null;
+      },
+      gradedSubmissions: (userId) =>
+        Object.values(state.writing?.submissions ?? {})
+          .filter((x) => x.user_id === userId && !x.fail && (x.graded_at || x.grade_at <= Date.now()))
+          .map((x) => ({ id: x.id, kind: x.kind ?? 'writing', question_id: x.question_id, graded_at: x.graded_at ?? new Date(x.grade_at).toISOString(), overall: x.result?.overall_score ?? null })),
+      demo: { part5SetId: MOCK_TEST_SETS.find((t) => t.kind === 'part_drill' || t.kind === 'mini')?.id ?? null, lessonId: MOCK_LESSON.id, password: PRO_DEMO.password },
+    }),
+
     // --------------------------------------------------------------------- S6: gia sư, tra từ, TTS, SRS, ghi chú, Web Push
     ...learningToolRoutes({
       state,
@@ -1234,7 +1523,9 @@ export function createMockFetch(): typeof fetch {
 
   const summarize = (t: MockTestSet, userId: string | null) => {
     const mine = userId ? Object.values(state.attempts).filter((a) => a.user_id === userId && a.test_set_id === t.id && a.result) : [];
-    const scores = mine.map((a) => a.result!.scaled_score).filter((s): s is number => s !== null);
+    // C7: đề S&W – điểm 0–200 ở toeic_sw.scaled (scaled_score null như API)
+    const scoreOf = (a: MockAttemptRecord) => a.result?.scaled_score ?? a.result?.toeic_sw?.scaled ?? null;
+    const scores = mine.map(scoreOf).filter((s): s is number => s !== null);
     return {
       id: t.id,
       code: t.code,
@@ -1246,14 +1537,18 @@ export function createMockFetch(): typeof fetch {
       locked: t.locked && !(userId && state.users[userId] && isPro(state.users[userId])),
       duration_sec: t.duration_sec,
       question_count: t.question_count,
-      last_score: scores.length ? (mine.sort((x, y) => (y.submitted_at ?? '').localeCompare(x.submitted_at ?? ''))[0]?.result?.scaled_score ?? null) : null,
+      last_score: scores.length ? (scoreOf(mine.sort((x, y) => (y.submitted_at ?? '').localeCompare(x.submitted_at ?? ''))[0]!) ?? null) : null,
       best_score: scores.length ? Math.max(...scores) : null,
       attempts_count: mine.length,
+      skills: t.skills ?? [...new Set(t.sections.map((s) => s.skill))],
     };
   };
 
   // ------------------------------------------------------------------- S11: feature flag công khai + kill-switch
-  const mockFlagOn = (key: string) => state.flags[key]?.enabled ?? MOCK_FLAG_DEFAULTS[key] ?? false;
+  const mockFlagOn = (key: string) => state.flags[key]?.enabled ?? initFlagDefault(key) ?? MOCK_FLAG_DEFAULTS[key] ?? false;
+  // v1.2 – R1: năm ra mắt chạy khi cờ bật và chưa qua mốc (mốc mặc định của API – LAUNCH_ACCESS_DEFAULT_ENDS_AT)
+  const launchOn = () => mockFlagOn(LAUNCH_FLAG) && Date.now() < Date.parse(LAUNCH_ACCESS_DEFAULT_ENDS_AT);
+  mockLaunchActive = launchOn;
   const flagRoutes: Route[] = [
     // C1: trạng thái chương trình như API – đã ra mắt (cờ ff.catalog.program.*, TOEIC luôn mở) + có đề → available
     route('GET', '/programs', () =>
@@ -1261,14 +1556,22 @@ export function createMockFetch(): typeof fetch {
         200,
         MOCK_PROGRAMS.map((p, i) => {
           const def = programDef(p.code);
-          const sets = p.code === 'toeic' ? MOCK_TEST_SETS.length : p.code === 'ielts' ? MOCK_IELTS_TEST_SETS.length : 0;
+          const sets = p.code === 'toeic' ? MOCK_TEST_SETS.length : p.code === 'ielts' ? MOCK_IELTS_TEST_SETS.length + 1 : mockCjkSetsOf(p.code).length + (p.code === 'hsk' ? MOCK_HSKK_TEST_SETS.length : 0);
           const launched = !def?.launch_flag || mockFlagOn(def.launch_flag);
-          return { ...p, status: launched && sets > 0 ? 'available' : 'coming_soon', phase: def?.phase ?? 3, sort_order: i + 1, skills: [...(def?.skills ?? [])], published_test_sets: sets, question_types: [...(def?.question_types ?? [])] };
+          // D8: `step_skills` – kỹ năng làm theo bước ở Exam Mode (TOEIC S/W, IELTS W/S, HSK speaking = HSKK)
+          // v1.2 – R1: `content_status` theo registry (stable TOEIC/IELTS, preview JLPT/HSK)
+          return { ...p, status: launched && sets > 0 ? 'available' : 'coming_soon', phase: def?.phase ?? 3, sort_order: i + 1, skills: [...(def?.skills ?? [])], practice_skills: [...(def?.practice_skills ?? [])], step_skills: [...(def?.step_skills ?? [])], published_test_sets: sets, question_types: [...(def?.question_types ?? [])], content_status: def?.content_status ?? 'stable' };
         }),
       ),
     ),
+    // v1.2 – R1: `ff.billing.launch_access` = cờ bật VÀ chưa qua mốc; kèm `launch_access_ends_at` (cả khách – thông điệp công khai)
+    // v1.2 – R4: `ff.app.min_version` bật → kèm `app_min_version` (phần công khai: mức iOS/Android, thông điệp, URL cửa hàng)
     route('GET', '/flags', () =>
-      json(200, { flags: Object.fromEntries(PUBLIC_FLAG_KEYS.map((k) => [k, mockFlagOn(k)])), ttl_sec: 30, evaluated_at: nowIso() }, { 'Cache-Control': 'private, no-cache' }),
+      json(
+        200,
+        { flags: { ...Object.fromEntries(PUBLIC_FLAG_KEYS.map((k) => [k, mockFlagOn(k)])), [LAUNCH_FLAG]: launchOn() }, ttl_sec: 30, evaluated_at: nowIso(), launch_access_ends_at: launchOn() ? new Date(LAUNCH_ACCESS_DEFAULT_ENDS_AT).toISOString() : null, app_min_version: mockFlagOn(APP_MIN_VERSION_FLAG) ? mockAppMinVersion() : null },
+        { 'Cache-Control': 'private, no-cache' },
+      ),
     ),
     route('GET', '/admin/flags', () => {
       const u = currentUser();

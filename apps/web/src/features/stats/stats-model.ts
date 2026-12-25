@@ -107,3 +107,29 @@ export function forecastView(f: Forecast): ForecastView {
   if (f.status !== 'ok' || f.predicted_score === null) return { kind: 'insufficient', code: f.recommendation_code };
   return { kind: 'ok', predicted: f.predicted_score, low: f.ci_low, high: f.ci_high, target: f.target, onTrack: f.on_track, readyDate: f.ready_date, horizon: f.horizon_date, code: f.recommendation_code, slope: f.slope_per_week, current: f.current_estimate };
 }
+
+// ------------------------------------------------------------------ đề làm theo bước (TOEIC S&W 0–200, D8 HSKK 0–100)
+export type SwStatsKind = 'toeic_sw' | 'hskk';
+export type SwSkill = 'speaking' | 'writing';
+
+/** Loại thẻ điểm đề theo bước: chương trình hsk hoặc lịch sử có đề HSKK → hskk; còn lại TOEIC S&W */
+export function swStatsKind(s: Pick<Stats, 'program' | 'sw_history'>): SwStatsKind {
+  return s.program === 'hsk' || (s.sw_history ?? []).some((h) => h.kind === 'hskk') ? 'hskk' : 'toeic_sw';
+}
+
+/** Kỹ năng có thẻ điểm: HSKK chỉ nói; TOEIC Speaking + Writing */
+export const swSkillsOf = (kind: SwStatsKind): SwSkill[] => (kind === 'hskk' ? ['speaking'] : ['speaking', 'writing']);
+
+/** Chuỗi điểm đề theo bước của kỹ năng (cũ → mới), mỗi điểm kèm thang (`scale_max` – thiếu: HSKK 100, TOEIC 200) */
+export function swSeries(s: Pick<Stats, 'sw_history'>, skill: SwSkill, kind: SwStatsKind): Array<{ at: string; scaled: number; max: number; attempt_id: string }> {
+  const fallback = kind === 'hskk' ? 100 : 200;
+  return (s.sw_history ?? [])
+    .filter((h) => h.skill === skill && (h.kind ?? 'toeic_sw') === kind)
+    .sort((a, b) => a.at.localeCompare(b.at))
+    .map((h) => ({ at: h.at, scaled: h.scaled, max: h.scale_max ?? fallback, attempt_id: h.attempt_id }));
+}
+
+/** Thang của thẻ điểm: thang của lần làm gần nhất, chưa có lịch sử → theo loại đề */
+export function swScaleMaxOf(s: Pick<Stats, 'sw_history'>, skill: SwSkill, kind: SwStatsKind): number {
+  return swSeries(s, skill, kind).at(-1)?.max ?? (kind === 'hskk' ? 100 : 200);
+}

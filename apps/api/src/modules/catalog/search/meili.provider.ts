@@ -1,5 +1,6 @@
 import { Meilisearch, type Index } from 'meilisearch';
 import type { QuestionSearchDoc } from './question-doc.js';
+import { QUESTION_INDEX_SETTINGS } from './ranking.js';
 import type { QuestionSearchFilter, SearchHit, SearchProvider } from './search-provider.js';
 
 const quote = (v: string) => `"${v.replace(/["\\]/g, '')}"`;
@@ -33,14 +34,8 @@ export class MeiliSearchProvider implements SearchProvider {
   private async ensureSettings(): Promise<void> {
     if (this.settingsApplied) return;
     await this.client.createIndex(`${this.prefix}questions`, { primaryKey: 'id' }).waitTask().catch(() => undefined);
-    await this.index
-      .updateSettings({
-        searchableAttributes: ['stem', 'options_text', 'passage_excerpt', 'tags'],
-        filterableAttributes: ['program', 'section_code', 'question_type', 'topic', 'difficulty'],
-        sortableAttributes: ['published_at'],
-        displayedAttributes: ['id', 'version_id', 'program', 'section_code', 'question_type', 'topic', 'difficulty', 'stem'],
-      })
-      .waitTask();
+    // Đợt 6 (S140): luật xếp hạng + typo + stop words – áp lại mỗi lần process khởi động (đổi cài đặt = Meili tự dựng lại index)
+    await this.index.updateSettings(QUESTION_INDEX_SETTINGS).waitTask();
     this.settingsApplied = true;
   }
 

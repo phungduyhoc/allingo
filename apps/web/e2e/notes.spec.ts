@@ -22,6 +22,8 @@ async function toReview(page: Page): Promise<string> {
   await page.getByTestId('review-link').click();
   await expect(page).toHaveURL(/\/review$/);
   await expect(page.getByTestId('review-item-2')).toBeVisible();
+  // D7: giải thích của tác giả hiện sẵn ở Review (không cần bấm giải thích AI)
+  await expect(page.getByTestId('review-item-2').getByTestId('review-author-explanation')).toBeVisible();
   return attemptId;
 }
 

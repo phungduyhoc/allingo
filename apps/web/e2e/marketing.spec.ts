@@ -7,7 +7,8 @@ import { freshGuestStorage, REAL } from './helpers';
 /**
  * Marketing & SEO (S10): landing/TOEIC/blog render ở server từ CMS (Payload) – `E2E_CMS_URL` → so khớp với REST CMS thật; không
  * có → chỉ kiểm cấu trúc (CMS chạy hoặc fixture mock khi CMS tắt). JSON-LD (Organization, FAQPage, Article/BlogPosting), OG image,
- * canonical/hreflang, sitemap liệt kê bài, robots; tuyên bố không liên kết ETS; đăng ký chờ JLPT; webhook revalidate (HMAC);
+ * canonical/hreflang, sitemap liệt kê bài, robots; tuyên bố không liên kết ETS; /jlpt là trang giới thiệu (v1.2 – R1, không còn
+ * đăng ký chờ); webhook revalidate (HMAC);
  * đồng ý cookie: trước khi đồng ý KHÔNG có request phân tích (kể cả consent=false) và không tải PostHog; sau đồng ý gửi
  * landing_view với consent=true; attribution UTM lần đầu gửi kèm đăng ký.
  */
@@ -74,24 +75,20 @@ test('landing: blocks CMS + 4 chương trình, JSON-LD Organization/FAQ, canonic
   }
 });
 
-test('/toeic: tuyên bố không liên kết ETS, định dạng 7 Part, FAQPage; /jlpt: sắp ra mắt + đăng ký chờ', async ({ page }) => {
+test('/toeic: tuyên bố không liên kết ETS, định dạng 7 Part, FAQPage; /jlpt: trang giới thiệu, không còn đăng ký chờ', async ({ page }) => {
   await page.goto('/vi/toeic');
   await expect(page.getByTestId('ets-disclaimer')).toContainText('không liên kết');
   await expect(page.getByTestId('ets-disclaimer')).toContainText('ETS');
   await expect(page.getByText('Định dạng TOEIC Listening & Reading')).toBeVisible();
   expect((await jsonLd(page)).some((x) => x['@type'] === 'FAQPage')).toBe(true);
 
+  // v1.2 – R1 (ADR-0055): bản 1.0 mở JLPT → trang giới thiệu thay "sắp ra mắt + đăng ký chờ" (chi tiết: program-landing.spec;
+  // đăng ký chờ vẫn kiểm ở khu học khi cờ ra mắt tắt – programs.spec)
   await page.goto('/vi/jlpt');
-  await expect(page.getByTestId('coming-soon-jlpt')).toBeVisible();
-  await page.getByTestId('waitlist-submit').click();
-  await expect(page.getByText('Email chưa hợp lệ.')).toBeVisible();
-  await page.getByRole('textbox', { name: 'Email' }).fill(`waitlist-${Date.now()}@allingo.test`);
-  await page.getByTestId('waitlist-submit').click();
-  await expect(page.getByText('Bạn cần đồng ý nhận email thông báo.')).toBeVisible();
-  await page.getByTestId('waitlist-consent').check();
-  await page.getByTestId('waitlist-submit').click();
-  // API thật chưa có POST /waitlist (backend S12) → thông báo thân thiện; mock → 202
-  await expect(page.getByTestId(REAL ? 'waitlist-unavailable' : 'waitlist-accepted').or(page.getByTestId('waitlist-accepted'))).toBeVisible();
+  await expect(page.getByTestId('program-landing-jlpt')).toBeVisible();
+  await expect(page.getByTestId('coming-soon-jlpt')).toHaveCount(0);
+  await expect(page.getByTestId('waitlist-form')).toHaveCount(0);
+  await expect(page.getByTestId('program-disclaimer')).toContainText('không liên kết');
 });
 
 test('blog: danh sách → bài (Lexical, tác giả, chuyên mục) + JSON-LD Article/BlogPosting + OG; sitemap liệt kê bài; robots', async ({ page, request }) => {
