@@ -6,6 +6,12 @@ Mọi kiểm tra dưới đây chạy trong phiên cloud: Postgres 16 + pgvector
 
 ## 0. Chuyển máy – đọc trước khi mở phiên mới (09/11/2026; cập nhật 19/11/2026 – bộ cài Windows, giải thích tác giả D7)
 
+**Gộp vào `main` + bản chụp database (25/12/2026).** Chủ dự án yêu cầu đưa mọi bản mới nhất, database và dữ liệu dùng thử lên `main`.
+- `main` nhận toàn bộ nhánh `feat/release-1.0-launch-free` (Đợt 0 → 6, D7, D8, ra mắt 1.0, VPS, Windows Server, trang Tải ứng dụng).
+- `db/snapshots/2026-12-25/`: `pg_dump` database dev + 23 tệp ghi âm thử; `export.sh` / `restore.sh`, cách dùng ở `db/snapshots/README.md` (A526).
+- Repo công khai: chỉ dữ liệu tài khoản demo. Không xuất phiên đăng nhập, bộ nhớ đệm TTS, âm thanh TTS, hoá đơn PDF.
+- Chưa tag `v1.0.0`.
+
 **D7 – giải thích của tác giả (19/11/2026).** Chủ dự án chạy thử thấy nhiều câu chưa có giải thích rõ.
 - Nhánh `feat/content-d7-author-explanations`, nối tiếp `feat/infra-windows-demo-installer`, chưa push.
 - Rà dữ liệu demo:
