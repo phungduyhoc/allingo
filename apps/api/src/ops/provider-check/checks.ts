@@ -155,6 +155,7 @@ const googleOauth: ProviderCheck = {
 
 async function appleClientSecret(e: Env, now: Date): Promise<{ secret: string; note: string } | null> {
   if (e.APPLE_CLIENT_SECRET) {
+    // nosemgrep: semgrep.allingo-jwt-decode-without-verify – JWT do chính ta cấu hình trong env, chỉ đọc `exp` để báo sắp hết hạn; không dùng phân quyền
     const exp = decodeJwt(e.APPLE_CLIENT_SECRET).exp;
     const days = exp ? Math.floor((exp * 1000 - now.getTime()) / 86_400_000) : null;
     if (days !== null && days < 0) throw new Error('APPLE_CLIENT_SECRET đã hết hạn');

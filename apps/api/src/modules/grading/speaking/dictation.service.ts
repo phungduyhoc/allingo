@@ -1,3 +1,4 @@
+import { randomInt } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
 import { diffDictation, dictationUnitOf, programDef, unitCount, type DictationCheckInput, type DictationItem, type DictationItemsQuery, type DictationResult, type DictationUnit, type ProgramCode } from '@allingo/schemas';
 import { NotFound, ValidationFailed } from '../../../shared/http/errors.js';
@@ -70,7 +71,7 @@ export class DictationService {
     }
     // Trộn ngẫu nhiên rồi lấy `limit` câu
     for (let i = candidates.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
+      const j = randomInt(i + 1);
       [candidates[i], candidates[j]] = [candidates[j]!, candidates[i]!];
     }
     const picked = candidates.slice(0, q.limit);

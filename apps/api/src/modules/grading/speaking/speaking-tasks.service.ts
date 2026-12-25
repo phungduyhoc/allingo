@@ -1,3 +1,4 @@
+import { randomInt } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
 import { and, desc, eq, sql } from 'drizzle-orm';
 import { schema } from '@allingo/db';
@@ -132,7 +133,7 @@ export class SpeakingTasksService {
     const excluded = new Set(input.exclude);
     const fresh = matching.filter((t) => !excluded.has(t.question.question_version_id));
     const choices = fresh.length ? fresh : matching;
-    const pick = choices[Math.floor(Math.random() * choices.length)]!;
+    const pick = choices[randomInt(choices.length)]!;
     const meta = pick.impromptu;
     return {
       prompt_id: pick.question.question_version_id,

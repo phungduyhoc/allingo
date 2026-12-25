@@ -14,10 +14,10 @@ export class SecretBox {
     this.key = createHash('sha256').update(keyMaterial).digest();
   }
 
-  encrypt(secret: Buffer | string): string {
+  encrypt(plaintext: Buffer | string): string {
     const iv = randomBytes(12);
     const c = createCipheriv('aes-256-gcm', this.key, iv, { authTagLength: GCM_TAG_BYTES });
-    const ct = Buffer.concat([c.update(typeof secret === 'string' ? Buffer.from(secret, 'utf8') : secret), c.final()]);
+    const ct = Buffer.concat([c.update(typeof plaintext === 'string' ? Buffer.from(plaintext, 'utf8') : plaintext), c.final()]);
     return `v1.${iv.toString('base64url')}.${c.getAuthTag().toString('base64url')}.${ct.toString('base64url')}`;
   }
 

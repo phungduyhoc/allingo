@@ -4,6 +4,7 @@ import { and, asc, desc, eq, inArray, isNotNull, isNull, lt, or, sql } from 'dri
 import { schema } from '@allingo/db';
 import { CJK_SPEAKING_FLAG, countEssayWords, DOMAIN_EVENTS, isCjkSpeechLocale, JOB_NAMES, joinSpoken, speechLocaleOf, type MySubmissionsQuery, type Submission, type SubmissionCreate, type SubmissionRedo, type WritingOutline } from '@allingo/schemas';
 import { CLOCK, type Clock } from '../../shared/clock/clock.module.js';
+import { safeEqual } from '../../shared/crypto/safe-equal.js';
 import { DbService, type DbOrTx } from '../../shared/db/db.module.js';
 import type { AuthUser } from '../../shared/auth/auth.guard.js';
 import { OutboxService } from '../../shared/events/outbox.service.js';
@@ -72,7 +73,7 @@ export class SubmissionsService implements OnModuleInit {
     const hash = requestHash(input);
     const prior = await this.idem.get<{ submission_id: string; hash: string }>(user.id, idempotencyKey);
     if (prior) {
-      if (prior.hash !== hash) throw new Conflict('Idempotency-Key reused with a different request', { reason: 'idempotency_key_reused', submission_id: prior.submission_id });
+      if (!safeEqual(prior.hash, hash)) throw new Conflict('Idempotency-Key reused with a different request', { reason: 'idempotency_key_reused', submission_id: prior.submission_id });
       return this.get(user.id, prior.submission_id);
     }
     if (input.kind !== 'writing' && input.kind !== 'speaking' && input.kind !== 'impromptu') throw unsupported('kind', 'Only kind = writing | speaking | impromptu is supported (shadowing: POST /shadowing/score)');
@@ -112,7 +113,7 @@ export class SubmissionsService implements OnModuleInit {
     const hash = requestHash({ parentId, ...input });
     const prior = await this.idem.get<{ submission_id: string; hash: string }>(user.id, idempotencyKey);
     if (prior) {
-      if (prior.hash !== hash) throw new Conflict('Idempotency-Key reused with a different request', { reason: 'idempotency_key_reused', submission_id: prior.submission_id });
+      if (!safeEqual(prior.hash, hash)) throw new Conflict('Idempotency-Key reused with a different request', { reason: 'idempotency_key_reused', submission_id: prior.submission_id });
       return this.get(user.id, prior.submission_id);
     }
     const parent = await this.ownRow(user.id, parentId);

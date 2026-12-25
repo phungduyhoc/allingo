@@ -15,6 +15,8 @@ Job `Security` trong `.github/workflows/ci.yml` chạy Semgrep với các rulese
 | Luật | Vị trí | Cách sửa |
 | --- | --- | --- |
 | `gcm-no-tag-length` | `apps/api/src/modules/iam/mfa/mfa.service.ts` | AES-256-GCM cố định `authTagLength: 16`, từ chối tag ngắn |
+| `node_insecure_random_generator` | api: `grading/speaking/speaking-tasks.service.ts`, `grading/speaking/dictation.service.ts` (25/12/2026) | Chọn/trộn đề bằng `crypto.randomInt` |
+| `node_timing_attack` | api: `grading/submissions.service.ts` (25/12/2026) | So hash Idempotency-Key bằng `shared/crypto/safe-equal.ts`, có test |
 | `node_insecure_random_generator` | web: `checkout-session.ts` (Idempotency-Key), `fingerprint.ts`, `analytics/consent.ts` | Dùng Web Crypto (`lib/random.ts`), có test |
 
 ## 3. Loại trừ cả luật / thư mục
@@ -34,6 +36,7 @@ Job `Security` trong `.github/workflows/ci.yml` chạy Semgrep với các rulese
 | `node_md5` | `shared/storage/fs.driver.ts` (2) | ETag kiểu S3 cho driver lưu trữ dev, không phải mục đích bảo mật |
 | `node_insecure_random_generator` | `shared/telemetry/error-reporter.ts` | Lấy mẫu sự kiện lỗi theo tỉ lệ, không sinh bí mật |
 | `node_password` | `apps/cms/scripts/seed-cms.ts`, `db/seed/demo/index.ts` | Mật khẩu tài khoản demo cục bộ (công khai trong README); script/seed chặn chạy khi `APP_ENV=production` |
+| `allingo-jwt-decode-without-verify` | `ops/provider-check/checks.ts` | `ops:check` đọc `exp` của `APPLE_CLIENT_SECRET` do chính ta cấu hình trong env để báo sắp hết hạn; không phân quyền theo nội dung JWT (25/12/2026) |
 | `node_secret` | `shared/telemetry/redact.ts`, `web/lib/telemetry/scrub.ts` | Chính là bộ che bí mật (thay token bằng nhãn), không chứa bí mật |
 
 Bí mật thật vẫn được chặn bởi `gitleaks` (toàn lịch sử git) và ruleset `p/secrets`.
