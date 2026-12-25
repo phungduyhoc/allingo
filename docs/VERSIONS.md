@@ -46,7 +46,13 @@ hoá PNG bằng `node:zlib`) – không thêm `sharp`/`@resvg/resvg-js`. Các g�
 
 | Gói (bắc cầu) | Ép lên | Lý do |
 | --- | --- | --- |
-| dompurify (monaco của Payload admin) | 3.4.17 | GHSA high – pentest-1 F11 |
+| dompurify (monaco của Payload admin) | 3.5.0 | GHSA high – pentest-1 F11; nâng 25/12/2026 (GHSA-hrxw-jjj6-2g2j) |
+| engine.io (socket.io) | 6.6.13 | 25/12/2026 – GHSA high, DoS (GHSA-v775-f652-7rv6, GHSA-c8pq-854x-25q2) |
+| ws 8.x (engine.io, livekit, expo) | ≥ 8.23.0 | 25/12/2026 – GHSA high, DoS (GHSA-37g9-w4hg-h9qr) |
+| es-toolkit (@nestjs/swagger) | 1.53.1 | 25/12/2026 – GHSA high (GHSA-mc5p-3gj7-h877) |
+| cross-spawn (eslint) | 7.1.1 | 25/12/2026 – GHSA critical trên Windows (chỉ dev) |
+| vite (vitest) | 8.3.7 | 25/12/2026 – GHSA critical, dev server (chỉ dev/test; GHSA-p4f5-76q4-ffq7) |
+| parse5 (jsdom) | 8.1.1 | 25/12/2026 – GHSA high (chỉ dev/test; GHSA-wp8c-jm64-5g84) |
 | zod (`@serwist/next` build) | 4.6.7 | GHSA – cùng dòng 4.6.x của repo |
 | happy-dom (peer vitest) | 21.0.4 | GHSA critical (chỉ dev/test) |
 
